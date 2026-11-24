@@ -1,0 +1,34 @@
+## Why
+
+S1-02 gives the DistriLux web portal a common navigation layout so each role can reach its starting page and the sections relevant to its work. The layout lets S1-04, S1-07, and S1-14 build on the same structure.
+
+## What Changes
+
+- Introduce a shared portal layout with a header, content area, and role-specific menu that opens as a drawer on mobile.
+- Register ten placeholder pages and a landing page for each of the four roles.
+- Use one address for orders and show the appropriate label and title for the current role.
+- Translate the existing not-found page to Portuguese.
+
+### In Scope
+
+The portal layout, menu visibility, landing pages, placeholder destinations, and the not-found screen.
+
+### Out of Scope
+
+The sign-in flow, the sign-out action assigned to S1-07, order listings and filters, and data loading for the placeholder pages.
+
+## Capabilities
+
+### New Capabilities
+
+- `portal-navigation`: Role-specific portal menus, landing pages, and the mobile navigation drawer.
+
+### Modified Capabilities
+
+None.
+
+## Impact
+
+- The portal uses its existing frontend dependencies and routing infrastructure.
+- Menu visibility governs what is shown in the UI. Production authorization remains the responsibility of the authentication and API layers.
+- The change adds no API endpoints or API contract changes.

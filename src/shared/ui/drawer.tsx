@@ -1,0 +1,62 @@
+import { useId, useRef } from "react";
+import type { ReactNode } from "react";
+
+type DrawerProps = {
+  title: string;
+  openLabel: string;
+  closeLabel: string;
+  children: ReactNode;
+};
+
+export function Drawer({
+  title,
+  openLabel,
+  closeLabel,
+  children,
+}: DrawerProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={openLabel}
+        className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium dark:border-zinc-700"
+        onClick={() => dialog.current?.showModal()}
+      >
+        {title}
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        onClick={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a[href]")
+          ) {
+            event.currentTarget.close();
+          }
+        }}
+        className="bg-background text-foreground fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] overflow-y-auto p-4 backdrop:bg-black/50"
+      >
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 id={titleId} className="font-semibold">
+            {title}
+          </h2>
+          <form method="dialog">
+            <button
+              type="submit"
+              aria-label={closeLabel}
+              className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700"
+            >
+              {closeLabel}
+            </button>
+          </form>
+        </div>
+        {children}
+      </dialog>
+    </>
+  );
+}

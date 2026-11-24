@@ -1,0 +1,27 @@
+## 1. SDD
+
+- [ ] 1.1 Review the portal navigation spec and design against S1-02 and the results of the pairing session with Bruno.
+- [x] 1.2 Run strict OpenSpec validation and confirm the planned first test before starting Red.
+
+## 2. Red
+
+- [x] 2.1 Write and run Vitest and Testing Library tests for the header, role menus, landing pages, destination titles, shared orders address, and Portuguese 404.
+- [x] 2.2 Add browser coverage for navigation and the drawer at 390 px and run the applicable Playwright and axe checks.
+- [x] 2.3 Record the expected failing assertions for each implemented scenario before writing production code.
+
+## 3. Green
+
+- [x] 3.1 After confirmation, add the navigation definition, shared layout, and ten nested routes.
+- [x] 3.2 Add the mobile drawer, translate the existing not-found page, and rerun the scenario tests.
+- [x] 3.3 Record the passing test output.
+
+## 4. Refactor
+
+- [x] 4.1 After confirmation, review the implementation for duplication and keep the behavior covered by the same tests.
+- [x] 4.2 Rerun the relevant tests and record the output.
+
+## 5. Consolidation
+
+- [x] 5.1 Run formatting, typecheck, lint, test coverage, the build, strict OpenSpec validation, and browser tests required by the repository.
+- [x] 5.2 Complete the change summary and evaluate whether an architectural decision record is needed.
+- [ ] 5.3 Prepare the pull request against `develop` with the test evidence for Bruno's review.
