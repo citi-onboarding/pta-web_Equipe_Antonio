@@ -1,4 +1,4 @@
-# Vite Boilerplate
+# DistriLux Portal
 
 A scalable foundation for React single-page applications that consume external APIs. The repository enforces architectural boundaries while providing routing, server-state management, testing, CI, and production-ready static delivery.
 
@@ -62,7 +62,7 @@ All frontend environment values are public and embedded during `vite build`:
 
 | Variable        | Default                 | Purpose                        |
 | --------------- | ----------------------- | ------------------------------ |
-| `VITE_APP_NAME` | `Vite Boilerplate`      | Browser title and display name |
+| `VITE_APP_NAME` | `DistriLux Portal`      | Browser title and display name |
 | `VITE_APP_URL`  | `http://localhost:5173` | Public application URL         |
 | `VITE_API_URL`  | `http://localhost:3001` | pta-api base URL (no path)     |
 
