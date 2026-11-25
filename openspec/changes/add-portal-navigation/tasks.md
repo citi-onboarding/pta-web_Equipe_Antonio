@@ -32,13 +32,13 @@
 - [x] 6.2 Add a Playwright regression test for widening the viewport while the drawer is open. Record its failure with the original implementation.
 - [x] 6.3 Close the modal drawer when the desktop media query matches, and verify that the desktop menu accepts input.
 - [x] 6.4 Add a dedicated development Playwright project and verify that selecting Gerente opens Painel and survives a reload.
-- [ ] 6.5 Rerun the required verification gates and record the results for PR #1.
+- [x] 6.5 Rerun the required verification gates and record the results for PR #1.
 
 ## 7. Antonio's review follow-up
 
 - [x] 7.1 Specify backdrop dismissal, independent preview tabs, and the no-access page.
-- [ ] 7.2 Record failing tests for backdrop dismissal and restricted addresses. Record passing characterization tests for interior clicks and an independent preview tab.
-- [ ] 7.3 Close the drawer on backdrop clicks and preserve interior interactions.
-- [ ] 7.4 Keep each preview profile in its tab session and verify a new tab starts as a seller.
-- [ ] 7.5 Reuse the navigation map to show the no-access page for restricted destinations.
-- [ ] 7.6 Run the verification gates and record the results in the change summary and PR draft.
+- [x] 7.2 Record failing tests for backdrop dismissal and restricted addresses. Record passing characterization tests for interior clicks and an independent preview tab.
+- [x] 7.3 Close the drawer on backdrop clicks and preserve interior interactions.
+- [x] 7.4 Keep each preview profile in its tab session and verify a new tab starts as a seller.
+- [x] 7.5 Reuse the navigation map to show the no-access page for restricted destinations.
+- [x] 7.6 Run the verification gates and record the results in the change summary and PR draft.

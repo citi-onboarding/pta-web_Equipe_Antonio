@@ -21,31 +21,35 @@ The app reads destinations, labels, role visibility, and landing URLs from `src/
 ## Resulting behavior
 
 - Sellers start at Clientes. Managers and finance users start at Painel. Admins start at Usuários.
-- Clientes em risco is listed in the Manager menu. The other menus follow the approved role matrix.
+- Clientes em risco remains visible only in the Manager menu pending confirmation from DistriLux. The other menus follow the approved role matrix.
 - All three order-facing roles use `/pedidos`. Sellers see Meus pedidos. Managers and finance users see Pedidos.
-- At 390 px the menu opens in a drawer. A selection or Escape dismisses it.
+- At 390 px the menu opens in a drawer. A selection, Escape, the close button, or a backdrop click dismisses it. Widening the viewport to the desktop breakpoint also closes the modal and restores desktop navigation.
+- Selecting Gerente in the local development preview opens Painel for Fernanda and survives a reload. A new independent tab starts as Patrícia.
+- A known address outside the active role keeps the portal layout and displays Sem acesso a esta página, with a link to the role's starting page.
 - An unknown address displays Página não encontrada and a link back to the portal root.
 
 ## Impact
 
-This change replaces the default route shown at the portal root and gives later tasks one navigation definition to reuse. The ten destinations display headings. The development preview can switch profiles for the current tab. Production retains the default seller fixture, and the Sair button is disabled pending S1-07. The change creates no API endpoint, data migration, or production authentication mechanism.
+This change replaces the default route shown at the portal root and gives later tasks one navigation definition to reuse. The ten destinations display headings. The development preview can switch profiles for the current tab. Production retains the default seller fixture, and the Sair button is disabled pending S1-07. The route check controls frontend presentation. The API remains responsible for data authorization. The change creates no API endpoint, data migration, or production authentication mechanism.
 
 ## Validations executed
 
-The commands below used the repository's installed tools with Node.js 24.22.3.
+The repository's official scripts ran with Node.js 24.22.3 and pnpm 12.5.1.
 
-| Command                                                                                             | Result                                                                                                      |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `node ./node_modules/prettier/bin/prettier.cjs --check .`                                           | All matched files use Prettier code style.                                                                  |
-| `node ./node_modules/typescript/bin/tsc --noEmit`                                                   | Exit code 0.                                                                                                |
-| `node ./node_modules/eslint/bin/eslint.js .`                                                        | Exit code 0.                                                                                                |
-| `node ./node_modules/vitest/vitest.mjs run --coverage`                                              | 14 test files and 74 tests passed. Configured coverage thresholds passed. Overall line coverage was 94.90%. |
-| `node ./node_modules/@fission-ai/openspec/bin/openspec.js validate --all --strict --no-interactive` | 1 passed, 0 failed.                                                                                         |
-| `node ./scripts/check-agent-skills.mjs`                                                             | 7 CITi and 6 OpenSpec skills verified.                                                                      |
-| `node ./node_modules/vite/bin/vite.js build`                                                        | Build completed successfully.                                                                               |
-| `node ./node_modules/@playwright/test/cli.js test --retries=0`                                      | 4 Chromium tests passed against a Vite preview of the build, including automated axe checks.                |
+| Command              | Result                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`  | All matched files use Prettier code style.                                                           |
+| `pnpm verify`        | TypeScript, ESLint, 78 Vitest tests across 14 files, OpenSpec, and skill checks passed.              |
+| `pnpm test:coverage` | 78 tests passed. The configured thresholds passed, with 93.49% overall line coverage.                |
+| `pnpm build`         | Vite production build passed.                                                                        |
+| `pnpm test:e2e`      | 10 tests passed: eight in `chromium` and two in `chromium-dev-preview`. Automated axe checks passed. |
 
-Before implementation, the new router and provider expectations failed because the portal still rendered the template home and lacked the role menu and placeholder routes. The browser Red run also confirmed that the mobile menu control was absent. The focused tests passed after implementation with 22 tests successful, and the full suite stayed green after refactoring.
+Review evidence:
+
+- The resize regression initially failed because the dialog still reported `open === true` after widening from 390 px to 1280 px. After the fix, the desktop Triagem link accepted a click.
+- Red for the second round produced four expected Vitest failures and two expected Playwright failures. The no-access message was absent and the drawer stayed open after clicking the backdrop.
+- The browser tests for clicking inside the drawer and opening an independent preview tab passed before those fixes and now document the existing behavior.
+- The GitHub workflow leaves browser checks to local verification. The repository's Node.js version policy is tracked separately from this PR.
 
 ## Related artifacts
 
@@ -57,7 +61,7 @@ Before implementation, the new router and provider expectations failed because t
 
 ## Usage
 
-Start the web portal and visit its root. The preview defaults to Clientes as Patrícia. Use Perfil da prévia in the development build to try another role. At a viewport width of 390 px, select Menu to see the drawer.
+Start the web portal and visit its root. The preview defaults to Clientes as Patrícia. Use Perfil da prévia in the development build to try another role. At a viewport width of 390 px, select Menu to see the drawer. Open /usuarios as Patrícia to see the no-access page and return to Clientes using its link.
 
 ## Implementation notes
 
