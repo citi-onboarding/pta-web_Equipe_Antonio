@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="dl-title">
+  <title id="dl-title">DistriLux</title>
+  <rect id="dl-fundo" width="512" height="512" rx="96" style="fill: var(--dl-fundo, #0A4FD6)"/>
+  <g transform="translate(256 256) scale(6.4) translate(-42 -32)">
+    <path id="dl-simbolo" style="fill: var(--dl-simbolo, #FFFFFF); fill-rule: evenodd" d="M20 8H40A24 24 0 0 1 40 56H20Z M44 13L31 34H39L34 51L52 28H43L49 13Z"/>
+  </g>
+</svg>

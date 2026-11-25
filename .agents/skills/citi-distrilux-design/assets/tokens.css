@@ -1,0 +1,208 @@
+/* DistriLux — generated from tokens.json */
+:root,
+[data-theme="light"] {
+  --surface: #ffffff;
+  --surface-alt: #eef1f5;
+  --surface-raised: #f7f9fb;
+  --ink: #0b1220;
+  --ink-muted: #4b5563;
+  --line: #cdd4dd;
+  --azul: #0a4fd6;
+  --azul-hover: #083fad;
+  --on-azul: #ffffff;
+  --energia: #2f86ff;
+  --energia-halo: rgba(47, 134, 255, 0.3);
+  --prata: #a7b0bc;
+  --prata-forte: #6b7583;
+  --cidade-longe: #dce2ea;
+  --cidade-perto: #c5cdd8;
+  --janela: #eef2f6;
+  --estrada: #2b323c;
+  --faixa: #e8ecf1;
+  --bau: #ffffff;
+  --bau-borda: #c3cbd5;
+  --cabine: #0a4fd6;
+  --vidro: #bfd3f2;
+  --chassi: #1b222c;
+  --pneu: #12161c;
+  --farol: #dce8ff;
+  --marca-azul: #0a4fd6;
+  --marca-tinta: #0b1220;
+  --marca-prata: #6b7583;
+  --shadow-raised:
+    0 1px 2px rgba(11, 18, 32, 0.06), 0 8px 24px rgba(11, 18, 32, 0.08);
+}
+[data-theme="dark"] {
+  --surface: #06080c;
+  --surface-alt: #0e131b;
+  --surface-raised: #151b25;
+  --ink: #eef2f7;
+  --ink-muted: #a3adbb;
+  --line: #2a3340;
+  --azul: #4c8dff;
+  --azul-hover: #75a7ff;
+  --on-azul: #04101f;
+  --energia: #7db5ff;
+  --energia-halo: rgba(125, 181, 255, 0.32);
+  --prata: #8e98a6;
+  --prata-forte: #b5bec9;
+  --cidade-longe: #111824;
+  --cidade-perto: #18212e;
+  --janela: #2c4a78;
+  --estrada: #0b0f15;
+  --faixa: #4a5566;
+  --bau: #dde2e8;
+  --bau-borda: #aeb7c2;
+  --cabine: #2f6be0;
+  --vidro: #223247;
+  --chassi: #0a0d12;
+  --pneu: #050608;
+  --farol: #cfe2ff;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --dur-ui: 200ms;
+  --dur-zoom: 1900ms;
+  --dur-flicker: 1500ms;
+  --font-display: "Saira", "Arial Narrow", system-ui, sans-serif;
+  --font-text: "Barlow", system-ui, sans-serif;
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 54px;
+  line-height: 56px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.display-lg {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 800;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.button {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.lead {
+  font-family: var(--font-text);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.body {
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+.small {
+  font-family: var(--font-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Saira";
+  src: url("fonts/Saira-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Saira";
+  src: url("fonts/Saira-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Saira";
+  src: url("fonts/Saira-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Saira";
+  src: url("fonts/Saira-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/Barlow-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/Barlow-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/Barlow-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Estados do portal — adicionados no manual v2 (contraste AA medido nos dois temas).
+   Nunca usam o azul da marca. */
+:root,
+[data-theme="light"] {
+  --ok: #13683f;
+  --ok-bg: #e1f3e8;
+  --warn: #7a5300;
+  --warn-bg: #fbefcf;
+  --bad: #a3202a;
+  --bad-bg: #fbe1e3;
+}
+[data-theme="dark"] {
+  --ok: #5fd69a;
+  --ok-bg: #0f2a1d;
+  --warn: #f0c25a;
+  --warn-bg: #2e2408;
+  --bad: #ff8a8f;
+  --bad-bg: #3a1215;
+}
+/* Fontes: Saira (500–800) e Barlow (400–600) — disponíveis no Google Fonts.
+   Os @font-face acima apontam para fonts/*.woff2; sem esses arquivos, carregue pelo Google Fonts. */
