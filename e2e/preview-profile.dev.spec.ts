@@ -32,3 +32,23 @@ test("selecting Gerente opens Fernanda's dashboard and survives a reload", async
   await expect(header.getByText("Fernanda")).toBeVisible();
   await expect(profile).toHaveValue("MANAGER");
 });
+
+test("a new tab starts with the default seller", async ({ page, context }) => {
+  await page.goto("/");
+  await page
+    .getByRole("combobox", { name: "Perfil da prévia" })
+    .selectOption({ label: "Gerente" });
+  await expect(page).toHaveURL(/\/painel$/);
+
+  const newTab = await context.newPage();
+  await newTab.goto("/");
+
+  await expect(newTab).toHaveURL(/\/clientes$/);
+  await expect(newTab.getByRole("banner").getByText("Patrícia")).toBeVisible();
+  await expect(
+    newTab.getByRole("combobox", { name: "Perfil da prévia" }),
+  ).toHaveValue("SELLER");
+  await expect(
+    page.getByRole("combobox", { name: "Perfil da prévia" }),
+  ).toHaveValue("MANAGER");
+});
