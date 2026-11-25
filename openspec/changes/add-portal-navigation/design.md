@@ -18,9 +18,12 @@ The existing React Router setup has a root page and a wildcard route. S1-02 intr
 5. Give the shared drawer an optional media query for automatic dismissal. The portal layout passes `(min-width: 48rem)`, aligned with its Tailwind desktop layout. The dialog remains modal on mobile to preserve native focus and Escape handling. A resize listener was considered; the media query reports only the breakpoint transition.
 6. Run preview-profile browser tests against a dedicated Vite development server. The production Playwright project continues to check that the selector is absent. A unit test with a mocked reload would not verify tab storage across real navigation.
 
+7. Dismiss the drawer when a backdrop click reaches the dialog. Keep its padding inside a full-height inner container so interior clicks remain inside. A bounding-box check would duplicate the layout geometry.
+8. Resolve menu visibility and direct route presentation from the same navigation map. For known destinations outside the role, show a no-access page within the portal layout. A 404 would conflate missing and restricted addresses, and a silent redirect would hide the reason. Leaving the destination visible would defer the handling to each feature. This decision controls frontend presentation. The API remains responsible for enforcing data authorization.
+
 ## Risks / Trade-offs
 
-- Prototype and task differ on Clientes em risco. The agreed S1-02 rule shows it only for MANAGER, with that behavior covered in the role matrix tests.
+- Prototype and task differ on Clientes em risco. S1-02 keeps it visible only for MANAGER pending confirmation from DistriLux. The role matrix tests cover the current behavior.
 - A filtered menu can be confused with data authorization. Keep UI behavior and backend access controls distinct when later tasks integrate authentication and data.
 - The viewport query must match the layout breakpoint. A browser test widens the viewport with the drawer open and verifies that the desktop menu is usable.
 

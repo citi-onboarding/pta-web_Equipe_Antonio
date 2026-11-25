@@ -9,11 +9,13 @@ S1-02 gives the DistriLux web portal a common navigation layout so each role can
 - Use one address for orders and show the appropriate label and title for the current role.
 - Translate the existing not-found page to Portuguese.
 - Close the mobile drawer when the viewport reaches desktop width so the desktop menu can receive input.
-- Add browser coverage for changing the development preview profile and reloading with the selection retained.
+- Add browser coverage for changing the development preview profile, reloading, and opening an independent tab.
+- Close the mobile drawer when the user clicks its backdrop, while keeping clicks inside the drawer available for interaction.
+- Show a role-specific no-access page for known destinations outside the user's menu.
 
 ### In Scope
 
-The portal layout, menu visibility, landing pages, placeholder destinations, and the not-found screen.
+The portal layout, menu visibility, landing pages, placeholder destinations, the no-access screen, and the not-found screen.
 
 ### Out of Scope
 

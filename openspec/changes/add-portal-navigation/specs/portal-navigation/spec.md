@@ -78,7 +78,7 @@ The portal SHALL provide ten distinct addresses whose page content consists of a
 
 ### Requirement: Mobile navigation opens in a drawer
 
-At a viewport width of 390 px the portal SHALL provide a menu control that opens the navigation drawer. If the drawer is open when the viewport reaches 48 rem (768 px at the default browser font size) or wider, the drawer SHALL close and the desktop navigation SHALL accept input.
+At a viewport width of 390 px the portal SHALL provide a menu control that opens the navigation drawer. If the drawer is open when the viewport reaches 48 rem (768 px at the default browser font size) or wider, the drawer SHALL close and the desktop navigation SHALL accept input. Clicking the backdrop SHALL close the drawer and return focus to the menu control. Clicking its heading or empty interior space SHALL leave it open.
 
 #### Scenario: A user opens the mobile drawer
 
@@ -89,6 +89,30 @@ At a viewport width of 390 px the portal SHALL provide a menu control that opens
 
 - **WHEN** a user opens the drawer at 390 px and widens the viewport to 1280 px
 - **THEN** the drawer closes and selecting a destination in the desktop menu opens that destination.
+
+#### Scenario: A user clicks outside the mobile drawer
+
+- **WHEN** the drawer is open and the user clicks the backdrop
+- **THEN** the drawer closes and focus returns to the menu control.
+
+#### Scenario: A user clicks inside the mobile drawer
+
+- **WHEN** the drawer is open and the user clicks its heading or empty interior space
+- **THEN** the drawer stays open.
+
+### Requirement: Known addresses outside the active role show a no-access page
+
+For a known destination outside the active role's menu, the portal SHALL retain the layout and role menu and SHALL show `Sem acesso a esta página`, `O seu perfil não tem acesso a este endereço.`, and an `Ir para a página inicial` link to the role's landing page. The destination heading SHALL be absent.
+
+#### Scenario: A seller opens an admin address
+
+- **WHEN** a seller opens `/usuarios`
+- **THEN** the no-access page appears with the seller menu and a link to `/clientes`.
+
+#### Scenario: An admin opens the orders address
+
+- **WHEN** an admin opens `/pedidos`
+- **THEN** the no-access page appears with the admin menu and a link to `/usuarios`.
 
 ### Requirement: Unknown addresses show a Portuguese not-found page
 
@@ -108,6 +132,11 @@ The local development preview SHALL offer a profile selector. Selecting a role S
 - **WHEN** a reviewer selects Gerente in the local development preview
 - **THEN** the preview opens Painel for Fernanda and shows the manager menu.
 - **AND** reloading the page in the same tab retains the manager profile.
+
+#### Scenario: An independent tab starts with the default profile
+
+- **WHEN** a reviewer who selected Gerente opens the development preview in a new independent tab
+- **THEN** the new tab opens Clientes for Patrícia and the existing tab retains the manager profile.
 
 #### Scenario: A user opens the production build
 
