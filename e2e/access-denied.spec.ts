@@ -11,7 +11,7 @@ test("a restricted address keeps the seller menu and offers a way home", async (
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Menu principal" }).getByRole("link"),
-  ).toHaveText(["Clientes", "Meus pedidos", "Triagem"]);
+  ).toHaveText(["Clientes", "Meus pedidos", "Triagem", "Clientes em risco"]);
 
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

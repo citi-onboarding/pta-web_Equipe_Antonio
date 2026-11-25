@@ -19,11 +19,18 @@ test("renders an accessible seller home and follows the desktop menu", async ({
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Clientes em risco",
   ]);
   await menu.getByRole("link", { name: "Triagem" }).click();
   await expect(page).toHaveURL(/\/triagem$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Triagem" }),
+  ).toBeVisible();
+  await menu.getByRole("link", { name: "Clientes em risco" }).click();
+  await expect(page).toHaveURL(/\/clientes-em-risco$/);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Clientes em risco" }),
   ).toBeVisible();
 
   const accessibility = await new AxeBuilder({ page })
@@ -46,6 +53,7 @@ test("opens the mobile navigation at 390 px", async ({ page }) => {
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Clientes em risco",
   ]);
 
   const accessibility = await new AxeBuilder({ page })

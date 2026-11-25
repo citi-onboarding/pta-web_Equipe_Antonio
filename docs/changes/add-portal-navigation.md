@@ -21,7 +21,7 @@ The app reads destinations, labels, role visibility, and landing URLs from `src/
 ## Resulting behavior
 
 - Sellers start at Clientes. Managers and finance users start at Painel. Admins start at Usuários.
-- Clientes em risco remains visible only in the Manager menu pending confirmation from DistriLux. The other menus follow the approved role matrix.
+- After confirmation from DistriLux, Clientes em risco is the fourth destination in the seller menu. Sellers and managers can open the existing address directly. Finance users and admins see the no-access page.
 - All three order-facing roles use `/pedidos`. Sellers see Meus pedidos. Managers and finance users see Pedidos.
 - At 390 px the menu opens in a drawer. A selection, Escape, the close button, or a backdrop click dismisses it. Widening the viewport to the desktop breakpoint also closes the modal and restores desktop navigation.
 - Selecting Gerente in the local development preview opens Painel for Fernanda and survives a reload. A new independent tab starts as Patrícia.
@@ -51,6 +51,12 @@ Review evidence:
 - The browser tests for clicking inside the drawer and opening an independent preview tab passed before those fixes and now document the existing behavior.
 - The GitHub workflow leaves browser checks to local verification. The repository's Node.js version policy is tracked separately from this PR.
 
+Seller access follow-up:
+
+- `pnpm test src/app/router.test.tsx` reported 4 expected failures before granting access and 30 passing tests afterward.
+- `pnpm verify` and `pnpm test:coverage` passed with 83 tests across 14 files and 93.49% overall line coverage. TypeScript, ESLint, strict OpenSpec validation, and skill checks passed.
+- The Vite production build and all 10 Playwright tests passed. Playwright used alternate local ports with the same test settings and covered the seller's new link and a reload at its address, with axe checks.
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/add-portal-navigation/proposal.md)
@@ -65,4 +71,4 @@ Start the web portal and visit its root. The preview defaults to Clientes as Pat
 
 ## Implementation notes
 
-The approved OpenSpec records the behavior derived from the task and the user's decisions. The task owner compared the pages with the HTML prototype and confirmed the destinations. Manual verification at 390 px also confirmed that selecting Triagem closes the drawer, opens the page, and returns focus to the menu trigger.
+The approved OpenSpec records the behavior derived from the task and the user's decisions. The task owner compared the pages with the HTML prototype and confirmed the destinations. Manual verification at 390 px also confirmed that selecting Triagem closes the drawer, opens the page, and returns focus to the menu trigger. Clientes em risco still displays a placeholder heading. When the page loads real data, the API must restrict sellers to their own portfolios.

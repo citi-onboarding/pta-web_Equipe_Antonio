@@ -19,7 +19,7 @@ The portal SHALL display exactly the menu entries for the active role and SHALL 
 
 | Role    | Menu entries                                                     | Landing page |
 | ------- | ---------------------------------------------------------------- | ------------ |
-| SELLER  | Clientes, Meus pedidos, Triagem                                  | Clientes     |
+| SELLER  | Clientes, Meus pedidos, Triagem, Clientes em risco               | Clientes     |
 | MANAGER | Clientes, Pedidos, Triagem, Painel, Clientes em risco, Contratos | Painel       |
 | FINANCE | Clientes, Pedidos, Painel, Fila do financeiro                    | Painel       |
 | ADMIN   | Usuários, Carga do histórico, Sincronização                      | Usuários     |
@@ -27,7 +27,7 @@ The portal SHALL display exactly the menu entries for the active role and SHALL 
 #### Scenario: A seller enters the portal
 
 - **WHEN** a seller visits the portal root
-- **THEN** the Clientes page opens and the menu contains only Clientes, Meus pedidos, and Triagem.
+- **THEN** the Clientes page opens and the menu contains only Clientes, Meus pedidos, Triagem, and Clientes em risco.
 
 #### Scenario: A manager enters the portal
 
@@ -71,6 +71,11 @@ The portal SHALL provide ten distinct addresses whose page content consists of a
 - **WHEN** a seller selects Meus pedidos
 - **THEN** the address is `/pedidos` and the title is Meus pedidos.
 
+#### Scenario: A seller or manager opens the at-risk customers address
+
+- **WHEN** a seller or manager opens `/clientes-em-risco` directly
+- **THEN** the portal displays the Clientes em risco heading inside the role's layout.
+
 #### Scenario: A manager or finance user opens orders from the menu
 
 - **WHEN** a manager or finance user selects Pedidos
@@ -113,6 +118,11 @@ For a known destination outside the active role's menu, the portal SHALL retain 
 
 - **WHEN** an admin opens `/pedidos`
 - **THEN** the no-access page appears with the admin menu and a link to `/usuarios`.
+
+#### Scenario: A finance user or admin opens the at-risk customers address
+
+- **WHEN** a finance user or admin opens `/clientes-em-risco`
+- **THEN** the no-access page appears with that role's menu and a link to its landing page.
 
 ### Requirement: Unknown addresses show a Portuguese not-found page
 

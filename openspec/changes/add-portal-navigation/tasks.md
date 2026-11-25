@@ -42,3 +42,11 @@
 - [x] 7.4 Keep each preview profile in its tab session and verify a new tab starts as a seller.
 - [x] 7.5 Reuse the navigation map to show the no-access page for restricted destinations.
 - [x] 7.6 Run the verification gates and record the results in the change summary and PR draft.
+
+## 8. Seller access to Clientes em risco
+
+- [x] 8.1 Specify the confirmed seller access and validate the OpenSpec change.
+- [x] 8.2 Update router and browser tests for the fourth seller menu link and direct access. Record the failing router assertions.
+- [x] 8.3 Grant sellers access through the existing role matrix and rerun the router tests.
+- [x] 8.4 Review the route and role matrix for duplication.
+- [x] 8.5 Run the quality gates and record the results in the change summary.

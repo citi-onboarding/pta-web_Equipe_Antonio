@@ -15,6 +15,7 @@ const cases = [
       ["Clientes", "/clientes"],
       ["Meus pedidos", "/pedidos"],
       ["Triagem", "/triagem"],
+      ["Clientes em risco", "/clientes-em-risco"],
     ],
   },
   {
@@ -113,6 +114,23 @@ describe("application router", () => {
     });
   });
 
+  it.each([cases[0], cases[1]])(
+    "opens the at-risk customers address directly for $role",
+    (user) => {
+      renderPortal(user, "/clientes-em-risco");
+
+      expect(
+        within(screen.getByRole("main")).getByRole("heading", {
+          level: 1,
+          name: "Clientes em risco",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Clientes em risco" }),
+      ).toHaveAttribute("aria-current", "page");
+    },
+  );
+
   it.each([
     { ...cases[0], restrictedPath: "/usuarios", destinationTitle: "Usuários" },
     {
@@ -126,6 +144,11 @@ describe("application router", () => {
       destinationTitle: "Contratos",
     },
     { ...cases[3], restrictedPath: "/pedidos", destinationTitle: "Pedidos" },
+    ...[cases[2], cases[3]].map((user) => ({
+      ...user,
+      restrictedPath: "/clientes-em-risco",
+      destinationTitle: "Clientes em risco",
+    })),
   ])("keeps the $role menu on a restricted destination", (user) => {
     const router = renderPortal(user, user.restrictedPath);
     const content = within(screen.getByRole("main"));

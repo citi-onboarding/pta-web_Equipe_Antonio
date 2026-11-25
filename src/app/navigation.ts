@@ -37,7 +37,7 @@ export const navigation = {
   atRiskCustomers: {
     path: "/clientes-em-risco",
     label: "Clientes em risco",
-    roles: ["MANAGER"],
+    roles: ["SELLER", "MANAGER"],
   },
   contracts: {
     path: "/contratos",

@@ -23,7 +23,7 @@ The existing React Router setup has a root page and a wildcard route. S1-02 intr
 
 ## Risks / Trade-offs
 
-- Prototype and task differ on Clientes em risco. S1-02 keeps it visible only for MANAGER pending confirmation from DistriLux. The role matrix tests cover the current behavior.
+- DistriLux confirmed Clientes em risco is available to SELLER and MANAGER in the web portal. Both roles use the existing address and placeholder. When the page loads real data, the API must limit sellers to their own customer portfolio.
 - A filtered menu can be confused with data authorization. Keep UI behavior and backend access controls distinct when later tasks integrate authentication and data.
 - The viewport query must match the layout breakpoint. A browser test widens the viewport with the drawer open and verifies that the desktop menu is usable.
 

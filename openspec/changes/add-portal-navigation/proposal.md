@@ -12,6 +12,7 @@ S1-02 gives the DistriLux web portal a common navigation layout so each role can
 - Add browser coverage for changing the development preview profile, reloading, and opening an independent tab.
 - Close the mobile drawer when the user clicks its backdrop, while keeping clicks inside the drawer available for interaction.
 - Show a role-specific no-access page for known destinations outside the user's menu.
+- Give sellers access to the existing Clientes em risco destination after confirmation from DistriLux.
 
 ### In Scope
 
@@ -19,7 +20,7 @@ The portal layout, menu visibility, landing pages, placeholder destinations, the
 
 ### Out of Scope
 
-The sign-in flow, the sign-out action assigned to S1-07, order listings and filters, and data loading for the placeholder pages.
+The sign-in flow, the sign-out action assigned to S1-07, order listings and filters, data loading for the placeholder pages, and the manager's mobile app.
 
 ## Capabilities
 
