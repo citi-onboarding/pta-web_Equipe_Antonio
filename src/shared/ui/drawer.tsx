@@ -1,10 +1,11 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 
 type DrawerProps = {
   title: string;
   openLabel: string;
   closeLabel: string;
+  closeWhenMatches?: string;
   children: ReactNode;
 };
 
@@ -12,10 +13,27 @@ export function Drawer({
   title,
   openLabel,
   closeLabel,
+  closeWhenMatches,
   children,
 }: DrawerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+
+  useEffect(() => {
+    if (!closeWhenMatches) {
+      return;
+    }
+
+    const query = window.matchMedia(closeWhenMatches);
+    function closeOnMatch() {
+      if (query.matches) {
+        dialog.current?.close();
+      }
+    }
+
+    query.addEventListener("change", closeOnMatch);
+    return () => query.removeEventListener("change", closeOnMatch);
+  }, [closeWhenMatches]);
 
   return (
     <>

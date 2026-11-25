@@ -43,6 +43,8 @@ export function AppLayout({
               title="Menu"
               openLabel="Abrir menu"
               closeLabel="Fechar menu"
+              // Match the Tailwind md visibility rules for the mobile and desktop menus.
+              closeWhenMatches="(min-width: 48rem)"
             >
               <PortalMenu role={user.role} />
             </Drawer>
