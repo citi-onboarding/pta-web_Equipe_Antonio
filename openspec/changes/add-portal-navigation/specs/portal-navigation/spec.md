@@ -78,12 +78,17 @@ The portal SHALL provide ten distinct addresses whose page content consists of a
 
 ### Requirement: Mobile navigation opens in a drawer
 
-At a viewport width of 390 px the portal SHALL provide a menu control that opens the navigation drawer.
+At a viewport width of 390 px the portal SHALL provide a menu control that opens the navigation drawer. If the drawer is open when the viewport reaches 48 rem (768 px at the default browser font size) or wider, the drawer SHALL close and the desktop navigation SHALL accept input.
 
 #### Scenario: A user opens the mobile drawer
 
 - **WHEN** a user activates the menu control at a viewport width of 390 px
 - **THEN** the drawer opens and displays the menu entries for that user's role.
+
+#### Scenario: The viewport widens while the drawer is open
+
+- **WHEN** a user opens the drawer at 390 px and widens the viewport to 1280 px
+- **THEN** the drawer closes and selecting a destination in the desktop menu opens that destination.
 
 ### Requirement: Unknown addresses show a Portuguese not-found page
 

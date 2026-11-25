@@ -15,10 +15,14 @@ The existing React Router setup has a root page and a wildcard route. S1-02 intr
 3. Use the same `/pedidos` address for SELLER, MANAGER, and FINANCE. Separate addresses were considered. The shared address keeps the agreed total of ten destinations and allows a title based on the current role. When order data is implemented, sellers will see only their own orders while managers and finance users can see all sellers' orders.
 4. Supply a known user and role to exercise the layout and landing behavior with test fixtures. Adding an authentication flow for S1-02 would extend the scope and duplicate work planned for the following tasks.
 
+5. Give the shared drawer an optional media query for automatic dismissal. The portal layout passes `(min-width: 48rem)`, aligned with its Tailwind desktop layout. The dialog remains modal on mobile to preserve native focus and Escape handling. A resize listener was considered; the media query reports only the breakpoint transition.
+6. Run preview-profile browser tests against a dedicated Vite development server. The production Playwright project continues to check that the selector is absent. A unit test with a mocked reload would not verify tab storage across real navigation.
+
 ## Risks / Trade-offs
 
 - Prototype and task differ on Clientes em risco. The agreed S1-02 rule shows it only for MANAGER, with that behavior covered in the role matrix tests.
 - A filtered menu can be confused with data authorization. Keep UI behavior and backend access controls distinct when later tasks integrate authentication and data.
+- The viewport query must match the layout breakpoint. A browser test widens the viewport with the drawer open and verifies that the desktop menu is usable.
 
 ## Migration Plan
 

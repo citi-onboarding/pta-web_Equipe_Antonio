@@ -1,6 +1,6 @@
 ## 1. SDD
 
-- [ ] 1.1 Review the portal navigation spec and design against S1-02 and the results of the pairing session with Bruno.
+- [x] 1.1 Review the portal navigation spec and design against S1-02 during pairing with Bruno. The task owner confirmed this review.
 - [x] 1.2 Run strict OpenSpec validation and confirm the planned first test before starting Red.
 
 ## 2. Red
@@ -24,4 +24,12 @@
 
 - [x] 5.1 Run formatting, typecheck, lint, test coverage, the build, strict OpenSpec validation, and browser tests required by the repository.
 - [x] 5.2 Complete the change summary and evaluate whether an architectural decision record is needed.
-- [ ] 5.3 Prepare the pull request against `develop` with the test evidence for Bruno's review.
+- [x] 5.3 Prepare PR #1 against `develop` with the test evidence for Bruno's review.
+
+## 6. Bruno's review follow-up
+
+- [x] 6.1 Specify dismissal when the viewport reaches desktop width and document the existing preview persistence scenario.
+- [ ] 6.2 Add a Playwright regression test for widening the viewport while the drawer is open. Record its failure with the original implementation.
+- [ ] 6.3 Close the modal drawer when the desktop media query matches, and verify that the desktop menu accepts input.
+- [ ] 6.4 Add a dedicated development Playwright project and verify that selecting Gerente opens Painel and survives a reload.
+- [ ] 6.5 Rerun the required verification gates and record the results for PR #1.

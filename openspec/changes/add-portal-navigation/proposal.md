@@ -8,6 +8,8 @@ S1-02 gives the DistriLux web portal a common navigation layout so each role can
 - Register ten placeholder pages and a landing page for each of the four roles.
 - Use one address for orders and show the appropriate label and title for the current role.
 - Translate the existing not-found page to Portuguese.
+- Close the mobile drawer when the viewport reaches desktop width so the desktop menu can receive input.
+- Add browser coverage for changing the development preview profile and reloading with the selection retained.
 
 ### In Scope
 
