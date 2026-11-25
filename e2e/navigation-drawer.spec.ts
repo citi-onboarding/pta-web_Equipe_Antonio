@@ -18,3 +18,34 @@ test("closes the mobile drawer when the viewport widens", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/triagem$/);
 });
+
+test("clicking the backdrop closes the drawer and returns focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "Abrir menu" });
+  await opener.click();
+
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(drawer).toBeVisible();
+
+  await page.mouse.click(370, 400);
+
+  await expect(drawer).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("clicking empty space inside the drawer keeps it open", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await drawer.getByRole("heading", { name: "Menu" }).click();
+  await page.mouse.click(10, 830);
+
+  await expect(drawer).toBeVisible();
+});
