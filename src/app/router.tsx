@@ -3,10 +3,11 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
 import { AppLayout } from "./layouts/app-layout";
-import { landingByRole, navigation } from "./navigation";
+import { landingByRole, menuForRole, navigation } from "./navigation";
 import type { PortalRole, PortalUser } from "./navigation";
 import { getPreviewUser, previewRoleKey } from "./preview-profile";
 import { PreviewProfileSelect } from "./preview-profile-select";
+import { AccessDeniedPage } from "./routes/access-denied-page";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
 import { ContractsPage } from "./routes/contracts-page";
 import { CustomersPage } from "./routes/customers-page";
@@ -40,6 +41,11 @@ export function createPortalRoutes(
     ReactElement
   >;
 
+  const allowedPaths = new Set(
+    menuForRole(user.role).map((entry) => entry.path),
+  );
+  const homePath = landingByRole[user.role];
+
   return [
     {
       path: "/",
@@ -48,11 +54,15 @@ export function createPortalRoutes(
       children: [
         {
           index: true,
-          element: <Navigate to={landingByRole[user.role]} replace />,
+          element: <Navigate to={homePath} replace />,
         },
         ...Object.entries(pages).map(([path, element]) => ({
           path,
-          element,
+          element: allowedPaths.has(path) ? (
+            element
+          ) : (
+            <AccessDeniedPage homePath={homePath} />
+          ),
         })),
       ],
     },

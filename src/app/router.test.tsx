@@ -113,6 +113,48 @@ describe("application router", () => {
     });
   });
 
+  it.each([
+    { ...cases[0], restrictedPath: "/usuarios", destinationTitle: "Usuários" },
+    {
+      ...cases[1],
+      restrictedPath: "/fila-do-financeiro",
+      destinationTitle: "Fila do financeiro",
+    },
+    {
+      ...cases[2],
+      restrictedPath: "/contratos",
+      destinationTitle: "Contratos",
+    },
+    { ...cases[3], restrictedPath: "/pedidos", destinationTitle: "Pedidos" },
+  ])("keeps the $role menu on a restricted destination", (user) => {
+    const router = renderPortal(user, user.restrictedPath);
+    const content = within(screen.getByRole("main"));
+
+    expect(router.state.location.pathname).toBe(user.restrictedPath);
+    expect(
+      content.getByRole("heading", {
+        level: 1,
+        name: "Sem acesso a esta página",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      content.getByText("O seu perfil não tem acesso a este endereço."),
+    ).toBeInTheDocument();
+    expect(
+      content.getByRole("link", { name: "Ir para a página inicial" }),
+    ).toHaveAttribute("href", user.landing);
+    expect(
+      content.queryByRole("heading", { name: user.destinationTitle }),
+    ).not.toBeInTheDocument();
+
+    const menu = within(
+      screen.getByRole("navigation", { name: "Menu principal" }),
+    );
+    expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      user.menu.map(([label]) => label),
+    );
+  });
+
   it("renders the not-found route in Portuguese", () => {
     renderPortal(cases[0], "/qualquer-coisa");
 
