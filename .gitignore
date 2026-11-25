@@ -35,5 +35,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 
-# generated mirror of .agents/skills/citi-* (see scripts/check-agent-skills.mjs)
-/.claude/skills/citi-*
+# generated mirror of .agents/skills/ except openspec-* (see scripts/check-agent-skills.mjs)
+/.claude/skills/*
+!/.claude/skills/openspec-*/
