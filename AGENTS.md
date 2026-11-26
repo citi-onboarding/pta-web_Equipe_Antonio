@@ -69,6 +69,7 @@
 ## Interface and visual identity
 
 - Every user-visible change follows the DistriLux visual identity owned by the `citi-distrilux-design` skill: load it before writing UI code, map each color, font, radius and duration to its tokens, and never use Tailwind's default palette or a literal value.
+- Until the v2 token migration lands (its own OpenSpec change), code already on `develop` or in an open pull request may keep the boilerplate color classes. The migration replaces them, and new screens use the DistriLux tokens as soon as they exist.
 - The skill routes generic interface quality to the vendored skills: accessibility to `better-accessibility`, color and contrast to `better-colors`, type to `better-typography`, structure to `better-layout`, surfaces and icons to `better-ui`, motion to `better-motion`, copy to `better-writing`, and building from a design file to `build-design`.
 - Interface copy is Brazilian Portuguese and follows the voice in the skill's `references/brand.md`.
 - Check a user-visible change in both light and dark color schemes and at phone and desktop widths before handing it off.
@@ -87,7 +88,7 @@
 
 - Flag secrets, access tokens, personal data, or private environment values committed to browser code or logs.
 - Flag external API data used without runtime validation at its feature boundary.
-- Flag user-visible UI that takes a color, font, or radius from outside the DistriLux tokens, shows a status by color alone, or uses the brand blue for a status (`citi-distrilux-design`).
+- Flag user-visible UI that shows a status by color alone or uses the brand blue for a status, and, after the v2 token migration, one that takes a color, font, or radius from outside the DistriLux tokens (`citi-distrilux-design`).
 - Flag features that import other features or shared code that imports application layers.
 - Flag query keys that are unstable or omit inputs that change the response.
 - Flag repository scripts that delete or overwrite paths before validating every expected marker and target.
