@@ -31,4 +31,4 @@ None. No spec-level behavior changes: the portal reads the same validated public
 - **Security:** build arguments carry only public values, which are already embedded in the browser bundle. Secrets must never become build arguments.
 - **API contract:** no change.
 - **Delivery:** `docker build --build-arg VITE_API_URL=<url> .` builds a portal for that API. Without arguments, the image keeps today's defaults.
-- **Documentation:** the README and the change summary. The hosting decision is recorded in `pta-back` ADR-0003.
+- **Documentation:** the README and the change summary. The hosting decision is recorded in `pta-back` ADR-0005.

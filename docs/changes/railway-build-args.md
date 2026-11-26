@@ -88,7 +88,7 @@ The gates ran locally on Node.js v24.12.0; CI uses Node.js 22.
 - [Design](../../openspec/changes/railway-build-args/design.md)
 - [Tasks](../../openspec/changes/railway-build-args/tasks.md)
 - ADR: Not applicable here. The cross-cutting decision to host the portal and
-  the API on Railway is recorded in `pta-back` ADR-0003 ("Hosting on Railway and
+  the API on Railway is recorded in `pta-back` ADR-0005 ("Hosting on Railway and
   Supabase"). This change only implements its consequence for the portal image:
   a local delivery detail with no alternative that would outlive it.
 
