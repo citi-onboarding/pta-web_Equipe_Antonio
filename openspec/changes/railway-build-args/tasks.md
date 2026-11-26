@@ -2,12 +2,12 @@
 
 - [x] 1.1 Bound the S1-15 web task. It has no pending decisions; the hosting decision is recorded in `pta-back` ADR-0003.
 - [x] 1.2 Write the proposal and design, and declare `skip_specs: true` because no spec-level behavior changes.
-- [ ] 1.3 Run `openspec validate railway-build-args --strict` and review the artifacts with the manager.
+- [x] 1.3 Run `openspec validate railway-build-args --strict` and review the artifacts with the manager.
 
 ## 2. Red
 
-- [ ] 2.1 The developer writes the delivery guard test in `tests/delivery/`. For every key of the environment schema, the `builder` stage must declare `ARG <key>=<schema default>` before the `pnpm build` step.
-- [ ] 2.2 Run the guard test and record the failure against the current Dockerfile.
+- [x] 2.1 The developer writes the delivery guard test in `tests/delivery/`. For every key of the environment schema, the `builder` stage must declare `ARG <key>=<schema default>` before the `pnpm build` step.
+- [x] 2.2 Run the guard test and record the failure against the current Dockerfile. `pnpm exec vitest run tests/delivery/dockerfile.test.ts` — `Tests  1 failed (1)`: `AssertionError: ARG VITE_APP_NAME=DistriLux Portal: expected -1 to be greater than -1`.
 
 ## 3. Green
 
