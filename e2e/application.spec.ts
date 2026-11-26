@@ -93,6 +93,12 @@ test("serves an accessible Portuguese not-found page through the SPA fallback", 
     .analyze();
 
   expect(accessibility.violations).toEqual([]);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  const darkAccessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(darkAccessibility.violations).toEqual([]);
 });
 
 test("reports static asset health", async ({ request }) => {
