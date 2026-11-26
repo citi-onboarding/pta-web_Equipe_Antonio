@@ -23,7 +23,7 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                                      | Title                                                          | Status   | Superseded by |
 | ------------------------------------------- | -------------------------------------------------------------- | -------- | ------------- |
-| [0001](0001-design-skill-for-interfaces.md) | Build interfaces through the citi-distrilux-design agent skill | Proposed | —             |
+| [0001](0001-design-skill-for-interfaces.md) | Build interfaces through the citi-distrilux-design agent skill | Accepted | —             |
 
 <!--
 Add one row per ADR, newest first.

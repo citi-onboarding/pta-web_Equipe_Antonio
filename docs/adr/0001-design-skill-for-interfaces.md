@@ -1,8 +1,8 @@
 ---
 title: ADR-0001
-status: proposed
+status: accepted
 date: 2026-11-25
-owners: []
+owners: [bruno-rodrigues0, AntonioNetoG]
 tags: [design-system, agent-skills, tooling]
 supersedes: null
 superseded_by: null
@@ -12,15 +12,16 @@ superseded_by: null
 
 ## Context
 
-DistriLux adopted a new visual identity (v2, "luz"): electric blue on a dark
-stage, the D-with-bolt logo, Saira and Barlow, light and dark themes, status
+The team proposed a visual identity for DistriLux (v2, "luz"), pending the
+client's approval of the logo: electric blue on a dark stage, the D-with-bolt
+logo, Saira and Barlow, light and dark themes, status
 colors kept apart from the brand color, and a CITi co-brand. The identity lives
 in the team's brand manual and in the DistriLux design system tokens, outside
 this repository.
 
 Most interface code here is written with AI agents. Without the identity in the
 repository, each agent invents colors, fonts and copy per screen, and the
-web portal (React, Vite, Tailwind CSS 4) drifts from the web portal and from the mobile app. Generic
+web portal (React, Vite, Tailwind CSS 4) drifts from the mobile app. Generic
 interface quality (contrast, focus, type rendering, motion) also depended on
 skills installed on individual machines, so two developers could get different
 reviews of the same screen.
@@ -60,6 +61,8 @@ reviews of the same screen.
   repositories; a brand change must be applied to both.
 - Until the token migration lands, the skill describes a target the current
   code does not meet yet.
+- The logo and the v2 palette are a team proposal. If the client supplies her
+  own logo, `assets/` and `references/brand.md` change.
 
 ## Alternatives considered
 
