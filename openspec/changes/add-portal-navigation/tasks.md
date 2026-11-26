@@ -50,3 +50,10 @@
 - [x] 8.3 Grant sellers access through the existing role matrix and rerun the router tests.
 - [x] 8.4 Review the route and role matrix for duplication.
 - [x] 8.5 Run the quality gates and record the results in the change summary.
+
+## 9. Dark-theme contrast on the not-found page
+
+- [ ] 9.1 Specify legible not-found content in both color schemes and validate the OpenSpec change.
+- [ ] 9.2 Add a dark-scheme axe check to the not-found browser test and record the failing contrast result.
+- [ ] 9.3 Apply the access-denied link colors to the not-found page and rerun the browser tests.
+- [ ] 9.4 Run the quality gates and record the results in the change summary.

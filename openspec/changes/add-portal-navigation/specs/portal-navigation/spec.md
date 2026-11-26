@@ -133,6 +133,11 @@ The portal SHALL show a not-found page in Portuguese for unknown addresses.
 - **WHEN** a user navigates to `/qualquer-coisa`
 - **THEN** the portal displays the heading `Página não encontrada`.
 
+#### Scenario: The not-found page is legible in both color schemes
+
+- **WHEN** a user whose system uses the light or the dark color scheme navigates to an unknown address
+- **THEN** the not-found page passes the WCAG 2.1 A and AA checks, including color contrast.
+
 ### Requirement: The local development preview supports role selection
 
 The local development preview SHALL offer a profile selector. Selecting a role SHALL open that role's landing page and SHALL retain the selection for the current tab session. The production build SHALL omit the selector.
