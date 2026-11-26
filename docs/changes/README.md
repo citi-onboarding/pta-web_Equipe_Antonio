@@ -28,8 +28,9 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID | Title | Status | Related ADRs |
-| --------- | ----- | ------ | ------------ |
+| Change ID          | Title                                                               | Status      | Related ADRs |
+| ------------------ | ------------------------------------------------------------------- | ----------- | ------------ |
+| railway-build-args | [S1-15 Build arguments for the portal image](railway-build-args.md) | in-progress | —            |
 
 <!--
 Add one row per change doc.

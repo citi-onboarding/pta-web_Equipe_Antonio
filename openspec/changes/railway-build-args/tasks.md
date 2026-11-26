@@ -18,12 +18,12 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Review the Dockerfile and the guard test for clarity without changing behavior, and keep the test green.
+- [x] 4.1 Review the Dockerfile and the guard test for clarity without changing behavior, and keep the test green. No structural change was needed. `pnpm exec vitest run tests/delivery/dockerfile.test.ts` — `Tests  1 passed (1)`.
 
 ## 5. Consolidation
 
-- [ ] 5.1 Build the image with and without `--build-arg VITE_API_URL=https://api.example.test`, and confirm which URL the served JavaScript contains.
-- [ ] 5.2 Document the build arguments in the README section on static delivery.
-- [ ] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, and `pnpm build`.
-- [ ] 5.4 Write `docs/changes/railway-build-args.md` from `docs/templates/change.md`. Record that no ADR is needed here because `pta-back` ADR-0003 holds the hosting decision.
-- [ ] 5.5 Review the branch against the repository rules and prepare the pull request.
+- [x] 5.1 Build the image with and without `--build-arg VITE_API_URL=https://api.example.test`, and confirm which URL the served JavaScript contains.
+- [x] 5.2 Document the build arguments in the README section on static delivery.
+- [x] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, and `pnpm build`. All passed; the results are recorded in `docs/changes/railway-build-args.md`.
+- [x] 5.4 Write `docs/changes/railway-build-args.md` from `docs/templates/change.md`. Record that no ADR is needed here because `pta-back` ADR-0003 holds the hosting decision.
+- [x] 5.5 Review the branch against the repository rules and prepare the pull request.
