@@ -41,7 +41,9 @@ Rules:
 ## CITi co-brand
 
 `citi-logo.svg` (fill `--citi-cor`, fallback `#1FD17A`), `citi-logo-mono.svg`
-(`currentColor`) and `citi-logo-branco.svg`. Part ids: `citi-c`,
+(`currentColor`) and `citi-logo-branco.svg`. Used inline, the SVG's `--citi-cor`
+property takes the `citi` token (`var(--citi)`); as an `<img>` the fallback
+applies. Part ids: `citi-c`,
 `citi-haste-i`, `citi-ponto-i`, `citi-t-onda`, `citi-ponto-i2`. The vector was
 traced from `logo_citi.png`; replace it with CITi's official vector when the
 team receives one, keeping the ids.

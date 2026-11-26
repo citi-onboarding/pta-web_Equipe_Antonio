@@ -23,6 +23,7 @@ Target shape of `src/styles/tokens.json` (values from `references/tokens.md`):
       "ink": "#0B1220",
       "inkMuted": "#4B5563",
       "line": "#CDD4DD",
+      "lineForte": "#6B7583",
       "azul": "#0A4FD6",
       "azulHover": "#083FAD",
       "onAzul": "#FFFFFF",
@@ -104,6 +105,9 @@ with `bg-ok-bg` / `bg-warn-bg` / `bg-bad-bg`; icon and label text in `ok` /
 
 **Card** — `rounded-lg border border-line bg-surface-raised p-6`. Native
 shadows only for floating sheets and menus.
+
+**Text field** — the resting border is `border-line-forte` (3:1, WCAG 1.4.11),
+never `border-line`, which is decorative (1.5:1).
 
 ## 4. Logo
 

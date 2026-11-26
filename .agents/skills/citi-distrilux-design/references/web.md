@@ -24,6 +24,7 @@ happens in CSS variables, and no component needs `dark:`.
   --ink: #0b1220;
   --ink-muted: #4b5563;
   --line: #cdd4dd;
+  --line-forte: #6b7583;
   --azul: #0a4fd6;
   --azul-hover: #083fad;
   --on-azul: #ffffff;
@@ -37,16 +38,21 @@ happens in CSS variables, and no component needs `dark:`.
   --warn-bg: #fbefcf;
   --bad: #a3202a;
   --bad-bg: #fbe1e3;
+  /* Brand constants: the same in both themes, so they stay on :root only. */
+  --palco: #050807;
+  --citi: #1fd17a;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    /* dark values */
+    /* dark values; line-forte keeps its light value */
+    --line-forte: #6b7583;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   /* same dark values */
+  --line-forte: #6b7583;
   color-scheme: dark;
 }
 
@@ -57,6 +63,7 @@ happens in CSS variables, and no component needs `dark:`.
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
+  --color-line-forte: var(--line-forte);
   --color-azul: var(--azul);
   --color-azul-hover: var(--azul-hover);
   --color-on-azul: var(--on-azul);
@@ -69,6 +76,8 @@ happens in CSS variables, and no component needs `dark:`.
   --color-warn-bg: var(--warn-bg);
   --color-bad: var(--bad);
   --color-bad-bg: var(--bad-bg);
+  --color-palco: var(--palco);
+  --color-citi: var(--citi);
 
   --font-display: "Saira", "Arial Narrow", system-ui, sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
@@ -91,6 +100,9 @@ body {
   outline-offset: 2px;
 }
 ```
+
+Tailwind 4 reads a CSS variable in an arbitrary value as `utility-(--name)`. The
+Tailwind 3 form `utility-[--name]` compiles to invalid CSS.
 
 To keep the default Tailwind palette out of components, also add
 `--color-*: initial;` at the top of `@theme inline` (then re-add `white`,
@@ -134,11 +146,12 @@ const variant = {
 ```
 
 **Field** — label above, always visible (Saira 600 13px `text-ink-muted`),
-input `h-12 rounded-md border border-line bg-surface px-3.5 text-base text-ink
-hover:border-prata focus:border-azul focus:outline-none
+input `h-12 rounded-md border border-line-forte bg-surface px-3.5 text-base text-ink
+hover:border-ink-muted focus:border-azul focus:outline-none
 focus-visible:outline-2 focus-visible:outline-offset-2
-focus-visible:outline-azul`. Error text in `text-bad`, linked with
-`aria-describedby`.
+focus-visible:outline-azul`. The resting border is `line-forte` (3:1, WCAG
+1.4.11); `line` is decorative and never outlines a field. Error text in
+`text-bad`, linked with `aria-describedby`.
 
 **Card** — `rounded-lg border border-line bg-surface-raised p-6`. No shadow.
 
@@ -173,7 +186,7 @@ the logo follows the theme without separate files:
 
 Props: `variant: "full" | "no-tagline" | "symbol"`, `decorative?: boolean`
 (sets `aria-hidden` and drops the label). A `CitiLogo` follows the same
-pattern with `fill-[--citi]` only inside the co-brand.
+pattern with `fill-citi` only inside the co-brand.
 
 ## 4. Login and brand screens
 

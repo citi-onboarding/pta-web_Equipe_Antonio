@@ -8,21 +8,22 @@ change.
 
 ## Color — product
 
-| Token            | Light                  | Dark                    | Role                                                      | Web utility           | Mobile key      |
-| ---------------- | ---------------------- | ----------------------- | --------------------------------------------------------- | --------------------- | --------------- |
-| `surface`        | `#FFFFFF`              | `#06080C`               | Page background                                           | `bg-surface`          | `surface`       |
-| `surface-alt`    | `#EEF1F5`              | `#0E131B`               | Sky gradient end, rails, segmented control track          | `bg-surface-alt`      | `surfaceAlt`    |
-| `surface-raised` | `#F7F9FB`              | `#151B25`               | Cards, forms                                              | `bg-surface-raised`   | `surfaceRaised` |
-| `ink`            | `#0B1220`              | `#EEF2F7`               | Primary text, "DISTRI"                                    | `text-ink`            | `ink`           |
-| `ink-muted`      | `#4B5563`              | `#A3ADBB`               | Secondary text, field labels                              | `text-ink-muted`      | `inkMuted`      |
-| `line`           | `#CDD4DD`              | `#2A3340`               | 1px decorative borders and dividers                       | `border-line`         | `line`          |
-| `azul`           | `#0A4FD6`              | `#4C8DFF`               | Primary button, links, focus ring, "LUX", symbol          | `bg-azul` `text-azul` | `azul`          |
-| `azul-hover`     | `#083FAD`              | `#75A7FF`               | Primary button hover / pressed                            | `bg-azul-hover`       | `azulHover`     |
-| `on-azul`        | `#FFFFFF`              | `#04101F`               | Text and icons on `azul`                                  | `text-on-azul`        | `onAzul`        |
-| `energia`        | `#2F86FF`              | `#7DB5FF`               | Glow, LEDs, energy pulse. Never text                      | `bg-energia`          | `energia`       |
-| `energia-halo`   | `rgba(47,134,255,.30)` | `rgba(125,181,255,.32)` | Radial halo behind a lit icon                             | — (CSS var)           | `energiaHalo`   |
-| `prata`          | `#A7B0BC`              | `#8E98A6`               | Decorative silver: road edge, rims, off state. Never text | `bg-prata`            | `prata`         |
-| `prata-forte`    | `#6B7583`              | `#B5BEC9`               | Tagline, logo speed lines, muted icons                    | `text-prata-forte`    | `prataForte`    |
+| Token            | Light                  | Dark                    | Role                                                                                                        | Web utility           | Mobile key      |
+| ---------------- | ---------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- | --------------- |
+| `surface`        | `#FFFFFF`              | `#06080C`               | Page background                                                                                             | `bg-surface`          | `surface`       |
+| `surface-alt`    | `#EEF1F5`              | `#0E131B`               | Sky gradient end, rails, segmented control track                                                            | `bg-surface-alt`      | `surfaceAlt`    |
+| `surface-raised` | `#F7F9FB`              | `#151B25`               | Cards, forms                                                                                                | `bg-surface-raised`   | `surfaceRaised` |
+| `ink`            | `#0B1220`              | `#EEF2F7`               | Primary text, "DISTRI"                                                                                      | `text-ink`            | `ink`           |
+| `ink-muted`      | `#4B5563`              | `#A3ADBB`               | Secondary text, field labels                                                                                | `text-ink-muted`      | `inkMuted`      |
+| `line`           | `#CDD4DD`              | `#2A3340`               | 1px decorative borders and dividers; decorative only: never the only boundary of a field or control (1.5:1) | `border-line`         | `line`          |
+| `line-forte`     | `#6B7583`              | `#6B7583`               | Border of fields and controls (3:1 minimum, WCAG 1.4.11)                                                    | `border-line-forte`   | `lineForte`     |
+| `azul`           | `#0A4FD6`              | `#4C8DFF`               | Primary button, links, focus ring, "LUX", symbol                                                            | `bg-azul` `text-azul` | `azul`          |
+| `azul-hover`     | `#083FAD`              | `#75A7FF`               | Primary button hover / pressed                                                                              | `bg-azul-hover`       | `azulHover`     |
+| `on-azul`        | `#FFFFFF`              | `#04101F`               | Text and icons on `azul`                                                                                    | `text-on-azul`        | `onAzul`        |
+| `energia`        | `#2F86FF`              | `#7DB5FF`               | Glow, LEDs, energy pulse. Never text                                                                        | `bg-energia`          | `energia`       |
+| `energia-halo`   | `rgba(47,134,255,.30)` | `rgba(125,181,255,.32)` | Radial halo behind a lit icon                                                                               | — (CSS var)           | `energiaHalo`   |
+| `prata`          | `#A7B0BC`              | `#8E98A6`               | Decorative silver: road edge, rims, off state. Never text                                                   | `bg-prata`            | `prata`         |
+| `prata-forte`    | `#6B7583`              | `#B5BEC9`               | Tagline, logo speed lines, muted icons                                                                      | `text-prata-forte`    | `prataForte`    |
 
 ## Color — status (added in manual v2, not brand)
 
@@ -53,19 +54,21 @@ constants that do not change with theme:
 
 ## Measured pairs
 
-| Pair                           | Light                    | Dark |
-| ------------------------------ | ------------------------ | ---- |
-| `ink` / `surface`              | 18.7                     | 17.8 |
-| `ink` / `surface-raised`       | —                        | 15.4 |
-| `ink-muted` / `surface`        | 7.6                      | 8.8  |
-| `ink-muted` / `surface-raised` | —                        | 7.6  |
-| `azul` / `surface`             | 6.8                      | 6.3  |
-| `azul` / `surface-raised`      | —                        | 5.4  |
-| `on-azul` / `azul`             | 6.8                      | 6.0  |
-| `prata-forte` / `surface`      | 4.7                      | 10.7 |
-| `prata-forte` / `surface-alt`  | **4.1 — fails for text** | —    |
-| `prata` / `surface`            | 2.2 — decorative only    | —    |
-| `citi` / `palco`               | —                        | 10.0 |
+| Pair                            | Light                    | Dark |
+| ------------------------------- | ------------------------ | ---- |
+| `ink` / `surface`               | 18.7                     | 17.8 |
+| `ink` / `surface-raised`        | —                        | 15.4 |
+| `ink-muted` / `surface`         | 7.6                      | 8.8  |
+| `ink-muted` / `surface-raised`  | —                        | 7.6  |
+| `azul` / `surface`              | 6.8                      | 6.3  |
+| `azul` / `surface-raised`       | —                        | 5.4  |
+| `on-azul` / `azul`              | 6.8                      | 6.0  |
+| `prata-forte` / `surface`       | 4.7                      | 10.7 |
+| `prata-forte` / `surface-alt`   | **4.1 — fails for text** | —    |
+| `line-forte` / `surface`        | 4.7                      | 4.3  |
+| `line-forte` / `surface-raised` | 4.4                      | 3.7  |
+| `prata` / `surface`             | 2.2 — decorative only    | —    |
+| `citi` / `palco`                | —                        | 10.0 |
 
 ## Type
 

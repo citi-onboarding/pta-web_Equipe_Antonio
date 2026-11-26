@@ -102,6 +102,8 @@ and say in the report which checks were not run.
 | Two filled blue buttons on one screen                                          | Demote one to the outlined variant                                         |
 | A status shown only by color                                                   | Add the icon and the label                                                 |
 | `prata`, `energia` or `line` used for text                                     | Use `ink-muted` or `prata-forte`                                           |
+| A form field or control outlined only with `line`                              | Use `line-forte`; `line` is decorative (1.5:1)                             |
+| A web class with `-[--name]`                                                   | Use a token utility or `-(--name)`                                         |
 | Saira below 13px, below weight 600, or in running text                         | Switch to Barlow                                                           |
 | A logo built from text or a retyped path                                       | Use the `Logo` component fed by `logo-paths.json`                          |
 | Glow, gradient or shadow on the logo over a light surface                      | Remove it                                                                  |
