@@ -70,6 +70,14 @@ function makeRepo({
   return root;
 }
 
+/** Adds a vendored, non-CITi skill (for example `better-ui`) to a repo. */
+function addVendoredSkill(root: string, name = "better-ui") {
+  const dir = path.join(root, ".agents", "skills", name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "SKILL.md"), skillBody(name), "utf8");
+  return name;
+}
+
 const problemsOf = (root: string) => checkCitiSkills({ root }).problems;
 
 describe("readFrontMatter", () => {
@@ -281,5 +289,40 @@ describe("this repository", () => {
 
     expect(tracked).not.toMatch(/citi-/);
     expect(tracked).toMatch(/openspec-/);
+  });
+});
+
+describe("vendored skills", () => {
+  it("mirrors a vendored skill so Claude Code discovers it", () => {
+    const root = makeRepo();
+    const name = addVendoredSkill(root);
+
+    const results = syncMirror({ root });
+
+    expect(results.map((result) => result.name)).toContain(name);
+    expect(
+      fs.existsSync(path.join(claudeSkillsDir(root), name, "SKILL.md")),
+    ).toBe(true);
+    expect(problemsOf(root)).toEqual([]);
+  });
+
+  it("leaves the OpenSpec skills generated in both trees untouched", () => {
+    const root = makeRepo();
+
+    const results = syncMirror({ root });
+
+    expect(results.map((result) => result.name)).not.toContain(
+      "openspec-propose",
+    );
+    const generated = path.join(claudeSkillsDir(root), "openspec-propose");
+    expect(fs.lstatSync(generated).isSymbolicLink()).toBe(false);
+  });
+
+  it("reports a vendored skill whose mirror is missing", () => {
+    const root = makeRepo();
+    syncMirror({ root });
+    const name = addVendoredSkill(root);
+
+    expect(problemsOf(root).join("\n")).toContain(`.claude/skills/${name}`);
   });
 });
