@@ -19,6 +19,12 @@ FROM base AS builder
 
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
+ARG VITE_APP_NAME="DistriLux Portal"
+ARG VITE_APP_URL=http://localhost:5173
+ARG VITE_API_URL=http://localhost:3001
+ENV VITE_APP_NAME=$VITE_APP_NAME \
+    VITE_APP_URL=$VITE_APP_URL \
+    VITE_API_URL=$VITE_API_URL
 RUN pnpm rebuild && pnpm build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner

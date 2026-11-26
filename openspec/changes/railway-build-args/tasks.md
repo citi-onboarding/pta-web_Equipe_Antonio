@@ -11,10 +11,10 @@
 
 ## 3. Green
 
-- [ ] 3.1 In the `builder` stage, before `RUN pnpm rebuild && pnpm build`:
+- [x] 3.1 In the `builder` stage, before `RUN pnpm rebuild && pnpm build`:
   - declare one `ARG` with the schema default for each public variable;
   - export the variables with `ENV`.
-- [ ] 3.2 Run the guard test and record that it passes.
+- [x] 3.2 Run the guard test and record that it passes. `pnpm exec vitest run tests/delivery/dockerfile.test.ts` — `Tests  1 passed (1)`.
 
 ## 4. Refactor
 
