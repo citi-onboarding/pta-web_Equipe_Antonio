@@ -2,8 +2,8 @@
 
 Repository rules live in the mobile `AGENTS.md`, "Architecture rules (R1–R7)".
 R6 is the one this skill touches most: colors, fonts and radii come from
-`src/styles/tokens.json`, guarded by `test/literal-colors.ts`. Cite it; do not
-restate it.
+`src/styles/tokens.json`. Mobile gets `test/literal-colors.ts` with S1-03 to
+guard it. Cite the rule; do not restate it.
 
 ## 1. Token migration (first change, once)
 
@@ -23,6 +23,7 @@ Target shape of `src/styles/tokens.json` (values from `references/tokens.md`):
       "ink": "#0B1220",
       "inkMuted": "#4B5563",
       "line": "#CDD4DD",
+      "lineForte": "#6B7583",
       "azul": "#0A4FD6",
       "azulHover": "#083FAD",
       "onAzul": "#FFFFFF",
@@ -44,12 +45,102 @@ Target shape of `src/styles/tokens.json` (values from `references/tokens.md`):
 }
 ```
 
-How NativeWind consumes it: generate CSS variables from the JSON in
-`tailwind.config.js` and point each color at `var(--…)`, with the light set on
-`:root` and the dark set under NativeWind's dark scheme. Components then use
-`bg-surface`, `text-ink`, `bg-azul` with no `dark:` prefix. `tokens.ts` keeps
-exporting raw values for native APIs; expose a `useTokens()` hook that picks
-`light` or `dark` from `useColorScheme()` for places like
+How NativeWind consumes it. The hex values live only in `tokens.json` (R6): the
+Tailwind config and the theme module both read the file, and nothing else
+retypes a color. Components then use `bg-surface`, `text-ink`, `bg-azul` with no
+`dark:` prefix.
+
+1. `tailwind.config.js` points every theme color at a CSS variable named after
+   its `tokens.json` key in kebab-case. Both names are generated from the keys,
+   never typed. The `brand` constants do not change with the theme, so they pass
+   through as plain values.
+
+   ```js
+   const tokens = require("./src/styles/tokens.json");
+
+   const kebab = (key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+   const themeColors = Object.fromEntries(
+     Object.keys(tokens.colors.light).map((key) => [
+       kebab(key),
+       `var(--${kebab(key)})`,
+     ]),
+   );
+   const brandColors = Object.fromEntries(
+     Object.entries(tokens.colors.brand).map(([key, value]) => [
+       kebab(key),
+       value,
+     ]),
+   );
+   // theme.extend.colors: { ...themeColors, ...brandColors }
+   ```
+
+   A plain `var(--x)` color works for `bg-azul`, but Tailwind 3 emits nothing for
+   an opacity modifier such as `bg-azul/50`. The DistriLux tokens do not use
+   one; a color that needs it takes the channel form
+   `rgb(var(--azul-ch) / <alpha-value>)` from the NativeWind themes guide.
+
+2. A theme module builds the variable sets **once, at module level**:
+
+   ```ts
+   // src/styles/theme.ts
+   import { vars } from "nativewind";
+
+   import tokens from "./tokens.json";
+
+   const kebab = (key: string) =>
+     key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+   const toCssVars = (colors: Record<string, string>) =>
+     Object.fromEntries(
+       Object.entries(colors).map(([key, value]) => [`--${kebab(key)}`, value]),
+     );
+
+   export const themeVars = {
+     light: vars(toCssVars(tokens.colors.light)),
+     dark: vars(toCssVars(tokens.colors.dark)),
+   };
+   ```
+
+3. The root provider puts the chosen set on a root `View`. `useColorScheme()`
+   comes from `nativewind` and returns `colorScheme: "light" | "dark"`; a
+   `scheme` prop forces a theme.
+
+   ```tsx
+   // src/providers/theme-provider.tsx
+   import { useColorScheme } from "nativewind";
+   import type { ReactNode } from "react";
+   import { View } from "react-native";
+
+   import { themeVars } from "@/styles/theme";
+
+   export function ThemeProvider({
+     scheme,
+     children,
+   }: {
+     scheme?: "light" | "dark";
+     children: ReactNode;
+   }) {
+     const { colorScheme } = useColorScheme();
+     return (
+       <View
+         testID="theme-root"
+         className="flex-1"
+         style={themeVars[scheme ?? colorScheme]}
+       >
+         {children}
+       </View>
+     );
+   }
+   ```
+
+> **Never call `vars()` inside a component or a hook** (`style={vars({ … })}`).
+> Every render builds a new object. NativeWind compares the `style` by identity,
+> reads the new object as a changed theme and rebuilds the variable context of
+> the whole subtree, which renders again and enters a loop. This was seen in
+> Expo Go during the exploration of 25 Nov. The NativeWind docs show `vars()` at
+> module level but do not warn about this, so the rule is ours to keep.
+
+`tokens.ts` keeps exporting raw values for native APIs; expose a `useTokens()`
+hook that picks `light` or `dark` from `useColorScheme()` for places like
 `SystemUI.setBackgroundColorAsync`, `react-native-svg` fills and the status bar.
 
 Existing keys in use (`brand`, `brand.dark`, `background`, `ink.inverse`,
@@ -105,6 +196,9 @@ with `bg-ok-bg` / `bg-warn-bg` / `bg-bad-bg`; icon and label text in `ok` /
 **Card** — `rounded-lg border border-line bg-surface-raised p-6`. Native
 shadows only for floating sheets and menus.
 
+**Text field** — the resting border is `border-line-forte` (3:1, WCAG 1.4.11),
+never `border-line`, which is decorative (1.5:1).
+
 ## 4. Logo
 
 `react-native-svg` is installed. Build `Logo` in `src/shared/components/` from
@@ -140,3 +234,28 @@ Use the gates in the mobile `package.json` `verify` script. For visual work add
 a render test per theme (mock `useColorScheme`), assert that `StatusChip`
 exposes its text label, and run the screen on a device or simulator in both
 schemes. Anything not seen on a device is `Não verificado` in the report.
+
+Guard the module-level rule with a test: render the provider twice with the same
+theme and assert that the applied `style` is the same object. `vars()` returns
+an object that looks empty (`{}`; the values sit in opaque metadata), so
+`toEqual` cannot tell one theme from another or a cached object from a fresh
+one. Identity is the only thing to assert.
+
+```tsx
+it("applies the same style object on every render of a theme", async () => {
+  const view = await renderWithProviders(
+    <ThemeProvider scheme="dark">
+      <Text>x</Text>
+    </ThemeProvider>,
+  );
+  const first = screen.getByTestId("theme-root").props.style;
+
+  await view.rerender(
+    <ThemeProvider scheme="dark">
+      <Text>x</Text>
+    </ThemeProvider>,
+  );
+
+  expect(screen.getByTestId("theme-root").props.style).toBe(first);
+});
+```

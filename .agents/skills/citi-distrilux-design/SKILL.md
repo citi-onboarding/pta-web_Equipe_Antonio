@@ -44,11 +44,13 @@ This skill plugs into that flow; it does not replace it.
    rounded to the nearest one and listed in your report; a new token is a
    decision for the person, not for you.
 4. **Build with the existing components** (`Button`, and whatever
-   `src/shared/components` holds). A visual variant goes into the component's
-   variant API, not into a one-off class string at the call site.
+   `src/shared/ui/` holds on web or `src/shared/components/` on mobile). A
+   visual variant goes into the component's variant API, not into a one-off
+   class string at the call site.
 5. **Test the visual contract**, inside `citi-tdd-cycle`: accessible names,
-   status label text, and the no-literal-colors guard (mobile already has
-   `@test/literal-colors`; web gets an equivalent when the first feature ships).
+   status label text, and the no-literal-colors guard (mobile gets
+   `test/literal-colors.ts` with S1-03; web gets an equivalent when the first
+   feature ships).
 6. **Review** with the owner skills below, then report.
 
 ## Who decides what
@@ -102,6 +104,8 @@ and say in the report which checks were not run.
 | Two filled blue buttons on one screen                                          | Demote one to the outlined variant                                         |
 | A status shown only by color                                                   | Add the icon and the label                                                 |
 | `prata`, `energia` or `line` used for text                                     | Use `ink-muted` or `prata-forte`                                           |
+| A form field or control outlined only with `line`                              | Use `line-forte`; `line` is decorative (1.5:1)                             |
+| A web class with `-[--name]`                                                   | Use a token utility or `-(--name)`                                         |
 | Saira below 13px, below weight 600, or in running text                         | Switch to Barlow                                                           |
 | A logo built from text or a retyped path                                       | Use the `Logo` component fed by `logo-paths.json`                          |
 | Glow, gradient or shadow on the logo over a light surface                      | Remove it                                                                  |
