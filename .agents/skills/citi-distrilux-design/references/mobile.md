@@ -2,8 +2,8 @@
 
 Repository rules live in the mobile `AGENTS.md`, "Architecture rules (R1–R7)".
 R6 is the one this skill touches most: colors, fonts and radii come from
-`src/styles/tokens.json`, guarded by `test/literal-colors.ts`. Cite it; do not
-restate it.
+`src/styles/tokens.json`. Mobile gets `test/literal-colors.ts` with S1-03 to
+guard it. Cite the rule; do not restate it.
 
 ## 1. Token migration (first change, once)
 
