@@ -121,6 +121,14 @@ docker build -t vite-boilerplate .
 docker run --rm -p 3000:8080 vite-boilerplate
 ```
 
+Vite embeds the `VITE_*` values in the bundle at build time, so the image receives them as build arguments. Each `ARG` in the `builder` stage defaults to the value the environment schema defaults to, so a build without arguments keeps the local defaults:
+
+```bash
+docker build --build-arg VITE_API_URL=https://api.example.com -t vite-boilerplate .
+```
+
+Hosting providers that build this Dockerfile, such as Railway, pass a service variable to the build when it has the same name as the `ARG`. Changing a value requires a new build. A new public variable goes into the environment schema, `.env.example`, and the Dockerfile; `tests/delivery/dockerfile.test.ts` fails when the Dockerfile lacks one.
+
 ## Repository setup
 
 Rename the GitHub repository to `vite-boilerplate` after converting or creating it. Then enable template-repository mode and configure branch rules, required CI checks, CodeQL, dependency review, and valid CODEOWNERS for the organization when owner names are known.
