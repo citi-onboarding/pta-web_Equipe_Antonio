@@ -2,7 +2,7 @@
 change_id: add-portal-navigation
 date: 2026-11-24
 status: in-progress
-owners: []
+owners: [AlamGuilherme]
 tags: [portal, navigation]
 related_adrs: []
 openspec_change: openspec/changes/add-portal-navigation/
@@ -21,7 +21,7 @@ The app reads destinations, labels, role visibility, and landing URLs from `src/
 ## Resulting behavior
 
 - Sellers start at Clientes. Managers and finance users start at Painel. Admins start at Usuários.
-- After confirmation from DistriLux, Clientes em risco is the fourth destination in the seller menu. Sellers and managers can open the existing address directly. Finance users and admins see the no-access page.
+- Clientes em risco is the fourth destination in the seller menu, as listed in PRD section 10.1 and US-028 and confirmed by DistriLux on 2026-11-25. Sellers and managers can open the existing address directly. Finance users and admins see the no-access page.
 - All three order-facing roles use `/pedidos`. Sellers see Meus pedidos. Managers and finance users see Pedidos.
 - At 390 px the menu opens in a drawer. A selection, Escape, the close button, or a backdrop click dismisses it. Widening the viewport to the desktop breakpoint also closes the modal and restores desktop navigation.
 - Selecting Gerente in the local development preview opens Painel for Fernanda and survives a reload. A new independent tab starts as Patrícia.
@@ -56,6 +56,12 @@ Seller access follow-up:
 - `pnpm test src/app/router.test.tsx` reported 4 expected failures before granting access and 30 passing tests afterward.
 - `pnpm verify` and `pnpm test:coverage` passed with 83 tests across 14 files and 93.49% overall line coverage. TypeScript, ESLint, strict OpenSpec validation, and skill checks passed.
 - The Vite production build and all 10 Playwright tests passed. Playwright used alternate local ports with the same test settings and covered the seller's new link and a reload at its address, with axe checks.
+
+Dark-theme follow-up:
+
+- Before the fix, axe reported one color-contrast violation affecting both the 404 label and the return link. Each measured 3.77:1 against the dark background, below the required 4.5:1. The light theme passed.
+- After the fix, the same Chromium test passed the axe checks in both themes.
+- Local verification passed with Node.js 24.22.3: 83 unit tests, 10 browser tests using alternate local ports, 93.49% line coverage, production build, and strict OpenSpec validation.
 
 ## Related artifacts
 

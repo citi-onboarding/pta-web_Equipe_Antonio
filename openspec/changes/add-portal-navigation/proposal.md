@@ -12,7 +12,7 @@ S1-02 gives the DistriLux web portal a common navigation layout so each role can
 - Add browser coverage for changing the development preview profile, reloading, and opening an independent tab.
 - Close the mobile drawer when the user clicks its backdrop, while keeping clicks inside the drawer available for interaction.
 - Show a role-specific no-access page for known destinations outside the user's menu.
-- Give sellers access to the existing Clientes em risco destination after confirmation from DistriLux.
+- Give sellers access to the existing Clientes em risco destination as listed in PRD section 10.1 and US-028 and confirmed by DistriLux on 2026-11-25.
 
 ### In Scope
 

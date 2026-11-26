@@ -23,7 +23,7 @@ The existing React Router setup has a root page and a wildcard route. S1-02 intr
 
 ## Risks / Trade-offs
 
-- DistriLux confirmed Clientes em risco is available to SELLER and MANAGER in the web portal. Both roles use the existing address and placeholder. When the page loads real data, the API must limit sellers to their own customer portfolio.
+- PRD section 10.1 lists Clientes em risco for managers and for sellers limited to their own portfolio, and US-028 gives sellers their at-risk customers. Section 4.2 lists the at-risk view only under the manager, so the team confirmed the seller access with the DistriLux CEO at the kickoff on 2026-11-25. Both roles use the existing address and placeholder. When the page loads real data, the API must limit sellers to their own customer portfolio.
 - A filtered menu can be confused with data authorization. Keep UI behavior and backend access controls distinct when later tasks integrate authentication and data.
 - The viewport query must match the layout breakpoint. A browser test widens the viewport with the drawer open and verifies that the desktop menu is usable.
 

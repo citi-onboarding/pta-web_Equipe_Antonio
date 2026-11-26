@@ -53,7 +53,7 @@
 
 ## 9. Dark-theme contrast on the not-found page
 
-- [ ] 9.1 Specify legible not-found content in both color schemes and validate the OpenSpec change.
-- [ ] 9.2 Add a dark-scheme axe check to the not-found browser test and record the failing contrast result.
-- [ ] 9.3 Apply the access-denied link colors to the not-found page and rerun the browser tests.
-- [ ] 9.4 Run the quality gates and record the results in the change summary.
+- [x] 9.1 Specify legible not-found content in both color schemes and validate the OpenSpec change.
+- [x] 9.2 Add a dark-scheme axe check to the not-found browser test and record the failing contrast result.
+- [x] 9.3 Apply the access-denied link colors to the not-found page and rerun the browser tests.
+- [x] 9.4 Run the quality gates and record the results in the change summary.
