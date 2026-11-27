@@ -1,0 +1,78 @@
+---
+change_id: add-portal-sign-out
+date: 2026-11-27
+status: in-progress
+owners: []
+tags: [authentication, portal, accessibility]
+related_adrs: [ADR-0003]
+openspec_change: openspec/changes/add-portal-sign-out/
+---
+
+# S1-07 Portal sign-out and role-guarded pages
+
+## Objective
+
+Let a signed-in user end the portal session with `Sair`, so the next person at the same computer sees nothing, and align the no-access page with PRD US-001. The change builds on the unmerged S1-04 branch and the merged S1-01 logout contract.
+
+## Change made
+
+- Added `logout(client)` in `src/features/auth/api/logout.ts`, which posts to `api/v1/auth/logout` and validates the empty `204` body with `z.undefined()`.
+- Added `useSignOut` in `src/app/session/use-sign-out.ts`. On success and on every failure it discards the token, clears the query cache and opens `/entrar` replacing the history entry, in that order. An in-flight ref sends one request while a sign-out is pending. See ADR-0003.
+- `AppLayout` stays render-only and receives `onSignOut` and `signingOut` as props. `SessionBoundary` wires the hook. While pending, `Sair` reads `Saindo…` with `aria-disabled="true"` and no native `disabled`. `createPortalRoutes(user, onSignOut)` defaults to a no-op so layout tests need no providers.
+- The no-access heading is now `Você não tem acesso a esta página` (PRD US-001). The paragraph and the link are unchanged.
+- The page × role matrix in `navigation.ts` is proved against PRD table 4.2 by a test written literally from the table. No role mapping changed.
+- **File names (D1):** the task text asks for `require-role.tsx` and `forbidden-page.tsx`. S1-04 already delivered that behavior as `SessionBoundary`, `SessionPage` and `AccessDeniedPage`, so checklist items 2 and 3 were delivered structurally by S1-04 and completed here with copy and tests. The file names differ from the task text by decision.
+- Browser tests: the e2e auth mock answers logout with `204`, and `recordLogout` records the `Authorization` header and can simulate other statuses.
+
+## Resulting behavior
+
+- Selecting `Sair` sends one logout request with the tab token, then the token is gone, cached data is removed and `/entrar` opens with `Entrar no portal`.
+- A `401`, a server error, a network failure or a timeout on the logout call ends the session in the same way, with no error message.
+- A second activation while pending sends no second request.
+- After sign-out, the back button and every internal address (`/` and the ten destinations) lead to `/entrar`, with no `GET /api/v1/auth/me` request.
+- A seller signing in after a manager on the same tab sees only the seller's e-mail, menu and data.
+- A signed-in seller opening `/painel` sees `Você não tem acesso a esta página` with the seller menu and a link to `/clientes`; a manager opens the `Painel` normally.
+
+## Impact
+
+- **Routes and navigation:** no new route. The no-access heading changes. The `Sair` control is now active for every role.
+- **API:** consumes the merged S1-01 `POST /api/v1/auth/logout` without changes. No new environment variable, dependency or secret.
+- **Security:** token and cache are discarded on every sign-out. Trade-off accepted in ADR-0003: if the request never reaches the API, the server session lives until its idle deadline.
+- **Compatibility:** `AppLayout` has two new required props and `createPortalRoutes` a new optional parameter; no other caller exists. The `add-portal-navigation` change still carries the old heading in its scenarios, and this change's `portal-navigation` delta must be archived after it and after `add-portal-sign-in`.
+- **Branch:** built on `feat/s1-04-tela-entrar` (`30b7ab7`). Until S1-04 merges, the pull request diff against `develop` includes S1-04's commits. Rebasing afterwards is accepted debt.
+- **Pending work (D4):** global handling of a `401` on protected requests other than `GET /api/v1/auth/me` is not part of this change. ADR-0002 assigned it to S1-07; the decision for this task is that only sign-out ships. It must be done with the first screen that loads real protected data, preserving ADR-0003.
+
+## Validations executed
+
+Node.js 22.23.5. `pnpm` is not on this machine's PATH, so every command ran through `npx -y pnpm@12.5.1`. Vitest ran with `--maxWorkers=2`.
+
+- `pnpm format:check`: `All matched files use Prettier code style!`
+- `pnpm typecheck`: `tsc --noEmit` exited 0.
+- `pnpm lint`: `eslint .` exited 0.
+- `pnpm exec vitest run --maxWorkers=2`: `Test Files 31 passed (31)`, `Tests 235 passed (235)`.
+- `pnpm spec:validate`: `Totals: 4 passed, 0 failed (4 items)`.
+- `pnpm skills:check`: 17 skills mirrored (8 `citi-*`), 6 `openspec-*` skills in both targets.
+- `pnpm test:coverage --maxWorkers=2`: 31 files and 235 tests passed; statements 96.42%, branches 90.17%, functions 94.28%, lines 96.38%.
+- `pnpm build`: 215 modules transformed, `built in 285ms`.
+- `pnpm exec openspec validate add-portal-sign-out --strict --no-interactive`: `Change 'add-portal-sign-out' is valid`.
+- `pnpm test:e2e` (Playwright, Chromium 1255, API answered by `page.route`): `41 passed (29.6s)`.
+- Light and dark screenshots at 390 px and 1280 px for the `Sair` control and the no-access page are in `docs/changes/screenshots/add-portal-sign-out/`. Axe (WCAG 2.0/2.1 A and AA) reported no violation in any of the eight cases.
+- Manual check with one seeded user per role against the local API (T15): **not done yet**. It is recorded here without tokens or passwords once the person who ran it reports the result.
+
+## Related artifacts
+
+- Proposal: [`openspec/changes/add-portal-sign-out/proposal.md`](../../openspec/changes/add-portal-sign-out/proposal.md)
+- Specifications: [`auth`](../../openspec/changes/add-portal-sign-out/specs/auth/spec.md) and [`portal-navigation`](../../openspec/changes/add-portal-sign-out/specs/portal-navigation/spec.md)
+- Design: [`openspec/changes/add-portal-sign-out/design.md`](../../openspec/changes/add-portal-sign-out/design.md)
+- Tasks: [`openspec/changes/add-portal-sign-out/tasks.md`](../../openspec/changes/add-portal-sign-out/tasks.md)
+- ADRs: [ADR-0003](../adr/0003-sign-out-always-ends-the-browser-session.md), building on [ADR-0002](../adr/0002-tab-scoped-portal-session.md)
+- Related changes: [S1-04 Portal sign-in](add-portal-sign-in.md)
+
+## Usage
+
+Select `Sair` in the portal header. For local review, run the API with the S1-06 seeded users, sign in at `/entrar` with each role and sign out.
+
+## Implementation notes
+
+- ADR evaluation: ADR-0003 was created. The trigger that fired is the security invariant: any path that ends a session must discard the token and the cached data, even when the API call fails. The alternatives and the accepted trade-off are in the ADR.
+- Browser tests must not load a new document after `Sair`, because the `startSignedIn` helper seeds the token again in every new document.
