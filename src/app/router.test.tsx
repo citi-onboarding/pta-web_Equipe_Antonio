@@ -166,7 +166,7 @@ describe("application router", () => {
     expect(
       content.getByRole("heading", {
         level: 1,
-        name: "Sem acesso a esta página",
+        name: "Você não tem acesso a esta página",
       }),
     ).toBeInTheDocument();
     expect(

@@ -5,7 +5,7 @@ import { PageHeading } from "@/shared/ui/page-heading";
 export function AccessDeniedPage({ homePath }: { homePath: string }) {
   return (
     <>
-      <PageHeading title="Sem acesso a esta página" />
+      <PageHeading title="Você não tem acesso a esta página" />
       <p className="mt-4 text-zinc-600 dark:text-zinc-400">
         O seu perfil não tem acesso a este endereço.
       </p>

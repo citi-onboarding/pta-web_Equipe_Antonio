@@ -10,7 +10,10 @@ test("a restricted address keeps the seller menu and offers a way home", async (
   await page.goto("/usuarios");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Sem acesso a esta página" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Você não tem acesso a esta página",
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Menu principal" }).getByRole("link"),

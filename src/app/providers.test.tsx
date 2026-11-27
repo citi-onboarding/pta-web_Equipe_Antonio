@@ -409,7 +409,7 @@ describe("AppProviders", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: "Sem acesso a esta página",
+          name: "Você não tem acesso a esta página",
         }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(restrictedPath);
