@@ -49,11 +49,16 @@ function createProtectedChildren(): RouteObject[] {
   ];
 }
 
-export function createPortalRoutes(user: PortalUser): RouteObject[] {
+export function createPortalRoutes(
+  user: PortalUser,
+  onSignOut: () => void = () => undefined,
+): RouteObject[] {
   return [
     {
       path: "/",
-      element: <AppLayout user={user} />,
+      element: (
+        <AppLayout user={user} onSignOut={onSignOut} signingOut={false} />
+      ),
       errorElement: <RouteErrorPage />,
       children: createProtectedChildren(),
     },

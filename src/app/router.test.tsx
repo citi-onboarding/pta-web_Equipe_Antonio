@@ -62,8 +62,8 @@ const cases = [
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
-function renderPortal(user: TestUser, path = "/") {
-  const router = createMemoryRouter(createPortalRoutes(user), {
+function renderPortal(user: TestUser, path = "/", onSignOut?: () => void) {
+  const router = createMemoryRouter(createPortalRoutes(user, onSignOut), {
     initialEntries: [path],
   });
   render(<RouterProvider router={router} />);
@@ -94,6 +94,32 @@ describe("application router", () => {
       within(menu).getByRole("link", { name: user.title }),
     ).toHaveAttribute("aria-current", "page");
   });
+
+  it.each(cases)("offers an available Sair control to $role", (user) => {
+    renderPortal(user);
+
+    const signOut = within(screen.getByRole("banner")).getByRole("button", {
+      name: "Sair",
+    });
+    expect(signOut).toBeEnabled();
+    expect(signOut).not.toHaveAttribute("aria-disabled");
+  });
+
+  it.each(cases)(
+    "asks to sign out once when $role selects Sair",
+    async (user) => {
+      const onSignOut = vi.fn();
+      renderPortal(user, "/", onSignOut);
+
+      await userEvent.click(
+        within(screen.getByRole("banner")).getByRole("button", {
+          name: "Sair",
+        }),
+      );
+
+      expect(onSignOut).toHaveBeenCalledTimes(1);
+    },
+  );
 
   describe.each(cases)("destinations for $role", (user) => {
     const destinations = user.menu.map(([title, path]) => ({ title, path }));

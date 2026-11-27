@@ -45,5 +45,12 @@ export function SessionBoundary() {
   if (session.status === "unavailable") {
     return <SessionUnavailable onRetry={() => void session.retry()} />;
   }
-  return <AppLayout user={session.user} />;
+  // Bridge for slice iii: the sign-out hook replaces this no-op in slice iv.
+  return (
+    <AppLayout
+      user={session.user}
+      onSignOut={() => undefined}
+      signingOut={false}
+    />
+  );
 }
