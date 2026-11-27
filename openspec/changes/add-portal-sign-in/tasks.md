@@ -5,7 +5,7 @@
 
 ## 2. Red (the developer writes the tests first; one slice at a time, with confirmation before each phase)
 
-- [ ] 2.1 Slice A — session token: tests for storing, reading, and clearing the tab token and for the Bearer header (present with a token, absent without one).
+- [x] 2.1 Slice A — session token: tests for storing, reading, and clearing the tab token and for the Bearer header (present with a token, absent without one).
 - [ ] 2.2 Slice B — contract: tests for the sign-in and current-user schemas (valid body, empty token, unknown role, missing user field, non-JSON), a test in `src/app` that the schema roles equal the `PortalRole` values, a test for classifying a failed sign-in (401, 429, other status, contract, network, timeout), and for `login` and `get-session` requesting `api/v1/auth/login` and `api/v1/auth/me` on the API origin through an injected client, with MSW answering at the HTTP boundary.
 - [ ] 2.3 Slice C — session query: tests for the stable key, the Bearer header on `me`, and no retry after a 401.
 - [ ] 2.4 Slice D — sign-in form (rendering only, with a spy `onSubmit` and the `pending` state and message given as props): tests for labelled fields, masked password, keyboard order, Enter submits, required-field and e-mail-format messages tied to their fields, `aria-invalid` on failing fields and focus on the first one (including password-only missing), `noValidate` and autocomplete attributes, trimmed e-mail, `Entrando…` shown with `aria-disabled` and without the `disabled` attribute while pending, and the heading `Entrar no portal` with the prototype instruction.
