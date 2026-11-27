@@ -13,5 +13,14 @@ export const signInResponseSchema = z.object({
   user: sessionUserSchema,
 });
 
+export const signInFormSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, { error: "Informe o e-mail.", abort: true })
+    .pipe(z.email({ error: "Informe um e-mail válido." })),
+  password: z.string().min(1, { error: "Informe a senha." }),
+});
+
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 export type SignInResponse = z.infer<typeof signInResponseSchema>;
