@@ -8,7 +8,7 @@ import { createPortalRoutes } from "./router";
 const cases = [
   {
     role: "SELLER",
-    name: "Patrícia",
+    email: "patricia@example.test",
     landing: "/clientes",
     title: "Clientes",
     menu: [
@@ -20,7 +20,7 @@ const cases = [
   },
   {
     role: "MANAGER",
-    name: "Fernanda",
+    email: "fernanda@example.test",
     landing: "/painel",
     title: "Painel",
     menu: [
@@ -34,7 +34,7 @@ const cases = [
   },
   {
     role: "FINANCE",
-    name: "Financeiro",
+    email: "financeiro@example.test",
     landing: "/painel",
     title: "Painel",
     menu: [
@@ -46,7 +46,7 @@ const cases = [
   },
   {
     role: "ADMIN",
-    name: "Admin",
+    email: "admin@example.test",
     landing: "/usuarios",
     title: "Usuários",
     menu: [
@@ -57,7 +57,7 @@ const cases = [
   },
 ] as const;
 
-type TestUser = Pick<(typeof cases)[number], "name" | "role">;
+type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
 function renderPortal(user: TestUser, path = "/") {
   const router = createMemoryRouter(createPortalRoutes(user), {
@@ -77,7 +77,7 @@ describe("application router", () => {
     expect(router.state.location.pathname).toBe(user.landing);
 
     const header = screen.getByRole("banner");
-    expect(within(header).getByText(user.name)).toBeInTheDocument();
+    expect(within(header).getByText(user.email)).toBeInTheDocument();
     expect(
       within(header).getByRole("button", { name: "Sair" }),
     ).toBeInTheDocument();

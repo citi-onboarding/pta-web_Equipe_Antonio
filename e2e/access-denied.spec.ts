@@ -1,9 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { startSignedIn } from "./auth-session";
+
 test("a restricted address keeps the seller menu and offers a way home", async ({
   page,
 }) => {
+  await startSignedIn(page);
   await page.goto("/usuarios");
 
   await expect(

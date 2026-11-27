@@ -71,6 +71,9 @@ export function SignInForm({
 
   useEffect(() => {
     if (message) {
+      if (passwordRef.current) {
+        passwordRef.current.value = "";
+      }
       alertRef.current?.focus();
     }
   }, [message]);

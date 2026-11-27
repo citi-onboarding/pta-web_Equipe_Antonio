@@ -1,0 +1,49 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { sessionQueryOptions } from "@/features/auth/queries/session-query";
+import { ApiError } from "@/shared/lib/api/errors";
+import {
+  clearSessionToken,
+  readSessionToken,
+} from "@/shared/lib/session-token";
+
+import { usePortalClients } from "./portal-clients";
+
+export function usePortalSession() {
+  const token = readSessionToken();
+  const { protectedClient } = usePortalClients();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const session = useQuery({
+    ...sessionQueryOptions(protectedClient),
+    enabled: token !== null,
+  });
+  const rejected =
+    session.isError &&
+    session.error instanceof ApiError &&
+    session.error.status === 401;
+
+  useEffect(() => {
+    if (rejected) {
+      clearSessionToken();
+      queryClient.removeQueries({ queryKey: ["auth", "session"] });
+      void navigate("/entrar", { replace: true });
+    }
+  }, [navigate, queryClient, rejected]);
+
+  if (!token) {
+    return { status: "absent" as const };
+  }
+  if (rejected) {
+    return { status: "rejected" as const };
+  }
+  if (session.isPending || session.isFetching) {
+    return { status: "loading" as const };
+  }
+  if (session.isError) {
+    return { status: "unavailable" as const, retry: session.refetch };
+  }
+  return { status: "ready" as const, user: session.data };
+}

@@ -1,9 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { startSignedIn } from "./auth-session";
+
 test("renders an accessible seller home and follows the desktop menu", async ({
   page,
 }) => {
+  await startSignedIn(page);
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(page).toHaveURL(/\/clientes$/);
@@ -41,6 +44,7 @@ test("renders an accessible seller home and follows the desktop menu", async ({
 });
 
 test("opens the mobile navigation at 390 px", async ({ page }) => {
+  await startSignedIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 

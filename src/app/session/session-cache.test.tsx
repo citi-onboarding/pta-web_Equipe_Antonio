@@ -1,0 +1,204 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import {
+  readSessionToken,
+  sessionAuthHeaders,
+  writeSessionToken,
+} from "@/shared/lib/session-token";
+import { server } from "@/shared/testing/msw/server";
+
+import { menuForRole } from "../navigation";
+import { CustomersPage } from "../routes/customers-page";
+import { DashboardPage } from "../routes/dashboard-page";
+import { LoginPage } from "../routes/login-page";
+import { PortalClientsContext } from "./portal-clients";
+import { SessionBoundary } from "./session-boundary";
+import { SessionPage } from "./session-route-pages";
+
+const apiOrigin = "http://localhost:3001";
+const currentUserUrl = apiOrigin + "/api/v1/auth/me";
+const loginUrl = apiOrigin + "/api/v1/auth/login";
+const oldUser = {
+  id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
+  email: "old.manager@example.test",
+  role: "MANAGER",
+};
+const newUser = {
+  id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+  email: "new.seller@example.test",
+  role: "SELLER",
+};
+
+function holdResponse() {
+  let release: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => {
+    release = () => resolve();
+  });
+  return { pending, release };
+}
+
+async function seededQueryClient() {
+  const queryClient = createQueryClient();
+  queryClient.setDefaultOptions({
+    queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
+  });
+  queryClient.setQueryData(["auth", "session"], oldUser);
+  queryClient.setQueryData(["private", "orders"], { owner: oldUser.email });
+  await queryClient.invalidateQueries({ queryKey: ["auth", "session"] });
+  return queryClient;
+}
+
+function renderSessionApp(
+  queryClient: ReturnType<typeof createQueryClient>,
+  path: string,
+) {
+  const clients = {
+    publicClient: createApiClient({ baseUrl: apiOrigin }),
+    protectedClient: createApiClient({
+      baseUrl: apiOrigin,
+      getAuthHeaders: sessionAuthHeaders,
+    }),
+  };
+  const router = createMemoryRouter(
+    [
+      { path: "/entrar", element: <LoginPage /> },
+      {
+        path: "/",
+        element: <SessionBoundary />,
+        children: [
+          {
+            path: "painel",
+            element: (
+              <SessionPage
+                path="/painel"
+                createPage={() => <DashboardPage />}
+              />
+            ),
+          },
+          {
+            path: "clientes",
+            element: (
+              <SessionPage
+                path="/clientes"
+                createPage={() => <CustomersPage />}
+              />
+            ),
+          },
+        ],
+      },
+    ],
+    { initialEntries: [path] },
+  );
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PortalClientsContext.Provider value={clients}>
+        <RouterProvider router={router} />
+      </PortalClientsContext.Provider>
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+afterEach(() => sessionStorage.clear());
+
+describe("session cache replacement", () => {
+  it.each(["/painel", "/entrar"])(
+    "hides an invalidated cached user while confirming %s and removes it after 401",
+    async (path) => {
+      const response = holdResponse();
+      let currentUserRequests = 0;
+      server.use(
+        http.get(currentUserUrl, async () => {
+          currentUserRequests += 1;
+          await response.pending;
+          return HttpResponse.json({}, { status: 401 });
+        }),
+      );
+      const queryClient = await seededQueryClient();
+      expect(queryClient.getQueryData(["auth", "session"])).toEqual(oldUser);
+      writeSessionToken("old-token");
+      const router = renderSessionApp(queryClient, path);
+
+      try {
+        await waitFor(() => expect(currentUserRequests).toBe(1));
+        expect(screen.getByRole("status")).toHaveTextContent("Carregando…");
+        expect(screen.queryByText(oldUser.email)).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("navigation", { name: "Menu principal" }),
+        ).not.toBeInTheDocument();
+        expect(router.state.location.pathname).toBe(path);
+      } finally {
+        response.release();
+      }
+
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeInTheDocument();
+      expect(readSessionToken()).toBeNull();
+      expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
+      expect(router.state.location.pathname).toBe("/entrar");
+    },
+  );
+
+  it("replaces the first user's cache and menu when a second user signs in", async () => {
+    let currentUserRequests = 0;
+    const loginAuthorization: (string | null)[] = [];
+    server.use(
+      http.get(currentUserUrl, () => {
+        currentUserRequests += 1;
+        return HttpResponse.json({}, { status: 401 });
+      }),
+      http.post(loginUrl, ({ request }) => {
+        loginAuthorization.push(request.headers.get("authorization"));
+        return HttpResponse.json({ token: "new-token", user: newUser });
+      }),
+    );
+    const queryClient = await seededQueryClient();
+    writeSessionToken("old-token");
+    const router = renderSessionApp(queryClient, "/entrar");
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(readSessionToken()).toBeNull());
+    const requestsBeforeLogin = currentUserRequests;
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByRole("textbox", { name: "E-mail" }),
+      newUser.email,
+    );
+    await user.type(screen.getByLabelText("Senha"), "seller-secret");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Clientes" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(loginAuthorization).toEqual([null]);
+    expect(readSessionToken()).toBe("new-token");
+    expect(queryClient.getQueryData(["auth", "session"])).toEqual(newUser);
+    expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
+    expect(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map((query) => query.queryKey),
+    ).toEqual([["auth", "session"]]);
+    expect(currentUserRequests).toBe(requestsBeforeLogin);
+    expect(
+      within(screen.getByRole("banner")).getByText(newUser.email),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(oldUser.email);
+    expect(
+      within(screen.getByRole("navigation", { name: "Menu principal" }))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(menuForRole("SELLER").map((entry) => entry.path));
+  });
+});

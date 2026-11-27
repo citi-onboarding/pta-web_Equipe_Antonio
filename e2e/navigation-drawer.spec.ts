@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+import { startSignedIn } from "./auth-session";
+
 test("closes the mobile drawer when the viewport widens", async ({ page }) => {
+  await startSignedIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir menu" }).click();
@@ -22,6 +25,7 @@ test("closes the mobile drawer when the viewport widens", async ({ page }) => {
 test("clicking the backdrop closes the drawer and returns focus", async ({
   page,
 }) => {
+  await startSignedIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const opener = page.getByRole("button", { name: "Abrir menu" });
@@ -39,6 +43,7 @@ test("clicking the backdrop closes the drawer and returns focus", async ({
 test("clicking empty space inside the drawer keeps it open", async ({
   page,
 }) => {
+  await startSignedIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir menu" }).click();

@@ -1,0 +1,110 @@
+import type { Page, Route } from "@playwright/test";
+
+export const authUsers = {
+  SELLER: {
+    id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
+    email: "seller@example.test",
+    role: "SELLER",
+  },
+  MANAGER: {
+    id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+    email: "manager@example.test",
+    role: "MANAGER",
+  },
+  FINANCE: {
+    id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f72",
+    email: "finance@example.test",
+    role: "FINANCE",
+  },
+  ADMIN: {
+    id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f73",
+    email: "admin@example.test",
+    role: "ADMIN",
+  },
+} as const;
+
+export type AuthRole = keyof typeof authUsers;
+export const authPassword = "test-password";
+export const sessionStorageKey = "distrilux-session-token";
+
+export function tokenFor(role: AuthRole) {
+  return `test-token-${role.toLowerCase()}`;
+}
+
+export function apiCorsHeaders(route: Route) {
+  return {
+    "Access-Control-Allow-Origin":
+      route.request().headers()["origin"] ?? "http://127.0.0.1:4173",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Content-Type": "application/json",
+    Vary: "Origin",
+  };
+}
+
+export async function fulfillApi(route: Route, status: number, body: unknown) {
+  await route.fulfill({
+    status,
+    headers: apiCorsHeaders(route),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function installAuthApi(page: Page) {
+  await page.route("**/api/v1/auth/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: apiCorsHeaders(route) });
+      return;
+    }
+
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === "/api/v1/auth/me" && request.method() === "GET") {
+      const role = (Object.keys(authUsers) as AuthRole[]).find(
+        (candidate) =>
+          request.headers()["authorization"] ===
+          `Bearer ${tokenFor(candidate)}`,
+      );
+      await fulfillApi(
+        route,
+        role ? 200 : 401,
+        role ? authUsers[role] : { title: "Unauthorized" },
+      );
+      return;
+    }
+
+    if (pathname === "/api/v1/auth/login" && request.method() === "POST") {
+      const credentials = request.postDataJSON() as {
+        email?: string;
+        password?: string;
+      };
+      const role = (Object.keys(authUsers) as AuthRole[]).find(
+        (candidate) => authUsers[candidate].email === credentials.email,
+      );
+      const accepted = role && credentials.password === authPassword;
+      await fulfillApi(
+        route,
+        accepted ? 200 : 401,
+        accepted
+          ? { token: tokenFor(role), user: authUsers[role] }
+          : { title: "Unauthorized" },
+      );
+      return;
+    }
+
+    await fulfillApi(route, 404, { title: "Not Found" });
+  });
+}
+
+export async function startSignedIn(page: Page, role: AuthRole = "SELLER") {
+  await installAuthApi(page);
+  await page.addInitScript(
+    ({ key, token }) => {
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, token);
+      }
+    },
+    { key: sessionStorageKey, token: tokenFor(role) },
+  );
+  return authUsers[role];
+}

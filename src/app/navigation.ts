@@ -1,7 +1,7 @@
 export type PortalRole = "SELLER" | "MANAGER" | "FINANCE" | "ADMIN";
 
 export type PortalUser = {
-  name: string;
+  email: string;
   role: PortalRole;
 };
 
