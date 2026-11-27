@@ -4,6 +4,7 @@ import { Navigate } from "react-router-dom";
 import { AppLayout } from "../layouts/app-layout";
 import { SessionLoading } from "./session-loading";
 import { usePortalSession } from "./use-portal-session";
+import { useSignOut } from "./use-sign-out";
 
 function SessionUnavailable({ onRetry }: { onRetry: () => void }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -32,6 +33,7 @@ function SessionUnavailable({ onRetry }: { onRetry: () => void }) {
 
 export function SessionBoundary() {
   const session = usePortalSession();
+  const { signOut, signingOut } = useSignOut();
 
   if (session.status === "absent") {
     return <Navigate to="/entrar" replace />;
@@ -45,12 +47,11 @@ export function SessionBoundary() {
   if (session.status === "unavailable") {
     return <SessionUnavailable onRetry={() => void session.retry()} />;
   }
-  // Bridge for slice iii: the sign-out hook replaces this no-op in slice iv.
   return (
     <AppLayout
       user={session.user}
-      onSignOut={() => undefined}
-      signingOut={false}
+      onSignOut={signOut}
+      signingOut={signingOut}
     />
   );
 }

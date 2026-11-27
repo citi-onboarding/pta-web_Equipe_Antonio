@@ -1,0 +1,294 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import {
+  readSessionToken,
+  sessionAuthHeaders,
+  writeSessionToken,
+} from "@/shared/lib/session-token";
+import { server } from "@/shared/testing/msw/server";
+
+import { menuForRole } from "../navigation";
+import { CustomersPage } from "../routes/customers-page";
+import { DashboardPage } from "../routes/dashboard-page";
+import { LoginPage } from "../routes/login-page";
+import { PortalClientsContext } from "./portal-clients";
+import { SessionBoundary } from "./session-boundary";
+import { SessionPage } from "./session-route-pages";
+
+const apiOrigin = "http://localhost:3001";
+const currentUserUrl = `${apiOrigin}/api/v1/auth/me`;
+const loginUrl = `${apiOrigin}/api/v1/auth/login`;
+const logoutUrl = `${apiOrigin}/api/v1/auth/logout`;
+const manager = {
+  id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
+  email: "fernanda.manager@example.test",
+  role: "MANAGER",
+};
+const seller = {
+  id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+  email: "patricia.seller@example.test",
+  role: "SELLER",
+};
+
+// Every request that reaches the API, in order, so a test can prove that no
+// "who am I" request follows the sign-out request.
+const events: string[] = [];
+const logoutAuthorizations: (string | null)[] = [];
+
+function holdResponse() {
+  let release: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => {
+    release = () => resolve();
+  });
+  return { pending, release };
+}
+
+function problem(status: number) {
+  return HttpResponse.json(
+    { title: "Problem", status },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
+}
+
+function answerApi(logout: () => Response | Promise<Response>) {
+  server.use(
+    http.get(currentUserUrl, () => {
+      events.push("me");
+      return HttpResponse.json(manager);
+    }),
+    http.post(logoutUrl, ({ request }) => {
+      events.push("logout");
+      logoutAuthorizations.push(request.headers.get("authorization"));
+      return logout();
+    }),
+  );
+}
+
+function renderSignedInManager({ timeoutMs }: { timeoutMs?: number } = {}) {
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(["auth", "session"], manager);
+  queryClient.setQueryData(["private", "orders"], { owner: manager.email });
+  writeSessionToken("old-token");
+  const clients = {
+    publicClient: createApiClient({ baseUrl: apiOrigin }),
+    protectedClient: createApiClient({
+      baseUrl: apiOrigin,
+      getAuthHeaders: sessionAuthHeaders,
+      ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    }),
+  };
+  const router = createMemoryRouter(
+    [
+      { path: "/entrar", element: <LoginPage /> },
+      {
+        path: "/",
+        element: <SessionBoundary />,
+        children: [
+          {
+            path: "painel",
+            element: (
+              <SessionPage
+                path="/painel"
+                createPage={() => <DashboardPage />}
+              />
+            ),
+          },
+          {
+            path: "clientes",
+            element: (
+              <SessionPage
+                path="/clientes"
+                createPage={() => <CustomersPage />}
+              />
+            ),
+          },
+        ],
+      },
+    ],
+    { initialEntries: ["/painel"] },
+  );
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PortalClientsContext.Provider value={clients}>
+        <RouterProvider router={router} />
+      </PortalClientsContext.Provider>
+    </QueryClientProvider>,
+  );
+  return { queryClient, router };
+}
+
+function signOutButton(name = "Sair") {
+  return within(screen.getByRole("banner")).getByRole("button", { name });
+}
+
+async function expectSignedOut(
+  queryClient: ReturnType<typeof createQueryClient>,
+  router: ReturnType<typeof createMemoryRouter>,
+) {
+  expect(
+    await screen.findByRole("heading", { name: "Entrar no portal" }),
+  ).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/entrar");
+  expect(readSessionToken()).toBeNull();
+  expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
+  expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
+  expect(
+    screen.queryByRole("navigation", { name: "Menu principal" }),
+  ).not.toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent(manager.email);
+}
+
+beforeEach(() => {
+  events.length = 0;
+  logoutAuthorizations.length = 0;
+});
+
+afterEach(() => sessionStorage.clear());
+
+describe("portal sign-out", () => {
+  it("ends the session with the tab token and leaves nothing behind", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const { queryClient, router } = renderSignedInManager();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Painel" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(signOutButton());
+
+    await expectSignedOut(queryClient, router);
+    expect(logoutAuthorizations).toEqual(["Bearer old-token"]);
+    expect(events).toEqual(["logout"]);
+  });
+
+  it("signs out when the API says the session was already invalid", async () => {
+    answerApi(() => problem(401));
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+
+    await userEvent.click(signOutButton());
+
+    await expectSignedOut(queryClient, router);
+    expect(events).toEqual(["logout"]);
+  });
+
+  it.each([
+    {
+      failure: "a server error",
+      answer: () => problem(503),
+      timeoutMs: undefined,
+    },
+    {
+      failure: "a network failure",
+      answer: () => HttpResponse.error(),
+      timeoutMs: undefined,
+    },
+    {
+      failure: "no answer within the time limit",
+      answer: async () => {
+        await delay(150);
+        return new HttpResponse(null, { status: 204 });
+      },
+      timeoutMs: 20,
+    },
+  ])("signs out on $failure", async ({ answer, timeoutMs }) => {
+    answerApi(answer);
+    const { queryClient, router } = renderSignedInManager({ timeoutMs });
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+
+    await userEvent.click(signOutButton());
+
+    await expectSignedOut(queryClient, router);
+    expect(events).toEqual(["logout"]);
+  });
+
+  it("sends one request while the sign-out is pending", async () => {
+    const response = holdResponse();
+    answerApi(async () => {
+      await response.pending;
+      return new HttpResponse(null, { status: 204 });
+    });
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    const button = signOutButton();
+
+    try {
+      await userEvent.click(button);
+      await userEvent.click(button);
+
+      const pendingButton = await within(screen.getByRole("banner")).findByRole(
+        "button",
+        { name: "Saindo…" },
+      );
+      expect(pendingButton).toHaveAttribute("aria-disabled", "true");
+      expect(pendingButton).not.toHaveAttribute("disabled");
+      await waitFor(() => expect(events).toEqual(["logout"]));
+    } finally {
+      response.release();
+    }
+
+    await expectSignedOut(queryClient, router);
+    expect(events).toEqual(["logout"]);
+  });
+
+  it("keeps internal pages closed when the user goes back after signing out", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const { router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await userEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Menu principal" }),
+      ).getByRole("link", { name: "Clientes" }),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Clientes" });
+
+    await userEvent.click(signOutButton());
+    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await act(() => router.navigate(-1));
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(
+      screen.queryByRole("heading", { name: "Painel" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Clientes" }),
+    ).not.toBeInTheDocument();
+    expect(events).toEqual(["logout"]);
+  });
+
+  it("shows nothing of the manager to the seller who signs in next", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    server.use(
+      http.post(loginUrl, () =>
+        HttpResponse.json({ token: "seller-token", user: seller }),
+      ),
+    );
+    const { queryClient } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await userEvent.click(signOutButton());
+    await screen.findByRole("heading", { name: "Entrar no portal" });
+
+    await userEvent.type(screen.getByLabelText("E-mail"), seller.email);
+    await userEvent.type(screen.getByLabelText("Senha"), "senha-do-teste-1");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    const header = await screen.findByRole("banner");
+    expect(await within(header).findByText(seller.email)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Menu principal" }))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(menuForRole("SELLER").map((entry) => entry.path));
+    expect(document.body).not.toHaveTextContent(manager.email);
+    expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
+  });
+});
