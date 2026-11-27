@@ -10,7 +10,7 @@
 - [x] 2.3 Slice iii — layout props: write `router.test.tsx` cases where `Sair` is enabled and labelled `Sair` for every role and calls `onSignOut` once on click (T11).
 - [x] 2.4 Slice iv — sign-out flow: write `src/app/session/session-sign-out.test.tsx` with MSW and a memory router for `204`, `401`, `503`, a network error, and a timeout leaving the same final state (T02–T04), one request on a double click with `Saindo…` and `aria-disabled` (T05), back after sign-out (T06), and a second user after sign-out (T07).
 - [x] 2.5 Slice v — guard coverage: write the test that each of the ten internal paths and `/` open `/entrar` without a session and without any `me` request (T10).
-- [ ] 2.6 Slice vi — browser: extend `e2e/auth-session.ts` with a logout mock, write `e2e/sign-out.spec.ts` (T12, T13) and update `e2e/access-denied.spec.ts` (T14), including axe checks and screenshots at 390 px and 1280 px in light and dark schemes.
+- [x] 2.6 Slice vi — browser: extend `e2e/auth-session.ts` with a logout mock, write `e2e/sign-out.spec.ts` (T12, T13) and update `e2e/access-denied.spec.ts` (T14), including axe checks and screenshots at 390 px and 1280 px in light and dark schemes.
 
 ## 3. Green
 
