@@ -77,8 +77,8 @@ The gates ran locally on Node.js v24.12.0; CI uses Node.js 22.
 - `pnpm test:coverage`: `Tests  66 passed (66)`; all files at 99.16%
   statements, 94.87% branches, 96.66% functions, and 99.15% lines.
 - `pnpm build`: exit code 0, `built in 380ms`.
-- `pnpm test:e2e`: Not applicable, because the change is neither user-visible
-  nor a routing change.
+- `pnpm test:e2e`, run before opening the pull request because
+  `CONTRIBUTING.md` asks for it on static delivery changes: `3 passed`.
 
 ## Related artifacts
 
