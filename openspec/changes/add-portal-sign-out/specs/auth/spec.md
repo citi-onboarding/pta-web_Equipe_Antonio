@@ -1,0 +1,62 @@
+## Purpose
+
+Lets DistriLux staff sign in to the web portal with their e-mail and password, keeps the session for the browser tab, and identifies the signed-in user and role for every portal page (PRD US-001, RN-08, RN-14).
+
+## ADDED Requirements
+
+### Requirement: Sair ends the session
+
+When a signed-in user selects `Sair`, the portal SHALL ask the API to end the session using the token of the tab, SHALL discard that token, SHALL remove every piece of data the portal had loaded, and SHALL open `/entrar`. The portal SHALL end the session in the browser whatever the API answers: success, a rejected or expired session, an unavailable service, a network failure, or no answer within the request time limit. The portal MUST NOT show the token, an error body, or the API's error detail to the user or write them to the console.
+
+#### Scenario: A manager signs out
+
+- **WHEN** a signed-in manager on `/painel` selects `Sair` and the API confirms that the session ended
+- **THEN** one sign-out request carrying the session token is sent, the token is no longer kept for the tab, the portal opens `/entrar` showing the heading `Entrar no portal`, and the menu, the manager's e-mail, and the loaded data are gone.
+
+#### Scenario: The session had already expired
+
+- **WHEN** a signed-in user selects `Sair` and the API answers that the session is no longer valid
+- **THEN** the token is discarded, the loaded data is removed, and the portal opens `/entrar`, with no error message shown.
+
+#### Scenario: The service fails or does not answer
+
+- **WHEN** a signed-in user selects `Sair` and the API answers with a server error, the network fails, or the request exceeds the time limit
+- **THEN** the token is discarded, the loaded data is removed, and the portal opens `/entrar`, with no error message shown.
+
+#### Scenario: Nothing of the previous user is left
+
+- **WHEN** a manager signs out and a seller then signs in on the same tab
+- **THEN** the header shows only the seller's e-mail, the menu shows only the seller's entries, and no e-mail or data of the manager appears.
+
+#### Scenario: Sign-out never reveals the token
+
+- **WHEN** a user signs out
+- **THEN** the token appears neither in the address, nor on the page, nor in the console.
+
+### Requirement: Sign-out accepts one request at a time
+
+While a sign-out request is pending, the `Sair` control SHALL read `Saindo…`, SHALL be marked as unavailable to assistive technology, SHALL keep keyboard focus, and SHALL NOT start a second sign-out request when activated again. Every other time the control SHALL read `Sair` and SHALL be available for every role.
+
+#### Scenario: The user selects Sair twice
+
+- **WHEN** a signed-in user selects `Sair` twice while the first request is still pending
+- **THEN** the control reads `Saindo…`, exactly one sign-out request is sent, and when it ends the portal opens `/entrar`.
+
+#### Scenario: Every role can sign out
+
+- **WHEN** a seller, a manager, a finance user, or an admin is signed in
+- **THEN** the control reads `Sair`, is available, and signs that user out.
+
+### Requirement: Internal addresses stay closed after sign-out
+
+After sign-out, the portal SHALL send any visit to an internal address to `/entrar` without asking the API who the user is, including when the user goes back in the browser history.
+
+#### Scenario: The user goes back after signing out
+
+- **WHEN** a signed-in user who opened two internal pages selects `Sair` and then uses the browser's back button
+- **THEN** the address is `/entrar`, the sign-in form is shown, and no internal page heading is shown.
+
+#### Scenario: A visitor without a session opens an internal address
+
+- **WHEN** a visitor without a session opens `/` or any of the ten internal addresses
+- **THEN** the portal opens `/entrar` and no request asks the API who the user is.

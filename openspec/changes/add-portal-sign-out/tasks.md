@@ -1,0 +1,33 @@
+## 1. SDD
+
+- [x] 1.1 Confirm the specs and design against the S1-07 task card, the approved execution prompt, PRD US-001 and table 4.2, and the merged S1-01 logout contract.
+- [x] 1.2 Run `pnpm exec openspec validate add-portal-sign-out --strict --no-interactive`.
+
+## 2. Red (the developer writes the tests first; one slice at a time, with confirmation before each phase)
+
+- [ ] 2.1 Slice i — matrix and copy: write the page × role matrix test in `src/app/navigation.test.ts` against PRD table 4.2 (T09), and update `router.test.tsx` and `providers.test.tsx` to expect the heading `Você não tem acesso a esta página`, the paragraph, and the link for each existing restricted case (T08). Run them and see the copy tests fail.
+- [ ] 2.2 Slice ii — logout call: write `src/features/auth/__tests__/logout.test.ts` for `204` with an empty body (one `POST` with the Bearer header and no body, resolves to `undefined`) and for `401` and `503` (rejects with `ApiError` and its status) (T01).
+- [ ] 2.3 Slice iii — layout props: write `router.test.tsx` cases where `Sair` is enabled and labelled `Sair` for every role and calls `onSignOut` once on click (T11).
+- [ ] 2.4 Slice iv — sign-out flow: write `src/app/session/session-sign-out.test.tsx` with MSW and a memory router for `204`, `401`, `503`, a network error, and a timeout leaving the same final state (T02–T04), one request on a double click with `Saindo…` and `aria-disabled` (T05), back after sign-out (T06), and a second user after sign-out (T07).
+- [ ] 2.5 Slice v — guard coverage: write the test that each of the ten internal paths and `/` open `/entrar` without a session and without any `me` request (T10).
+- [ ] 2.6 Slice vi — browser: extend `e2e/auth-session.ts` with a logout mock, write `e2e/sign-out.spec.ts` (T12, T13) and update `e2e/access-denied.spec.ts` (T14), including axe checks and screenshots at 390 px and 1280 px in light and dark schemes.
+
+## 3. Green
+
+- [ ] 3.1 Change the heading in `src/app/routes/access-denied-page.tsx`.
+- [ ] 3.2 Add `src/features/auth/api/logout.ts`.
+- [ ] 3.3 Add `onSignOut` and `signingOut` props to `AppLayout`, enable the button, and pass them through `createPortalRoutes`.
+- [ ] 3.4 Add `src/app/session/use-sign-out.ts` and wire it in `SessionBoundary`.
+- [ ] 3.5 Run each slice's tests after its code and keep the guard tests (T10) green.
+
+## 4. Refactor
+
+- [ ] 4.1 Remove duplication between `use-sign-in.ts` and `use-sign-out.ts` only if both stay simple, keep all tests green, and keep layer boundaries (`src/app → src/features → src/shared`).
+
+## 5. Consolidation
+
+- [ ] 5.1 Review the `Sair` button and the no-access page with `citi-distrilux-design web` in light and dark schemes at 390 px and 1280 px, and copy the screenshots to `docs/changes/screenshots/add-portal-sign-out/`.
+- [ ] 5.2 Ask the user to run the manual check against the local API with one seeded user per role (T15) and record the outcome without tokens.
+- [ ] 5.3 Run `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, the full unit suite with `--maxWorkers=2`, `pnpm spec:validate`, `pnpm skills:check`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `pnpm exec openspec validate add-portal-sign-out --strict --no-interactive`.
+- [ ] 5.4 Write `docs/changes/add-portal-sign-out.md` from `docs/templates/change.md`, listing D4 as pending work, and decide whether D3 needs an ADR that links ADR-0002.
+- [ ] 5.5 Obtain the Gate 2 verdict from a new session, open the pull request against `develop` declaring its dependency on the S1-04 pull request, and archive only after the user's explicit confirmation.
