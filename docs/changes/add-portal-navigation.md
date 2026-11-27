@@ -62,6 +62,7 @@ Dark-theme follow-up:
 - Before the fix, axe reported one color-contrast violation affecting both the 404 label and the return link. Each measured 3.77:1 against the dark background, below the required 4.5:1. The light theme passed.
 - After the fix, the same Chromium test passed the axe checks in both themes.
 - Local verification passed with Node.js 24.22.3: 83 unit tests, 10 browser tests using alternate local ports, 93.49% line coverage, production build, and strict OpenSpec validation.
+- The router tests now cover a seller typing `/painel` or `/contratos` in the address bar; `pnpm verify` passed with 85 unit tests.
 
 ## Related artifacts
 

@@ -133,6 +133,12 @@ describe("application router", () => {
 
   it.each([
     { ...cases[0], restrictedPath: "/usuarios", destinationTitle: "Usuários" },
+    { ...cases[0], restrictedPath: "/painel", destinationTitle: "Painel" },
+    {
+      ...cases[0],
+      restrictedPath: "/contratos",
+      destinationTitle: "Contratos",
+    },
     {
       ...cases[1],
       restrictedPath: "/fila-do-financeiro",
@@ -149,7 +155,7 @@ describe("application router", () => {
       restrictedPath: "/clientes-em-risco",
       destinationTitle: "Clientes em risco",
     })),
-  ])("keeps the $role menu on a restricted destination", (user) => {
+  ])("keeps the $role menu on the restricted $restrictedPath", (user) => {
     const router = renderPortal(user, user.restrictedPath);
     const content = within(screen.getByRole("main"));
 
