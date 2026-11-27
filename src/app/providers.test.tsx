@@ -10,7 +10,7 @@ import {
 import { blockSessionStorage } from "@/shared/testing/blocked-session-storage";
 import { server } from "@/shared/testing/msw/server";
 
-import { menuForRole, navigationLabel } from "./navigation";
+import { menuForRole, navigation, navigationLabel } from "./navigation";
 import { AppProviders } from "./providers";
 import { router } from "./router";
 
@@ -20,6 +20,10 @@ const manager = {
   email: "fernanda@example.test",
   role: "MANAGER",
 };
+const internalPaths: string[] = [
+  "/",
+  ...Object.values(navigation).map((entry) => entry.path),
+];
 const roleCases = [
   { role: "SELLER", landing: "/clientes", title: "Clientes" },
   { role: "MANAGER", landing: "/painel", title: "Painel" },
@@ -64,24 +68,34 @@ describe("AppProviders", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("redirects an internal visitor without requesting the current user", async () => {
-    let currentUserRequests = 0;
-    server.use(
-      http.get(currentUserUrl, () => {
-        currentUserRequests += 1;
-        return HttpResponse.json({}, { status: 401 });
-      }),
-    );
-    await router.navigate("/painel");
-
-    render(<AppProviders />);
-
-    await waitFor(() => expect(router.state.location.pathname).toBe("/entrar"));
-    expect(
-      screen.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeInTheDocument();
-    expect(currentUserRequests).toBe(0);
+  it("covers the portal root and every internal destination", () => {
+    // The root plus the ten destinations of PRD table 4.2.
+    expect(internalPaths).toHaveLength(11);
   });
+
+  it.each(internalPaths)(
+    "redirects a visitor from %s without requesting the current user",
+    async (path) => {
+      let currentUserRequests = 0;
+      server.use(
+        http.get(currentUserUrl, () => {
+          currentUserRequests += 1;
+          return HttpResponse.json({}, { status: 401 });
+        }),
+      );
+      await router.navigate(path);
+
+      render(<AppProviders />);
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/entrar"),
+      );
+      expect(
+        screen.getByRole("heading", { name: "Entrar no portal" }),
+      ).toBeInTheDocument();
+      expect(currentUserRequests).toBe(0);
+    },
+  );
 
   it("confirms a stored token and shows the real manager identity", async () => {
     const authorization: (string | null)[] = [];
