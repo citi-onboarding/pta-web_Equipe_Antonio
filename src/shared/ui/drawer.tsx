@@ -1,0 +1,82 @@
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode } from "react";
+
+type DrawerProps = {
+  title: string;
+  openLabel: string;
+  closeLabel: string;
+  closeWhenMatches?: string;
+  children: ReactNode;
+};
+
+export function Drawer({
+  title,
+  openLabel,
+  closeLabel,
+  closeWhenMatches,
+  children,
+}: DrawerProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!closeWhenMatches) {
+      return;
+    }
+
+    const query = window.matchMedia(closeWhenMatches);
+    function closeOnMatch() {
+      if (query.matches) {
+        dialog.current?.close();
+      }
+    }
+
+    query.addEventListener("change", closeOnMatch);
+    return () => query.removeEventListener("change", closeOnMatch);
+  }, [closeWhenMatches]);
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={openLabel}
+        className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium dark:border-zinc-700"
+        onClick={() => dialog.current?.showModal()}
+      >
+        {title}
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        onClick={(event) => {
+          if (
+            event.target === event.currentTarget ||
+            (event.target instanceof Element && event.target.closest("a[href]"))
+          ) {
+            event.currentTarget.close();
+          }
+        }}
+        className="bg-background text-foreground fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] p-0 backdrop:bg-black/50"
+      >
+        <div className="h-full overflow-y-auto p-4">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 id={titleId} className="font-semibold">
+              {title}
+            </h2>
+            <form method="dialog">
+              <button
+                type="submit"
+                aria-label={closeLabel}
+                className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700"
+              >
+                {closeLabel}
+              </button>
+            </form>
+          </div>
+          {children}
+        </div>
+      </dialog>
+    </>
+  );
+}

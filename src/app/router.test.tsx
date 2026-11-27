@@ -1,31 +1,200 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { routes } from "./router";
+import { createPortalRoutes } from "./router";
+
+const cases = [
+  {
+    role: "SELLER",
+    name: "Patrícia",
+    landing: "/clientes",
+    title: "Clientes",
+    menu: [
+      ["Clientes", "/clientes"],
+      ["Meus pedidos", "/pedidos"],
+      ["Triagem", "/triagem"],
+      ["Clientes em risco", "/clientes-em-risco"],
+    ],
+  },
+  {
+    role: "MANAGER",
+    name: "Fernanda",
+    landing: "/painel",
+    title: "Painel",
+    menu: [
+      ["Clientes", "/clientes"],
+      ["Pedidos", "/pedidos"],
+      ["Triagem", "/triagem"],
+      ["Painel", "/painel"],
+      ["Clientes em risco", "/clientes-em-risco"],
+      ["Contratos", "/contratos"],
+    ],
+  },
+  {
+    role: "FINANCE",
+    name: "Financeiro",
+    landing: "/painel",
+    title: "Painel",
+    menu: [
+      ["Clientes", "/clientes"],
+      ["Pedidos", "/pedidos"],
+      ["Painel", "/painel"],
+      ["Fila do financeiro", "/fila-do-financeiro"],
+    ],
+  },
+  {
+    role: "ADMIN",
+    name: "Admin",
+    landing: "/usuarios",
+    title: "Usuários",
+    menu: [
+      ["Usuários", "/usuarios"],
+      ["Carga do histórico", "/carga-do-historico"],
+      ["Sincronização", "/sincronizacao"],
+    ],
+  },
+] as const;
+
+type TestUser = Pick<(typeof cases)[number], "name" | "role">;
+
+function renderPortal(user: TestUser, path = "/") {
+  const router = createMemoryRouter(createPortalRoutes(user), {
+    initialEntries: [path],
+  });
+  render(<RouterProvider router={router} />);
+  return router;
+}
 
 describe("application router", () => {
-  it("renders the home route", () => {
-    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
-
-    render(<RouterProvider router={router} />);
+  it.each(cases)("opens the landing page and menu for $role", async (user) => {
+    const router = renderPortal(user);
 
     expect(
-      screen.getByRole("heading", {
-        name: /start with enforced architecture/i,
-      }),
+      await screen.findByRole("heading", { level: 1, name: user.title }),
     ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(user.landing);
+
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText(user.name)).toBeInTheDocument();
+    expect(
+      within(header).getByRole("button", { name: "Sair" }),
+    ).toBeInTheDocument();
+
+    const menu = screen.getByRole("navigation", { name: "Menu principal" });
+    const links = within(menu).getAllByRole("link");
+    expect(
+      links.map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual(user.menu);
+    expect(
+      within(menu).getByRole("link", { name: user.title }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
-  it("renders the not-found route", () => {
-    const router = createMemoryRouter(routes, {
-      initialEntries: ["/missing-route"],
-    });
+  describe.each(cases)("destinations for $role", (user) => {
+    const destinations = user.menu.map(([title, path]) => ({ title, path }));
 
-    render(<RouterProvider router={router} />);
+    it.each(destinations)("opens $title at $path", async ({ title, path }) => {
+      const router = renderPortal(user, user.landing);
+      const menu = await screen.findByRole("navigation", {
+        name: "Menu principal",
+      });
+
+      await userEvent.click(within(menu).getByRole("link", { name: title }));
+
+      const content = screen.getByRole("main");
+      const heading = await within(content).findByRole("heading", {
+        level: 1,
+        name: title,
+      });
+      expect(content).toHaveTextContent(title);
+      expect(content.textContent).toBe(heading.textContent);
+      expect(router.state.location.pathname).toBe(path);
+    });
+  });
+
+  it.each([cases[0], cases[1]])(
+    "opens the at-risk customers address directly for $role",
+    (user) => {
+      renderPortal(user, "/clientes-em-risco");
+
+      expect(
+        within(screen.getByRole("main")).getByRole("heading", {
+          level: 1,
+          name: "Clientes em risco",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Clientes em risco" }),
+      ).toHaveAttribute("aria-current", "page");
+    },
+  );
+
+  it.each([
+    { ...cases[0], restrictedPath: "/usuarios", destinationTitle: "Usuários" },
+    { ...cases[0], restrictedPath: "/painel", destinationTitle: "Painel" },
+    {
+      ...cases[0],
+      restrictedPath: "/contratos",
+      destinationTitle: "Contratos",
+    },
+    {
+      ...cases[1],
+      restrictedPath: "/fila-do-financeiro",
+      destinationTitle: "Fila do financeiro",
+    },
+    {
+      ...cases[2],
+      restrictedPath: "/contratos",
+      destinationTitle: "Contratos",
+    },
+    { ...cases[3], restrictedPath: "/pedidos", destinationTitle: "Pedidos" },
+    ...[cases[2], cases[3]].map((user) => ({
+      ...user,
+      restrictedPath: "/clientes-em-risco",
+      destinationTitle: "Clientes em risco",
+    })),
+  ])("keeps the $role menu on the restricted $restrictedPath", (user) => {
+    const router = renderPortal(user, user.restrictedPath);
+    const content = within(screen.getByRole("main"));
+
+    expect(router.state.location.pathname).toBe(user.restrictedPath);
+    expect(
+      content.getByRole("heading", {
+        level: 1,
+        name: "Sem acesso a esta página",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      content.getByText("O seu perfil não tem acesso a este endereço."),
+    ).toBeInTheDocument();
+    expect(
+      content.getByRole("link", { name: "Ir para a página inicial" }),
+    ).toHaveAttribute("href", user.landing);
+    expect(
+      content.queryByRole("heading", { name: user.destinationTitle }),
+    ).not.toBeInTheDocument();
+
+    const menu = within(
+      screen.getByRole("navigation", { name: "Menu principal" }),
+    );
+    expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      user.menu.map(([label]) => label),
+    );
+  });
+
+  it("renders the not-found route in Portuguese", () => {
+    renderPortal(cases[0], "/qualquer-coisa");
 
     expect(
-      screen.getByRole("heading", { name: "Page not found" }),
+      screen.getByRole("heading", { name: "Página não encontrada" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("O endereço solicitado não existe."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Voltar ao início" }),
+    ).toHaveAttribute("href", "/");
   });
 });
