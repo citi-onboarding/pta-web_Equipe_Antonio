@@ -1,5 +1,7 @@
 import { Outlet } from "react-router-dom";
 
+import { ErpSyncStatusBadge } from "@/features/erp-sync-status/components/erp-sync-status-badge";
+import type { ApiClient } from "@/shared/lib/api/create-client";
 import { Drawer } from "@/shared/ui/drawer";
 import { NavigationLink } from "@/shared/ui/navigation-link";
 
@@ -26,10 +28,16 @@ function PortalMenu({ role }: PortalMenuProps) {
   );
 }
 
-export function AppLayout({ user }: { user: PortalUser }) {
+export function AppLayout({
+  user,
+  erpSyncClient,
+}: {
+  user: PortalUser;
+  erpSyncClient?: ApiClient;
+}) {
   return (
     <div className="min-h-dvh">
-      <header className="flex min-h-16 items-center justify-between gap-4 border-b border-zinc-200 px-4 sm:px-6 dark:border-zinc-800">
+      <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-zinc-200 px-4 py-2 sm:px-6 dark:border-zinc-800">
         <div className="flex min-w-0 items-center gap-3">
           <div className="md:hidden">
             <Drawer
@@ -44,6 +52,11 @@ export function AppLayout({ user }: { user: PortalUser }) {
           </div>
           <span className="font-semibold tracking-tight">DistriLux</span>
         </div>
+        {erpSyncClient && (
+          <div className="order-last w-full min-w-0 sm:order-none sm:w-auto">
+            <ErpSyncStatusBadge client={erpSyncClient} />
+          </div>
+        )}
         <div className="flex min-w-0 items-center gap-3 text-sm">
           <span className="truncate font-medium">{user.email}</span>
           <button

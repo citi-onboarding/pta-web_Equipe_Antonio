@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAbsolute, parseWallClock } from "./datetime";
+import {
+  formatRecifeDateTime,
+  parseAbsolute,
+  parseWallClock,
+} from "./datetime";
 
 describe("parseWallClock", () => {
   it("preserves calendar fields independently of the machine timezone", () => {
@@ -31,4 +35,15 @@ describe("parseAbsolute", () => {
       "absolute date is invalid",
     );
   });
+});
+
+describe("formatRecifeDateTime", () => {
+  it.each(["2026-11-24T02:05:00Z", "2026-11-23T23:05:00-03:00"])(
+    "shows the Recife calendar date for %s independently of the host timezone",
+    (instant) => {
+      expect(formatRecifeDateTime(parseAbsolute(instant))).toBe(
+        "23/11 às 23h05",
+      );
+    },
+  );
 });

@@ -50,7 +50,38 @@ export async function fulfillApi(route: Route, status: number, body: unknown) {
   });
 }
 
+export async function installErpStatusApi(
+  page: Page,
+  lastSucceededAt: string | null = null,
+) {
+  const authorization: (string | undefined)[] = [];
+  await page.route("**/api/v1/erp-sync/status", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: apiCorsHeaders(route) });
+      return;
+    }
+
+    const bearer = request.headers()["authorization"];
+    authorization.push(bearer);
+    if (!bearer?.startsWith("Bearer ")) {
+      await fulfillApi(route, 401, { title: "Unauthorized" });
+      return;
+    }
+
+    await fulfillApi(route, 200, {
+      lastSucceededAt,
+      lastAttemptAt: "2026-11-24T14:00:00Z",
+      lastOutcome: "failed",
+      lastFailureKind: "upstream",
+      cooldownUntil: null,
+    });
+  });
+  return authorization;
+}
+
 export async function installAuthApi(page: Page) {
+  await installErpStatusApi(page);
   await page.route("**/api/v1/auth/**", async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") {

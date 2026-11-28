@@ -124,7 +124,7 @@ function expectDraftStillOnScreen() {
   expect(
     screen.getByRole("navigation", { name: "Menu principal" }),
   ).toBeVisible();
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
   expect(
     screen.queryByText("Não foi possível conectar ao portal agora."),
   ).not.toBeInTheDocument();

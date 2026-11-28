@@ -1,0 +1,165 @@
+## 1. SDD
+
+- [x] 1.1 Verify the S1-02 baseline, S1-05 OpenAPI contract, and S1-04 session integration path.
+- [x] 1.2 Write the proposal, design, and delta scenarios T01–T10.
+- [x] 1.3 Validate the change with strict OpenSpec validation.
+
+## 2. Red
+
+- [x] 2.1 After confirmation, write failing Vitest cases for date formatting, the freshness boundary, and Zod-validated HTTP responses (T03, T04, T07, T10).
+- [x] 2.2 Write failing Vitest and Testing Library cases with MSW for the authorized header, pending and error states, polling visibility transitions, session rejection, and recovery (T01, T02, T05, T06, T09, T10).
+- [x] 2.3 Write Playwright and axe coverage for the authenticated header, responsive navigation, and warning contrast (T01, T08).
+- [x] 2.4 Run the targeted tests and capture failing assertions as Red evidence.
+
+Vitest Red output excerpt (`pnpm test src/app/layouts/erp-sync-status.test.tsx`):
+
+```text
+TestingLibraryElementError: Unable to find an element with the text: Atualizado em 24/11 às 10h40.
+Tests  20 failed | 1 passed (21)
+```
+
+Playwright Red output excerpt (`pnpm test:e2e e2e/erp-sync-status.dev.spec.ts --project chromium-dev-preview --reporter list`):
+
+```text
+Error: expect(locator).toBeVisible() failed
+Locator: getByRole('banner').getByRole('status').filter({ hasText: 'Dados do ERP de 24/11 às 10h05' })
+Error: element(s) not found
+2 failed
+```
+
+## 3. Green
+
+- [x] 3.1 After confirmation, implement boundary validation, API request, and the shared date formatter.
+- [x] 3.2 Implement the status query, alert threshold, badge states, and header composition with an injected confirmed-session client.
+- [x] 3.3 Run the same targeted tests and capture passing output as Green evidence.
+
+Vitest Green output (`pnpm test src/app/layouts/erp-sync-status.test.tsx --pool threads --maxWorkers 1 --reporter dot`):
+
+```text
+Test Files  1 passed (1)
+     Tests  21 passed (21)
+```
+
+Playwright Green output (`pnpm test:e2e e2e/erp-sync-status.dev.spec.ts --project chromium-dev-preview --reporter list`):
+
+```text
+2 passed (19.8s)
+```
+
+The date and router regression run passed 36 tests. The live session check remains in Consolidation because S1-04 is still on its topic branch.
+
+## 4. Refactor
+
+- [x] 4.1 After confirmation, review query ownership, timer cleanup, cache isolation, and the scope of the theme mapping. Run targeted tests and capture Refactor evidence.
+- [x] 4.2 Review the header using `citi-distrilux-design` in light and dark color schemes. Record screenshots and axe results.
+
+Vitest Refactor output (`pnpm test src/app/layouts/erp-sync-status.test.tsx --pool threads --maxWorkers 1 --reporter dot`):
+
+```text
+Test Files  1 passed (1)
+     Tests  21 passed (21)
+```
+
+Playwright Refactor output (`pnpm test:e2e e2e/erp-sync-status.dev.spec.ts --project chromium-dev-preview`):
+
+```text
+2 passed (11.4s)
+```
+
+The Playwright report attaches screenshots at 390 px and 1280 px in both schemes. All four axe checks reported zero violations.
+
+## 5. Consolidation
+
+- [x] 5.1 Run format, typecheck, lint, tests, strict OpenSpec validation, coverage, build, timezone checks, and Playwright as specified in the execution prompt.
+- [ ] 5.2 Verify real-environment readiness with integrated S1-04 and a test API serving S1-05. Record authenticated HTTP 200 and unauthenticated HTTP 401 evidence before real-environment delivery.
+- [x] 5.3 Write the change summary, record the ADR decision, and obtain independent Gate 2 approval.
+- [ ] 5.4 Prepare the PR evidence for `develop`. Record Bruno's approval and green CI before merge (T11).
+
+Partial verification output (`pnpm format:check`, `pnpm verify`):
+
+```text
+All matched files use Prettier code style!
+Test Files  17 passed (17)
+     Tests  118 passed (118)
+Totals: 3 passed, 0 failed (3 items)
+```
+
+The build transformed 205 modules. The coverage run passed all 118 tests with 95.06% statement coverage. The timezone script passed four tests in each configured zone. The complete Playwright suite passed all 12 tests.
+
+### Independent Gate 2 review
+
+**FAIL (2026-11-28).** The previous validation run applies to the implementation before the review corrections.
+
+- [x] 5.5 Cover a return to the tab between ticks and start a single five-minute schedule after the tab becomes visible (T06).
+- [x] 5.6 Cover unmounting and remounting with the same rejected session beyond the default cache lifetime, then accepting a new confirmed session (T09).
+- [x] 5.7 Exercise the Recife formatter under both host timezones, and assert normal styling for recent and empty statuses (T01, T04, T07).
+- [x] 5.8 Repeat the applicable evidence and obtain a fresh Gate 2 verdict after the corrections.
+
+Review corrections Red output (`pnpm test src/app/layouts/erp-sync-status.test.tsx --pool threads --maxWorkers 1 -t 'polling sequence|keeps a rejected session'`):
+
+```text
+AssertionError: expected [ 1795530600050, 1795530900050, …(1) ] to have a length of 2 but got 3
+AssertionError: expected [ 'Bearer test-session', …(2) ] to deeply equal [ 'Bearer test-session', …(1) ]
+Tests  2 failed | 19 skipped (21)
+```
+
+`pnpm test:datetime-timezones` passed six tests in UTC and six in America/Maceio, including the Recife formatter cases. The two Playwright assertions for recent and empty badge styling passed.
+
+Review corrections Green output (same targeted test command):
+
+```text
+Test Files  1 passed (1)
+     Tests  2 passed | 19 skipped (21)
+```
+
+The complete badge Vitest file then passed all 21 tests. Feature lint and strict change validation also passed.
+
+Review corrections Refactor and repeat verification:
+
+- `pnpm format:check`: all matched files use Prettier code style.
+- `pnpm verify`: 17 files and 120 tests passed, and all three OpenSpec items passed.
+- `pnpm build`: Vite built the bundle from 205 modules.
+- `pnpm test:coverage`: 120 tests passed with 95.17% statement and 95.08% line coverage.
+- `pnpm test:datetime-timezones`: six tests passed in each configured timezone.
+- `pnpm test:e2e`: all 14 tests passed.
+
+Independent Gate 2 re-review (2026-11-28): **PASS for the local diff.** The reviewer verified T06, T09, T07, and T01/T04 and found no new local blockers. Complete delivery remains pending the S1-04 app integration, S1-05 environment verification, and human PR approval with green CI.
+
+## 6. S1-04 integration
+
+- [x] 6.1 Use published S1-04 commit `de2d1fb` as the local S1-14 base and preserve the existing S1-14 diff.
+- [x] 6.2 After Red confirmation, migrate browser coverage from the simulated layout fixture to the normal portal routes and prove T12 fails before authenticated composition.
+- [x] 6.3 After Green confirmation, pass the protected S1-04 client from the confirmed session boundary to the header and rerun the integration tests.
+- [x] 6.4 Revalidate the combined branch and obtain a fresh independent review of the integration.
+
+S1-04 integration Red output (`pnpm test:e2e e2e/erp-sync-status.spec.ts -g 'confirmed Bearer after signing in' --reporter list`):
+
+```text
+Error: expect(locator).toHaveText(expected) failed
+Locator: getByRole('banner').getByRole('status')
+Expected: "Atualizado em 24/11 às 10h40"
+Error: element(s) not found
+1 failed
+```
+
+The seller successfully signed in and reached `/clientes` before the missing-badge assertion. The 21 badge Vitest cases passed.
+
+S1-04 integration Green output (same Playwright command):
+
+```text
+1 passed (8.7s)
+```
+
+The full browser file passed five tests, including the axe checks in both themes. The Vitest run for the badge, session boundary, and providers passed 53 tests.
+
+S1-04 integration Refactor and full verification (`de2d1fb` baseline):
+
+- The first `pnpm verify` run reported six legacy session assertions against any status element or the previous single-query cache. The assertions now check the session loader text and expect the authenticated ERP query in the new user's cache.
+- `pnpm format:check`: all matched files use Prettier code style.
+- `pnpm verify`: 31 files and 226 tests passed, and all four OpenSpec items passed.
+- `pnpm build`: Vite built the bundle from 219 modules.
+- `pnpm test:coverage`: 226 tests passed with 97.18% statement and 97.12% line coverage.
+- `pnpm test:datetime-timezones`: six cases passed in each configured timezone.
+- `pnpm test:e2e`: 32 passed (31.7s). The report includes the authenticated header and both badge themes at 390 px and 1280 px.
+
+Independent Gate 2 verdict on the combined local branch (2026-11-28): **PASS** on S1-04 base `de2d1fb`. T12 and the session-cache assertions were reviewed. A deployed S1-05 check, publication, Bruno's review, and GitHub CI remain pending.

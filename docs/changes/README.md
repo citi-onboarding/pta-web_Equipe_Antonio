@@ -28,10 +28,11 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID          | Title                                                               | Status      | Related ADRs                                         |
-| ------------------ | ------------------------------------------------------------------- | ----------- | ---------------------------------------------------- |
-| add-portal-sign-in | [S1-04 Portal sign-in](add-portal-sign-in.md)                       | in-progress | [ADR-0002](../adr/0002-tab-scoped-portal-session.md) |
-| railway-build-args | [S1-15 Build arguments for the portal image](railway-build-args.md) | in-progress | —                                                    |
+| Change ID          | Title                                                                | Status      | Related ADRs                                         |
+| ------------------ | -------------------------------------------------------------------- | ----------- | ---------------------------------------------------- |
+| erp-sync-status    | [S1-14 ERP synchronization status in the portal](erp-sync-status.md) | in-progress | ADR-0001, ADR-0002                                   |
+| add-portal-sign-in | [S1-04 Portal sign-in](add-portal-sign-in.md)                        | in-progress | [ADR-0002](../adr/0002-tab-scoped-portal-session.md) |
+| railway-build-args | [S1-15 Build arguments for the portal image](railway-build-args.md)  | in-progress | —                                                    |
 
 <!--
 Add one row per change doc.

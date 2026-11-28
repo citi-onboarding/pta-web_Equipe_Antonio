@@ -75,3 +75,21 @@ export function parseAbsolute(iso: string): number {
 
   return timestamp;
 }
+
+const recifeDateTime = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Recife",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+export function formatRecifeDateTime(timestamp: number): string {
+  const parts = Object.fromEntries(
+    recifeDateTime
+      .formatToParts(timestamp)
+      .map(({ type, value }) => [type, value]),
+  );
+  return `${parts.day}/${parts.month} às ${parts.hour}h${parts.minute}`;
+}

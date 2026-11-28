@@ -128,7 +128,7 @@ describe("session cache replacement", () => {
 
       try {
         await waitFor(() => expect(currentUserRequests).toBe(1));
-        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
         expect(
           within(screen.getByRole("banner")).getByText(oldUser.email),
         ).toBeInTheDocument();
@@ -191,7 +191,7 @@ describe("session cache replacement", () => {
         .getQueryCache()
         .getAll()
         .map((query) => query.queryKey),
-    ).toEqual([["auth", "session"]]);
+    ).toEqual([["auth", "session"], ["erp-sync-status"]]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(
       within(screen.getByRole("banner")).getByText(newUser.email),

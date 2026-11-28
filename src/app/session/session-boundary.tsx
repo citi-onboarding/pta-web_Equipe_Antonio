@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 
 import { AppLayout } from "../layouts/app-layout";
+import { usePortalClients } from "./portal-clients";
 import { SessionLoading } from "./session-loading";
 import { usePortalSession } from "./use-portal-session";
 
@@ -32,6 +33,7 @@ function SessionUnavailable({ onRetry }: { onRetry: () => void }) {
 
 export function SessionBoundary() {
   const session = usePortalSession();
+  const { protectedClient } = usePortalClients();
 
   if (session.status === "absent") {
     return <Navigate to="/entrar" replace />;
@@ -45,5 +47,5 @@ export function SessionBoundary() {
   if (session.status === "unavailable") {
     return <SessionUnavailable onRetry={() => void session.retry()} />;
   }
-  return <AppLayout user={session.user} />;
+  return <AppLayout user={session.user} erpSyncClient={protectedClient} />;
 }
