@@ -16,7 +16,7 @@ Replace the development preview identity with an API-confirmed portal session so
 
 ## Change made
 
-- Added a labelled sign-in form at `/entrar`, outside the portal layout. Zod validates input and API responses. Error messages distinguish rejected credentials, throttling and service unavailability without showing API details.
+- Added a labelled sign-in form at `/entrar`, outside the portal layout. Zod validates input and API responses. Error messages distinguish rejected credentials, throttling and service unavailability without showing API details. The task card asked for a single wrong-credentials message; Antônio, the project manager, approved the throttling and unavailability messages on 2026-11-27.
 - Added separate public and protected API clients, a tab-scoped token helper, a session query and a boundary for internal routes. The clients are created once per `AppProviders` mount; creating them at module load captured the pre-MSW `fetch` in tests.
 - The router now uses the confirmed role for the landing page, menu and no-access page. The header displays the API e-mail. The development preview selector, profile files, browser test and Playwright project were removed.
 - The session query key omits the token so it never enters query tooling. Sign-in clears the previous cache before seeding the new user; a 401 removes the token and cached session. The loading state appears only until the token is first confirmed; a later background re-check keeps the confirmed page mounted, including what the user typed, and only a 401 ends the session (review of PR #5).
@@ -85,4 +85,4 @@ For a local review, start the S1-06 seeded API with `CORS_ORIGINS=http://localho
 
 - The deployed Railway `VITE_API_URL` value still needs confirmation that it contains only the API origin. Kaio could not inspect it on 2026-11-27 and authorized opening the pull request with this check pending. Antônio, the manager, owns the check before merge/deployment. The value has not been observed; a value already ending in `/api/v1` would duplicate the path prefix.
 - The current no-access heading is "Sem acesso a esta página" from S1-02; the PRD says "Você não tem acesso a esta página". The wording remains for team confirmation.
-- The PRD states an eight-hour session, while the merged API defaults to a configurable two-hour idle deadline. This change follows the API contract and does not set the deadline.
+- The PRD states an eight-hour session, while the merged API defaults to a configurable two-hour idle deadline. Decided on 2026-11-27, as relayed by Kaio from Antônio: acceptance testing keeps the API's two-hour deadline. The web does not set the deadline; it only reacts to a rejected session.
