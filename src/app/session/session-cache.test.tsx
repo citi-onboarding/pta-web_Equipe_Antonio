@@ -110,7 +110,7 @@ afterEach(() => sessionStorage.clear());
 
 describe("session cache replacement", () => {
   it.each(["/painel", "/entrar"])(
-    "hides an invalidated cached user while confirming %s and removes it after 401",
+    "keeps the confirmed cached user while re-checking from %s and removes it after 401",
     async (path) => {
       const response = holdResponse();
       let currentUserRequests = 0;
@@ -128,12 +128,14 @@ describe("session cache replacement", () => {
 
       try {
         await waitFor(() => expect(currentUserRequests).toBe(1));
-        expect(screen.getByRole("status")).toHaveTextContent("Carregando…");
-        expect(screen.queryByText(oldUser.email)).not.toBeInTheDocument();
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
         expect(
-          screen.queryByRole("navigation", { name: "Menu principal" }),
-        ).not.toBeInTheDocument();
-        expect(router.state.location.pathname).toBe(path);
+          within(screen.getByRole("banner")).getByText(oldUser.email),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("navigation", { name: "Menu principal" }),
+        ).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe("/painel");
       } finally {
         response.release();
       }

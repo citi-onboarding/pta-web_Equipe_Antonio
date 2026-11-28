@@ -39,11 +39,11 @@ export function usePortalSession() {
   if (rejected) {
     return { status: "rejected" as const };
   }
+  if (session.data !== undefined) {
+    return { status: "ready" as const, user: session.data };
+  }
   if (session.isPending || session.isFetching) {
     return { status: "loading" as const };
   }
-  if (session.isError) {
-    return { status: "unavailable" as const, retry: session.refetch };
-  }
-  return { status: "ready" as const, user: session.data };
+  return { status: "unavailable" as const, retry: session.refetch };
 }
