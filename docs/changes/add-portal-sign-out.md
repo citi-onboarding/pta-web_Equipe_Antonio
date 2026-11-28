@@ -49,6 +49,7 @@ Node.js 22.23.5. `pnpm` is not on this machine's PATH, so every command ran thro
 - `pnpm format:check`: `All matched files use Prettier code style!`
 - `pnpm typecheck`: `tsc --noEmit` exited 0.
 - `pnpm lint`: `eslint .` exited 0.
+- `pnpm verify` as a whole, with `VITEST_MAX_WORKERS=2` (typecheck, lint, test, spec:validate and skills:check chained): exit 0; `Test Files 31 passed (31)`, `Tests 235 passed (235)`, `Totals: 4 passed, 0 failed (4 items)`, 17 mirrored skills and 6 `openspec-*` skills.
 - `pnpm exec vitest run --maxWorkers=2`: `Test Files 31 passed (31)`, `Tests 235 passed (235)`.
 - `pnpm spec:validate`: `Totals: 4 passed, 0 failed (4 items)`.
 - `pnpm skills:check`: 17 skills mirrored (8 `citi-*`), 6 `openspec-*` skills in both targets.
@@ -57,7 +58,7 @@ Node.js 22.23.5. `pnpm` is not on this machine's PATH, so every command ran thro
 - `pnpm exec openspec validate add-portal-sign-out --strict --no-interactive`: `Change 'add-portal-sign-out' is valid`.
 - `pnpm test:e2e` (Playwright, Chromium 1255, API answered by `page.route`): `41 passed (29.6s)`.
 - Light and dark screenshots at 390 px and 1280 px for the `Sair` control and the no-access page are in `docs/changes/screenshots/add-portal-sign-out/`. Axe (WCAG 2.0/2.1 A and AA) reported no violation in any of the eight cases.
-- Manual check with one seeded user per role against the local API (T15): **not done yet**. It is recorded here without tokens or passwords once the person who ran it reports the result.
+- Manual check with one seeded user per role against the local API (T15): **reported as working by the person who ran it on 2026-11-27**. For each of the four roles, the allowed pages opened and the restricted addresses typed in the address bar showed the no-access page. `Sair` ended the session. Replaying the old token on `GET /api/v1/auth/me` with an HTTP client after sign-out answered `401`, which is the server-side proof that the session was revoked. No per-scenario output or screenshot was shared, and the agent did not run this check (the agent never runs commands that reference `pta-back`). This report is separate from the e2e tests with an intercepted API. No token or password is recorded here.
 
 ## Related artifacts
 

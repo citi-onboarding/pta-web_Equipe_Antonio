@@ -27,7 +27,7 @@
 ## 5. Consolidation
 
 - [x] 5.1 Review the `Sair` button and the no-access page with `citi-distrilux-design web` in light and dark schemes at 390 px and 1280 px, and copy the screenshots to `docs/changes/screenshots/add-portal-sign-out/`.
-- [ ] 5.2 Ask the user to run the manual check against the local API with one seeded user per role (T15) and record the outcome without tokens.
+- [x] 5.2 Ask the user to run the manual check against the local API with one seeded user per role (T15) and record the outcome without tokens.
 - [x] 5.3 Run `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, the full unit suite with `--maxWorkers=2`, `pnpm spec:validate`, `pnpm skills:check`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `pnpm exec openspec validate add-portal-sign-out --strict --no-interactive`.
 - [x] 5.4 Write `docs/changes/add-portal-sign-out.md` from `docs/templates/change.md`, listing D4 as pending work, and decide whether D3 needs an ADR that links ADR-0002.
 - [ ] 5.5 Obtain the Gate 2 verdict from a new session, open the pull request against `develop` declaring its dependency on the S1-04 pull request, and archive only after the user's explicit confirmation.
