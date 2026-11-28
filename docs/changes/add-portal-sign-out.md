@@ -18,7 +18,8 @@ Let a signed-in user end the portal session with `Sair`, so the next person at t
 
 - Added `logout(client)` in `src/features/auth/api/logout.ts`, which posts to `api/v1/auth/logout` and validates the empty `204` body with `z.undefined()`.
 - Added `useSignOut` in `src/app/session/use-sign-out.ts`. On success and on every failure it discards the token, clears the query cache and opens `/entrar` replacing the history entry, in that order. An in-flight ref sends one request while a sign-out is pending. See ADR-0003.
-- `AppLayout` stays render-only and receives `onSignOut` and `signingOut` as props. `SessionBoundary` wires the hook. While pending, `Sair` reads `Saindo…` with `aria-disabled="true"` and no native `disabled`. `createPortalRoutes(user, onSignOut)` defaults to a no-op so layout tests need no providers.
+- `AppLayout` stays render-only and receives `onSignOut` and `signingOut` as props. `SessionBoundary` wires the hook. While pending, `Sair` reads `Saindo…` with `aria-disabled="true"` and no native `disabled`. `createPortalRoutes(user, onSignOut)` takes the callback as a required parameter; layout tests pass a no-op and need no providers.
+- A rejected session (`401` on `GET /api/v1/auth/me`) now clears the whole query cache, not only the session entry, in the same order as sign-out (token, then cache, then navigation). Found in review: the S1-04 path only removed `["auth","session"]`, which contradicted the invariant of ADR-0003.
 - The no-access heading is now `Você não tem acesso a esta página` (PRD US-001). The paragraph and the link are unchanged.
 - The page × role matrix in `navigation.ts` is proved against PRD table 4.2 by a test written literally from the table. No role mapping changed.
 - **File names (D1):** the task text asks for `require-role.tsx` and `forbidden-page.tsx`. S1-04 already delivered that behavior as `SessionBoundary`, `SessionPage` and `AccessDeniedPage`, so checklist items 2 and 3 were delivered structurally by S1-04 and completed here with copy and tests. The file names differ from the task text by decision.
@@ -38,9 +39,9 @@ Let a signed-in user end the portal session with `Sair`, so the next person at t
 - **Routes and navigation:** no new route. The no-access heading changes. The `Sair` control is now active for every role.
 - **API:** consumes the merged S1-01 `POST /api/v1/auth/logout` without changes. No new environment variable, dependency or secret.
 - **Security:** token and cache are discarded on every sign-out. Trade-off accepted in ADR-0003: if the request never reaches the API, the server session lives until its idle deadline.
-- **Compatibility:** `AppLayout` has two new required props and `createPortalRoutes` a new optional parameter; no other caller exists. The `add-portal-navigation` change still carries the old heading in its scenarios, and this change's `portal-navigation` delta must be archived after it and after `add-portal-sign-in`.
+- **Compatibility:** `AppLayout` has two new required props and `createPortalRoutes` a new required parameter; the only other caller is the router test. The `add-portal-navigation` change still carries the old heading in its scenarios, and this change's `portal-navigation` delta must be archived after it and after `add-portal-sign-in`.
 - **Branch:** built on `feat/s1-04-tela-entrar` (`30b7ab7`). Until S1-04 merges, the pull request diff against `develop` includes S1-04's commits. Rebasing afterwards is accepted debt.
-- **Pending work (D4):** global handling of a `401` on protected requests other than `GET /api/v1/auth/me` is not part of this change. ADR-0002 assigned it to S1-07; the decision for this task is that only sign-out ships. It must be done with the first screen that loads real protected data, preserving ADR-0003.
+- **Pending work (D4):** global handling of a `401` on protected requests other than `GET /api/v1/auth/me` is not part of this change. ADR-0002 assigned it to S1-07; the decision for this task is that only sign-out ships. It must be done with the first screen that loads real protected data, preserving ADR-0003. Two follow-ups from the review belong with it: call `queryClient.cancelQueries()` before `clear()` so in-flight data requests cannot repopulate the cache, and decide with the product owner whether the unavailable-session screen (only `Tentar de novo`) should also offer `Sair`, since on a shared computer with the API down the token otherwise disappears only when the tab closes.
 
 ## Validations executed
 
@@ -49,14 +50,14 @@ Node.js 22.23.5. `pnpm` is not on this machine's PATH, so every command ran thro
 - `pnpm format:check`: `All matched files use Prettier code style!`
 - `pnpm typecheck`: `tsc --noEmit` exited 0.
 - `pnpm lint`: `eslint .` exited 0.
-- `pnpm verify` as a whole, with `VITEST_MAX_WORKERS=2` (typecheck, lint, test, spec:validate and skills:check chained): exit 0; `Test Files 31 passed (31)`, `Tests 235 passed (235)`, `Totals: 4 passed, 0 failed (4 items)`, 17 mirrored skills and 6 `openspec-*` skills.
-- `pnpm exec vitest run --maxWorkers=2`: `Test Files 31 passed (31)`, `Tests 235 passed (235)`.
+- `pnpm verify` as a whole, with `VITEST_MAX_WORKERS=2` (typecheck, lint, test, spec:validate and skills:check chained): exit 0; `Test Files 31 passed (31)`, `Tests 236 passed (236)`, `Totals: 4 passed, 0 failed (4 items)`, 17 mirrored skills and 6 `openspec-*` skills.
+- `pnpm exec vitest run --maxWorkers=2`: `Test Files 31 passed (31)`, `Tests 236 passed (236)`.
 - `pnpm spec:validate`: `Totals: 4 passed, 0 failed (4 items)`.
 - `pnpm skills:check`: 17 skills mirrored (8 `citi-*`), 6 `openspec-*` skills in both targets.
-- `pnpm test:coverage --maxWorkers=2`: 31 files and 235 tests passed; statements 96.42%, branches 90.17%, functions 94.28%, lines 96.38%.
-- `pnpm build`: 215 modules transformed, `built in 285ms`.
+- `pnpm test:coverage --maxWorkers=2`: 31 files and 236 tests passed; statements 96.74%, branches 90.69%, functions 95.19%, lines 96.69%.
+- `pnpm build`: 215 modules transformed, `built in 262ms`.
 - `pnpm exec openspec validate add-portal-sign-out --strict --no-interactive`: `Change 'add-portal-sign-out' is valid`.
-- `pnpm test:e2e` (Playwright, Chromium 1255, API answered by `page.route`): `41 passed (29.6s)`.
+- `pnpm test:e2e` (Playwright, Chromium 1255, API answered by `page.route`): `41 passed (27.3s)`.
 - Light and dark screenshots at 390 px and 1280 px for the `Sair` control and the no-access page are in `docs/changes/screenshots/add-portal-sign-out/`. Axe (WCAG 2.0/2.1 A and AA) reported no violation in any of the eight cases.
 - Manual check with one seeded user per role against the local API (T15): **reported as working by the person who ran it on 2026-11-27**. For each of the four roles, the allowed pages opened and the restricted addresses typed in the address bar showed the no-access page. `Sair` ended the session. Replaying the old token on `GET /api/v1/auth/me` with an HTTP client after sign-out answered `401`, which is the server-side proof that the session was revoked. No per-scenario output or screenshot was shared, and the agent did not run this check (the agent never runs commands that reference `pta-back`). This report is separate from the e2e tests with an intercepted API. No token or password is recorded here.
 
