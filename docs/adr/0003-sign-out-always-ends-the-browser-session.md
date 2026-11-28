@@ -2,7 +2,7 @@
 title: ADR-0003
 status: accepted
 date: 2026-11-27
-owners: []
+owners: [Bruno]
 tags: [authentication, browser-storage, security]
 supersedes: null
 superseded_by: null

@@ -2,7 +2,7 @@
 change_id: add-portal-sign-out
 date: 2026-11-27
 status: in-progress
-owners: []
+owners: [Bruno]
 tags: [authentication, portal, accessibility]
 related_adrs: [ADR-0003]
 openspec_change: openspec/changes/add-portal-sign-out/
