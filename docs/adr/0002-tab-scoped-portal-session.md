@@ -19,7 +19,7 @@ The session query uses a stable `["auth", "session"]` key. Including the token i
 ## Decision
 
 - Store the token in `sessionStorage` behind `src/shared/lib/session-token.ts`. Read it when composing a protected API request; the public sign-in client never adds the header.
-- Clear the query cache before storing and seeding a newly signed-in user. When a sign-in fails and discards an earlier token, clear the cache too. On a rejected session, remove the token and the cached session. Never render an invalidated cached user while `GET /api/v1/auth/me` is confirming the token.
+- Clear the query cache before storing and seeding a newly signed-in user. When a sign-in fails and discards an earlier token, clear the cache too. On a rejected session, remove the token and the cached session. Show the loading state only until the token is first confirmed in the open page. A later re-check of the same session (stale data, reconnection, or a broad `invalidateQueries()`) keeps the confirmed user and the open page on screen; only a `401` ends the session, and other re-check failures keep the page. This relies on every token transition above clearing or replacing the cached session, so cached data always belongs to the token the tab holds.
 - Keep the token out of query keys, URLs, rendered text and console output. The API remains the authority for the user's role and access. Logout and global handling of later 401 responses belong to S1-07.
 
 ## Consequences
@@ -34,7 +34,7 @@ The session query uses a stable `["auth", "session"]` key. Including the token i
 
 - Browser storage is readable by script executing in the page. The portal must avoid injecting untrusted HTML, keep tokens out of logs and URLs, and rely on the server's idle deadline.
 - The cache key omits an input that changes the response. Every token replacement or rejection must clear the appropriate cached data; tests cover both transitions.
-- The later logout and session-expiration flow must preserve these rules when S1-07 is implemented.
+- The later logout and session-expiration flow must preserve these rules when S1-07 is implemented; in particular, logout must call `queryClient.clear()` after discarding the token, or the next session could briefly show the previous user while it is confirmed.
 
 ## Alternatives considered
 
