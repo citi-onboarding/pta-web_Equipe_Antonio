@@ -6,7 +6,7 @@ Lets DistriLux staff sign in to the web portal with their e-mail and password, k
 
 ### Requirement: The sign-in page is public and outside the portal layout
 
-The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the prototype, the page SHALL show the heading `Entrar no portal` and the instruction `Use o e-mail e a senha da DistriLux.`, and SHALL contain an `E-mail` field, a `Senha` field whose value is masked, and an `Entrar` button, each with an accessible name, in that keyboard order. Pressing Enter in either field SHALL submit the form.
+The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the prototype, the page SHALL show the heading `Entrar no portal` and the instruction `Use o e-mail e a senha da DistriLux.`, and SHALL contain an `E-mail` field, a `Senha` field whose value is masked, and an `Entrar` button, each with an accessible name, in that keyboard order. Pressing Enter in either field SHALL submit the form. The `Entrar` button SHALL stand out from the fields as the page's primary action, filled with the foreground color, in light and dark color schemes.
 
 #### Scenario: A visitor opens the sign-in page
 
@@ -27,6 +27,11 @@ The portal SHALL provide a sign-in page at `/entrar` that is reachable without a
 
 - **WHEN** a visitor types `/entrar` in the address bar of the deployed portal, or reloads it
 - **THEN** the sign-in page opens instead of a server error or not-found page.
+
+#### Scenario: The primary action stands out from the fields
+
+- **WHEN** the sign-in page is shown in the light or the dark color scheme
+- **THEN** the `Entrar` button background has the page foreground color and differs from the background of the `E-mail` and `Senha` fields.
 
 #### Scenario: The sign-in page fits a phone screen
 
@@ -147,7 +152,7 @@ After sign-in, every request to a protected API path SHALL carry `Authorization:
 
 ### Requirement: The session is restored for the tab and checked with the API
 
-When a page opens in a tab that holds a session token, the portal SHALL confirm the user with `GET /api/v1/auth/me` before showing an internal page, and SHALL use the returned role for the menu, the landing page, and the no-access page. A token belongs to the browser tab: reloading keeps it, and closing the tab discards it.
+When a page opens in a tab that holds a session token, the portal SHALL confirm the user with `GET /api/v1/auth/me` before showing an internal page, and SHALL use the returned role for the menu, the landing page, and the no-access page. A token belongs to the browser tab: reloading keeps it, and closing the tab discards it. Once the user is confirmed in the open page, a later re-check of the same session (when the cached answer becomes stale, the connection returns, or cached data is invalidated) SHALL keep the current page and whatever the user typed on it; only a `401` from the re-check ends the session, and any other failure of the re-check keeps the page.
 
 #### Scenario: Reloading keeps the user signed in
 
@@ -156,8 +161,18 @@ When a page opens in a tab that holds a session token, the portal SHALL confirm 
 
 #### Scenario: The session is being confirmed
 
-- **WHEN** the tab holds a token and `GET /api/v1/auth/me` has not answered yet, on an internal page or on `/entrar`
+- **WHEN** the tab holds a token that has not been confirmed in the open page and `GET /api/v1/auth/me` has not answered yet, on an internal page or on `/entrar`
 - **THEN** the portal shows a loading state announced as `Carregando…`, and neither the menu nor the sign-in form appears until the answer arrives.
+
+#### Scenario: A background re-check keeps the open page
+
+- **WHEN** a confirmed user has typed into a field of an internal page and the session is re-checked because cached data was invalidated or the connection returned
+- **THEN** while `GET /api/v1/auth/me` is pending, and after it answers with the same user or fails with a 5xx, the page, its menu, and the typed value stay on screen, and neither `Carregando…` nor `Não foi possível conectar ao portal agora.` appears.
+
+#### Scenario: A background re-check rejected by the API
+
+- **WHEN** a confirmed user's session is re-checked and `GET /api/v1/auth/me` answers 401
+- **THEN** the portal discards the token and the cached session and opens `/entrar`.
 
 #### Scenario: A rejected token sends the user to sign in
 
@@ -167,7 +182,7 @@ When a page opens in a tab that holds a session token, the portal SHALL confirm 
 #### Scenario: The API cannot confirm the session
 
 - **WHEN** the tab holds a token and `GET /api/v1/auth/me` fails with a 5xx, a 429, a network error, a timeout, or a response outside the contract
-- **THEN** the portal keeps the token, shows `Não foi possível conectar ao portal agora.` with a `Tentar de novo` button, and a successful retry opens the requested page.
+- **THEN** the portal keeps the token, shows `Não foi possível conectar ao portal agora.` as a level-1 heading inside a region announced to assistive technology as an alert, moves keyboard focus to that heading, offers a `Tentar de novo` button, and a successful retry opens the requested page.
 
 #### Scenario: A different user signs in after a session ends
 
