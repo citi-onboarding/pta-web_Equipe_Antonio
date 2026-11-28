@@ -146,6 +146,7 @@ describe("session cache replacement", () => {
       ).toBeInTheDocument();
       expect(readSessionToken()).toBeNull();
       expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
+      expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
       expect(router.state.location.pathname).toBe("/entrar");
     },
   );

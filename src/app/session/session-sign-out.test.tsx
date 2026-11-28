@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
@@ -150,7 +150,10 @@ beforeEach(() => {
   logoutAuthorizations.length = 0;
 });
 
-afterEach(() => sessionStorage.clear());
+afterEach(() => {
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+});
 
 describe("portal sign-out", () => {
   it("ends the session with the tab token and leaves nothing behind", async () => {
@@ -165,6 +168,27 @@ describe("portal sign-out", () => {
     await expectSignedOut(queryClient, router);
     expect(logoutAuthorizations).toEqual(["Bearer old-token"]);
     expect(events).toEqual(["logout"]);
+  });
+
+  it("never reveals the token in the page, the address or the console", async () => {
+    const consoleCalls: unknown[][] = [];
+    for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        consoleCalls.push(args);
+      });
+    }
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    expect(document.body).not.toHaveTextContent("old-token");
+
+    await userEvent.click(signOutButton());
+
+    await expectSignedOut(queryClient, router);
+    expect(document.body).not.toHaveTextContent("old-token");
+    expect(router.state.location.search).toBe("");
+    expect(router.state.location.hash).toBe("");
+    expect(JSON.stringify(consoleCalls)).not.toContain("old-token");
   });
 
   it("signs out when the API says the session was already invalid", async () => {

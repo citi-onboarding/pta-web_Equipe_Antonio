@@ -2,10 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-import {
-  sessionQueryKey,
-  sessionQueryOptions,
-} from "@/features/auth/queries/session-query";
+import { sessionQueryOptions } from "@/features/auth/queries/session-query";
 import { ApiError } from "@/shared/lib/api/errors";
 import {
   clearSessionToken,
@@ -31,7 +28,7 @@ export function usePortalSession() {
   useEffect(() => {
     if (rejected) {
       clearSessionToken();
-      queryClient.removeQueries({ queryKey: sessionQueryKey });
+      queryClient.clear();
       void navigate("/entrar", { replace: true });
     }
   }, [navigate, queryClient, rejected]);
