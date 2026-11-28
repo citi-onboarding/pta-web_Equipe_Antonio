@@ -51,7 +51,7 @@ function createProtectedChildren(): RouteObject[] {
 
 export function createPortalRoutes(
   user: PortalUser,
-  onSignOut: () => void = () => undefined,
+  onSignOut: () => void,
 ): RouteObject[] {
   return [
     {

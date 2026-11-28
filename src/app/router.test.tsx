@@ -62,7 +62,11 @@ const cases = [
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
-function renderPortal(user: TestUser, path = "/", onSignOut?: () => void) {
+function renderPortal(
+  user: TestUser,
+  path = "/",
+  onSignOut: () => void = () => undefined,
+) {
   const router = createMemoryRouter(createPortalRoutes(user, onSignOut), {
     initialEntries: [path],
   });
