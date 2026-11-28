@@ -79,9 +79,12 @@ describe("session confirmation timeout", () => {
       expect(readSessionToken()).toBe("slow-token");
       expect(router.state.location.pathname).toBe(path);
       if (path === "/painel") {
-        expect(
-          await screen.findByText("Não foi possível conectar ao portal agora."),
-        ).toBeInTheDocument();
+        const heading = await screen.findByRole("heading", {
+          level: 1,
+          name: "Não foi possível conectar ao portal agora.",
+        });
+        expect(screen.getByRole("alert")).toContainElement(heading);
+        expect(heading).toHaveFocus();
         expect(
           screen.getByRole("button", { name: "Tentar de novo" }),
         ).toBeInTheDocument();

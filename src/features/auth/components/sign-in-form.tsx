@@ -161,7 +161,7 @@ export function SignInForm({
       <button
         type="submit"
         aria-disabled={pending ? true : undefined}
-        className="rounded-md border border-current px-4 py-2 font-semibold"
+        className="bg-foreground text-background border-foreground focus-visible:outline-foreground rounded-md border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>

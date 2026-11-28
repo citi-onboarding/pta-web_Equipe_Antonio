@@ -152,6 +152,31 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`makes Entrar the primary action in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await installAuthApi(page);
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/entrar");
+
+    const backgroundOf = (locator: import("@playwright/test").Locator) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const pageForeground = await page.evaluate(
+      () => getComputedStyle(document.body).color,
+    );
+    const button = await backgroundOf(
+      page.getByRole("button", { name: "Entrar" }),
+    );
+    expect(button).toBe(pageForeground);
+    expect(button).not.toBe(
+      await backgroundOf(page.getByRole("textbox", { name: "E-mail" })),
+    );
+    expect(button).not.toBe(await backgroundOf(page.getByLabel("Senha")));
+    await expectAccessible(page);
+  });
+}
+
 test("shows a distinct focused 429 error", async ({ page }) => {
   await installAuthApi(page);
   await page.route("**/api/v1/auth/login", (route) =>
@@ -224,9 +249,15 @@ for (const width of [390, 1280]) {
       await page.emulateMedia({ colorScheme });
       await page.goto("/painel");
 
-      await expect(
-        page.getByText("Não foi possível conectar ao portal agora."),
-      ).toBeVisible();
+      const heading = page.getByRole("heading", {
+        level: 1,
+        name: "Não foi possível conectar ao portal agora.",
+      });
+      await expect(heading).toBeVisible();
+      await expect(heading).toBeFocused();
+      await expect(page.getByRole("alert")).toContainText(
+        "Não foi possível conectar ao portal agora.",
+      );
       await expect(
         page.getByRole("button", { name: "Tentar de novo" }),
       ).toBeVisible();
