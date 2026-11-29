@@ -1,9 +1,22 @@
 import { z } from "zod";
 
+/**
+ * Minutes between ERP synchronization rounds started by the back-end
+ * scheduler. Only whole minutes up to one day are accepted, so a value typed in
+ * seconds (3600) fails instead of hiding late rounds for days.
+ */
+const syncIntervalMinutes = z
+  .string()
+  .regex(/^[1-9]\d*$/, "Use a positive whole number of minutes.")
+  .transform(Number)
+  .pipe(z.number().max(1440))
+  .default(60);
+
 export const envSchema = z.object({
   VITE_APP_NAME: z.string().trim().min(1).default("DistriLux Portal"),
   VITE_APP_URL: z.url().default("http://localhost:5173"),
   VITE_API_URL: z.url().default("http://localhost:3001"),
+  VITE_ERP_SYNC_INTERVAL_MINUTES: syncIntervalMinutes,
 });
 
 export type Env = z.infer<typeof envSchema>;
