@@ -21,6 +21,7 @@ The call can also fail for reasons the contract does not describe: a server erro
 - Selecting `Sair` always ends the session in the browser, whatever the logout call returns: success, `401`, any other status, a network error or a timeout. In every case, in this order, the portal discards the token, clears the whole query cache and opens `/entrar` replacing the current history entry.
 - The token is discarded before the cache is cleared. The session query is enabled only while a token exists, so clearing the cache cannot trigger a new `GET /api/v1/auth/me` about the old user.
 - The server revocation is a best effort. The portal never keeps a signed-in user in place because the call failed, and it never shows an error for it.
+- The portal waits at most 3 seconds for the logout answer, and attempts it even while the browser reports being offline; when no answer arrives in time, the session ends in the browser as for a timeout. Decided by Antonio on 2026-11-29, in the review of PR #6.
 - While a sign-out request is pending, a second activation sends no second request.
 - Future session code (including the global handling of a `401` on protected requests, which this change defers) must preserve this invariant: any path that ends a session discards the token and the cached data, and never renders data of the previous user.
 

@@ -6,7 +6,7 @@ Lets DistriLux staff sign in to the web portal with their e-mail and password, k
 
 ### Requirement: Sair ends the session
 
-When a signed-in user selects `Sair`, the portal SHALL ask the API to end the session using the token of the tab, SHALL discard that token, SHALL remove every piece of data the portal had loaded, and SHALL open `/entrar`. The portal SHALL end the session in the browser whatever the API answers: success, a rejected or expired session, an unavailable service, a network failure, or no answer within the request time limit. The portal MUST NOT show the token, an error body, or the API's error detail to the user or write them to the console.
+When a signed-in user selects `Sair`, the portal SHALL ask the API to end the session using the token of the tab, SHALL discard that token, SHALL remove every piece of data the portal had loaded, and SHALL open `/entrar`. The portal SHALL end the session in the browser whatever the API answers: success, a rejected or expired session, an unavailable service, a network failure, or no answer within the request time limit, and also while the browser reports being offline. The portal SHALL wait at most 3 seconds for the answer to the sign-out request. The portal MUST NOT show the token, an error body, or the API's error detail to the user or write them to the console.
 
 #### Scenario: A manager signs out
 
@@ -22,6 +22,21 @@ When a signed-in user selects `Sair`, the portal SHALL ask the API to end the se
 
 - **WHEN** a signed-in user selects `Sair` and the API answers with a server error, the network fails, or the request exceeds the time limit
 - **THEN** the token is discarded, the loaded data is removed, and the portal opens `/entrar`, with no error message shown.
+
+#### Scenario: The API does not answer the sign-out
+
+- **WHEN** a signed-in user selects `Sair` and the API does not answer the sign-out request
+- **THEN** after at most 3 seconds the token is discarded, the loaded data is removed, and the portal opens `/entrar`, with no error message shown.
+
+#### Scenario: The browser is offline
+
+- **WHEN** a signed-in user selects `Sair` while the browser reports being offline
+- **THEN** the sign-out request is still attempted, and the token is discarded, the loaded data is removed, and the portal opens `/entrar` without waiting for the connection to return, with no error message shown.
+
+#### Scenario: The session cannot be confirmed
+
+- **WHEN** the API cannot confirm who the user is because it is unavailable, the portal shows `Não foi possível conectar ao portal agora.` with `Tentar de novo`, and the user selects `Sair` there
+- **THEN** one sign-out request carrying the session token is sent, and, even if the API fails to answer it, the token is discarded, the loaded data is removed, and the portal opens `/entrar`.
 
 #### Scenario: Nothing of the previous user is left
 

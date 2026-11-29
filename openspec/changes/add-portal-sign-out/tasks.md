@@ -33,3 +33,15 @@
 - [x] 5.5 Address the PR #6 review (2026-11-29): assert that `Sair` keeps keyboard focus while `Saindo…` is pending; record the acceptance of D1 and D4 and S1-19 as the owner of global `401` handling; attach the per-role result of the local API check (T15) without credentials or tokens. The T15 check stays a verbal report by the user's decision.
 - [x] 5.7 Address Gate 2 round 1 on `53dde80` (2026-11-29): specify the rejected-session cleanup in the `auth` delta ("A rejected session leaves no loaded data", covered by `session-cache.test.tsx`), and fix the pending-label wording in design decision 9.
 - [ ] 5.6 Obtain the Gate 2 verdict from a new session, open the pull request against `develop` declaring its dependency on the S1-04 pull request, and archive only after the user's explicit confirmation.
+
+## 6. Review fixes
+
+- [x] 6.1 Run the sign-out mutation with `networkMode: "always"` so `Sair` ends the session while the browser reports being offline; cover it with `onlineManager.setOnline(false)` in `session-sign-out.test.tsx` and `context.setOffline(true)` in `e2e/sign-out.spec.ts`.
+- [x] 6.2 Offer `Sair` on the unavailable-session screen with the same hook and pending state; cover `GET /api/v1/auth/me` and the logout call answering `503`, in Vitest and in the browser.
+- [x] 6.3 Fire a double click within one tick with two synchronous `fireEvent.click` calls in a new test, so it fails when the in-flight ref is removed; the keyboard focus test stays as it is.
+- [x] 6.4 Describe the pending `Sair` state in D9 as the code renders it (label and `aria-disabled` only).
+- [x] 6.5 Cite PRD tables 4.2 and 10.1 for the page × role matrix.
+- [x] 6.6 Replace the test-only `createPortalRoutes` with the exported production tree `portalRoutes` in `router.test.tsx`.
+- [x] 6.7 Use the shared `sessionQueryKey` in the sign-out and router tests.
+- [x] 6.8 Rebase onto `develop` after S1-04 merged; keep the whole-cache `clear()` on a rejected session and the S1-04 `rechecking` state.
+- [x] 6.9 Stop waiting for the logout answer after 3 seconds with an `AbortSignal.timeout` signal, so a client with a shorter limit keeps it (D3); cover it in `session-sign-out.test.tsx` with a logout that never answers and the client's default limit (signed out between 2.9 and 5 seconds).
