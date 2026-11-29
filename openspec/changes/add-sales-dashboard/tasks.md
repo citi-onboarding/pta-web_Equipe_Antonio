@@ -34,3 +34,11 @@
 - [x] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `pnpm exec openspec validate add-sales-dashboard --strict --no-interactive`.
 - [x] 5.4 Write `docs/changes/add-sales-dashboard.md` from `docs/templates/change.md` and record that no ADR is needed (D1–D9 are local and reversible), or create one if review finds a cross-cutting decision.
 - [ ] 5.5 Obtain the Gate 2 verdict from an independent reviewer, then, only on Kaio's request, open the pull request against `develop` declaring its dependency on PRs #5 and #6 and including the research plan; archive only after the user's explicit confirmation.
+
+## 6. Review fixes (PR #8, `citi-review-change`)
+
+- [x] 6.1 Red: integration test on `/painel` in real mode where the chosen seller leaves the overdue list on refresh; it must fail with an empty table.
+- [x] 6.2 Green: derive the active seller from the sellers present, falling back to `Todas as carteiras`.
+- [x] 6.3 Map the sample-data and large-percentage tests to the new scenarios (spec only, no code change).
+- [ ] 6.4 Refactor: move the sample data generation from `api/` to `lib/` (an `api/*.ts` function only calls the injected transport), with all tests green.
+- [ ] 6.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm exec openspec validate add-sales-dashboard --strict --no-interactive`.

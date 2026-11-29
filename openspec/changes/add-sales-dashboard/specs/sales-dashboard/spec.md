@@ -30,12 +30,27 @@ The portal SHALL read the public setting `VITE_SALES_DASHBOARD_SOURCE`, whose on
 
 ### Requirement: Sample data is fictitious and has the API's shape
 
-Sample data SHALL satisfy the same validation as the real responses of both routes, SHALL use only invented company and seller names, and SHALL contain no customer name or code taken from the DistriLux spreadsheets or ERP.
+Sample data SHALL satisfy the same validation as the real responses of both routes, SHALL use only invented company and seller names, and SHALL contain no customer name or code taken from the DistriLux spreadsheets or ERP. Sample figures SHALL be internally consistent the way real responses are: each breakdown adds up to the week's total and is ordered from the largest total down, a week's previous total equals the earlier week's total, consecutive weeks differ, each customer's overdue amount is the sum of their receivables, the longest delay is the largest of their receivables' delays, each due date is the reference date minus the days overdue, and customers are ordered by longest delay first. Sample receivable numbers SHALL stay below 1000, far below the numbering of real DistriLux receivables.
 
 #### Scenario: Sample data passes the response validation
 
 - **WHEN** the sample weekly revenue for any supported week and the sample overdue list are checked against the response validation of the two routes
 - **THEN** both are accepted.
+
+#### Scenario: Sample figures add up like real ones
+
+- **WHEN** a sample week and the sample overdue list are inspected
+- **THEN** the seller and state breakdowns each add up to the week's total in descending order, and each customer's overdue amount, longest delay, and due dates follow from their receivables, with customers ordered by longest delay first.
+
+#### Scenario: Sample weeks chain together
+
+- **WHEN** two consecutive sample weeks are requested
+- **THEN** the later week's previous total equals the earlier week's total, and the two week totals differ.
+
+#### Scenario: Sample receivable numbers cannot look real
+
+- **WHEN** the sample overdue list is inspected
+- **THEN** every receivable number is below 1000.
 
 ### Requirement: A failed or invalid real response never becomes figures
 
@@ -104,6 +119,11 @@ The change SHALL be computed from the two totals in cents as `(week − previous
 - **WHEN** the week totals 10000100 cents and the previous week 10000000 cents
 - **THEN** the change reads `▲ +0,0% · +R$ 1,00`.
 
+#### Scenario: A very large rise groups thousands
+
+- **WHEN** the week totals 1235500 cents and the previous week 1000 cents
+- **THEN** the change reads `▲ +123.450,0% · +R$ 12.345,00`, with the percentage's thousands grouped.
+
 #### Scenario: The previous week had no revenue
 
 - **WHEN** the previous week's total is `0`
@@ -150,7 +170,7 @@ The Semana tab SHALL offer `Semana anterior` and `Próxima semana` buttons. Each
 
 ### Requirement: The manager's overdue tab lists every portfolio with a seller filter
 
-The `Clientes em atraso` tab of `/painel` SHALL show the reference date `Posição em dd/mm/aaaa` from the API and a table with the columns Cliente, Vendedor, Valor vencido, and Maior atraso, one row per customer, in the order the API returns them (longest delay first). Maior atraso SHALL read `1 dia` or `<n> dias`. A seller filter SHALL default to `Todas as carteiras` and SHALL list each seller present in the list once, in alphabetical order; choosing a seller SHALL show only that seller's customers in the same relative order. Each row SHALL expand and collapse, by pointer and keyboard, to list the customer's overdue receivables with number, amount, due date as `dd/mm/aaaa`, and days overdue, and SHALL expose whether it is expanded. An empty list SHALL show `Nenhum cliente em atraso.`; a filter with no match is impossible because only present sellers are offered.
+The `Clientes em atraso` tab of `/painel` SHALL show the reference date `Posição em dd/mm/aaaa` from the API and a table with the columns Cliente, Vendedor, Valor vencido, and Maior atraso, one row per customer, in the order the API returns them (longest delay first). Maior atraso SHALL read `1 dia` or `<n> dias`. A seller filter SHALL default to `Todas as carteiras` and SHALL list each seller present in the list once, in alphabetical order; choosing a seller SHALL show only that seller's customers in the same relative order. Each row SHALL expand and collapse, by pointer and keyboard, to list the customer's overdue receivables with number, amount, due date as `dd/mm/aaaa`, and days overdue, and SHALL expose whether it is expanded. An empty list SHALL show `Nenhum cliente em atraso.`. Only present sellers are offered; when a refreshed list no longer contains the chosen seller, the filter SHALL return to `Todas as carteiras` and show every customer, never an empty table.
 
 #### Scenario: A manager opens the overdue tab
 
@@ -161,6 +181,11 @@ The `Clientes em atraso` tab of `/painel` SHALL show the reference date `Posiç�
 
 - **WHEN** the manager chooses one of the sellers in the filter
 - **THEN** only that seller's customers remain, in the returned relative order, and choosing `Todas as carteiras` shows all three again.
+
+#### Scenario: The chosen seller leaves the list on refresh
+
+- **WHEN** the manager has chosen a seller and the list is fetched again without any customer of that seller
+- **THEN** the filter shows `Todas as carteiras` and every customer of the refreshed list appears.
 
 #### Scenario: Expanding a customer's receivables
 

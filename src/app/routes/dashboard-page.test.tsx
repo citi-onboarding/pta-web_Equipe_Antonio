@@ -584,6 +584,31 @@ describe("DashboardPage overdue tab", () => {
     expect(rowNames(table)).toHaveLength(3);
   });
 
+  it("returns to every portfolio when the chosen seller leaves the list on refresh", async () => {
+    serveDashboard();
+    const { queryClient } = renderDashboard();
+    await openOverdueTab();
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Vendedor" }),
+      "Seller B",
+    );
+
+    serveDashboard({
+      overdueBody: {
+        ...overdue,
+        customers: overdue.customers.filter((c) => c.seller === "Seller A"),
+      },
+    });
+    await queryClient.refetchQueries();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: "Vendedor" }),
+      ).toHaveDisplayValue("Todas as carteiras"),
+    );
+    expect(rowNames(screen.getByRole("table"))).toEqual(["Alpha Electric Ltd"]);
+  });
+
   it("expands and collapses a customer's receivables with the keyboard", async () => {
     serveDashboard();
     renderDashboard();

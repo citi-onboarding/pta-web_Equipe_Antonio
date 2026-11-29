@@ -52,9 +52,11 @@ export function OverdueCustomersTable({
   const sellers = [...new Set(overdue.customers.map((c) => c.seller))].sort(
     (a, b) => a.localeCompare(b, "pt-BR"),
   );
+  // A seller who left the list on refresh no longer filters it.
+  const active = sellers.includes(seller) ? seller : ALL_PORTFOLIOS;
   const visible =
-    showSeller && seller !== ALL_PORTFOLIOS
-      ? overdue.customers.filter((customer) => customer.seller === seller)
+    showSeller && active !== ALL_PORTFOLIOS
+      ? overdue.customers.filter((customer) => customer.seller === active)
       : overdue.customers;
   const columns = showSeller ? 4 : 3;
 
@@ -80,7 +82,7 @@ export function OverdueCustomersTable({
             <label className="flex flex-col gap-1 sm:max-w-xs">
               <span className="font-medium">Vendedor</span>
               <select
-                value={seller}
+                value={active}
                 onChange={(event) => setSeller(event.target.value)}
                 className="bg-background text-foreground rounded-md border border-current px-3 py-2"
               >
