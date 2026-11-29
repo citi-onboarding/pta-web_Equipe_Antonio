@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -60,6 +60,10 @@ const cases = [
   },
 ] as const;
 
+// Destinations with content of their own; every other destination is still
+// a title-only placeholder (portal-navigation, add-sales-dashboard).
+const pagesWithContent = new Set(["/painel"]);
+
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
 function renderPortal(
@@ -70,7 +74,15 @@ function renderPortal(
   const router = createMemoryRouter(createPortalRoutes(user, onSignOut), {
     initialEntries: [path],
   });
-  render(<RouterProvider router={router} />);
+  // The dashboard reads its figures through TanStack Query (sample mode in tests).
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   return router;
 }
 
@@ -142,7 +154,9 @@ describe("application router", () => {
         name: title,
       });
       expect(content).toHaveTextContent(title);
-      expect(content.textContent).toBe(heading.textContent);
+      if (!pagesWithContent.has(path)) {
+        expect(content.textContent).toBe(heading.textContent);
+      }
       expect(router.state.location.pathname).toBe(path);
     });
   });
