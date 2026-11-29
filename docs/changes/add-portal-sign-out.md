@@ -22,14 +22,14 @@ Let a signed-in user end the portal session with `Sair`, so the next person at t
 - A rejected session (`401` on `GET /api/v1/auth/me`) now clears the whole query cache, not only the session entry, in the same order as sign-out (token, then cache, then navigation). Found in review: the S1-04 path only removed `["auth","session"]`, which contradicted the invariant of ADR-0003.
 - The no-access heading is now `Você não tem acesso a esta página` (PRD US-001). The paragraph and the link are unchanged.
 - The page × role matrix in `navigation.ts` is proved against PRD table 4.2 by a test written literally from the table. No role mapping changed.
-- **File names (D1):** the task text asks for `require-role.tsx` and `forbidden-page.tsx`. S1-04 already delivered that behavior as `SessionBoundary`, `SessionPage` and `AccessDeniedPage`, so checklist items 2 and 3 were delivered structurally by S1-04 and completed here with copy and tests. The file names differ from the task text by decision.
+- **File names (D1):** the task text asks for `require-role.tsx` and `forbidden-page.tsx`. S1-04 already delivered that behavior as `SessionBoundary`, `SessionPage` and `AccessDeniedPage`, so checklist items 2 and 3 were delivered structurally by S1-04 and completed here with copy and tests. The file names differ from the task text by decision, accepted on 2026-11-29 by Kaio (PR #6 reviewer) and Antonio (product owner).
 - Browser tests: the e2e auth mock answers logout with `204`, and `recordLogout` records the `Authorization` header and can simulate other statuses.
 
 ## Resulting behavior
 
 - Selecting `Sair` sends one logout request with the tab token, then the token is gone, cached data is removed and `/entrar` opens with `Entrar no portal`.
 - A `401`, a server error, a network failure or a timeout on the logout call ends the session in the same way, with no error message.
-- A second activation while pending sends no second request.
+- While pending, `Sair` reads `Saindo…`, is marked unavailable to assistive technology and keeps keyboard focus; a second activation sends no second request.
 - After sign-out, the back button and every internal address (`/` and the ten destinations) lead to `/entrar`, with no `GET /api/v1/auth/me` request.
 - A seller signing in after a manager on the same tab sees only the seller's e-mail, menu and data.
 - A signed-in seller opening `/painel` sees `Você não tem acesso a esta página` with the seller menu and a link to `/clientes`; a manager opens the `Painel` normally.
@@ -41,7 +41,7 @@ Let a signed-in user end the portal session with `Sair`, so the next person at t
 - **Security:** token and cache are discarded on every sign-out. Trade-off accepted in ADR-0003: if the request never reaches the API, the server session lives until its idle deadline.
 - **Compatibility:** `AppLayout` has two new required props and `createPortalRoutes` a new required parameter; the only other caller is the router test. The `add-portal-navigation` change still carries the old heading in its scenarios, and this change's `portal-navigation` delta must be archived after it and after `add-portal-sign-in`.
 - **Branch:** created from `feat/s1-04-tela-entrar` at `30b7ab7` and rebased on 2026-11-28 onto its newer head `de2d1fb` (five commits that touched `session-boundary.tsx`, `use-portal-session.ts` and `session-cache.test.tsx`; no conflict, gates rerun). Until S1-04 merges, the pull request diff against `develop` includes S1-04's commits. Rebasing again after the merge is accepted debt.
-- **Pending work (D4):** global handling of a `401` on protected requests other than `GET /api/v1/auth/me` is not part of this change. ADR-0002 assigned it to S1-07; the decision for this task is that only sign-out ships. It must be done with the first screen that loads real protected data, preserving ADR-0003. Two follow-ups from the review belong with it: call `queryClient.cancelQueries()` before `clear()` so in-flight data requests cannot repopulate the cache, and decide with the product owner whether the unavailable-session screen (only `Tentar de novo`) should also offer `Sair`, since on a shared computer with the API down the token otherwise disappears only when the tab closes.
+- **Pending work (D4):** global handling of a `401` on protected requests other than `GET /api/v1/auth/me` is not part of this change. ADR-0002 assigned it to S1-07; the decision for this task is that only sign-out ships. This scope change was accepted on 2026-11-29 by Kaio (PR #6 reviewer) and Antonio (product owner), and the work moves to **S1-19** (web), the first screen that loads real protected data (customer search and record), preserving ADR-0003. Two follow-ups from the review also move to S1-19: call `queryClient.cancelQueries()` before `clear()` so in-flight data requests cannot repopulate the cache, and decide with the product owner whether the unavailable-session screen (only `Tentar de novo`) should also offer `Sair`, since on a shared computer with the API down the token otherwise disappears only when the tab closes.
 
 ## Validations executed
 
