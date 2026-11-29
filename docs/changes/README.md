@@ -28,11 +28,12 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID           | Title                                                                  | Status      | Related ADRs                                                        |
-| ------------------- | ---------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
-| add-portal-sign-out | [S1-07 Portal sign-out and role-guarded pages](add-portal-sign-out.md) | in-progress | [ADR-0003](../adr/0003-sign-out-always-ends-the-browser-session.md) |
-| add-portal-sign-in  | [S1-04 Portal sign-in](add-portal-sign-in.md)                          | in-progress | [ADR-0002](../adr/0002-tab-scoped-portal-session.md)                |
-| railway-build-args  | [S1-15 Build arguments for the portal image](railway-build-args.md)    | in-progress | —                                                                   |
+| Change ID           | Title                                                                              | Status      | Related ADRs                                                        |
+| ------------------- | ---------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
+| add-sales-dashboard | [S1-17 Weekly revenue and overdue customers in the portal](add-sales-dashboard.md) | in-progress | —                                                                   |
+| add-portal-sign-out | [S1-07 Portal sign-out and role-guarded pages](add-portal-sign-out.md)             | in-progress | [ADR-0003](../adr/0003-sign-out-always-ends-the-browser-session.md) |
+| add-portal-sign-in  | [S1-04 Portal sign-in](add-portal-sign-in.md)                                      | in-progress | [ADR-0002](../adr/0002-tab-scoped-portal-session.md)                |
+| railway-build-args  | [S1-15 Build arguments for the portal image](railway-build-args.md)                | in-progress | —                                                                   |
 
 <!--
 Add one row per change doc.
