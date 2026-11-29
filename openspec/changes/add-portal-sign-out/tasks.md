@@ -16,7 +16,7 @@
 
 - [x] 3.1 Change the heading in `src/app/routes/access-denied-page.tsx`.
 - [x] 3.2 Add `src/features/auth/api/logout.ts`.
-- [x] 3.3 Add `onSignOut` and `signingOut` props to `AppLayout`, enable the button, and pass them through `createPortalRoutes`.
+- [x] 3.3 Add `onSignOut` and `signingOut` props to `AppLayout`, enable the button, and pass them through `createPortalRoutes` (replaced by the production `portalRoutes` in 6.6).
 - [x] 3.4 Add `src/app/session/use-sign-out.ts` and wire it in `SessionBoundary`.
 - [x] 3.5 Run each slice's tests after its code and keep the guard tests (T10) green.
 
@@ -30,9 +30,8 @@
 - [x] 5.2 Ask the user to run the manual check against the local API with one seeded user per role (T15) and record the outcome without tokens.
 - [x] 5.3 Run `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, the full unit suite with `--maxWorkers=2`, `pnpm spec:validate`, `pnpm skills:check`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `pnpm exec openspec validate add-portal-sign-out --strict --no-interactive`.
 - [x] 5.4 Write `docs/changes/add-portal-sign-out.md` from `docs/templates/change.md`, listing D4 as pending work, and decide whether D3 needs an ADR that links ADR-0002.
-- [x] 5.5 Address the PR #6 review (2026-11-29): assert that `Sair` keeps keyboard focus while `Saindo…` is pending; record the acceptance of D1 and D4 and S1-19 as the owner of global `401` handling; attach the per-role result of the local API check (T15) without credentials or tokens. The T15 check stays a verbal report by the user's decision.
-- [x] 5.7 Address Gate 2 round 1 on `53dde80` (2026-11-29): specify the rejected-session cleanup in the `auth` delta ("A rejected session leaves no loaded data", covered by `session-cache.test.tsx`), and fix the pending-label wording in design decision 9.
-- [ ] 5.6 Obtain the Gate 2 verdict from a new session, open the pull request against `develop` declaring its dependency on the S1-04 pull request, and archive only after the user's explicit confirmation.
+- [ ] 5.5 Address the PR #6 review (2026-11-29): assert that `Sair` keeps keyboard focus while `Saindo…` is pending; record the acceptance of D1 and D4 and S1-19 as the owner of global `401` handling; attach the per-role result of the local API check (T15) without credentials or tokens.
+- [ ] 5.6 Obtain the Gate 2 verdict from a new session (PASSED on `5243a89`, 2026-11-29; a short Gate 2 covers 6.10 to 6.12), update the pull request against `develop` (S1-04 merged as `1c98a26`), and archive only after the user's explicit confirmation.
 
 ## 6. Review fixes
 
@@ -45,3 +44,6 @@
 - [x] 6.7 Use the shared `sessionQueryKey` in the sign-out and router tests.
 - [x] 6.8 Rebase onto `develop` after S1-04 merged; keep the whole-cache `clear()` on a rejected session and the S1-04 `rechecking` state.
 - [x] 6.9 Stop waiting for the logout answer after 3 seconds with an `AbortSignal.timeout` signal, so a client with a shorter limit keeps it (D3); cover it in `session-sign-out.test.tsx` with a logout that never answers and the client's default limit (signed out between 2.9 and 5 seconds).
+- [x] 6.10 Specify and implement `Sair` across the tabs of the same user with a `BroadcastChannel` (`session-broadcast.ts`, `useSignOut`, `SessionBoundary`), covered in `session-sign-out.test.tsx` and `e2e/sign-out.spec.ts` (three tabs: the one that signs out, a duplicate and another user's).
+- [x] 6.11 Check the session again when a tab comes back after one minute (`refetchOnWindowFocus` on the session query), with a test for a `401` after a minute and one for no request within a minute.
+- [x] 6.12 Pin the token-before-cache order of `Sair` with a test (Gate 2 found that no test failed when the order was swapped).
