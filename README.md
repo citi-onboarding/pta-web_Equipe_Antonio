@@ -60,11 +60,12 @@ Read [docs/architecture.md](docs/architecture.md) for the rules and [docs/boiler
 
 All frontend environment values are public and embedded during `vite build`:
 
-| Variable        | Default                 | Purpose                        |
-| --------------- | ----------------------- | ------------------------------ |
-| `VITE_APP_NAME` | `DistriLux Portal`      | Browser title and display name |
-| `VITE_APP_URL`  | `http://localhost:5173` | Public application URL         |
-| `VITE_API_URL`  | `http://localhost:3001` | pta-api base URL (no path)     |
+| Variable                      | Default                 | Purpose                                                                                    |
+| ----------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
+| `VITE_APP_NAME`               | `DistriLux Portal`      | Browser title and display name                                                             |
+| `VITE_APP_URL`                | `http://localhost:5173` | Public application URL                                                                     |
+| `VITE_API_URL`                | `http://localhost:3001` | pta-api base URL (no path)                                                                 |
+| `VITE_SALES_DASHBOARD_SOURCE` | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes |
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 
