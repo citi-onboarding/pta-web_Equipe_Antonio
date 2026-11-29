@@ -27,6 +27,9 @@ export function useSignIn() {
   const [message, setMessage] = useState<string | null>(null);
   const inFlight = useRef(false);
   const mutation = useMutation({
+    // In the default "online" mode an offline browser pauses the mutation:
+    // the form would hang on "Entrando…" and sign in by itself on reconnect.
+    networkMode: "always",
     mutationFn: (values: SignInValues) => login(publicClient, values),
     onSuccess: ({ token, user }) => {
       queryClient.clear();

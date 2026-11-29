@@ -89,6 +89,36 @@ afterEach(() => {
 });
 
 describe("sign-in page", () => {
+  it("says sign-in is unavailable at once when the browser is offline, and sends nothing when it reconnects", async () => {
+    const requests: unknown[] = [];
+    server.use(
+      http.post(loginUrl, async ({ request }) => {
+        requests.push(await request.json());
+        // What fetch does with the browser offline.
+        return HttpResponse.error();
+      }),
+    );
+    const { router } = renderLogin();
+    onlineManager.setOnline(false);
+
+    await fillAndSubmit("secret");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /^Não foi possível entrar agora\. Tente novamente em instantes\.$/,
+    );
+    expect(screen.getByRole("button", { name: "Entrar" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+    expect(requests).toHaveLength(1);
+
+    onlineManager.setOnline(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(requests).toHaveLength(1);
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(readSessionToken()).toBeNull();
+  });
+
   it("keeps the form and what was typed when the connection comes back while the session is unavailable", async () => {
     const recheck = holdResponse();
     let currentUserRequests = 0;
