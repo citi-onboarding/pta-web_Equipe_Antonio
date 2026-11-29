@@ -5,6 +5,7 @@ import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -73,7 +74,7 @@ function answerApi(logout: () => Response | Promise<Response>) {
 
 function renderSignedInManager({ timeoutMs }: { timeoutMs?: number } = {}) {
   const queryClient = createQueryClient();
-  queryClient.setQueryData(["auth", "session"], manager);
+  queryClient.setQueryData(sessionQueryKey, manager);
   queryClient.setQueryData(["private", "orders"], { owner: manager.email });
   writeSessionToken("old-token");
   const clients = {
@@ -137,7 +138,7 @@ async function expectSignedOut(
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/entrar");
   expect(readSessionToken()).toBeNull();
-  expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
+  expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
   expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
   expect(
     screen.queryByRole("navigation", { name: "Menu principal" }),
