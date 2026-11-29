@@ -11,6 +11,7 @@ import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ErpSyncStatusBadge } from "@/features/erp-sync-status/components/erp-sync-status-badge";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
@@ -22,7 +23,8 @@ import { createPortalRoutes } from "../router";
 
 const apiOrigin = "http://localhost:3001";
 const statusUrl = `${apiOrigin}/api/v1/erp-sync/status`;
-const interval = 5 * 60_000;
+const minute = 60_000;
+const interval = 5 * minute;
 const observedAt = "2026-11-24T14:30:00Z";
 const timestamp = "2026-11-24T13:40:00Z";
 const fresh = "Atualizado em 24/11 às 10h40";
@@ -42,6 +44,26 @@ function status(lastSucceededAt: string | null = timestamp) {
   };
 }
 
+/** An instant on 24/11 in Recife time, written as `HH:mm:ss(.SSS)`. */
+function at(time: string) {
+  return Date.parse(`2026-11-24T${time}-03:00`);
+}
+
+function protectedClient(token = "test-session", timeoutMs?: number) {
+  return createApiClient({
+    baseUrl: apiOrigin,
+    getAuthHeaders: () => ({ Authorization: `Bearer ${token}` }),
+    timeoutMs,
+  });
+}
+
+function withoutRetryDelay(queryClient: ReturnType<typeof createQueryClient>) {
+  queryClient.setDefaultOptions({
+    queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
+  });
+  return queryClient;
+}
+
 function renderPortal({
   user = seller,
   token = "test-session",
@@ -55,15 +77,9 @@ function renderPortal({
 } = {}) {
   const layout = {
     user,
-    erpSyncClient: createApiClient({
-      baseUrl: apiOrigin,
-      getAuthHeaders: () => ({ Authorization: `Bearer ${token}` }),
-      timeoutMs,
-    }),
+    erpSyncClient: protectedClient(token, timeoutMs),
   };
-  queryClient.setDefaultOptions({
-    queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
-  });
+  withoutRetryDelay(queryClient);
 
   const landing = landingByRole[user.role];
   const router = createMemoryRouter(
@@ -89,6 +105,56 @@ function renderPortal({
   };
 }
 
+/** Renders the badge alone with a scheduler interval other than the default. */
+function renderBadge(syncIntervalMinutes: number) {
+  return render(
+    <QueryClientProvider client={withoutRetryDelay(createQueryClient())}>
+      <header>
+        <ErpSyncStatusBadge
+          client={protectedClient()}
+          syncIntervalMinutes={syncIntervalMinutes}
+        />
+      </header>
+    </QueryClientProvider>,
+  );
+}
+
+/**
+ * Simulates the back-end scheduler: a round starts at every multiple of
+ * `everyMinutes` and succeeds `durationMinutes` later, except the failed ones.
+ * `hold` can delay the answer to a given request (0-based).
+ */
+function serveScheduler({
+  everyMinutes,
+  durationMinutes,
+  failedRounds = [],
+  hold,
+}: {
+  everyMinutes: number;
+  durationMinutes: number;
+  failedRounds?: string[];
+  hold?: (request: number) => Promise<void> | undefined;
+}) {
+  const period = everyMinutes * minute;
+  const duration = durationMinutes * minute;
+  const failed = new Set(failedRounds.map(at));
+  const requestedAt: number[] = [];
+
+  server.use(
+    http.get(statusUrl, async () => {
+      const now = Date.now();
+      requestedAt.push(now);
+      await hold?.(requestedAt.length - 1);
+      let round = Math.floor(now / period) * period;
+      while (failed.has(round) || round + duration > now) round -= period;
+      return HttpResponse.json(
+        status(new Date(round + duration).toISOString()),
+      );
+    }),
+  );
+  return requestedAt;
+}
+
 function header() {
   return within(screen.getByRole("banner"));
 }
@@ -101,12 +167,30 @@ async function expectStatusWithFakeTimers(label: string) {
   await vi.waitFor(() => expect(header().getByText(label)).toBeVisible());
 }
 
+/** Advances the clock minute by minute and lists every warning shown. */
+async function warningsDuring(ms: number) {
+  const warnings: string[] = [];
+  for (let elapsed = 0; elapsed < ms; elapsed += minute) {
+    await advance(Math.min(minute, ms - elapsed));
+    const text = header().getByRole("status").textContent ?? "";
+    if (text.includes("Dados do ERP de")) {
+      warnings.push(`${new Date(Date.now()).toISOString()}: ${text}`);
+    }
+  }
+  return warnings;
+}
+
+function expectNoWarning() {
+  expect(header().queryByText(/Dados do ERP de/)).not.toBeInTheDocument();
+}
+
 function changeVisibility(hidden: boolean) {
   Object.defineProperty(document, "visibilityState", {
     configurable: true,
     value: hidden ? "hidden" : "visible",
   });
-  document.dispatchEvent(new Event("visibilitychange"));
+  // Browsers bubble this event to window, where TanStack Query listens.
+  document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
 }
 
 afterEach(() => {
@@ -216,47 +300,19 @@ describe("ERP synchronization in the portal header", () => {
     },
   );
 
-  it("ages the last validated timestamp during a failed refresh and recovers", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-24T14:34:00Z"));
-    const requests: string[] = [];
-    server.use(
-      http.get(statusUrl, ({ request }) => {
-        requests.push(request.method);
-        if (requests.length === 1) return HttpResponse.json(status());
-        if (requests.length <= 3)
-          return new HttpResponse(null, { status: 503 });
-        return HttpResponse.json(status("2026-11-24T14:40:00Z"));
-      }),
-    );
-
-    renderPortal();
-    await expectStatusWithFakeTimers(fresh);
-    await advance(interval + 1_000);
-    await expectStatusWithFakeTimers(unavailable);
-    expect(header().getByText(fresh)).toBeVisible();
-
-    await advance(60_000);
-    expect(header().getByText("Dados do ERP de 24/11 às 10h40")).toBeVisible();
-    expect(header().getByText(unavailable)).toBeVisible();
-
-    await advance(interval - 60_000);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h40");
-    expect(header().queryByText(unavailable)).not.toBeInTheDocument();
-  });
-
   it("keeps one five-minute polling sequence through navigation and tab visibility", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(observedAt));
     const responses = [
       timestamp,
       "2026-11-24T14:34:00Z",
+      "2026-11-24T14:40:00Z",
       "2026-11-24T14:45:00Z",
     ];
     const requestedAt: number[] = [];
     server.use(
       http.get(statusUrl, () => {
-        const next = responses[requestedAt.length];
+        const next = responses[Math.min(requestedAt.length, 3)];
         requestedAt.push(Date.now());
         return HttpResponse.json(status(next));
       }),
@@ -276,18 +332,32 @@ describe("ERP synchronization in the portal header", () => {
     expect(requestedAt).toHaveLength(2);
     expect(requestedAt[1] - requestedAt[0]).toBeGreaterThanOrEqual(interval);
 
+    // Back within five minutes: the answer is recent, so the polling restarts.
     await act(() => changeVisibility(true));
-    await advance(2 * interval + 90_000);
-    expect(requestedAt).toHaveLength(2);
-
-    const returnedAt = Date.now();
+    await advance(2 * minute);
+    const shortReturn = Date.now();
     await act(() => changeVisibility(false));
     await advance(interval - 1);
     expect(requestedAt).toHaveLength(2);
     await advance(1);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h45");
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h40");
+    expect(requestedAt[2] - shortReturn).toBe(interval);
+
+    // Back after five minutes: the portal asks at once, then every five minutes.
+    await act(() => changeVisibility(true));
+    await advance(2 * interval + 90_000);
     expect(requestedAt).toHaveLength(3);
-    expect(requestedAt[2] - returnedAt).toBe(interval);
+    const longReturn = Date.now();
+    await act(() => changeVisibility(false));
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h45");
+    expect(requestedAt).toHaveLength(4);
+    expect(requestedAt[3]).toBe(longReturn);
+    // The single sequence goes on five minutes after that answer.
+    await advance(interval - 1_000);
+    expect(requestedAt).toHaveLength(4);
+    await advance(1_000);
+    await vi.waitFor(() => expect(requestedAt).toHaveLength(5));
+    expect(requestedAt[4] - requestedAt[3]).toBeGreaterThanOrEqual(interval);
   });
 
   it("does not issue status requests without a protected client", async () => {
@@ -379,34 +449,33 @@ describe("ERP synchronization in the portal header", () => {
     },
   );
 
-  it("accepts six fractional digits and crosses the one-hour line at millisecond precision", async () => {
+  it("accepts six fractional digits and checks the limit at millisecond precision", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-24T14:39:55Z"));
-    const requests: string[] = [];
+    vi.setSystemTime(new Date("2026-11-24T14:54:55Z"));
+    const requestedAt: number[] = [];
     server.use(
-      http.get(statusUrl, ({ request }) => {
-        requests.push(request.method);
+      http.get(statusUrl, () => {
+        requestedAt.push(Date.now());
         const instant =
-          requests.length === 1
+          requestedAt.length <= 2
             ? "2026-11-24T13:40:00.123456Z"
-            : "2026-11-24T14:44:00Z";
+            : "2026-11-24T14:58:00Z";
         return HttpResponse.json(status(instant));
       }),
     );
 
     renderPortal();
     await expectStatusWithFakeTimers(fresh);
-    await advance(Date.parse("2026-11-24T14:40:00.122Z") - Date.now());
-    expect(
-      header().queryByText("Dados do ERP de 24/11 às 10h40"),
-    ).not.toBeInTheDocument();
-    await advance(1);
+    // 13:40:00.123 plus the 75-minute limit is 14:55:00.123.
+    await advance(Date.parse("2026-11-24T14:55:00.123Z") - Date.now());
+    expect(requestedAt).toHaveLength(1);
     expect(header().getByText(fresh)).toBeVisible();
     await advance(1);
-    expect(header().getByText("Dados do ERP de 24/11 às 10h40")).toBeVisible();
+    await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 10h40");
+    expect(requestedAt[1]).toBe(Date.parse("2026-11-24T14:55:00.124Z"));
 
     await advance(interval);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h44");
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h58");
   });
 
   it("shows the stale warning for a successful sync at 10h05 viewed at 11h30", async () => {
@@ -424,5 +493,180 @@ describe("ERP synchronization in the portal header", () => {
         header().getByText("Dados do ERP de 24/11 às 10h05"),
       ).toBeVisible(),
     );
+  });
+});
+
+describe("Late ERP synchronization rounds", () => {
+  it("never warns while hourly rounds finish within three minutes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("13:05:00"));
+    const requestedAt = serveScheduler({
+      everyMinutes: 60,
+      durationMinutes: 3,
+    });
+
+    renderPortal();
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h03");
+
+    expect(await warningsDuring(6 * 60 * minute)).toEqual([]);
+    expect(header().getByText("Atualizado em 24/11 às 19h03")).toBeVisible();
+    // Healthy rounds need no extra request beyond the five-minute polling.
+    expect(requestedAt).toHaveLength(1 + 72);
+  });
+
+  it("warns at 14h17, and not before, when the 14h round fails after a success at 13h02", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("13:05:00"));
+    const requestedAt = serveScheduler({
+      everyMinutes: 60,
+      durationMinutes: 2,
+      failedRounds: ["14:00:00"],
+    });
+
+    renderPortal();
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+
+    expect(await warningsDuring(at("14:17:00") - Date.now())).toEqual([]);
+    expect(header().getByText("Atualizado em 24/11 às 13h02")).toBeVisible();
+    await advance(1);
+    await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 13h02");
+    // The portal asks the API at the limit instead of waiting for the next poll.
+    const [lastPoll, check] = requestedAt.slice(-2);
+    expect(check).toBe(at("14:17:00.001"));
+    expect(check - lastPoll).toBeLessThan(interval);
+
+    await advance(at("15:03:00") - Date.now());
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 15h02");
+    expectNoWarning();
+  });
+
+  it("keeps the normal state when a refresh fails before the limit and warns when the check at the limit fails", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("14:10:00"));
+    const atLimit = Promise.withResolvers<void>();
+    const requestedAt: number[] = [];
+    server.use(
+      http.get(statusUrl, async () => {
+        requestedAt.push(Date.now());
+        const request = requestedAt.length;
+        if (request === 1) {
+          return HttpResponse.json(status("2026-11-24T13:02:00-03:00"));
+        }
+        if (request === 4) await atLimit.promise;
+        if (request <= 5) return new HttpResponse(null, { status: 503 });
+        return HttpResponse.json(status("2026-11-24T14:20:00-03:00"));
+      }),
+    );
+
+    renderPortal();
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+
+    // 14h15: the refresh and its retry fail before the limit.
+    await advance(interval);
+    await expectStatusWithFakeTimers(unavailable);
+    expect(header().getByText("Atualizado em 24/11 às 13h02")).toBeVisible();
+    expectNoWarning();
+
+    // 14h17: the check at the limit is still waiting for the API.
+    await advance(at("14:17:00.001") - Date.now());
+    expect(requestedAt).toHaveLength(4);
+    expect(requestedAt[3]).toBe(at("14:17:00.001"));
+    expectNoWarning();
+
+    // The check and its retry fail: the API could not confirm a newer round.
+    atLimit.resolve();
+    await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 13h02");
+    expect(header().getByText(unavailable)).toBeVisible();
+    expect(requestedAt).toHaveLength(5);
+
+    // The next poll succeeds and clears both the warning and the error.
+    await advance(interval);
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 14h20");
+    expectNoWarning();
+    expect(header().queryByText(unavailable)).not.toBeInTheDocument();
+  });
+
+  it("does not warn from an outdated answer when the tab returns at 13h30 after the server synchronized", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("12:10:00"));
+    const answer = Promise.withResolvers<void>();
+    const requestedAt = serveScheduler({
+      everyMinutes: 60,
+      durationMinutes: 3,
+      hold: (request) => (request === 1 ? answer.promise : undefined),
+    });
+
+    renderPortal();
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 12h03");
+    await act(() => changeVisibility(true));
+    await advance(at("13:30:00") - Date.now());
+    expect(requestedAt).toHaveLength(1);
+
+    // The cached 12h03 is past the limit, but it was obtained before it.
+    await act(() => changeVisibility(false));
+    expectNoWarning();
+    await vi.waitFor(() => expect(requestedAt).toHaveLength(2));
+    expect(requestedAt[1]).toBe(at("13:30:00"));
+    expect(header().getByText("Atualizado em 24/11 às 12h03")).toBeVisible();
+    expectNoWarning();
+
+    answer.resolve();
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h03");
+    expectNoWarning();
+  });
+
+  it("warns right after the tab returns if the API confirms the missing round", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("14:15:00"));
+    const requestedAt = serveScheduler({
+      everyMinutes: 60,
+      durationMinutes: 2,
+      failedRounds: ["14:00:00"],
+    });
+
+    renderPortal();
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+    await act(() => changeVisibility(true));
+    await advance(3 * minute);
+    expectNoWarning();
+    expect(requestedAt).toHaveLength(1);
+
+    // The answer from 14h15 is under five minutes old but predates the limit.
+    const returnedAt = Date.now();
+    await act(() => changeVisibility(false));
+    await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 13h02");
+    expect(requestedAt).toHaveLength(2);
+    expect(requestedAt[1]).toBe(returnedAt);
+    expect(requestedAt[1] - requestedAt[0]).toBeLessThan(interval);
+  });
+
+  it("uses a 45-minute limit when the scheduler runs every 30 minutes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("13:05:00"));
+    const requestedAt = serveScheduler({
+      everyMinutes: 30,
+      durationMinutes: 2,
+      failedRounds: ["13:30:00"],
+    });
+
+    renderBadge(30);
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+
+    expect(await warningsDuring(at("13:47:00") - Date.now())).toEqual([]);
+    await advance(1);
+    await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 13h02");
+    expect(requestedAt.at(-1)).toBe(at("13:47:00.001"));
+  });
+
+  it("never warns during healthy six-hour rounds with a 360-minute interval", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("09:05:00"));
+    serveScheduler({ everyMinutes: 360, durationMinutes: 3 });
+
+    renderBadge(360);
+    await expectStatusWithFakeTimers("Atualizado em 24/11 às 09h03");
+
+    expect(await warningsDuring(7 * 60 * minute)).toEqual([]);
+    expect(header().getByText("Atualizado em 24/11 às 15h03")).toBeVisible();
   });
 });
