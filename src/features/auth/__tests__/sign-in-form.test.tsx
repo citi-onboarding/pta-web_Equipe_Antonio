@@ -38,6 +38,39 @@ describe("SignInForm content", () => {
   });
 });
 
+describe("SignInForm brand", () => {
+  it("shows the DistriLux logo above the heading under a single accessible name", () => {
+    renderForm();
+
+    const logo = screen.getByRole("img", {
+      name: "DistriLux, materiais elétricos",
+    });
+    const heading = screen.getByRole("heading", { name: "Entrar no portal" });
+    expect(screen.getAllByRole("img")).toEqual([logo]);
+    expect(
+      logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("switches to the dark-surface logo with the system dark scheme and keeps its proportion", () => {
+    renderForm();
+
+    const logo = screen.getByRole("img", {
+      name: "DistriLux, materiais elétricos",
+    });
+    expect(logo.getAttribute("src")).toMatch(/distrilux-logo\.svg$/);
+    const darkSource = logo
+      .closest("picture")
+      ?.querySelector('source[media="(prefers-color-scheme: dark)"]');
+    expect(darkSource?.getAttribute("srcset")).toMatch(
+      /distrilux-logo-escuro\.svg$/,
+    );
+    // The 291 x 64 viewBox: the lockup with its tagline, above the 120 px minimum.
+    expect(logo).toHaveAttribute("width", "291");
+    expect(logo).toHaveAttribute("height", "64");
+  });
+});
+
 describe("SignInForm keyboard use", () => {
   it("moves from E-mail to Senha to Entrar with Tab", async () => {
     const user = userEvent.setup();
