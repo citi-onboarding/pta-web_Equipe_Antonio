@@ -213,6 +213,23 @@ describe("portal sign-out", () => {
     expect(events).toEqual(["logout"]);
   });
 
+  it("discards the token before it clears the loaded data", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    const removeToken = vi.spyOn(Storage.prototype, "removeItem");
+    const clearCache = vi.spyOn(queryClient, "clear");
+
+    await userEvent.click(signOutButton());
+
+    await expectSignedOut(queryClient, router);
+    const tokenRemovedAt = removeToken.mock.invocationCallOrder[0];
+    const cacheClearedAt = clearCache.mock.invocationCallOrder[0];
+    expect(tokenRemovedAt).toBeDefined();
+    expect(cacheClearedAt).toBeDefined();
+    expect(tokenRemovedAt).toBeLessThan(cacheClearedAt ?? 0);
+  });
+
   it("never reveals the token in the page, the address or the console", async () => {
     const consoleCalls: unknown[][] = [];
     for (const method of ["log", "info", "warn", "error", "debug"] as const) {
