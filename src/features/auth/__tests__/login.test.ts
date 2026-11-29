@@ -1,3 +1,5 @@
+import { inspect } from "node:util";
+
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -16,6 +18,31 @@ const user = {
 };
 
 describe("login", () => {
+  it("keeps the token out of the error when the signed-in user has an unknown role", async () => {
+    const token = "private-token-value";
+    server.use(
+      http.post(loginUrl, () =>
+        HttpResponse.json({ token, user: { ...user, role: "OWNER" } }),
+      ),
+    );
+    const client = createApiClient({ baseUrl: apiOrigin });
+
+    const failure = await login(client, {
+      email: user.email,
+      password: "secret",
+    }).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiContractError);
+    expect(failure).toMatchObject({
+      status: 200,
+      issues: [expect.objectContaining({ path: ["user", "role"] })],
+    });
+    expect(JSON.stringify(failure)).not.toContain(token);
+    expect(inspect(failure, { showHidden: true, depth: null })).not.toContain(
+      token,
+    );
+  });
+
   it("posts the credentials to the sign-in route of the API origin", async () => {
     const received: { method: string; url: string; body: unknown }[] = [];
     server.use(
