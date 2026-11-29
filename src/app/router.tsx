@@ -15,6 +15,7 @@ import { HistoryImportPage } from "./routes/history-import-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrdersPage } from "./routes/orders-page";
+import { OverdueCustomersPage } from "./routes/overdue-customers-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SynchronizationPage } from "./routes/synchronization-page";
 import { UsersPage } from "./routes/users-page";
@@ -29,6 +30,7 @@ const pages = {
   [navigation.triage.path]: () => <DocumentTriagePage />,
   [navigation.dashboard.path]: () => <DashboardPage />,
   [navigation.atRiskCustomers.path]: () => <AtRiskCustomersPage />,
+  [navigation.overdueCustomers.path]: () => <OverdueCustomersPage />,
   [navigation.contracts.path]: () => <ContractsPage />,
   [navigation.financeQueue.path]: () => <FinanceQueuePage />,
   [navigation.users.path]: () => <UsersPage />,

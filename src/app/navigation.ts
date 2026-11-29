@@ -39,6 +39,11 @@ export const navigation = {
     label: "Clientes em risco",
     roles: ["SELLER", "MANAGER"],
   },
+  overdueCustomers: {
+    path: "/clientes-em-atraso",
+    label: "Clientes em atraso",
+    roles: ["SELLER"],
+  },
   contracts: {
     path: "/contratos",
     label: "Contratos",

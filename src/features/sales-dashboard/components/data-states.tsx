@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export const SAMPLE_DATA_NOTICE =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
 
@@ -34,4 +36,35 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
       </button>
     </div>
   );
+}
+
+type QueryLike<TData> = {
+  isError: boolean;
+  data: TData | undefined;
+  refetch: () => unknown;
+};
+
+/**
+ * Error first, then data, then loading: an error hides figures loaded before
+ * (for example after a 401), and a new key shows loading, never another key's data.
+ * `stateClassName` wraps the loading and error states, for grid placement.
+ */
+export function QueryResult<TData>({
+  query,
+  stateClassName,
+  children,
+}: {
+  query: QueryLike<TData>;
+  stateClassName?: string;
+  children: (data: TData) => ReactNode;
+}) {
+  const wrap = (state: ReactNode) =>
+    stateClassName ? <div className={stateClassName}>{state}</div> : state;
+  if (query.isError) {
+    return wrap(<ErrorState onRetry={() => void query.refetch()} />);
+  }
+  if (query.data !== undefined) {
+    return <>{children(query.data)}</>;
+  }
+  return wrap(<LoadingState />);
 }

@@ -10,8 +10,15 @@ import {
 } from "./navigation";
 
 // PRD table 4.2, page by page: each role and the destinations it may open.
+// Clientes em atraso is the seller's own overdue list (S1-17, US-014, RN-08).
 const pagesByRole = {
-  SELLER: ["/clientes", "/pedidos", "/triagem", "/clientes-em-risco"],
+  SELLER: [
+    "/clientes",
+    "/pedidos",
+    "/triagem",
+    "/clientes-em-risco",
+    "/clientes-em-atraso",
+  ],
   MANAGER: [
     "/clientes",
     "/pedidos",

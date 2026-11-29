@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import {
-  ErrorState,
-  LoadingState,
+  QueryResult,
   SampleDataNotice,
 } from "@/features/sales-dashboard/components/data-states";
 import { OverdueCustomersTable } from "@/features/sales-dashboard/components/overdue-customers-table";
@@ -88,27 +87,17 @@ export function DashboardPage() {
                 onNext={goToNextWeek}
               />
               <div className="grid gap-4 sm:grid-cols-3">
-                {weekly.isError ? (
-                  <div className="sm:col-span-2">
-                    <ErrorState onRetry={() => void weekly.refetch()} />
-                  </div>
-                ) : weekly.data ? (
-                  <RevenueCards revenue={weekly.data} />
-                ) : (
-                  <div className="sm:col-span-2">
-                    <LoadingState />
-                  </div>
-                )}
+                <QueryResult query={weekly} stateClassName="sm:col-span-2">
+                  {(revenue) => <RevenueCards revenue={revenue} />}
+                </QueryResult>
                 <Card title="Clientes em atraso">
-                  {overdue.isError ? (
-                    <ErrorState onRetry={() => void overdue.refetch()} />
-                  ) : overdue.data ? (
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {overdue.data.customers.length}
-                    </p>
-                  ) : (
-                    <LoadingState />
-                  )}
+                  <QueryResult query={overdue}>
+                    {(list) => (
+                      <p className="text-2xl font-semibold tabular-nums">
+                        {list.customers.length}
+                      </p>
+                    )}
+                  </QueryResult>
                 </Card>
               </div>
               {weekly.data && !weekly.isError ? (
@@ -118,13 +107,9 @@ export function DashboardPage() {
           </TabPanel>
         ) : (
           <TabPanel idPrefix={idPrefix} id="overdue">
-            {overdue.isError ? (
-              <ErrorState onRetry={() => void overdue.refetch()} />
-            ) : overdue.data ? (
-              <OverdueCustomersTable overdue={overdue.data} showSeller />
-            ) : (
-              <LoadingState />
-            )}
+            <QueryResult query={overdue}>
+              {(list) => <OverdueCustomersTable overdue={list} showSeller />}
+            </QueryResult>
           </TabPanel>
         )}
       </div>
