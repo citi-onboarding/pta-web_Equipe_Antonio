@@ -202,3 +202,32 @@ Review fixes verification:
 - `pnpm test:coverage`: 248 tests passed in a clean run with 97.17% statement and 97.1% line coverage. Other runs timed out pre-existing sign-in and session tests at 5 seconds; the head before the fixes did too.
 - `pnpm test:datetime-timezones`: 33 tests passed in UTC and in Asia/Tokyo.
 - `pnpm test:e2e`: 32 passed (44.5s).
+
+## 8. PR #7 review fixes, second round
+
+- [x] 8.1 Fix the stale Playwright commands, the missing T11 reference, the empty owner, and the unlinked ADRs (Bruno, items 1, 2 and 5).
+- [x] 8.2 Scan `src/features/erp-sync-status` in the literal-color guard.
+- [x] 8.3 End the late label with `· desatualizados`, draw the warning icon as a 14 px SVG in `currentColor`, and separate a refresh error from the timestamp with a period (T05, T10, T15; Bruno, item 3).
+- [x] 8.4 Keep the menu, brand, e-mail and `Sair` on the first header row at 390 px, with the badge on the second (T08).
+- [x] 8.5 Make the S1-04 loader assertions reject any status outside the header instead of one loader text.
+- [x] 8.6 Unit-test the status endpoint in the feature folder (Bruno, item 7).
+
+Red output, before each fix:
+
+```text
+literal-colors.test.ts: expected [ …(23) ] to deeply equal ArrayContaining{…} (the badge was not scanned)
+erp-sync-status.test.tsx: Expected "Dados do ERP de 24/11 às 10h05 · desatualizados", Received "⚠Dados do ERP de 24/11 às 10h05"
+erp-sync-status.test.tsx: Expected "Atualizado em 24/11 às 13h02. Não foi possível consultar a sincronização do ERP", Received "Atualizado em 24/11 às 13h02Não foi possível consultar a sincronização do ERP"
+erp-sync-status.spec.ts (390 px, long e-mail): expect(received).toBeLessThan(expected) Expected: < 4 Received: 42 (the e-mail sat on a second row)
+```
+
+The loader assertions and the endpoint tests guard existing behavior, so mutations stand in for Red. A loader with another text rendered beside the layout passed the previous assertions and fails five cases now. A free-text outcome or a schema without the fraction truncation fails two endpoint cases.
+
+Second-round verification:
+
+- `pnpm format:check`: all matched files use Prettier code style.
+- `pnpm verify`: 33 files and 254 tests passed, and all four OpenSpec items passed.
+- `pnpm build`: Vite built the bundle from 219 modules.
+- `pnpm test:coverage`: 254 tests passed with 97.19% statement and 97.12% line coverage.
+- `pnpm test:datetime-timezones`: 33 tests passed in UTC and in Asia/Tokyo.
+- `pnpm test:e2e`: 33 passed (31.2s).

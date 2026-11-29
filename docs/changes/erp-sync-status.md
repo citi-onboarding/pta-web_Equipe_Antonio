@@ -20,11 +20,12 @@ Give sellers and other portal users the timestamp of the last complete ERP synch
 - Added a status badge to the common header. The badge uses the shared Recife date formatter and the DistriLux warning colors in both themes.
 - Connected the badge to the S1-04 confirmed-session boundary, reusing its protected client. Playwright exercises the normal sign-in flow with simulated HTTP responses.
 - Review fixes (PR #7): the warning now means a late round. The limit is the scheduler interval from `VITE_ERP_SYNC_INTERVAL_MINUTES` plus 15 minutes. The badge warns only after an answer from the API obtained past that limit, and the query asks at the instant the limit is crossed and when the user returns to the tab.
+- Second review round (PR #7): the late label ends with `· desatualizados` next to a 14 px SVG warning icon, a refresh error reads as its own sentence, the header keeps its controls on the first row at 390 px, the literal-color guard scans the feature, and the endpoint has unit tests in the feature folder.
 
 ## Resulting behavior
 
 - With a confirmed-session client, the header reports the last fully successful synchronization in Recife time and updates every five minutes while the tab is active. Returning to the tab requests the status at once if the last answer is five minutes old or predates the overdue limit; otherwise a new five-minute interval starts.
-- The overdue limit is the configured interval plus 15 minutes (75 minutes by default). An answer exactly at the limit keeps the normal label. The yellow warning appears only when an answer obtained after the limit still reports the old success, or when the request at the limit fails. With hourly rounds that finish within a few minutes, the warning never appears; when the 14h round fails after a success at 13h02, it appears at 14h17.
+- The overdue limit is the configured interval plus 15 minutes (75 minutes by default). An answer exactly at the limit keeps the normal label. The yellow warning (`Dados do ERP de … · desatualizados`) appears only when an answer obtained after the limit still reports the old success, or when the request at the limit fails. With hourly rounds that finish within a few minutes, the warning never appears; when the 14h round fails after a success at 13h02, it appears at 14h17.
 - The badge distinguishes loading, an unavailable response, and the absence of a successful synchronization. During a refresh failure it keeps the previous validated timestamp with the error message, and warns once a request after the limit has failed. A 401 hides the timestamp and stops requests for the rejected session across header remounts.
 - Visiting a protected destination without a session redirects to sign-in. The status request starts after confirmation and carries the session's Bearer token.
 
@@ -34,14 +35,14 @@ The change consumes the existing DistriLux API contract. It adds the public buil
 
 ## Validations executed
 
-| Command                        | Observed result                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| `pnpm format:check`            | `All matched files use Prettier code style!`                                      |
-| `pnpm verify`                  | 32 files and 248 tests passed. All 4 OpenSpec items passed.                       |
-| `pnpm build`                   | Vite built the production bundle from 219 modules.                                |
-| `pnpm test:coverage`           | 248 passed in a clean run, 97.17% statements and 97.1% lines. See the note below. |
-| `pnpm test:datetime-timezones` | 33 tests passed each in UTC and Asia/Tokyo, including the header badge tests.     |
-| `pnpm test:e2e`                | 32 passed, including sign-in, both badge themes, and axe.                         |
+| Command                        | Observed result                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `pnpm format:check`            | `All matched files use Prettier code style!`                                       |
+| `pnpm verify`                  | 33 files and 254 tests passed. All 4 OpenSpec items passed.                        |
+| `pnpm build`                   | Vite built the production bundle from 219 modules.                                 |
+| `pnpm test:coverage`           | 254 passed in a clean run, 97.19% statements and 97.12% lines. See the note below. |
+| `pnpm test:datetime-timezones` | 33 tests passed each in UTC and Asia/Tokyo, including the header badge tests.      |
+| `pnpm test:e2e`                | 33 passed, including sign-in, both badge themes, the 390 px header rows, and axe.  |
 
 Under coverage, some sign-in and session tests close to the 5-second limit time out intermittently. The branch head before the review fixes showed the same timeouts.
 
