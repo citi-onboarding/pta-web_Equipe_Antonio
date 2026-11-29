@@ -1,0 +1,61 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { addDays, formatCivilDate, lastClosedWeekStart } from "./civil-date";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("formatCivilDate", () => {
+  it("keeps the calendar day in a time zone west of UTC", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+
+    expect(formatCivilDate("2026-10-24")).toBe("24/10/2026");
+    expect(formatCivilDate("2027-01-01")).toBe("01/01/2027");
+  });
+
+  it("rejects values that are not civil dates", () => {
+    expect(() => formatCivilDate("2026-10-24T00:00:00")).toThrow(TypeError);
+    expect(() => formatCivilDate("2026-02-30")).toThrow(RangeError);
+  });
+});
+
+describe("addDays", () => {
+  it("moves whole weeks across month and year boundaries", () => {
+    expect(addDays("2026-12-07", -7)).toBe("2026-11-30");
+    expect(addDays("2026-12-28", 7)).toBe("2027-01-04");
+    expect(addDays("2026-11-23", 6)).toBe("2026-11-29");
+  });
+
+  it("does not depend on the browser time zone", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+
+    expect(addDays("2026-11-01", 1)).toBe("2026-11-02");
+  });
+});
+
+describe("lastClosedWeekStart", () => {
+  it("keeps Sunday night in Recife inside the open week", () => {
+    // 2026-11-29 22:00 in Recife (UTC−03:00) is 2026-11-30 01:00 UTC.
+    expect(lastClosedWeekStart(Date.UTC(2026, 10, 30, 1, 0))).toBe(
+      "2026-11-16",
+    );
+    // 23:59:59.999 on Sunday in Recife.
+    expect(lastClosedWeekStart(Date.UTC(2026, 10, 30, 2, 59, 59, 999))).toBe(
+      "2026-11-16",
+    );
+  });
+
+  it("closes the week at Monday midnight in Recife", () => {
+    expect(lastClosedWeekStart(Date.UTC(2026, 10, 30, 3, 0))).toBe(
+      "2026-11-23",
+    );
+  });
+
+  it("returns the Monday of the previous week from mid-week", () => {
+    // Wednesday 2026-12-02 12:00 in Recife.
+    expect(lastClosedWeekStart(Date.UTC(2026, 11, 2, 15, 0))).toBe(
+      "2026-11-23",
+    );
+  });
+});

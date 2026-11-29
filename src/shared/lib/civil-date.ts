@@ -1,0 +1,49 @@
+/** A calendar date sent by the API as `YYYY-MM-DD`, with no time or zone. */
+export type CivilDate = string;
+
+const CIVIL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DAY_MS = 86_400_000;
+/** Recife keeps a fixed UTC−03:00 offset, as the API's business calendar does. */
+const RECIFE_OFFSET_MS = -3 * 60 * 60 * 1000;
+
+/** Days since 1970-01-01 for a civil date, computed in UTC only. */
+function toDayNumber(date: CivilDate): number {
+  const match = date.match(CIVIL_DATE_PATTERN);
+  if (!match) {
+    throw new TypeError("Civil dates must use YYYY-MM-DD.");
+  }
+  const [year, month, day] = [match[1], match[2], match[3]].map(Number);
+  const timestamp = Date.UTC(year, month - 1, day);
+  const check = new Date(timestamp);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    throw new RangeError("The date contains invalid calendar values.");
+  }
+  return timestamp / DAY_MS;
+}
+
+function fromDayNumber(dayNumber: number): CivilDate {
+  return new Date(dayNumber * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Formats `YYYY-MM-DD` as `dd/mm/aaaa`, keeping the same calendar day. */
+export function formatCivilDate(date: CivilDate): string {
+  const civil = fromDayNumber(toDayNumber(date));
+  return `${civil.slice(8, 10)}/${civil.slice(5, 7)}/${civil.slice(0, 4)}`;
+}
+
+/** Adds whole calendar days to a civil date. */
+export function addDays(date: CivilDate, days: number): CivilDate {
+  return fromDayNumber(toDayNumber(date) + days);
+}
+
+/** Monday of the last fully closed Monday-to-Sunday week in Recife. */
+export function lastClosedWeekStart(now: number): CivilDate {
+  const today = Math.floor((now + RECIFE_OFFSET_MS) / DAY_MS);
+  // 1970-01-01 was a Thursday; shift so that Monday is 0.
+  const daysSinceMonday = (((today + 3) % 7) + 7) % 7;
+  return fromDayNumber(today - daysSinceMonday - 7);
+}
