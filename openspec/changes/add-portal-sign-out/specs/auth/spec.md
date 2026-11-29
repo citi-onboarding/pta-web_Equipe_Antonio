@@ -86,6 +86,11 @@ When the user returns to a portal tab and the session was last confirmed more th
 - **WHEN** the user returns to a tab whose session was confirmed less than one minute earlier
 - **THEN** no request asks the API who the user is.
 
+#### Scenario: The API fails when the tab comes back
+
+- **WHEN** the user returns to a tab whose session was confirmed more than one minute earlier and the API fails for a reason other than an invalid session
+- **THEN** the page stays on screen, no loading state replaces it, the token is kept, and the address does not change.
+
 ### Requirement: Sign-out accepts one request at a time
 
 While a sign-out request is pending, the `Sair` control SHALL read `Saindo…`, SHALL be marked as unavailable to assistive technology, SHALL keep keyboard focus, and SHALL NOT start a second sign-out request when activated again. Every other time the control SHALL read `Sair` and SHALL be available for every role.

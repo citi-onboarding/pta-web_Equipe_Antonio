@@ -577,6 +577,38 @@ describe("sign-out across tabs", () => {
     expect(events).toEqual(["me"]);
   });
 
+  it("keeps the page when the API fails as the tab comes back", async () => {
+    answerApi(
+      () => new HttpResponse(null, { status: 204 }),
+      () => problem(503),
+    );
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    queryClient.setQueryData(sessionQueryKey, manager, {
+      updatedAt: Date.now() - 61_000,
+    });
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    // The session query retries once after a second before it gives up.
+    await waitFor(
+      () => {
+        expect(events).toEqual(["me", "me"]);
+        expect(queryClient.isFetching({ queryKey: sessionQueryKey })).toBe(0);
+      },
+      { timeout: 3_000 },
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Painel" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
+    expect(readSessionToken()).toBe("old-token");
+    expect(router.state.location.pathname).toBe("/painel");
+  });
+
   it("does not ask again when the tab comes back within a minute", async () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     renderSignedInManager();
