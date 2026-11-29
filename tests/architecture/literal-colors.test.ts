@@ -10,6 +10,7 @@ const repositoryRoot = path.resolve(
 );
 const sourceTargets = [
   "src/features/auth",
+  "src/features/erp-sync-status",
   "src/app/session",
   "src/app/routes/login-page.tsx",
 ];
@@ -46,9 +47,16 @@ describe("new auth screens use only semantic colors", () => {
     expect(findLiteralColors(source)).toContain(expected);
   });
 
-  it("scans the auth feature and new application screens", () => {
+  it("scans the auth and ERP sync status features and new application screens", () => {
     const files = sourceTargets.flatMap(sourceFiles);
-    expect(files.length).toBeGreaterThan(0);
+    expect(files.map((file) => path.relative(repositoryRoot, file))).toEqual(
+      expect.arrayContaining([
+        path.join("src/features/auth/components/sign-in-form.tsx"),
+        path.join(
+          "src/features/erp-sync-status/components/erp-sync-status-badge.tsx",
+        ),
+      ]),
+    );
     const violations = files.flatMap((file) =>
       findLiteralColors(readFileSync(file, "utf8")).map((value) => ({
         file: path.relative(repositoryRoot, file),
