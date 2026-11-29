@@ -12,6 +12,10 @@ const sourceTargets = [
   "src/features/auth",
   "src/app/session",
   "src/app/routes/login-page.tsx",
+  "src/features/sales-dashboard",
+  "src/app/routes/dashboard-page.tsx",
+  "src/app/routes/overdue-customers-page.tsx",
+  "src/shared/ui/card.tsx",
 ];
 
 function sourceFiles(target: string): string[] {

@@ -23,6 +23,7 @@ test("renders an accessible seller home and follows the desktop menu", async ({
     "Meus pedidos",
     "Triagem",
     "Clientes em risco",
+    "Clientes em atraso",
   ]);
   await menu.getByRole("link", { name: "Triagem" }).click();
   await expect(page).toHaveURL(/\/triagem$/);
@@ -58,6 +59,7 @@ test("opens the mobile navigation at 390 px", async ({ page }) => {
     "Meus pedidos",
     "Triagem",
     "Clientes em risco",
+    "Clientes em atraso",
   ]);
 
   const accessibility = await new AxeBuilder({ page })
