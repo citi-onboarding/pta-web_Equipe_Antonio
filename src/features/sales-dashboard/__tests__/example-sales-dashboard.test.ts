@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+
+import { addDays } from "@/shared/lib/civil-date";
+
+import {
+  getExampleOverdueCustomers,
+  getExampleWeeklyRevenue,
+} from "../api/example-sales-dashboard";
+import {
+  overdueCustomersSchema,
+  weeklyRevenueSchema,
+} from "../types/sales-dashboard";
+
+// Wednesday 2026-12-02 12:00 in Recife; the last closed week starts 2026-11-23.
+const now = Date.UTC(2026, 11, 2, 15, 0);
+
+describe("example weekly revenue", () => {
+  it("opens on the last closed week in Recife", async () => {
+    const revenue = await getExampleWeeklyRevenue(undefined, now);
+
+    expect(revenue.week).toEqual({ start: "2026-11-23", end: "2026-11-29" });
+    expect(revenue.previousWeek).toEqual({
+      start: "2026-11-16",
+      end: "2026-11-22",
+    });
+  });
+
+  it("answers every supported week in the API's validated shape", async () => {
+    for (const weekStart of ["2026-10-12", "2026-11-02", "2026-11-23"]) {
+      const revenue = await getExampleWeeklyRevenue(weekStart, now);
+
+      expect(weeklyRevenueSchema.parse(revenue)).toEqual(revenue);
+      expect(revenue.week).toEqual({
+        start: weekStart,
+        end: addDays(weekStart, 6),
+      });
+      expect(revenue.previousWeek.start).toBe(addDays(weekStart, -7));
+    }
+  });
+
+  it("adds up its breakdowns and orders them like the API", async () => {
+    const revenue = await getExampleWeeklyRevenue("2026-11-16", now);
+    const sum = (rows: { totalCents: number }[]) =>
+      rows.reduce((total, row) => total + row.totalCents, 0);
+
+    expect(revenue.bySeller.length).toBeGreaterThanOrEqual(2);
+    expect(sum(revenue.bySeller)).toBe(revenue.totalCents);
+    expect(sum(revenue.byState)).toBe(revenue.totalCents);
+    for (const rows of [revenue.bySeller, revenue.byState]) {
+      const totals = rows.map((row) => row.totalCents);
+      expect(totals).toEqual([...totals].sort((a, b) => b - a));
+    }
+  });
+
+  it("changes from one week to the next", async () => {
+    const first = await getExampleWeeklyRevenue("2026-11-09", now);
+    const second = await getExampleWeeklyRevenue("2026-11-16", now);
+
+    expect(second.previousTotalCents).toBe(first.totalCents);
+    expect(second.totalCents).not.toBe(first.totalCents);
+  });
+});
+
+describe("example overdue customers", () => {
+  it("is consistent and ordered like the API", async () => {
+    const overdue = await getExampleOverdueCustomers(now);
+
+    expect(overdueCustomersSchema.parse(overdue)).toEqual(overdue);
+    expect(overdue.asOf).toBe("2026-12-02");
+    expect(new Set(overdue.customers.map((c) => c.seller)).size).toBe(2);
+    expect(
+      overdue.customers.some((customer) => customer.receivables.length > 1),
+    ).toBe(true);
+
+    const delays = overdue.customers.map((customer) => customer.maxDaysOverdue);
+    expect(delays).toEqual([...delays].sort((a, b) => b - a));
+    for (const customer of overdue.customers) {
+      const amounts = customer.receivables.map((r) => r.amountCents);
+      expect(customer.overdueCents).toBe(amounts.reduce((a, b) => a + b, 0));
+      expect(customer.maxDaysOverdue).toBe(
+        Math.max(...customer.receivables.map((r) => r.daysOverdue)),
+      );
+      for (const receivable of customer.receivables) {
+        expect(receivable.dueOn).toBe(
+          addDays(overdue.asOf, -receivable.daysOverdue),
+        );
+      }
+    }
+  });
+});

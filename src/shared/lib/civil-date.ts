@@ -40,9 +40,19 @@ export function addDays(date: CivilDate, days: number): CivilDate {
   return fromDayNumber(toDayNumber(date) + days);
 }
 
+/** Days since 1970-01-01 of the calendar day in Recife at `now`. */
+function recifeDayNumber(now: number): number {
+  return Math.floor((now + RECIFE_OFFSET_MS) / DAY_MS);
+}
+
+/** The calendar day in Recife at the instant `now` (Unix milliseconds). */
+export function todayInRecife(now: number): CivilDate {
+  return fromDayNumber(recifeDayNumber(now));
+}
+
 /** Monday of the last fully closed Monday-to-Sunday week in Recife. */
 export function lastClosedWeekStart(now: number): CivilDate {
-  const today = Math.floor((now + RECIFE_OFFSET_MS) / DAY_MS);
+  const today = recifeDayNumber(now);
   // 1970-01-01 was a Thursday; shift so that Monday is 0.
   const daysSinceMonday = (((today + 3) % 7) + 7) % 7;
   return fromDayNumber(today - daysSinceMonday - 7);

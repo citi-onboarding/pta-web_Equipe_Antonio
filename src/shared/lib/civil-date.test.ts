@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { addDays, formatCivilDate, lastClosedWeekStart } from "./civil-date";
+import {
+  addDays,
+  formatCivilDate,
+  lastClosedWeekStart,
+  todayInRecife,
+} from "./civil-date";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -57,5 +62,12 @@ describe("lastClosedWeekStart", () => {
     expect(lastClosedWeekStart(Date.UTC(2026, 11, 2, 15, 0))).toBe(
       "2026-11-23",
     );
+  });
+});
+
+describe("todayInRecife", () => {
+  it("returns the calendar day in Recife, three hours behind UTC", () => {
+    expect(todayInRecife(Date.UTC(2026, 10, 30, 2, 59))).toBe("2026-11-29");
+    expect(todayInRecife(Date.UTC(2026, 10, 30, 3, 0))).toBe("2026-11-30");
   });
 });
