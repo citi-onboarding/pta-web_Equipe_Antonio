@@ -2,7 +2,7 @@
 
 See `proposal.md` for motivation and `specs/` for the required behavior.
 
-- Base: this change is built on the unmerged branch `feat/s1-04-tela-entrar` (created at `30b7ab7`, rebased on 2026-11-28 onto its newer head `de2d1fb`), as the S1-07 task authorizes. Its pull request targets `develop` and includes S1-04's commits until S1-04 merges; rebasing afterwards is accepted debt (D6).
+- Base: this change was built on the then-unmerged branch `feat/s1-04-tela-entrar` (created at `30b7ab7`, rebased on 2026-11-28 onto `de2d1fb`), as the S1-07 task authorizes (D6). After S1-04 merged, it was rebased on 2026-11-29 onto `develop` at `1c98a26`.
 - S1-04 already delivers the guard the S1-07 card describes: `SessionBoundary` (`src/app/session/session-boundary.tsx`) sends a visitor without a token to `/entrar` and renders the layout only after `GET /api/v1/auth/me` confirms the user; `SessionPage` and `SessionIndex` (`session-route-pages.tsx`) check the role against `navigation.ts` and render `AccessDeniedPage` (`src/app/routes/access-denied-page.tsx`). Every internal page is already a child of `SessionBoundary` in `src/app/router.tsx`.
 - The API contract is the merged S1-01 `openapi.json`: `POST /api/v1/auth/logout` (Bearer, no body) answers `204` with an empty body, or `401` `application/problem+json` ("clients should discard the stored token").
 - `src/shared/lib/api/create-client.ts` returns `undefined` for an empty body and validates it with the given schema; a non-2xx answer throws `ApiError` with `status`; `RequestOptions.timeoutMs` exists.
