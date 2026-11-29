@@ -232,7 +232,7 @@ describe("portal sign-out", () => {
     expect(events).toEqual(["logout"]);
   });
 
-  it("sends one request while the sign-out is pending", async () => {
+  it("sends one request and keeps keyboard focus while the sign-out is pending", async () => {
     const response = holdResponse();
     answerApi(async () => {
       await response.pending;
@@ -243,8 +243,9 @@ describe("portal sign-out", () => {
     const button = signOutButton();
 
     try {
-      await userEvent.click(button);
-      await userEvent.click(button);
+      act(() => button.focus());
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard("{Enter}");
 
       const pendingButton = await within(screen.getByRole("banner")).findByRole(
         "button",
@@ -252,6 +253,7 @@ describe("portal sign-out", () => {
       );
       expect(pendingButton).toHaveAttribute("aria-disabled", "true");
       expect(pendingButton).not.toHaveAttribute("disabled");
+      expect(pendingButton).toHaveFocus();
       await waitFor(() => expect(events).toEqual(["logout"]));
     } finally {
       response.release();
