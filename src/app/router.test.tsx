@@ -1,9 +1,12 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { createPortalRoutes } from "./router";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+
+import { createPortalRoutes, router } from "./router";
 
 const cases = [
   {
@@ -196,5 +199,35 @@ describe("application router", () => {
     expect(
       screen.getByRole("link", { name: "Voltar ao início" }),
     ).toHaveAttribute("href", "/");
+  });
+});
+
+describe("sign-in route failure", () => {
+  it("shows the portal's Portuguese error page instead of the router default", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    await router.navigate("/entrar");
+
+    try {
+      // Rendered without the API clients provider, the sign-in page throws.
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Não foi possível abrir esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Unexpected Application Error/),
+      ).not.toBeInTheDocument();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

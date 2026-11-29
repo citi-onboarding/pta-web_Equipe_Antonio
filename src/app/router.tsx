@@ -65,7 +65,11 @@ export function createPortalRoutes(user: PortalUser): RouteObject[] {
 }
 
 export const router = createBrowserRouter([
-  { path: "/entrar", element: <LoginPage /> },
+  {
+    path: "/entrar",
+    element: <LoginPage />,
+    errorElement: <RouteErrorPage />,
+  },
   {
     path: "/",
     element: <SessionBoundary />,
