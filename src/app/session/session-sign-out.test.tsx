@@ -58,11 +58,14 @@ function problem(status: number) {
   );
 }
 
-function answerApi(logout: () => Response | Promise<Response>) {
+function answerApi(
+  logout: () => Response | Promise<Response>,
+  currentUser: () => Response = () => HttpResponse.json(manager),
+) {
   server.use(
     http.get(currentUserUrl, () => {
       events.push("me");
-      return HttpResponse.json(manager);
+      return currentUser();
     }),
     http.post(logoutUrl, ({ request }) => {
       events.push("logout");
@@ -72,9 +75,19 @@ function answerApi(logout: () => Response | Promise<Response>) {
   );
 }
 
-function renderSignedInManager({ timeoutMs }: { timeoutMs?: number } = {}) {
+function renderSignedInManager({
+  timeoutMs,
+  confirmed = true,
+}: { timeoutMs?: number; confirmed?: boolean } = {}) {
   const queryClient = createQueryClient();
-  queryClient.setQueryData(sessionQueryKey, manager);
+  if (confirmed) {
+    queryClient.setQueryData(sessionQueryKey, manager);
+  } else {
+    // The session is confirmed by GET /api/v1/auth/me; retry it without delay.
+    queryClient.setDefaultOptions({
+      queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
+    });
+  }
   queryClient.setQueryData(["private", "orders"], { owner: manager.email });
   writeSessionToken("old-token");
   const clients = {
@@ -138,7 +151,7 @@ async function expectSignedOut(
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/entrar");
   expect(readSessionToken()).toBeNull();
-  expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
+  expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
   expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
   expect(
     screen.queryByRole("navigation", { name: "Menu principal" }),
@@ -275,6 +288,43 @@ describe("portal sign-out", () => {
 
     await expectSignedOut(queryClient, router);
     expect(events).toEqual(["logout"]);
+  });
+
+  it("signs out from the unavailable-session screen while the API is down", async () => {
+    const response = holdResponse();
+    answerApi(
+      async () => {
+        await response.pending;
+        return problem(503);
+      },
+      () => problem(503),
+    );
+    const { queryClient, router } = renderSignedInManager({
+      confirmed: false,
+    });
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Não foi possível conectar ao portal agora.",
+    });
+    expect(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeInTheDocument();
+
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+
+      const pendingButton = await screen.findByRole("button", {
+        name: "Saindo…",
+      });
+      expect(pendingButton).toHaveAttribute("aria-disabled", "true");
+      expect(pendingButton).not.toHaveAttribute("disabled");
+    } finally {
+      response.release();
+    }
+
+    await expectSignedOut(queryClient, router);
+    expect(logoutAuthorizations).toEqual(["Bearer old-token"]);
+    expect(events).toEqual(["me", "me", "logout"]);
   });
 
   it("keeps internal pages closed when the user goes back after signing out", async () => {

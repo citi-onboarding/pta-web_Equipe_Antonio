@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 
 import {
   authUsers,
+  fulfillApi,
   recordLogout,
   sessionStorageKey,
   startSignedIn,
@@ -100,6 +101,32 @@ test("signs out while the browser is offline", async ({ context, page }) => {
   ).toBeVisible();
   expect(await storedToken(page)).toBeNull();
   await expect(page.getByText(authUsers.SELLER.email)).toHaveCount(0);
+});
+
+test("signs out from the unavailable session screen while the API is down", async ({
+  page,
+}) => {
+  await startSignedIn(page, "MANAGER");
+  await page.route("**/api/v1/auth/me", (route) =>
+    fulfillApi(route, 503, { title: "Service Unavailable" }),
+  );
+  const logouts = await recordLogout(page, 503);
+  await page.goto("/painel");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Não foi possível conectar ao portal agora.",
+    }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Sair" }).click();
+
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+  expect(logouts).toEqual([`Bearer ${tokenFor("MANAGER")}`]);
+  expect(await storedToken(page)).toBeNull();
 });
 
 for (const role of Object.keys(authUsers) as AuthRole[]) {
