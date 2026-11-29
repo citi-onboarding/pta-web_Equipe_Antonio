@@ -213,6 +213,7 @@ Review fixes verification:
 - [x] 8.6 Unit-test the status endpoint in the feature folder (Bruno, item 7).
 - [x] 8.7 Pin `VITE_ERP_SYNC_INTERVAL_MINUTES=60` in the Vitest and Playwright runs, so a local `.env` with another interval cannot change the test clock.
 - [x] 8.8 Obtain an independent Gate 2 verdict on the second round.
+- [x] 8.9 Record in `design.md` (decision 2) that a return to the tab during failing requests asks again at once, because freshness counts from the last valid status (Gate 2 observation).
 
 Red output, before each fix:
 
