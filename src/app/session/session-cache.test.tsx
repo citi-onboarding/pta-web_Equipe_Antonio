@@ -111,7 +111,7 @@ afterEach(() => sessionStorage.clear());
 
 describe("session cache replacement", () => {
   it.each(["/painel", "/entrar"])(
-    "keeps the confirmed cached user while re-checking from %s and removes it after 401",
+    "keeps the confirmed cached user while re-checking from %s and clears all loaded data after 401",
     async (path) => {
       const response = holdResponse();
       let currentUserRequests = 0;

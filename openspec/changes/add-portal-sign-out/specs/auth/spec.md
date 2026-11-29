@@ -60,3 +60,12 @@ After sign-out, the portal SHALL send any visit to an internal address to `/entr
 
 - **WHEN** a visitor without a session opens `/` or any of the ten internal addresses
 - **THEN** the portal opens `/entrar` and no request asks the API who the user is.
+
+### Requirement: A rejected session leaves no loaded data
+
+When the API answers that the session of the tab is no longer valid while the portal checks who the user is, the portal SHALL discard the token, SHALL remove every piece of data the portal had loaded, not only the cached session, and SHALL open `/entrar`. This applies the same cleanup as `Sair`, so no path that ends a session keeps data of the previous user.
+
+#### Scenario: The API rejects a session that had loaded data
+
+- **WHEN** a signed-in user whose portal had already loaded data opens an internal address and the API answers that the session is no longer valid
+- **THEN** the token is no longer kept for the tab, the cached session and every other loaded data are gone, and the portal opens `/entrar` showing the heading `Entrar no portal`.

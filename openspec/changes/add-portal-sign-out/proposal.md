@@ -13,7 +13,7 @@ S1-04 lets DistriLux staff sign in, but the `Sair` button in the portal header i
 
 ### In Scope
 
-The sign-out action and its pending state, the cleanup order (token, then cached data, then navigation), the new no-access heading, the matrix test, and the browser tests with one user of each role.
+The sign-out action and its pending state, the cleanup order (token, then cached data, then navigation), the new no-access heading, the matrix test, and the browser tests with one user of each role, and a rejected session on `GET /api/v1/auth/me` clearing all cached data instead of only the session entry.
 
 ### Out of Scope
 
