@@ -7,6 +7,7 @@ import {
   readSessionToken,
   writeSessionToken,
 } from "@/shared/lib/session-token";
+import { blockSessionStorage } from "@/shared/testing/blocked-session-storage";
 import { server } from "@/shared/testing/msw/server";
 
 import { menuForRole, navigationLabel } from "./navigation";
@@ -499,4 +500,63 @@ describe("AppProviders", () => {
       ).not.toContain("test-password");
     },
   );
+});
+
+describe("AppProviders when the browser blocks site data", () => {
+  let restoreSessionStorage: () => void = () => undefined;
+
+  beforeEach(() => {
+    restoreSessionStorage = blockSessionStorage();
+  });
+  afterEach(() => restoreSessionStorage());
+
+  it.each(["/", "/entrar"])(
+    "opens %s on the sign-in form without asking for the current user",
+    async (path) => {
+      let currentUserRequests = 0;
+      server.use(
+        http.get(currentUserUrl, () => {
+          currentUserRequests += 1;
+          return HttpResponse.json(manager);
+        }),
+      );
+      await router.navigate(path);
+
+      render(<AppProviders />);
+
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/entrar");
+      expect(currentUserRequests).toBe(0);
+    },
+  );
+
+  it("says sign-in is unavailable when the tab cannot keep the token", async () => {
+    const token = "token-the-tab-cannot-keep";
+    server.use(
+      http.post("http://localhost:3001/api/v1/auth/login", () =>
+        HttpResponse.json({ token, user: manager }),
+      ),
+    );
+    await router.navigate("/entrar");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    await user.type(
+      await screen.findByRole("textbox", { name: "E-mail" }),
+      manager.email,
+    );
+    await user.type(screen.getByLabelText("Senha"), "test-password");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /^Não foi possível entrar agora\. Tente novamente em instantes\.$/,
+    );
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(
+      screen.queryByRole("navigation", { name: "Menu principal" }),
+    ).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(token);
+  });
 });
