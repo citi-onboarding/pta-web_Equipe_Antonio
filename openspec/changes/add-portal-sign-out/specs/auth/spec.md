@@ -48,6 +48,44 @@ When a signed-in user selects `Sair`, the portal SHALL ask the API to end the se
 - **WHEN** a user signs out
 - **THEN** the token appears neither in the address, nor on the page, nor in the console.
 
+### Requirement: Sair ends the other tabs of the same user
+
+When a signed-in user signs out, the portal SHALL tell the other portal tabs open in the same browser, without sending the token, the e-mail, or any loaded data to them. Every other tab whose confirmed user is the same SHALL end its own session the same way `Sair` does: one sign-out request with its own token, then the token discarded, the loaded data removed, and `/entrar` opened, whatever the API answers. A tab of a different user SHALL keep its session. A tab that leaves because another tab signed out SHALL NOT tell the other tabs again. Tabs in another browser or on another device, and the mobile app, are not affected. When the browser cannot exchange messages between tabs, or the tab that signs out never confirmed its user, the other tabs rely on the check below.
+
+#### Scenario: Another tab of the same user signs out
+
+- **WHEN** a manager has the portal open in two tabs of the same browser and selects `Sair` in one of them
+- **THEN** the other tab, without any action from the user, sends one sign-out request with its own token, discards it, removes the loaded data, and opens `/entrar`.
+
+#### Scenario: A duplicated tab leaves with the original
+
+- **WHEN** a tab was duplicated, so both tabs hold the same token, and the user selects `Sair` in one of them
+- **THEN** the other tab opens `/entrar` at once and no longer shows the page, the menu, or the e-mail, even though its sign-out request is answered as an expired session.
+
+#### Scenario: A tab of another user stays
+
+- **WHEN** a manager signs out in one tab while a seller is signed in on another tab of the same browser
+- **THEN** the seller's tab keeps its page, its menu, its token, and its session, and sends no request.
+
+#### Scenario: The message carries nothing private
+
+- **WHEN** a user signs out
+- **THEN** the message to the other tabs carries only that the user signed out and the user's identifier, and the tab that left because of it sends no message of its own.
+
+### Requirement: A tab checks its session again when it comes back
+
+When the user returns to a portal tab and the session was last confirmed more than one minute earlier, the portal SHALL ask the API again who the user is, keeping the page on screen while it asks. If the API answers that the session is no longer valid, the portal SHALL discard the token, remove the loaded data, and open `/entrar`. If the API fails for another reason, the page SHALL stay as it is.
+
+#### Scenario: The session ended while the tab was in the background
+
+- **WHEN** the user returns to a tab whose session was confirmed more than one minute earlier and the API answers that the session is no longer valid
+- **THEN** the portal discards the token, removes the loaded data, and opens `/entrar`.
+
+#### Scenario: The user returns within a minute
+
+- **WHEN** the user returns to a tab whose session was confirmed less than one minute earlier
+- **THEN** no request asks the API who the user is.
+
 ### Requirement: Sign-out accepts one request at a time
 
 While a sign-out request is pending, the `Sair` control SHALL read `Saindo…`, SHALL be marked as unavailable to assistive technology, SHALL keep keyboard focus, and SHALL NOT start a second sign-out request when activated again. Every other time the control SHALL read `Sair` and SHALL be available for every role.
