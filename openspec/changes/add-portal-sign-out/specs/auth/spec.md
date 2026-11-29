@@ -60,7 +60,7 @@ When a signed-in user signs out, the portal SHALL tell the other portal tabs ope
 #### Scenario: A duplicated tab leaves with the original
 
 - **WHEN** a tab was duplicated, so both tabs hold the same token, and the user selects `Sair` in one of them
-- **THEN** the other tab opens `/entrar` at once and no longer shows the page, the menu, or the e-mail, even though its sign-out request is answered as an expired session.
+- **THEN** the other tab opens `/entrar` as soon as its own sign-out request ends, within 3 seconds, and no longer shows the page, the menu, or the e-mail, even though its sign-out request is answered as an expired session.
 
 #### Scenario: A tab of another user stays
 

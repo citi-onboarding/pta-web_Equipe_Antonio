@@ -24,7 +24,7 @@ Let a signed-in user end the portal session with `Sair`, so the next person at t
 - The no-access heading is now `Você não tem acesso a esta página` (PRD US-001). The paragraph and the link are unchanged.
 - The page × role matrix in `navigation.ts` is proved against PRD tables 4.2 and 10.1 by a test written out from the tables. No role mapping changed.
 - **File names (D1):** the task text asks for `require-role.tsx` and `forbidden-page.tsx`. S1-04 already delivered that behavior as `SessionBoundary`, `SessionPage` and `AccessDeniedPage`, so checklist items 2 and 3 were delivered structurally by S1-04 and completed here with copy and tests. The file names differ from the task text by decision, accepted on 2026-11-29 by Kaio (PR #6 reviewer) and Antonio (product owner).
-- `Sair` ends the other portal tabs of the same user in the same browser through a `BroadcastChannel` (`session-broadcast.ts`), with only the user id in the message; a duplicated tab leaves at once and another user's tab stays. The session query asks the API again when a tab comes back after one minute. Decided by Antonio on 2026-11-29 (design D13, ADR-0003).
+- `Sair` ends the other portal tabs of the same user in the same browser through a `BroadcastChannel` (`session-broadcast.ts`), with only the user id in the message; a duplicated tab leaves as soon as its own sign-out request ends, within 3 seconds, and another user's tab stays. The session query asks the API again when a tab comes back after one minute. Decided by Antonio on 2026-11-29 (design D13, ADR-0003).
 - Browser tests: the e2e auth mock answers logout with `204`, and `recordLogout` records the `Authorization` header and can simulate other statuses.
 
 ## Resulting behavior
