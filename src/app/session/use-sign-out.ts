@@ -14,6 +14,10 @@ export function useSignOut() {
   const inFlight = useRef(false);
   const mutation = useMutation({
     mutationFn: () => logout(protectedClient),
+    // The default "online" mode pauses the mutation while the browser reports
+    // being offline, so the cleanup below would never run. Sign-out must leave
+    // the tab even then; the request simply fails and onSettled cleans up.
+    networkMode: "always",
     // Whatever the API answers, the tab ends its session. The token goes first:
     // the session query is enabled only while a token exists, so clearing the
     // cache afterwards cannot trigger a new request about the old user.

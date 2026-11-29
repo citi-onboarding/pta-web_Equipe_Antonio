@@ -83,6 +83,25 @@ for (const logoutStatus of [204, 503]) {
   });
 }
 
+test("signs out while the browser is offline", async ({ context, page }) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Clientes" }),
+  ).toBeVisible();
+  expect(await storedToken(page)).toBe(tokenFor("SELLER"));
+  await context.setOffline(true);
+
+  await page.getByRole("button", { name: "Sair" }).click();
+
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+  expect(await storedToken(page)).toBeNull();
+  await expect(page.getByText(authUsers.SELLER.email)).toHaveCount(0);
+});
+
 for (const role of Object.keys(authUsers) as AuthRole[]) {
   test(`lets ${role} sign out`, async ({ page }) => {
     await startSignedIn(page, role);
