@@ -1,0 +1,60 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { describe, expect, it } from "vitest";
+
+const repositoryRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
+const sourceTargets = [
+  "src/features/auth",
+  "src/app/session",
+  "src/app/routes/login-page.tsx",
+];
+
+function sourceFiles(target: string): string[] {
+  const absolute = path.join(repositoryRoot, target);
+  if (/\.[jt]sx?$/.test(target)) {
+    return [absolute];
+  }
+  return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
+    const child = path.join(target, entry.name);
+    return entry.isDirectory()
+      ? sourceFiles(child)
+      : /\.[jt]sx?$/.test(entry.name)
+        ? [path.join(repositoryRoot, child)]
+        : [];
+  });
+}
+
+function findLiteralColors(source: string): string[] {
+  const forbidden =
+    /\b(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-|#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(|-\[/gi;
+  return [...source.matchAll(forbidden)].map((match) => match[0]);
+}
+
+describe("new auth screens use only semantic colors", () => {
+  it.each([
+    ['className="text-zinc-600"', "zinc-"],
+    ['className="bg-blue-700"', "blue-"],
+    ['style={{ color: "#123abc" }}', "#123abc"],
+    ['style={{ color: "rgb(1, 2, 3)" }}', "rgb("],
+    ['className="h-[20px]"', "-["],
+  ])("recognizes %s in the guard itself", (source, expected) => {
+    expect(findLiteralColors(source)).toContain(expected);
+  });
+
+  it("scans the auth feature and new application screens", () => {
+    const files = sourceTargets.flatMap(sourceFiles);
+    expect(files.length).toBeGreaterThan(0);
+    const violations = files.flatMap((file) =>
+      findLiteralColors(readFileSync(file, "utf8")).map((value) => ({
+        file: path.relative(repositoryRoot, file),
+        value,
+      })),
+    );
+    expect(violations).toEqual([]);
+  });
+});

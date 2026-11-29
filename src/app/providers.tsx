@@ -4,18 +4,29 @@ import { useState } from "react";
 import { RouterProvider } from "react-router-dom";
 
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { createBrowserApiClient } from "@/shared/lib/api/client";
+import { sessionAuthHeaders } from "@/shared/lib/session-token";
 
 import { router } from "./router";
+import { PortalClientsContext } from "./session/portal-clients";
 
 export function AppProviders() {
   const [queryClient] = useState(createQueryClient);
+  const [portalClients] = useState(() => ({
+    publicClient: createBrowserApiClient(),
+    protectedClient: createBrowserApiClient({
+      getAuthHeaders: sessionAuthHeaders,
+    }),
+  }));
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-      {import.meta.env.DEV ? (
-        <ReactQueryDevtools initialIsOpen={false} />
-      ) : null}
+      <PortalClientsContext.Provider value={portalClients}>
+        <RouterProvider router={router} />
+        {import.meta.env.DEV ? (
+          <ReactQueryDevtools initialIsOpen={false} />
+        ) : null}
+      </PortalClientsContext.Provider>
     </QueryClientProvider>
   );
 }

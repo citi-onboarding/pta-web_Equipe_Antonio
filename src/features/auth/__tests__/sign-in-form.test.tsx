@@ -1,0 +1,215 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { SignInForm } from "../components/sign-in-form";
+
+function renderForm(props: Partial<Parameters<typeof SignInForm>[0]> = {}) {
+  const onSubmit = vi.fn();
+  const view = render(<SignInForm onSubmit={onSubmit} {...props} />);
+  return {
+    ...view,
+    onSubmit,
+    email: () => screen.getByLabelText("E-mail"),
+    password: () => screen.getByLabelText("Senha"),
+    button: () => screen.getByRole("button", { name: /Entrar|Entrando…/ }),
+  };
+}
+
+describe("SignInForm content", () => {
+  it("shows the prototype heading, instruction, labelled fields, and the Entrar button", () => {
+    const { email, password } = renderForm();
+
+    expect(
+      screen.getByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Use o e-mail e a senha da DistriLux."),
+    ).toBeInTheDocument();
+    expect(email()).toHaveAttribute("type", "email");
+    expect(email()).toHaveAttribute("autocomplete", "username");
+    expect(email()).toHaveAttribute("spellcheck", "false");
+    expect(password()).toHaveAttribute("type", "password");
+    expect(password()).toHaveAttribute("autocomplete", "current-password");
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("form", { name: "Entrar no portal" }),
+    ).toHaveAttribute("novalidate");
+  });
+});
+
+describe("SignInForm brand", () => {
+  it("shows the DistriLux logo above the heading under a single accessible name", () => {
+    renderForm();
+
+    const logo = screen.getByRole("img", {
+      name: "DistriLux, materiais elétricos",
+    });
+    const heading = screen.getByRole("heading", { name: "Entrar no portal" });
+    expect(screen.getAllByRole("img")).toEqual([logo]);
+    expect(
+      logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("switches to the dark-surface logo with the system dark scheme and keeps its proportion", () => {
+    renderForm();
+
+    const logo = screen.getByRole("img", {
+      name: "DistriLux, materiais elétricos",
+    });
+    expect(logo.getAttribute("src")).toMatch(/distrilux-logo\.svg$/);
+    const darkSource = logo
+      .closest("picture")
+      ?.querySelector('source[media="(prefers-color-scheme: dark)"]');
+    expect(darkSource?.getAttribute("srcset")).toMatch(
+      /distrilux-logo-escuro\.svg$/,
+    );
+    // The 291 x 64 viewBox: the lockup with its tagline, above the 120 px minimum.
+    expect(logo).toHaveAttribute("width", "291");
+    expect(logo).toHaveAttribute("height", "64");
+  });
+});
+
+describe("SignInForm keyboard use", () => {
+  it("moves from E-mail to Senha to Entrar with Tab", async () => {
+    const user = userEvent.setup();
+    const { email, password } = renderForm();
+
+    await user.tab();
+    expect(email()).toHaveFocus();
+    await user.tab();
+    expect(password()).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Entrar" })).toHaveFocus();
+  });
+
+  it("submits once with Enter in Senha, trimming the e-mail and keeping the password as typed", async () => {
+    const user = userEvent.setup();
+    const { email, password, onSubmit } = renderForm();
+
+    await user.type(email(), "  fernanda@example.test  ");
+    await user.type(password(), " segredo {enter}");
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({
+      email: "fernanda@example.test",
+      password: " segredo ",
+    });
+  });
+
+  it("submits once with Enter in E-mail", async () => {
+    const user = userEvent.setup();
+    const { email, password, onSubmit } = renderForm();
+
+    await user.type(password(), "segredo");
+    await user.type(email(), "fernanda@example.test{enter}");
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("prevents the browser's native form submission", async () => {
+    const user = userEvent.setup();
+    const { email, password } = renderForm();
+    await user.type(email(), "fernanda@example.test");
+    await user.type(password(), "segredo");
+
+    const notCancelled = fireEvent.submit(
+      screen.getByRole("form", { name: "Entrar no portal" }),
+    );
+
+    expect(notCancelled).toBe(false);
+  });
+});
+
+describe("SignInForm validation", () => {
+  it("flags both empty fields, links each message, and focuses E-mail", async () => {
+    const user = userEvent.setup();
+    const { email, password, onSubmit } = renderForm();
+
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(email()).toHaveAttribute("aria-invalid", "true");
+    expect(password()).toHaveAttribute("aria-invalid", "true");
+    expect(email()).toHaveAccessibleDescription("Informe o e-mail.");
+    expect(password()).toHaveAccessibleDescription("Informe a senha.");
+    expect(email()).toHaveFocus();
+  });
+
+  it("flags an e-mail without e-mail format and focuses it", async () => {
+    const user = userEvent.setup();
+    const { email, password, onSubmit } = renderForm();
+
+    await user.type(email(), "fernanda");
+    await user.type(password(), "segredo");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(email()).toHaveAttribute("aria-invalid", "true");
+    expect(email()).toHaveAccessibleDescription("Informe um e-mail válido.");
+    expect(password()).not.toHaveAttribute("aria-invalid");
+    expect(email()).toHaveFocus();
+  });
+
+  it("flags only the missing password and focuses Senha", async () => {
+    const user = userEvent.setup();
+    const { email, password, onSubmit } = renderForm();
+
+    await user.type(email(), "fernanda@example.test");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(email()).not.toHaveAttribute("aria-invalid");
+    expect(password()).toHaveAttribute("aria-invalid", "true");
+    expect(password()).toHaveFocus();
+  });
+
+  it("clears the invalid marks once the fields are corrected and submitted again", async () => {
+    const user = userEvent.setup();
+    const { email, password, onSubmit } = renderForm();
+
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    await user.type(email(), "fernanda@example.test");
+    await user.type(password(), "segredo");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(email()).not.toHaveAttribute("aria-invalid");
+    expect(password()).not.toHaveAttribute("aria-invalid");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SignInForm progress and messages", () => {
+  it("shows Entrando… as unavailable without the native disabled attribute", () => {
+    const { button } = renderForm({ pending: true });
+
+    expect(button()).toHaveTextContent("Entrando…");
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(button()).not.toHaveAttribute("disabled");
+  });
+
+  it("shows the given message as an alert with a decorative icon and focuses it", () => {
+    renderForm({ message: "E-mail ou senha incorretos" });
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/^E-mail ou senha incorretos$/);
+    expect(alert.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(alert).toHaveFocus();
+  });
+
+  it("focuses the message again when the same message returns after a new attempt", () => {
+    const { rerender, email } = renderForm({
+      message: "E-mail ou senha incorretos",
+    });
+    const onSubmit = vi.fn();
+
+    email().focus();
+    rerender(<SignInForm onSubmit={onSubmit} message={null} pending />);
+    rerender(
+      <SignInForm onSubmit={onSubmit} message="E-mail ou senha incorretos" />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveFocus();
+  });
+});

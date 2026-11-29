@@ -21,14 +21,19 @@ export class ApiError extends Error {
   }
 }
 
-type ApiContractErrorOptions = ApiErrorOptions & {
+type ApiContractErrorOptions = Omit<ApiErrorOptions, "body"> & {
   issues: z.core.$ZodIssue[];
 };
 
+/**
+ * A successful response that does not match its schema. It keeps the Zod
+ * issues for diagnosis (path, code, expected values; Zod leaves the received
+ * input out unless asked) but never the response body, which can carry a
+ * session token or personal data.
+ */
 export class ApiContractError extends Error {
   readonly status: number;
   readonly url: string;
-  readonly body: unknown;
   readonly issues: z.core.$ZodIssue[];
 
   constructor(message: string, options: ApiContractErrorOptions) {
@@ -36,7 +41,6 @@ export class ApiContractError extends Error {
     this.name = "ApiContractError";
     this.status = options.status;
     this.url = options.url;
-    this.body = options.body;
     this.issues = options.issues;
   }
 }

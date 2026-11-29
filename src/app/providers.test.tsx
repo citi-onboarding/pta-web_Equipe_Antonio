@@ -1,26 +1,602 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import {
+  readSessionToken,
+  writeSessionToken,
+} from "@/shared/lib/session-token";
+import { blockSessionStorage } from "@/shared/testing/blocked-session-storage";
+import { server } from "@/shared/testing/msw/server";
+
+import { menuForRole, navigationLabel } from "./navigation";
 import { AppProviders } from "./providers";
+import { router } from "./router";
+
+const currentUserUrl = "http://localhost:3001/api/v1/auth/me";
+const manager = {
+  id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
+  email: "fernanda@example.test",
+  role: "MANAGER",
+};
+const roleCases = [
+  { role: "SELLER", landing: "/clientes", title: "Clientes" },
+  { role: "MANAGER", landing: "/painel", title: "Painel" },
+  { role: "FINANCE", landing: "/painel", title: "Painel" },
+  { role: "ADMIN", landing: "/usuarios", title: "Usuários" },
+] as const;
+
+function holdResponse() {
+  let release: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => {
+    release = () => resolve();
+  });
+  return { pending, release };
+}
+
+beforeEach(async () => {
+  sessionStorage.clear();
+  await router.navigate("/");
+});
+afterEach(() => sessionStorage.clear());
 
 describe("AppProviders", () => {
-  it("composes routing and server-state providers", async () => {
+  it("starts a visitor at the public sign-in page", async () => {
     render(<AppProviders />);
 
     expect(
-      await screen.findByRole("heading", { name: "Clientes" }),
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Menu principal" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sair" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not show the development preview profile selector", async () => {
+    render(<AppProviders />);
+
+    expect(
+      screen.queryByRole("combobox", { name: "Perfil da prévia" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("redirects an internal visitor without requesting the current user", async () => {
+    let currentUserRequests = 0;
+    server.use(
+      http.get(currentUserUrl, () => {
+        currentUserRequests += 1;
+        return HttpResponse.json({}, { status: 401 });
+      }),
+    );
+    await router.navigate("/painel");
+
+    render(<AppProviders />);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/entrar"));
+    expect(
+      screen.getByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(currentUserRequests).toBe(0);
+  });
+
+  it("confirms a stored token and shows the real manager identity", async () => {
+    const authorization: (string | null)[] = [];
+    server.use(
+      http.get(currentUserUrl, ({ request }) => {
+        authorization.push(request.headers.get("authorization"));
+        return HttpResponse.json(manager);
+      }),
+    );
+    writeSessionToken("token-manager");
+    await router.navigate("/painel");
+
+    render(<AppProviders />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Painel" }),
+    ).toBeInTheDocument();
+    expect(authorization).toEqual(["Bearer token-manager"]);
+    expect(
+      within(await screen.findByRole("banner")).getByText(manager.email),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/painel");
+  });
+
+  it("discards a rejected stored token and opens sign-in", async () => {
+    let currentUserRequests = 0;
+    server.use(
+      http.get(currentUserUrl, () => {
+        currentUserRequests += 1;
+        return HttpResponse.json({}, { status: 401 });
+      }),
+    );
+    writeSessionToken("rejected-token");
+    await router.navigate("/painel");
+
+    render(<AppProviders />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(currentUserRequests).toBe(1);
+    expect(readSessionToken()).toBeNull();
+    expect(router.state.location.pathname).toBe("/entrar");
+  });
+
+  it.each(["429", "503", "network", "contract"] as const)(
+    "keeps the token and offers retry after a %s session failure",
+    async (failure) => {
+      const authorization: (string | null)[] = [];
+      server.use(
+        http.get(currentUserUrl, ({ request }) => {
+          authorization.push(request.headers.get("authorization"));
+          if (failure === "network") {
+            return HttpResponse.error();
+          }
+          if (failure === "contract") {
+            return HttpResponse.json({ ...manager, role: "UNKNOWN" });
+          }
+          return HttpResponse.json(
+            { detail: "private session detail" },
+            { status: Number(failure) },
+          );
+        }),
+      );
+      writeSessionToken("token-manager");
+      await router.navigate("/painel");
+
+      render(<AppProviders />);
+
+      await waitFor(() => expect(authorization).toHaveLength(2), {
+        timeout: 3_000,
+      });
+      expect(authorization).toEqual([
+        "Bearer token-manager",
+        "Bearer token-manager",
+      ]);
+      expect(readSessionToken()).toBe("token-manager");
+      expect(router.state.location.pathname).toBe("/painel");
+      expect(
+        await screen.findByText("Não foi possível conectar ao portal agora."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Tentar de novo" }),
+      ).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent("private session detail");
+    },
+  );
+
+  it("opens the requested page after retrying an unavailable session", async () => {
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, () => {
+        requests += 1;
+        return requests <= 2
+          ? HttpResponse.json({}, { status: 503 })
+          : HttpResponse.json(manager);
+      }),
+    );
+    writeSessionToken("token-manager");
+    await router.navigate("/painel");
+
+    render(<AppProviders />);
+
+    const retry = await screen.findByRole(
+      "button",
+      { name: "Tentar de novo" },
+      { timeout: 3_000 },
+    );
+    await userEvent.click(retry);
+    expect(
+      await screen.findByRole("heading", { name: "Painel" }),
+    ).toBeInTheDocument();
+    expect(requests).toBe(3);
+    expect(readSessionToken()).toBe("token-manager");
+    expect(router.state.location.pathname).toBe("/painel");
+  });
+
+  it("shows the loading state while Tentar de novo checks the session again", async () => {
+    const retryResponse = holdResponse();
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, async () => {
+        requests += 1;
+        if (requests <= 2) {
+          return HttpResponse.json({}, { status: 503 });
+        }
+        await retryResponse.pending;
+        return HttpResponse.json(manager);
+      }),
+    );
+    writeSessionToken("token-manager");
+    await router.navigate("/painel");
+    render(<AppProviders />);
+
+    await userEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: "Tentar de novo" },
+        { timeout: 3_000 },
+      ),
+    );
+
+    try {
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Carregando…",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Tentar de novo" }),
+      ).not.toBeInTheDocument();
+    } finally {
+      retryResponse.release();
+    }
+    expect(
+      await screen.findByRole("heading", { name: "Painel" }),
     ).toBeInTheDocument();
   });
 
-  it("shows the local preview profile selector", async () => {
+  it("redirects a confirmed user who opens sign-in", async () => {
+    const authorization: (string | null)[] = [];
+    server.use(
+      http.get(currentUserUrl, ({ request }) => {
+        authorization.push(request.headers.get("authorization"));
+        return HttpResponse.json(manager);
+      }),
+    );
+    writeSessionToken("token-manager");
+    await router.navigate("/entrar");
+
     render(<AppProviders />);
 
-    const selector = await screen.findByRole("combobox", {
-      name: "Perfil da prévia",
-    });
-    expect(selector).toHaveValue("SELLER");
-    for (const name of ["Vendedor", "Gerente", "Financeiro", "Admin"]) {
-      expect(screen.getByRole("option", { name })).toBeInTheDocument();
-    }
+    await waitFor(() => expect(router.state.location.pathname).toBe("/painel"));
+    expect(authorization).toEqual(["Bearer token-manager"]);
+    expect(
+      screen.queryByRole("heading", { name: "Entrar no portal" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(await screen.findByRole("banner")).getByText(manager.email),
+    ).toBeInTheDocument();
+  });
+
+  it("clears a rejected token on sign-in and shows the form", async () => {
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, () => {
+        requests += 1;
+        return HttpResponse.json({}, { status: 401 });
+      }),
+    );
+    writeSessionToken("rejected-token");
+    await router.navigate("/entrar");
+
+    render(<AppProviders />);
+
+    await waitFor(() => expect(readSessionToken()).toBeNull());
+    expect(requests).toBe(1);
+    expect(
+      screen.getByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/entrar");
+  });
+
+  it.each(["429", "503", "network", "contract"] as const)(
+    "keeps an unconfirmed token after %s while offering the sign-in form",
+    async (failure) => {
+      let requests = 0;
+      server.use(
+        http.get(currentUserUrl, () => {
+          requests += 1;
+          if (failure === "network") {
+            return HttpResponse.error();
+          }
+          if (failure === "contract") {
+            return HttpResponse.json({ ...manager, role: "UNKNOWN" });
+          }
+          return HttpResponse.json({}, { status: Number(failure) });
+        }),
+      );
+      writeSessionToken("stale-token");
+      await router.navigate("/entrar");
+
+      render(<AppProviders />);
+
+      await waitFor(() => expect(requests).toBe(2), { timeout: 3_000 });
+      expect(readSessionToken()).toBe("stale-token");
+      expect(
+        screen.getByRole("heading", { name: "Entrar no portal" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Tentar de novo" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["/painel", "/entrar"])(
+    "announces session confirmation before showing %s",
+    async (path) => {
+      const response = holdResponse();
+      let requests = 0;
+      server.use(
+        http.get(currentUserUrl, async () => {
+          requests += 1;
+          await response.pending;
+          return HttpResponse.json(manager);
+        }),
+      );
+      writeSessionToken("token-manager");
+      await router.navigate(path);
+
+      render(<AppProviders />);
+
+      try {
+        await waitFor(() => expect(requests).toBe(1));
+        expect(screen.getByRole("status")).toHaveTextContent("Carregando…");
+        expect(
+          screen.queryByRole("navigation", { name: "Menu principal" }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("heading", { name: "Entrar no portal" }),
+        ).not.toBeInTheDocument();
+      } finally {
+        response.release();
+      }
+      expect(
+        await screen.findByRole("heading", { name: "Painel" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each(roleCases)(
+    "uses the confirmed $role role for landing, menu and identity",
+    async ({ role, landing, title }) => {
+      const authorization: (string | null)[] = [];
+      const confirmedUser = {
+        ...manager,
+        email: role.toLowerCase() + "@example.test",
+        role,
+      };
+      server.use(
+        http.get(currentUserUrl, ({ request }) => {
+          authorization.push(request.headers.get("authorization"));
+          return HttpResponse.json(confirmedUser);
+        }),
+      );
+      writeSessionToken("token-for-role");
+
+      render(<AppProviders />);
+
+      expect(
+        await screen.findByRole("heading", { name: title, level: 1 }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(landing);
+      expect(authorization).toEqual(["Bearer token-for-role"]);
+      expect(
+        within(screen.getByRole("banner")).getByText(confirmedUser.email),
+      ).toBeInTheDocument();
+      const menu = within(
+        screen.getByRole("navigation", { name: "Menu principal" }),
+      );
+      expect(
+        menu
+          .getAllByRole("link")
+          .map((link) => [link.textContent, link.getAttribute("href")]),
+      ).toEqual(
+        menuForRole(role).map((entry) => [
+          navigationLabel(entry, role),
+          entry.path,
+        ]),
+      );
+    },
+  );
+
+  it.each(["/painel", "/contratos"])(
+    "denies a confirmed seller access to %s",
+    async (restrictedPath) => {
+      const seller = {
+        ...manager,
+        email: "seller@example.test",
+        role: "SELLER",
+      };
+      server.use(http.get(currentUserUrl, () => HttpResponse.json(seller)));
+      writeSessionToken("seller-token");
+      await router.navigate(restrictedPath);
+
+      render(<AppProviders />);
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "Sem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(restrictedPath);
+      expect(
+        screen.getByRole("link", { name: "Ir para a página inicial" }),
+      ).toHaveAttribute("href", "/clientes");
+      expect(
+        within(screen.getByRole("banner")).getByText(seller.email),
+      ).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("navigation", { name: "Menu principal" }))
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(menuForRole("SELLER").map((entry) => entry.path));
+    },
+  );
+
+  it("restores a confirmed session after the app remounts", async () => {
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, () => {
+        requests += 1;
+        return HttpResponse.json(manager);
+      }),
+    );
+    writeSessionToken("token-manager");
+    await router.navigate("/painel");
+
+    const firstMount = render(<AppProviders />);
+    expect(
+      await screen.findByRole("heading", { name: "Painel" }),
+    ).toBeInTheDocument();
+    firstMount.unmount();
+    render(<AppProviders />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Painel" }),
+    ).toBeInTheDocument();
+    expect(requests).toBe(2);
+    expect(readSessionToken()).toBe("token-manager");
+    expect(router.state.location.pathname).toBe("/painel");
+  });
+
+  it("keeps the public not-found page outside the session boundary", async () => {
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, () => {
+        requests += 1;
+        return HttpResponse.json({}, { status: 401 });
+      }),
+    );
+    await router.navigate("/qualquer-coisa");
+
+    render(<AppProviders />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Página não encontrada" }),
+    ).toBeInTheDocument();
+    expect(requests).toBe(0);
+    expect(router.state.location.pathname).toBe("/qualquer-coisa");
+  });
+
+  it.each(roleCases)(
+    "opens the real $role menu after sign-in without another session request",
+    async ({ role, landing, title }) => {
+      const token = "token-" + role.toLowerCase();
+      const signedInUser = {
+        ...manager,
+        email: role.toLowerCase() + "@example.test",
+        role,
+      };
+      const loginRequests: {
+        body: unknown;
+        authorization: string | null;
+      }[] = [];
+      let currentUserRequests = 0;
+      server.use(
+        http.get(currentUserUrl, () => {
+          currentUserRequests += 1;
+          return HttpResponse.json(signedInUser);
+        }),
+        http.post(
+          "http://localhost:3001/api/v1/auth/login",
+          async ({ request }) => {
+            loginRequests.push({
+              body: await request.json(),
+              authorization: request.headers.get("authorization"),
+            });
+            return HttpResponse.json({ token, user: signedInUser });
+          },
+        ),
+      );
+      render(<AppProviders />);
+      const user = userEvent.setup();
+      await user.type(
+        await screen.findByRole("textbox", { name: "E-mail" }),
+        signedInUser.email,
+      );
+      await user.type(screen.getByLabelText("Senha"), "test-password");
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+      expect(
+        await screen.findByRole("heading", { name: title, level: 1 }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(landing);
+      expect(loginRequests).toEqual([
+        {
+          body: { email: signedInUser.email, password: "test-password" },
+          authorization: null,
+        },
+      ]);
+      expect(currentUserRequests).toBe(0);
+      expect(readSessionToken()).toBe(token);
+      expect(
+        within(screen.getByRole("banner")).getByText(signedInUser.email),
+      ).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("navigation", { name: "Menu principal" }))
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(menuForRole(role).map((entry) => entry.path));
+      expect(document.body).not.toHaveTextContent(token);
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).not.toContain(token);
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).not.toContain("test-password");
+    },
+  );
+});
+
+describe("AppProviders when the browser blocks site data", () => {
+  let restoreSessionStorage: () => void = () => undefined;
+
+  beforeEach(() => {
+    restoreSessionStorage = blockSessionStorage();
+  });
+  afterEach(() => restoreSessionStorage());
+
+  it.each(["/", "/entrar"])(
+    "opens %s on the sign-in form without asking for the current user",
+    async (path) => {
+      let currentUserRequests = 0;
+      server.use(
+        http.get(currentUserUrl, () => {
+          currentUserRequests += 1;
+          return HttpResponse.json(manager);
+        }),
+      );
+      await router.navigate(path);
+
+      render(<AppProviders />);
+
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/entrar");
+      expect(currentUserRequests).toBe(0);
+    },
+  );
+
+  it("says sign-in is unavailable when the tab cannot keep the token", async () => {
+    const token = "token-the-tab-cannot-keep";
+    server.use(
+      http.post("http://localhost:3001/api/v1/auth/login", () =>
+        HttpResponse.json({ token, user: manager }),
+      ),
+    );
+    await router.navigate("/entrar");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    await user.type(
+      await screen.findByRole("textbox", { name: "E-mail" }),
+      manager.email,
+    );
+    await user.type(screen.getByLabelText("Senha"), "test-password");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /^Não foi possível entrar agora\. Tente novamente em instantes\.$/,
+    );
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(
+      screen.queryByRole("navigation", { name: "Menu principal" }),
+    ).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(token);
   });
 });

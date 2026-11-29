@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Outlet } from "react-router-dom";
 
 import { Drawer } from "@/shared/ui/drawer";
@@ -27,13 +26,7 @@ function PortalMenu({ role }: PortalMenuProps) {
   );
 }
 
-export function AppLayout({
-  user,
-  previewControl,
-}: {
-  user: PortalUser;
-  previewControl?: ReactNode;
-}) {
+export function AppLayout({ user }: { user: PortalUser }) {
   return (
     <div className="min-h-dvh">
       <header className="flex min-h-16 items-center justify-between gap-4 border-b border-zinc-200 px-4 sm:px-6 dark:border-zinc-800">
@@ -52,7 +45,7 @@ export function AppLayout({
           <span className="font-semibold tracking-tight">DistriLux</span>
         </div>
         <div className="flex min-w-0 items-center gap-3 text-sm">
-          <span className="truncate font-medium">{user.name}</span>
+          <span className="truncate font-medium">{user.email}</span>
           <button
             type="button"
             disabled
@@ -62,13 +55,12 @@ export function AppLayout({
           </button>
         </div>
       </header>
-      {previewControl}
       <div className="md:grid md:min-h-[calc(100dvh-4rem)] md:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="hidden border-r border-zinc-200 p-4 md:block dark:border-zinc-800">
           <PortalMenu role={user.role} />
         </aside>
         <main className="min-w-0 px-5 py-8 sm:px-8">
-          <Outlet />
+          <Outlet context={user} />
         </main>
       </div>
     </div>

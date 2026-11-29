@@ -1,0 +1,394 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+import {
+  authPassword,
+  authUsers,
+  fulfillApi,
+  installAuthApi,
+  sessionStorageKey,
+  startSignedIn,
+  tokenFor,
+} from "./auth-session";
+import type { AuthRole } from "./auth-session";
+
+const apiOrigin = "http://localhost:3001";
+const landingByRole = {
+  SELLER: "/clientes",
+  MANAGER: "/painel",
+  FINANCE: "/painel",
+  ADMIN: "/usuarios",
+} as const;
+const menuByRole = {
+  SELLER: ["Clientes", "Meus pedidos", "Triagem", "Clientes em risco"],
+  MANAGER: [
+    "Clientes",
+    "Pedidos",
+    "Triagem",
+    "Painel",
+    "Clientes em risco",
+    "Contratos",
+  ],
+  FINANCE: ["Clientes", "Pedidos", "Painel", "Fila do financeiro"],
+  ADMIN: ["Usuários", "Carga do histórico", "Sincronização"],
+} as const;
+const titleByRole = {
+  SELLER: "Clientes",
+  MANAGER: "Painel",
+  FINANCE: "Painel",
+  ADMIN: "Usuários",
+} as const;
+
+async function fillSignIn(
+  page: import("@playwright/test").Page,
+  email: string,
+  password = authPassword,
+) {
+  await page.getByRole("textbox", { name: "E-mail" }).fill(email);
+  await page.getByLabel("Senha").fill(password);
+}
+
+async function expectNoHorizontalOverflow(
+  page: import("@playwright/test").Page,
+) {
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(false);
+}
+
+async function expectAccessible(page: import("@playwright/test").Page) {
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+}
+
+for (const role of Object.keys(authUsers) as AuthRole[]) {
+  test(`signs in ${role} and restores the same menu after reload`, async ({
+    page,
+  }, testInfo) => {
+    await installAuthApi(page);
+    await page.goto("/entrar");
+    await fillSignIn(page, authUsers[role].email);
+    const loginRequest = page.waitForRequest(
+      (request) =>
+        request.url() === `${apiOrigin}/api/v1/auth/login` &&
+        request.method() === "POST",
+    );
+    await page.getByRole("button", { name: "Entrar" }).click();
+    expect((await loginRequest).headers()["authorization"]).toBeUndefined();
+
+    await expect(page).toHaveURL(new RegExp(`${landingByRole[role]}$`));
+    await expect(
+      page.getByRole("heading", { level: 1, name: titleByRole[role] }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("banner").getByText(authUsers[role].email),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Menu principal" })
+        .getByRole("link"),
+    ).toHaveText(menuByRole[role]);
+    await page.screenshot({
+      path: testInfo.outputPath(`${role.toLowerCase()}-home.png`),
+    });
+
+    await page.reload();
+    await expect(page).toHaveURL(new RegExp(`${landingByRole[role]}$`));
+    await expect(
+      page.getByRole("banner").getByText(authUsers[role].email),
+    ).toBeVisible();
+  });
+}
+
+test("direct sign-in and internal visits without a token stay public", async ({
+  page,
+}) => {
+  await installAuthApi(page);
+  await page.goto("/painel");
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Menu principal" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sair" })).toHaveCount(0);
+  await page.goto("/entrar");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`shows a focused 401 error at 390 px in ${colorScheme}`, async ({
+    page,
+  }, testInfo) => {
+    await installAuthApi(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/entrar");
+    await expectAccessible(page);
+    await fillSignIn(page, authUsers.SELLER.email, "wrong-password");
+    await page.getByRole("button", { name: "Entrar" }).click();
+
+    const alert = page.getByRole("alert");
+    await expect(alert).toHaveText("E-mail ou senha incorretos");
+    await expect(alert).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(
+      authUsers.SELLER.email,
+    );
+    await expect(page.getByLabel("Senha")).toHaveValue("");
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+    await page.screenshot({
+      path: testInfo.outputPath(`wrong-password-${colorScheme}.png`),
+    });
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`makes Entrar the primary action in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await installAuthApi(page);
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/entrar");
+
+    const backgroundOf = (locator: import("@playwright/test").Locator) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const pageForeground = await page.evaluate(
+      () => getComputedStyle(document.body).color,
+    );
+    const button = await backgroundOf(
+      page.getByRole("button", { name: "Entrar" }),
+    );
+    expect(button).toBe(pageForeground);
+    expect(button).not.toBe(
+      await backgroundOf(page.getByRole("textbox", { name: "E-mail" })),
+    );
+    expect(button).not.toBe(await backgroundOf(page.getByLabel("Senha")));
+    await expectAccessible(page);
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`shows the ${colorScheme} DistriLux logo above the heading at 390 px`, async ({
+    page,
+  }, testInfo) => {
+    await installAuthApi(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/entrar");
+
+    const logo = page.getByRole("img", {
+      name: "DistriLux, materiais elétricos",
+    });
+    await expect(logo).toBeVisible();
+    await expect
+      .poll(() =>
+        logo.evaluate(
+          (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
+    const source = await logo.evaluate(
+      (image: HTMLImageElement) => image.currentSrc,
+    );
+    expect(source.includes("distrilux-logo-escuro")).toBe(
+      colorScheme === "dark",
+    );
+    const logoBox = await logo.boundingBox();
+    const headingBox = await page
+      .getByRole("heading", { name: "Entrar no portal" })
+      .boundingBox();
+    expect(logoBox?.width).toBeGreaterThanOrEqual(120);
+    expect((logoBox?.width ?? 0) / (logoBox?.height ?? 1)).toBeCloseTo(
+      291 / 64,
+      1,
+    );
+    expect(logoBox?.y ?? 0).toBeLessThan(headingBox?.y ?? 0);
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+    await page.screenshot({
+      path: testInfo.outputPath(`sign-in-logo-390-${colorScheme}.png`),
+    });
+  });
+}
+
+test("shows a distinct focused 429 error", async ({ page }) => {
+  await installAuthApi(page);
+  await page.route("**/api/v1/auth/login", (route) =>
+    fulfillApi(route, 429, { detail: "private rate-limit detail" }),
+  );
+  await page.goto("/entrar");
+  await fillSignIn(page, authUsers.SELLER.email);
+  await page.getByRole("button", { name: "Entrar" }).click();
+
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveText(
+    "Muitas tentativas. Tente novamente em alguns minutos.",
+  );
+  await expect(alert).toBeFocused();
+  await expect(page.getByLabel("Senha")).toHaveValue("");
+  await expect(page.getByText("private rate-limit detail")).toHaveCount(0);
+});
+
+for (const width of [390, 1280]) {
+  test(`keeps focus and pending state before successful sign-in at ${width} px`, async ({
+    page,
+  }, testInfo) => {
+    await installAuthApi(page);
+    await page.setViewportSize({ width, height: 844 });
+    let release: () => void = () => undefined;
+    const pending = new Promise<void>((resolve) => {
+      release = () => resolve();
+    });
+    await page.route("**/api/v1/auth/login", async (route) => {
+      await pending;
+      await fulfillApi(route, 200, {
+        token: tokenFor("MANAGER"),
+        user: authUsers.MANAGER,
+      });
+    });
+    await page.goto("/entrar");
+    await fillSignIn(page, authUsers.MANAGER.email);
+    const button = page.getByRole("button", { name: "Entrar" });
+    await button.focus();
+    const click = button.click();
+    try {
+      const pendingButton = page.getByRole("button", { name: "Entrando…" });
+      await expect(pendingButton).toBeVisible();
+      await expect(pendingButton).toHaveAttribute("aria-disabled", "true");
+      await expect(pendingButton).toBeFocused();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: testInfo.outputPath(`pending-${width}.png`),
+      });
+    } finally {
+      release();
+    }
+    await click;
+    await expect(page).toHaveURL(/\/painel$/);
+    await expect(page.getByRole("heading", { name: "Painel" })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+}
+
+for (const width of [390, 1280]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`shows an accessible unavailable session at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "MANAGER");
+      await page.route("**/api/v1/auth/me", (route) =>
+        fulfillApi(route, 503, { detail: "private session detail" }),
+      );
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/painel");
+
+      const heading = page.getByRole("heading", {
+        level: 1,
+        name: "Não foi possível conectar ao portal agora.",
+      });
+      await expect(heading).toBeVisible();
+      await expect(heading).toBeFocused();
+      await expect(page.getByRole("alert")).toContainText(
+        "Não foi possível conectar ao portal agora.",
+      );
+      await expect(
+        page.getByRole("button", { name: "Tentar de novo" }),
+      ).toBeVisible();
+      await expect(page.getByText("private session detail")).toHaveCount(0);
+      await expectNoHorizontalOverflow(page);
+      await expectAccessible(page);
+      await page.screenshot({
+        path: testInfo.outputPath(`unavailable-${width}-${colorScheme}.png`),
+      });
+    });
+  }
+}
+
+test("does not send a stale token with a new sign-in", async ({ page }) => {
+  await installAuthApi(page);
+  await page.route("**/api/v1/auth/me", (route) =>
+    fulfillApi(route, 503, { title: "Service Unavailable" }),
+  );
+  await page.goto("/entrar");
+  await page.evaluate(([key, token]) => sessionStorage.setItem(key, token), [
+    sessionStorageKey,
+    "stale-token",
+  ] as const);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      (key) => sessionStorage.getItem(key),
+      sessionStorageKey,
+    ),
+  ).toBe("stale-token");
+  await fillSignIn(page, authUsers.MANAGER.email);
+  const loginRequest = page.waitForRequest(
+    (request) =>
+      request.url() === `${apiOrigin}/api/v1/auth/login` &&
+      request.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Entrar" }).click();
+  expect((await loginRequest).headers()["authorization"]).toBeUndefined();
+  await expect(page).toHaveURL(/\/painel$/);
+});
+
+test("a new tab and browser context start without the tab's token", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await installAuthApi(page);
+  await page.goto("/entrar");
+  await fillSignIn(page, authUsers.MANAGER.email);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/painel$/);
+
+  const newTab = await context.newPage();
+  await newTab.goto("/painel");
+  await expect(newTab).toHaveURL(/\/entrar$/);
+  await newTab.close();
+
+  const freshContext = await browser.newContext();
+  try {
+    const freshPage = await freshContext.newPage();
+    await freshPage.goto("http://127.0.0.1:4173/painel");
+    await expect(freshPage).toHaveURL(/\/entrar$/);
+  } finally {
+    await freshContext.close();
+  }
+});
+
+test("keeps controls visible with keyboard focus and a 200% zoom equivalent", async ({
+  page,
+}) => {
+  await installAuthApi(page);
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.goto("/entrar");
+  for (const control of [
+    page.getByRole("textbox", { name: "E-mail" }),
+    page.getByLabel("Senha"),
+    page.getByRole("button", { name: "Entrar" }),
+  ]) {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+    const outlineStyle = await control.evaluate(
+      (element) => getComputedStyle(element).outlineStyle,
+    );
+    expect(outlineStyle).not.toBe("none");
+  }
+  await expectNoHorizontalOverflow(page);
+});

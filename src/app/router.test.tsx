@@ -1,14 +1,17 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { createPortalRoutes } from "./router";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+
+import { createPortalRoutes, router } from "./router";
 
 const cases = [
   {
     role: "SELLER",
-    name: "Patrícia",
+    email: "patricia@example.test",
     landing: "/clientes",
     title: "Clientes",
     menu: [
@@ -20,7 +23,7 @@ const cases = [
   },
   {
     role: "MANAGER",
-    name: "Fernanda",
+    email: "fernanda@example.test",
     landing: "/painel",
     title: "Painel",
     menu: [
@@ -34,7 +37,7 @@ const cases = [
   },
   {
     role: "FINANCE",
-    name: "Financeiro",
+    email: "financeiro@example.test",
     landing: "/painel",
     title: "Painel",
     menu: [
@@ -46,7 +49,7 @@ const cases = [
   },
   {
     role: "ADMIN",
-    name: "Admin",
+    email: "admin@example.test",
     landing: "/usuarios",
     title: "Usuários",
     menu: [
@@ -57,7 +60,7 @@ const cases = [
   },
 ] as const;
 
-type TestUser = Pick<(typeof cases)[number], "name" | "role">;
+type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
 function renderPortal(user: TestUser, path = "/") {
   const router = createMemoryRouter(createPortalRoutes(user), {
@@ -77,7 +80,7 @@ describe("application router", () => {
     expect(router.state.location.pathname).toBe(user.landing);
 
     const header = screen.getByRole("banner");
-    expect(within(header).getByText(user.name)).toBeInTheDocument();
+    expect(within(header).getByText(user.email)).toBeInTheDocument();
     expect(
       within(header).getByRole("button", { name: "Sair" }),
     ).toBeInTheDocument();
@@ -196,5 +199,35 @@ describe("application router", () => {
     expect(
       screen.getByRole("link", { name: "Voltar ao início" }),
     ).toHaveAttribute("href", "/");
+  });
+});
+
+describe("sign-in route failure", () => {
+  it("shows the portal's Portuguese error page instead of the router default", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    await router.navigate("/entrar");
+
+    try {
+      // Rendered without the API clients provider, the sign-in page throws.
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Não foi possível abrir esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Unexpected Application Error/),
+      ).not.toBeInTheDocument();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
