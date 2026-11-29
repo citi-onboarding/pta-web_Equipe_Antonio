@@ -211,6 +211,7 @@ Review fixes verification:
 - [x] 8.4 Keep the menu, brand, e-mail and `Sair` on the first header row at 390 px, with the badge on the second (T08).
 - [x] 8.5 Make the S1-04 loader assertions reject any status outside the header instead of one loader text.
 - [x] 8.6 Unit-test the status endpoint in the feature folder (Bruno, item 7).
+- [x] 8.7 Pin `VITE_ERP_SYNC_INTERVAL_MINUTES=60` in the Vitest and Playwright runs, so a local `.env` with another interval cannot change the test clock.
 
 Red output, before each fix:
 
@@ -231,3 +232,5 @@ Second-round verification:
 - `pnpm test:coverage`: 254 tests passed with 97.19% statement and 97.12% line coverage.
 - `pnpm test:datetime-timezones`: 33 tests passed in UTC and in Asia/Tokyo.
 - `pnpm test:e2e`: 33 passed (31.2s).
+
+Test-run pin (8.7): with `VITE_ERP_SYNC_INTERVAL_MINUTES=30` in a local `.env`, 13 unit tests failed (the header tests and the env default) and, with the variable set in the shell, 2 browser tests in `e2e/erp-sync-status.spec.ts` failed. With the pin, the same runs pass: 43 unit tests in the header and env files, and 6 browser tests in the ERP spec.

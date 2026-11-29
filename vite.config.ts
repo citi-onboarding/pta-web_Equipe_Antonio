@@ -24,6 +24,9 @@ export default defineConfig({
     environment: "jsdom",
     exclude: [...configDefaults.exclude, "e2e/**"],
     setupFiles: ["./src/shared/testing/setup.ts"],
+    // The tests assume the default scheduler interval. A local .env that
+    // mirrors production (30 minutes, say) must not change their clock.
+    env: { VITE_ERP_SYNC_INTERVAL_MINUTES: "60" },
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],
