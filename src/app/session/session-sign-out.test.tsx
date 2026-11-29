@@ -162,7 +162,7 @@ async function expectSignedOut(
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/entrar");
   expect(readSessionToken()).toBeNull();
-  expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
+  expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
   expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
   expect(
     screen.queryByRole("navigation", { name: "Menu principal" }),
