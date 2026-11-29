@@ -36,6 +36,13 @@ const newUser = {
   role: "SELLER",
 };
 
+/** The session loader is any status outside the header, which holds the ERP sync badge. */
+function sessionLoadersOnScreen() {
+  return screen
+    .queryAllByRole("status")
+    .filter((element) => element.closest("header") === null);
+}
+
 function holdResponse() {
   let release: () => void = () => undefined;
   const pending = new Promise<void>((resolve) => {
@@ -128,7 +135,7 @@ describe("session cache replacement", () => {
 
       try {
         await waitFor(() => expect(currentUserRequests).toBe(1));
-        expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
+        expect(sessionLoadersOnScreen()).toEqual([]);
         expect(
           within(screen.getByRole("banner")).getByText(oldUser.email),
         ).toBeInTheDocument();

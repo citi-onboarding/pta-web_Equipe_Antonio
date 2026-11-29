@@ -29,6 +29,13 @@ const draft = "pedido pela metade";
 
 type Outcome = "same-user" | "503" | "401";
 
+/** The session loader is any status outside the header, which holds the ERP sync badge. */
+function sessionLoadersOnScreen() {
+  return screen
+    .queryAllByRole("status")
+    .filter((element) => element.closest("header") === null);
+}
+
 function holdResponse() {
   let release: () => void = () => undefined;
   const pending = new Promise<void>((resolve) => {
@@ -124,7 +131,7 @@ function expectDraftStillOnScreen() {
   expect(
     screen.getByRole("navigation", { name: "Menu principal" }),
   ).toBeVisible();
-  expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
+  expect(sessionLoadersOnScreen()).toEqual([]);
   expect(
     screen.queryByText("Não foi possível conectar ao portal agora."),
   ).not.toBeInTheDocument();
