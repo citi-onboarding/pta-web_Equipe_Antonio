@@ -310,8 +310,21 @@ describe("DashboardPage in api mode", () => {
 
   it("goes back one week and returns, never past the last closed week", async () => {
     const received = serveDashboard();
+    const previousWeek = holdResponse();
+    server.use(
+      http.get(weeklyUrl, async ({ request }) => {
+        received.push({
+          url: request.url,
+          authorization: request.headers.get("Authorization"),
+        });
+        const weekStart = new URL(request.url).searchParams.get("weekStart");
+        if (weekStart === "2026-11-16") await previousWeek.pending;
+        return HttpResponse.json(weeks[weekStart ?? "latest"]);
+      }),
+    );
     renderDashboard();
     await screen.findByText("23/11/2026 a 29/11/2026");
+    expect(await screen.findAllByText("R$ 184.500,00")).not.toHaveLength(0);
     const next = screen.getByRole("button", { name: "Próxima semana" });
     expect(next).toBeDisabled();
 
@@ -319,11 +332,22 @@ describe("DashboardPage in api mode", () => {
       screen.getByRole("button", { name: "Semana anterior" }),
     );
 
+    // While the new week loads, no figure of the week before is on screen.
     expect(
       await screen.findByText("16/11/2026 a 22/11/2026"),
     ).toBeInTheDocument();
+    const panel = screen.getByRole("tabpanel", { name: "Semana" });
+    expect(within(panel).getAllByRole("status")[0]).toHaveTextContent(
+      "Carregando…",
+    );
+    expect(document.body).not.toHaveTextContent("184.500,00");
+    expect(document.body).not.toHaveTextContent("161.200,00");
+    previousWeek.release();
+
     expect(
-      await within(region("Faturamento da semana")).findByText("R$ 161.200,00"),
+      await within(
+        await screen.findByRole("region", { name: "Faturamento da semana" }),
+      ).findByText("R$ 161.200,00"),
     ).toBeInTheDocument();
     expect(received.map((request) => request.url)).toContain(
       `${weeklyUrl}?weekStart=2026-11-16`,
@@ -502,12 +526,13 @@ describe("DashboardPage in api mode", () => {
     await queryClient.refetchQueries();
 
     await waitFor(() =>
-      expect(screen.queryByText("R$ 184.500,00")).not.toBeInTheDocument(),
+      expect(
+        screen.getAllByText("Não foi possível carregar os dados."),
+      ).toHaveLength(2),
     );
-    expect(screen.queryByText("R$ 161.200,00")).not.toBeInTheDocument();
-    expect(
-      screen.getAllByText("Não foi possível carregar os dados.").length,
-    ).toBeGreaterThan(0);
+    // No amount loaded before stays anywhere: totals, change, or breakdowns.
+    expect(document.body).not.toHaveTextContent(/R\$/);
+    expect(document.body).not.toHaveTextContent(/Seller [AB]/);
   });
 });
 
