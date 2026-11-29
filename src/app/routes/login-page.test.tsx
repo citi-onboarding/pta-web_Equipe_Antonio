@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -84,10 +84,54 @@ function holdResponse() {
 }
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   sessionStorage.clear();
 });
 
 describe("sign-in page", () => {
+  it("keeps the form and what was typed when the connection comes back while the session is unavailable", async () => {
+    const recheck = holdResponse();
+    let currentUserRequests = 0;
+    server.use(
+      http.get(apiOrigin + "/api/v1/auth/me", async () => {
+        currentUserRequests += 1;
+        if (currentUserRequests > 2) {
+          await recheck.pending;
+        }
+        return HttpResponse.json({}, { status: 503 });
+      }),
+    );
+    writeSessionToken("kept-token");
+    const { queryClient } = renderLogin();
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole("textbox", { name: "E-mail" }),
+      signedInUser.email,
+    );
+    await user.type(screen.getByLabelText("Senha"), "secret");
+    expect(currentUserRequests).toBe(2);
+
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+
+    try {
+      await waitFor(() => expect(currentUserRequests).toBe(3));
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue(
+        signedInUser.email,
+      );
+      expect(screen.getByLabelText("Senha")).toHaveValue("secret");
+    } finally {
+      recheck.release();
+    }
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue(
+      signedInUser.email,
+    );
+    expect(screen.getByLabelText("Senha")).toHaveValue("secret");
+    expect(readSessionToken()).toBe("kept-token");
+  });
+
   it("posts credentials without authorization and opens the role landing page", async () => {
     const requests: { body: unknown; authorization: string | null }[] = [];
     server.use(

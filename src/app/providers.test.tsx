@@ -199,6 +199,46 @@ describe("AppProviders", () => {
     expect(router.state.location.pathname).toBe("/painel");
   });
 
+  it("shows the loading state while Tentar de novo checks the session again", async () => {
+    const retryResponse = holdResponse();
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, async () => {
+        requests += 1;
+        if (requests <= 2) {
+          return HttpResponse.json({}, { status: 503 });
+        }
+        await retryResponse.pending;
+        return HttpResponse.json(manager);
+      }),
+    );
+    writeSessionToken("token-manager");
+    await router.navigate("/painel");
+    render(<AppProviders />);
+
+    await userEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: "Tentar de novo" },
+        { timeout: 3_000 },
+      ),
+    );
+
+    try {
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Carregando…",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Tentar de novo" }),
+      ).not.toBeInTheDocument();
+    } finally {
+      retryResponse.release();
+    }
+    expect(
+      await screen.findByRole("heading", { name: "Painel" }),
+    ).toBeInTheDocument();
+  });
+
   it("redirects a confirmed user who opens sign-in", async () => {
     const authorization: (string | null)[] = [];
     server.use(

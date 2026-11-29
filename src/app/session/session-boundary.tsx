@@ -39,7 +39,7 @@ export function SessionBoundary() {
   if (session.status === "rejected") {
     return null;
   }
-  if (session.status === "loading") {
+  if (session.status === "loading" || session.status === "rechecking") {
     return <SessionLoading />;
   }
   if (session.status === "unavailable") {
