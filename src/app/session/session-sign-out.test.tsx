@@ -254,6 +254,32 @@ describe("portal sign-out", () => {
     expect(events).toEqual(["logout"]);
   });
 
+  it("stops waiting for the API after 3 seconds and still signs out", async () => {
+    answerApi(async () => {
+      await delay("infinite");
+      return new HttpResponse(null, { status: 204 });
+    });
+    // The client of the real portal: no shorter time limit of its own.
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    const startedAt = performance.now();
+
+    await userEvent.click(signOutButton());
+
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Entrar no portal" },
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument();
+    const elapsed = performance.now() - startedAt;
+    expect(elapsed).toBeGreaterThanOrEqual(2_900);
+    expect(elapsed).toBeLessThan(5_000);
+    await expectSignedOut(queryClient, router);
+    expect(events).toEqual(["logout"]);
+  }, 15_000);
+
   it("signs out while the browser is offline", async () => {
     answerApi(() => HttpResponse.error());
     const { queryClient, router } = renderSignedInManager();
