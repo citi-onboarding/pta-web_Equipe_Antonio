@@ -43,20 +43,25 @@ The portal SHALL distinguish pending requests, invalid or unavailable responses,
 - **WHEN** an initial request times out or fails on the server
 - **THEN** the status error appears after the configured retry and the current page remains usable.
 - **WHEN** a refresh fails for an authorized session after valid status was displayed
-- **THEN** the last validated timestamp remains visible with the status error and becomes stale if it crosses the one-hour threshold during the error.
+- **THEN** the last validated timestamp remains visible with the status error, in the normal state while the failure happens before the overdue limit.
+- **AND** it shows the late-round warning once a request made after the limit also fails (T15).
 - **AND** the next valid response replaces the displayed status and clears the refresh error.
 
 ### Requirement: Polling follows the active session and browser tab
 
-The portal SHALL request status from the DistriLux API with the authenticated portal session. It SHALL refresh the status every five minutes while the tab is active.
+The portal SHALL request status from the DistriLux API with the authenticated portal session. It SHALL refresh the status every five minutes while the tab is active. When the tab becomes visible, it SHALL request the status at once if the last answer is five minutes old or older, or if the overdue limit has passed since that answer.
 
 #### Scenario: T06 — Navigation and tab visibility preserve polling
 
 - **WHEN** an authenticated user navigates between permitted destinations in the same active tab
 - **THEN** the header retains one badge without issuing an additional status request due to navigation.
 - **AND** a scheduled refresh occurs at five minutes and updates the same badge.
-- **WHEN** the tab becomes hidden and later visible again
-- **THEN** no scheduled request occurs while hidden. The next scheduled request occurs five minutes after the tab becomes visible, and a single polling sequence continues from there.
+- **WHEN** the tab becomes hidden
+- **THEN** no scheduled request occurs while it stays hidden.
+- **WHEN** it becomes visible again less than five minutes after the last answer, before the overdue limit
+- **THEN** no request occurs at once. The next scheduled request occurs five minutes after the tab becomes visible.
+- **WHEN** it becomes visible again five minutes or more after the last answer
+- **THEN** the portal requests the status at once. A single polling sequence continues five minutes after that answer.
 
 #### Scenario: T09 — Only a confirmed session reads the status
 
@@ -76,19 +81,48 @@ The portal SHALL request status from the DistriLux API with the authenticated po
 - **WHEN** the visitor signs in successfully and S1-04 confirms the seller session
 - **THEN** the ordinary portal header requests ERP status with the confirmed Bearer token and displays the last successful synchronization.
 
-### Requirement: The stale status is recognizable and accessible
+### Requirement: A late synchronization round is recognizable and accessible
 
-The portal SHALL distinguish ERP data older than one hour with a yellow warning and the label `Dados do ERP de` followed by the formatted time.
+The portal SHALL treat the ERP data as late when a round that should have completed has not: the last fully successful synchronization is older than the overdue limit, and the API answered after that limit was crossed. The overdue limit SHALL be the scheduler interval set in `VITE_ERP_SYNC_INTERVAL_MINUTES` (60 minutes by default) plus a 15-minute tolerance. The portal SHALL request the status at the instant the limit is crossed. It SHALL show a late round with a yellow warning and the label `Dados do ERP de` followed by the formatted time.
 
-#### Scenario: T10 — The status crosses the one-hour boundary
+#### Scenario: T10 — The status crosses the overdue limit
 
-- **WHEN** the successful timestamp is just under one hour old or exactly one hour old
-- **THEN** the badge shows the normal state.
-- **WHEN** its age exceeds one hour, including as time advances on the open page without a new response
-- **THEN** the warning appears. At 11h30 with the last successful synchronization at 10h05 on 24/11, it displays `Dados do ERP de 24/11 às 10h05`.
-- **AND** a subsequent poll with a more recent successful timestamp restores the normal state.
+- **WHEN** the interval is 60 minutes, the last successful synchronization happened at 13h02 on 24/11, and the 14h round fails
+- **THEN** the badge keeps the normal state until 14h17. At 14h17 plus one millisecond the portal requests the status without waiting for the next poll.
+- **AND** when that answer still reports 13h02, the badge displays `Dados do ERP de 24/11 às 13h02`.
+- **AND** an answer obtained exactly 75 minutes after the last success keeps the normal state.
+- **AND** an answer received at 11h30 for a success at 10h05 on 24/11 displays `Dados do ERP de 24/11 às 10h05`.
+- **AND** a subsequent answer with a more recent successful timestamp restores the normal state.
+
+#### Scenario: T13 — Healthy rounds never show the warning
+
+- **WHEN** the interval is 60 minutes and every hourly round finishes within three minutes
+- **THEN** the badge never shows the warning over six hours, and the portal sends no request beyond the five-minute polling.
+- **WHEN** the interval is 360 minutes and the rounds every six hours finish within three minutes
+- **THEN** the badge never shows the warning over seven hours.
+
+#### Scenario: T14 — A return to the tab confirms with the API before warning
+
+- **WHEN** the tab returns at 13h30 holding an answer obtained at 12h10 for a success at 12h03, and the server already reports a success at 13h03
+- **THEN** the portal requests the status at once and displays `Atualizado em 24/11 às 13h03` without showing the warning at any moment, including while the request is pending.
+- **WHEN** the tab returns after the limit with an answer obtained before it, and the server still reports the old success
+- **THEN** the warning appears after the answer to the request made at the return.
+
+#### Scenario: T15 — The check at the limit fails
+
+- **WHEN** the request made at the overdue limit and its retry fail
+- **THEN** the badge shows the warning together with `Não foi possível consultar a sincronização do ERP`, because no newer round could be confirmed.
+- **AND** it keeps the normal state while that request is pending.
+- **AND** the next valid answer with a more recent success clears the warning and the error.
+
+#### Scenario: T16 — The scheduler interval is configurable
+
+- **WHEN** `VITE_ERP_SYNC_INTERVAL_MINUTES` is `30`
+- **THEN** the overdue limit is 45 minutes. After a success at 13h02 and a failed 13h30 round, the warning appears at 13h47.
+- **WHEN** the value is not a whole number from 1 to 1440
+- **THEN** environment validation stops the portal at page load with `Invalid environment variables`, as it does for an invalid API URL.
 
 #### Scenario: T08 — The warning remains legible across sizes and themes
 
-- **WHEN** an authenticated user with a stale status resizes the portal between 390 px and 1280 px in either color scheme
+- **WHEN** an authenticated user with a late-round warning resizes the portal between 390 px and 1280 px in either color scheme
 - **THEN** the badge and header controls remain visible without horizontal overflow, the mobile drawer remains keyboard-operable, and the status passes automated accessibility checks including contrast.

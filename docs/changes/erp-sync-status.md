@@ -19,28 +19,31 @@ Give sellers and other portal users the timestamp of the last complete ERP synch
 - Added a Zod-validated consumer of the S1-05 status route and an injectable, foreground-only TanStack Query subscription.
 - Added a status badge to the common header. The badge uses the shared Recife date formatter and the DistriLux warning colors in both themes.
 - Connected the badge to the S1-04 confirmed-session boundary, reusing its protected client. Playwright exercises the normal sign-in flow with simulated HTTP responses.
+- Review fixes (PR #7): the warning now means a late round. The limit is the scheduler interval from `VITE_ERP_SYNC_INTERVAL_MINUTES` plus 15 minutes. The badge warns only after an answer from the API obtained past that limit, and the query asks at the instant the limit is crossed and when the user returns to the tab.
 
 ## Resulting behavior
 
-- With a confirmed-session client, the header reports the last fully successful synchronization in Recife time and updates every five minutes while the tab is active. Returning to the tab starts a new five-minute interval.
-- A timestamp aged exactly one hour keeps the normal label. Beyond one hour the badge shows the yellow warning and corresponding text, even if another request has yet to complete.
-- The badge distinguishes loading, an unavailable response, and the absence of a successful synchronization. During a refresh failure it continues to age the previous validated timestamp. A 401 hides the timestamp and stops requests for the rejected session across header remounts.
+- With a confirmed-session client, the header reports the last fully successful synchronization in Recife time and updates every five minutes while the tab is active. Returning to the tab requests the status at once if the last answer is five minutes old or predates the overdue limit; otherwise a new five-minute interval starts.
+- The overdue limit is the configured interval plus 15 minutes (75 minutes by default). An answer exactly at the limit keeps the normal label. The yellow warning appears only when an answer obtained after the limit still reports the old success, or when the request at the limit fails. With hourly rounds that finish within a few minutes, the warning never appears; when the 14h round fails after a success at 13h02, it appears at 14h17.
+- The badge distinguishes loading, an unavailable response, and the absence of a successful synchronization. During a refresh failure it keeps the previous validated timestamp with the error message, and warns once a request after the limit has failed. A 401 hides the timestamp and stops requests for the rejected session across header remounts.
 - Visiting a protected destination without a session redirects to sign-in. The status request starts after confirmation and carries the session's Bearer token.
 
 ## Impact
 
-The change consumes the existing DistriLux API contract. It adds no package, environment variable, data migration, route permission, or change to the ERP. The local branch integrates S1-04 at `de2d1fb`. The target API still needs to serve S1-05 for a deployed check.
+The change consumes the existing DistriLux API contract. It adds the public build variable `VITE_ERP_SYNC_INTERVAL_MINUTES` (default 60) and no package, data migration, route permission, or change to the ERP. The local branch integrates S1-04 at `de2d1fb`. The target API still needs to serve S1-05 for a deployed check.
 
 ## Validations executed
 
-| Command                        | Observed result                                             |
-| ------------------------------ | ----------------------------------------------------------- |
-| `pnpm format:check`            | `All matched files use Prettier code style!`                |
-| `pnpm verify`                  | 31 files and 226 tests passed. All 4 OpenSpec items passed. |
-| `pnpm build`                   | Vite built the production bundle from 219 modules.          |
-| `pnpm test:coverage`           | 226 passed. 97.18% statements and 97.12% lines.             |
-| `pnpm test:datetime-timezones` | 6 tests passed each in UTC and America/Maceio.              |
-| `pnpm test:e2e`                | 32 passed, including sign-in, both badge themes, and axe.   |
+| Command                        | Observed result                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| `pnpm format:check`            | `All matched files use Prettier code style!`                                      |
+| `pnpm verify`                  | 32 files and 248 tests passed. All 4 OpenSpec items passed.                       |
+| `pnpm build`                   | Vite built the production bundle from 219 modules.                                |
+| `pnpm test:coverage`           | 248 passed in a clean run, 97.17% statements and 97.1% lines. See the note below. |
+| `pnpm test:datetime-timezones` | 33 tests passed each in UTC and Asia/Tokyo, including the header badge tests.     |
+| `pnpm test:e2e`                | 32 passed, including sign-in, both badge themes, and axe.                         |
+
+Under coverage, some sign-in and session tests close to the 5-second limit time out intermittently. The branch head before the review fixes showed the same timeouts.
 
 The [task log](../../openspec/changes/erp-sync-status/tasks.md) records the Red, Green, and Refactor output. The Playwright report includes badge screenshots at 390 px and 1280 px in both themes. Authenticated HTTP 200 and unauthenticated HTTP 401 against a deployed API are pending.
 
@@ -56,6 +59,8 @@ The [task log](../../openspec/changes/erp-sync-status/tasks.md) records the Red,
 ## Usage
 
 Sign in to the portal to view the badge in the shared header. Without a test API, run the Playwright badge scenarios to exercise the standard portal with simulated responses.
+
+On Railway, set `VITE_ERP_SYNC_INTERVAL_MINUTES` on the portal (web) service to the minutes between the Supabase Cron rounds: `60` for `0 * * * *`, `30` for `*/30 * * * *`, `360` for `0 */6 * * *`. Railway passes it to the Dockerfile as a build argument, so every cron change needs the new value and a portal redeploy.
 
 ## Implementation notes
 

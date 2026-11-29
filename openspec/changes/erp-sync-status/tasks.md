@@ -163,3 +163,42 @@ S1-04 integration Refactor and full verification (`de2d1fb` baseline):
 - `pnpm test:e2e`: 32 passed (31.7s). The report includes the authenticated header and both badge themes at 390 px and 1280 px.
 
 Independent Gate 2 verdict on the combined local branch (2026-11-28): **PASS** on S1-04 base `de2d1fb`. T12 and the session-cache assertions were reviewed. A deployed S1-05 check, publication, Bruno's review, and GitHub CI remain pending.
+
+## 7. PR #7 review fixes
+
+- [x] 7.1 Redefine the warning as a late round: limit = `VITE_ERP_SYNC_INTERVAL_MINUTES` (default 60) plus 15 minutes, confirmed by an answer obtained after the limit (T10, T13, T15, T16).
+- [x] 7.2 Request the status at the instant the limit is crossed and when the tab returns with an answer five minutes old or from before the limit (T06, T14).
+- [x] 7.3 Declare the variable in the environment schema, `.env.example`, the Dockerfile build arguments, CI, and the README.
+- [x] 7.4 Run the timezone script in UTC and Asia/Tokyo, including the badge tests.
+
+Review fixes Red output (`pnpm exec vitest run src/app/layouts/erp-sync-status.test.tsx src/shared/lib/env/env.test.ts src/features/erp-sync-status`, before the implementation):
+
+```text
+FAIL  src/features/erp-sync-status/__tests__/sync-overdue.test.ts
+Error: Failed to resolve import "../lib/sync-overdue"
+FAIL  … > never warns while hourly rounds finish within three minutes
+AssertionError: expected [ …(12) ] to deeply equal []
+FAIL  … > does not warn from an outdated answer when the tab returns at 13h30 after the server synchronized
+Error: expect(element).not.toBeInTheDocument()
+FAIL  src/shared/lib/env/env.test.ts > environment > uses safe public defaults
+AssertionError: expected undefined to be 60
+Failed Tests 24
+```
+
+Review fixes Green output (same command plus `tests/delivery`):
+
+```text
+Test Files  4 passed (4)
+     Tests  47 passed (47)
+```
+
+Two mutations confirmed the new cases: with a fixed five-minute schedule, five badge tests failed; ignoring a failed request at the limit failed the T15 test. With the Recife formatter switched to the browser timezone, the badge and date tests passed in America/Maceio and failed 20 cases in Asia/Tokyo.
+
+Review fixes verification:
+
+- `pnpm format:check`: all matched files use Prettier code style.
+- `pnpm verify`: 32 files and 248 tests passed, and all four OpenSpec items passed.
+- `pnpm build`: Vite built the bundle from 219 modules.
+- `pnpm test:coverage`: 248 tests passed in a clean run with 97.17% statement and 97.1% line coverage. Other runs timed out pre-existing sign-in and session tests at 5 seconds; the head before the fixes did too.
+- `pnpm test:datetime-timezones`: 33 tests passed in UTC and in Asia/Tokyo.
+- `pnpm test:e2e`: 32 passed (44.5s).
