@@ -57,7 +57,8 @@ export function AppLayout({
             <ErpSyncStatusBadge client={erpSyncClient} />
           </div>
         )}
-        <div className="flex min-w-0 items-center gap-3 text-sm">
+        {/* A zero basis keeps the e-mail and Sair beside the brand on phones; the e-mail truncates. */}
+        <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-3 text-sm sm:flex-none sm:basis-auto">
           <span className="truncate font-medium">{user.email}</span>
           <button
             type="button"

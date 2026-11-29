@@ -126,3 +126,4 @@ The portal SHALL treat the ERP data as late when a round that should have comple
 
 - **WHEN** an authenticated user with a late-round warning resizes the portal between 390 px and 1280 px in either color scheme
 - **THEN** the badge and header controls remain visible without horizontal overflow, the mobile drawer remains keyboard-operable, and the status passes automated accessibility checks including contrast.
+- **AND** at 390 px the menu, the brand, the user's e-mail (truncated when long) and `Sair` share the first header row, the badge takes the second row, and the warning icon stays beside its text.

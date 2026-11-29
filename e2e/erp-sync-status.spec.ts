@@ -2,8 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import {
+  apiCorsHeaders,
   authPassword,
   authUsers,
+  fulfillApi,
   installAuthApi,
   installErpStatusApi,
   startSignedIn,
@@ -146,3 +148,49 @@ for (const { colorScheme, background } of cases) {
     });
   });
 }
+
+test("keeps the brand, the email and Sair on the first header row at 390 px", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-24T14:30:00Z"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startSignedIn(page);
+  await installErpStatusApi(page, "2026-11-24T13:05:00Z");
+  // A real-length address: the short fixture e-mail fits on one row anyway.
+  const seller = { ...authUsers.SELLER, email: "vendedor.teste@distrilux.com" };
+  await page.route("**/api/v1/auth/me", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: apiCorsHeaders(route) });
+      return;
+    }
+    await fulfillApi(route, 200, seller);
+  });
+  await page.goto("/clientes");
+
+  const header = page.getByRole("banner");
+  const badge = header.getByRole("status");
+  await expect(badge).toHaveText(staleDate);
+  const [brand, email, signOut, status] = await Promise.all(
+    [
+      header.getByText("DistriLux", { exact: true }),
+      header.getByText(seller.email),
+      header.getByRole("button", { name: "Sair" }),
+      badge,
+    ].map(async (locator) => {
+      const box = await locator.boundingBox();
+      if (box === null) throw new Error("Header element is not rendered");
+      return box;
+    }),
+  );
+  const middle = (box: typeof brand) => box.y + box.height / 2;
+  expect(Math.abs(middle(email) - middle(brand))).toBeLessThan(4);
+  expect(Math.abs(middle(signOut) - middle(brand))).toBeLessThan(4);
+  expect(status.y).toBeGreaterThanOrEqual(signOut.y + signOut.height);
+  // The warning icon stays beside its text instead of taking a line alone.
+  const icon = await badge.locator("svg").boundingBox();
+  expect(icon).not.toBeNull();
+  expect(Math.abs(middle(icon!) - middle(status))).toBeLessThan(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});

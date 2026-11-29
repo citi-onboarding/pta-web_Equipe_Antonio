@@ -23,7 +23,7 @@ The S1-02 header is on web `develop`. The inspected base still uses preview prof
 - The interval variable can drift from the cron schedule. A shorter configured interval brings back false warnings, and a longer one delays real ones. The README and the change summary pair every cron change with the variable and a new portal build.
 - The comparison uses the browser clock against server timestamps, as before. A browser clock several minutes off shifts the warning by the same amount.
 - Polling can resume incorrectly after a tab is hidden or show stale cache after a session change. Cover visibility transitions, rejection, cache isolation, and recovery with deterministic HTTP and clock fixtures.
-- The header has little space at 390 px. Allow the badge to wrap while keeping navigation and sign-out controls visible. Verify both schemes with Playwright and axe.
+- The header has little space at 390 px. The badge takes its own second row, and the e-mail and sign-out block uses a zero flex basis below `sm`, so it stays on the first row beside the brand and the e-mail truncates instead of pushing the block onto a row of its own (three rows with a real-length address). Verify both schemes with Playwright and axe.
 
 ## Migration Plan
 
