@@ -40,5 +40,5 @@
 - [x] 6.1 Red: integration test on `/painel` in real mode where the chosen seller leaves the overdue list on refresh; it must fail with an empty table.
 - [x] 6.2 Green: derive the active seller from the sellers present, falling back to `Todas as carteiras`.
 - [x] 6.3 Map the sample-data and large-percentage tests to the new scenarios (spec only, no code change).
-- [ ] 6.4 Refactor: move the sample data generation from `api/` to `lib/` (an `api/*.ts` function only calls the injected transport), with all tests green.
-- [ ] 6.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm exec openspec validate add-sales-dashboard --strict --no-interactive`.
+- [x] 6.4 Refactor: move the sample data generation from `api/` to `lib/` (an `api/*.ts` function only calls the injected transport), with all tests green.
+- [x] 6.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm exec openspec validate add-sales-dashboard --strict --no-interactive`.

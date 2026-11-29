@@ -5,7 +5,7 @@ import type { OverdueCustomers, WeeklyRevenue } from "../types/sales-dashboard";
 import {
   getExampleOverdueCustomers,
   getExampleWeeklyRevenue,
-} from "./example-sales-dashboard";
+} from "../lib/example-sales-dashboard";
 import { getOverdueCustomers } from "./get-overdue-customers";
 import { getWeeklyRevenue } from "./get-weekly-revenue";
 

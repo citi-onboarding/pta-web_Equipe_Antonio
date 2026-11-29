@@ -5,7 +5,7 @@ import { addDays } from "@/shared/lib/civil-date";
 import {
   getExampleOverdueCustomers,
   getExampleWeeklyRevenue,
-} from "../api/example-sales-dashboard";
+} from "../lib/example-sales-dashboard";
 import {
   overdueCustomersSchema,
   weeklyRevenueSchema,
