@@ -1,12 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -164,7 +157,16 @@ async function advance(ms: number) {
 }
 
 async function expectStatusWithFakeTimers(label: string) {
-  await vi.waitFor(() => expect(header().getByText(label)).toBeVisible());
+  await vi.waitFor(() =>
+    expect(header().getByRole("status")).toHaveTextContent(label),
+  );
+}
+
+/** The whole badge text, as a screen reader announces it. */
+async function expectBadgeText(text: string) {
+  await vi.waitFor(() =>
+    expect(header().getByRole("status").textContent).toBe(text),
+  );
 }
 
 /** Advances the clock minute by minute and lists every warning shown. */
@@ -478,7 +480,7 @@ describe("ERP synchronization in the portal header", () => {
     await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h58");
   });
 
-  it("shows the stale warning for a successful sync at 10h05 viewed at 11h30", async () => {
+  it("says in words that the data is out of date for a success at 10h05 viewed at 11h30", async () => {
     vi.setSystemTime(new Date(observedAt));
     server.use(
       http.get(statusUrl, () =>
@@ -488,11 +490,13 @@ describe("ERP synchronization in the portal header", () => {
 
     renderPortal();
 
-    await waitFor(() =>
-      expect(
-        header().getByText("Dados do ERP de 24/11 às 10h05"),
-      ).toBeVisible(),
-    );
+    await expectBadgeText("Dados do ERP de 24/11 às 10h05 · desatualizados");
+    const badge = header().getByRole("status");
+    expect(badge).not.toHaveTextContent("⚠");
+    // The warning icon is drawn in the text color and hidden from assistive technology.
+    const icon = badge.querySelector("svg");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon).toHaveAttribute("stroke", "currentColor");
   });
 });
 
@@ -563,8 +567,7 @@ describe("Late ERP synchronization rounds", () => {
 
     // 14h15: the refresh and its retry fail before the limit.
     await advance(interval);
-    await expectStatusWithFakeTimers(unavailable);
-    expect(header().getByText("Atualizado em 24/11 às 13h02")).toBeVisible();
+    await expectBadgeText(`Atualizado em 24/11 às 13h02. ${unavailable}`);
     expectNoWarning();
 
     // 14h17: the check at the limit is still waiting for the API.
@@ -575,8 +578,9 @@ describe("Late ERP synchronization rounds", () => {
 
     // The check and its retry fail: the API could not confirm a newer round.
     atLimit.resolve();
-    await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 13h02");
-    expect(header().getByText(unavailable)).toBeVisible();
+    await expectBadgeText(
+      `Dados do ERP de 24/11 às 13h02 · desatualizados. ${unavailable}`,
+    );
     expect(requestedAt).toHaveLength(5);
 
     // The next poll succeeds and clears both the warning and the error.

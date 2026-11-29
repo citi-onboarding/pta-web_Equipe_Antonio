@@ -12,7 +12,7 @@ import {
 
 test.use({ timezoneId: "Asia/Tokyo" });
 
-const staleDate = "Dados do ERP de 24/11 às 10h05";
+const staleDate = "Dados do ERP de 24/11 às 10h05 · desatualizados";
 const cases = [
   { colorScheme: "light", background: "rgb(251, 239, 207)" },
   { colorScheme: "dark", background: "rgb(46, 36, 8)" },

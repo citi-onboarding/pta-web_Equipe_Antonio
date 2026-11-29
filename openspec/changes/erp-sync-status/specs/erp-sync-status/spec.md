@@ -43,7 +43,7 @@ The portal SHALL distinguish pending requests, invalid or unavailable responses,
 - **WHEN** an initial request times out or fails on the server
 - **THEN** the status error appears after the configured retry and the current page remains usable.
 - **WHEN** a refresh fails for an authorized session after valid status was displayed
-- **THEN** the last validated timestamp remains visible with the status error, in the normal state while the failure happens before the overdue limit.
+- **THEN** the last validated timestamp remains visible with the status error as a separate sentence, `Atualizado em 24/11 às 13h02. Não foi possível consultar a sincronização do ERP`, in the normal state while the failure happens before the overdue limit.
 - **AND** it shows the late-round warning once a request made after the limit also fails (T15).
 - **AND** the next valid response replaces the displayed status and clears the refresh error.
 
@@ -83,15 +83,15 @@ The portal SHALL request status from the DistriLux API with the authenticated po
 
 ### Requirement: A late synchronization round is recognizable and accessible
 
-The portal SHALL treat the ERP data as late when a round that should have completed has not: the last fully successful synchronization is older than the overdue limit, and the API answered after that limit was crossed. The overdue limit SHALL be the scheduler interval set in `VITE_ERP_SYNC_INTERVAL_MINUTES` (60 minutes by default) plus a 15-minute tolerance. The portal SHALL request the status at the instant the limit is crossed. It SHALL show a late round with a yellow warning and the label `Dados do ERP de` followed by the formatted time.
+The portal SHALL treat the ERP data as late when a round that should have completed has not: the last fully successful synchronization is older than the overdue limit, and the API answered after that limit was crossed. The overdue limit SHALL be the scheduler interval set in `VITE_ERP_SYNC_INTERVAL_MINUTES` (60 minutes by default) plus a 15-minute tolerance. The portal SHALL request the status at the instant the limit is crossed. It SHALL show a late round with a yellow warning, a decorative warning icon drawn in the text color, and the label `Dados do ERP de` followed by the formatted time and `· desatualizados`, so the text itself, not only the color or the icon, says that the data is out of date.
 
 #### Scenario: T10 — The status crosses the overdue limit
 
 - **WHEN** the interval is 60 minutes, the last successful synchronization happened at 13h02 on 24/11, and the 14h round fails
 - **THEN** the badge keeps the normal state until 14h17. At 14h17 plus one millisecond the portal requests the status without waiting for the next poll.
-- **AND** when that answer still reports 13h02, the badge displays `Dados do ERP de 24/11 às 13h02`.
+- **AND** when that answer still reports 13h02, the badge displays `Dados do ERP de 24/11 às 13h02 · desatualizados`.
 - **AND** an answer obtained exactly 75 minutes after the last success keeps the normal state.
-- **AND** an answer received at 11h30 for a success at 10h05 on 24/11 displays `Dados do ERP de 24/11 às 10h05`.
+- **AND** an answer received at 11h30 for a success at 10h05 on 24/11 displays `Dados do ERP de 24/11 às 10h05 · desatualizados`, and the warning icon is hidden from assistive technology.
 - **AND** a subsequent answer with a more recent successful timestamp restores the normal state.
 
 #### Scenario: T13 — Healthy rounds never show the warning
@@ -111,7 +111,7 @@ The portal SHALL treat the ERP data as late when a round that should have comple
 #### Scenario: T15 — The check at the limit fails
 
 - **WHEN** the request made at the overdue limit and its retry fail
-- **THEN** the badge shows the warning together with `Não foi possível consultar a sincronização do ERP`, because no newer round could be confirmed.
+- **THEN** the badge shows `Dados do ERP de 24/11 às 13h02 · desatualizados. Não foi possível consultar a sincronização do ERP`, because no newer round could be confirmed.
 - **AND** it keeps the normal state while that request is pending.
 - **AND** the next valid answer with a more recent success clears the warning and the error.
 
