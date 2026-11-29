@@ -1,5 +1,12 @@
 import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -281,6 +288,35 @@ describe("portal sign-out", () => {
       expect(pendingButton).toHaveAttribute("aria-disabled", "true");
       expect(pendingButton).not.toHaveAttribute("disabled");
       expect(pendingButton).toHaveFocus();
+      await waitFor(() => expect(events).toEqual(["logout"]));
+    } finally {
+      response.release();
+    }
+
+    await expectSignedOut(queryClient, router);
+    expect(events).toEqual(["logout"]);
+  });
+
+  it("sends one request when two clicks land in the same tick", async () => {
+    const response = holdResponse();
+    answerApi(async () => {
+      await response.pending;
+      return new HttpResponse(null, { status: 204 });
+    });
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    const button = signOutButton();
+
+    try {
+      // Both clicks land in the same tick, before React re-renders the button
+      // as pending, so the second one reaches the handler and only the
+      // in-flight ref can stop a second request.
+      fireEvent.click(button);
+      fireEvent.click(button);
+
+      await within(screen.getByRole("banner")).findByRole("button", {
+        name: "Saindo…",
+      });
       await waitFor(() => expect(events).toEqual(["logout"]));
     } finally {
       response.release();
