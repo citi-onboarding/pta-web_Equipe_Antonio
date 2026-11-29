@@ -2,7 +2,7 @@
 change_id: erp-sync-status
 date: 2026-11-28
 status: in-progress
-owners: []
+owners: [AlamGuilherme]
 tags: [s1-14, erp, portal]
 related_adrs: [ADR-0001, ADR-0002]
 openspec_change: openspec/changes/erp-sync-status/

@@ -18,7 +18,7 @@ TestingLibraryElementError: Unable to find an element with the text: Atualizado 
 Tests  20 failed | 1 passed (21)
 ```
 
-Playwright Red output excerpt (`pnpm test:e2e e2e/erp-sync-status.dev.spec.ts --project chromium-dev-preview --reporter list`):
+Playwright Red output excerpt (recorded with the former `e2e/erp-sync-status.dev.spec.ts` file and `chromium-dev-preview` project; both were replaced in section 6, so rerun it with `pnpm test:e2e e2e/erp-sync-status.spec.ts`):
 
 ```text
 Error: expect(locator).toBeVisible() failed
@@ -40,7 +40,7 @@ Test Files  1 passed (1)
      Tests  21 passed (21)
 ```
 
-Playwright Green output (`pnpm test:e2e e2e/erp-sync-status.dev.spec.ts --project chromium-dev-preview --reporter list`):
+Playwright Green output (recorded with the former `e2e/erp-sync-status.dev.spec.ts` file and `chromium-dev-preview` project; both were replaced in section 6, so rerun it with `pnpm test:e2e e2e/erp-sync-status.spec.ts`):
 
 ```text
 2 passed (19.8s)
@@ -60,7 +60,7 @@ Test Files  1 passed (1)
      Tests  21 passed (21)
 ```
 
-Playwright Refactor output (`pnpm test:e2e e2e/erp-sync-status.dev.spec.ts --project chromium-dev-preview`):
+Playwright Refactor output (recorded with the former `e2e/erp-sync-status.dev.spec.ts` file and `chromium-dev-preview` project; both were replaced in section 6, so rerun it with `pnpm test:e2e e2e/erp-sync-status.spec.ts`):
 
 ```text
 2 passed (11.4s)
@@ -73,7 +73,7 @@ The Playwright report attaches screenshots at 390 px and 1280 px in both schemes
 - [x] 5.1 Run format, typecheck, lint, tests, strict OpenSpec validation, coverage, build, timezone checks, and Playwright as specified in the execution prompt.
 - [ ] 5.2 Verify real-environment readiness with integrated S1-04 and a test API serving S1-05. Record authenticated HTTP 200 and unauthenticated HTTP 401 evidence before real-environment delivery.
 - [x] 5.3 Write the change summary, record the ADR decision, and obtain independent Gate 2 approval.
-- [ ] 5.4 Prepare the PR evidence for `develop`. Record Bruno's approval and green CI before merge (T11).
+- [ ] 5.4 Prepare the PR evidence for `develop`. Record Bruno's approval and green CI before merge (item 7 of the task checklist).
 
 Partial verification output (`pnpm format:check`, `pnpm verify`):
 
