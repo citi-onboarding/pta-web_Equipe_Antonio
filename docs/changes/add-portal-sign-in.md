@@ -19,8 +19,14 @@ Replace the development preview identity with an API-confirmed portal session so
 - Added a labelled sign-in form at `/entrar`, outside the portal layout. Zod validates input and API responses. Error messages distinguish rejected credentials, throttling and service unavailability without showing API details. The task card asked for a single wrong-credentials message; Antônio, the project manager, approved the throttling and unavailability messages on 2026-11-27.
 - Added separate public and protected API clients, a tab-scoped token helper, a session query and a boundary for internal routes. The clients are created once per `AppProviders` mount; creating them at module load captured the pre-MSW `fetch` in tests.
 - The router now uses the confirmed role for the landing page, menu and no-access page. The header displays the API e-mail. The development preview selector, profile files, browser test and Playwright project were removed.
-- The session query key omits the token so it never enters query tooling. Sign-in clears the previous cache before seeding the new user; a 401 removes the token and cached session. The loading state appears only until the token is first confirmed; a later background re-check keeps the confirmed page mounted, including what the user typed, and only a 401 ends the session (review of PR #5).
+- The session query key omits the token so it never enters query tooling, and it is exported once as `sessionQueryKey` so the hooks and tests never retype it. Sign-in clears the previous cache before seeding the new user; a 401 removes the token and cached session. The session hook reports `loading` while the session has never answered (`isFetched` is false), `rechecking` while a later request runs without confirmed data (`/entrar` keeps the form, and internal pages show `Carregando…` during `Tentar de novo`), and `unavailable` after a failure. `isPending` alone is not enough: TanStack Query 5.107 puts a query without data back in `pending` on every refetch, so a reconnection would look like the first confirmation. A later background re-check of a confirmed session keeps the page mounted, including what the user typed, and only a 401 ends the session (review of PR #5).
 - A failed sign-in also clears the query cache when discarding an earlier token, so cached session or private data cannot remain after that transition.
+- Second review round of PR #5:
+  - the token helper survives blocked storage: reading gives no token, clearing does nothing, and a write the tab cannot keep throws `SessionStorageUnavailableError`, which the sign-in shows as the unavailable message;
+  - `ApiContractError` no longer keeps the response body;
+  - `/entrar` has the router error page, now in Brazilian Portuguese, whose `Voltar ao início` link reloads the document;
+  - the sign-in mutation runs with `networkMode: "always"`;
+  - the sign-in page shows the DistriLux logo.
 - Added unit, component, browser and literal-color guard tests. Browser tests answer the S1-01 contract at the network boundary and require the correct Bearer token on `/me`.
 
 ## Resulting behavior
@@ -31,14 +37,18 @@ Replace the development preview identity with an API-confirmed portal session so
 - A background re-check of a confirmed session never replaces the open page with the loading or unavailable state; a 401 from it still opens `/entrar`.
 - The form announces progress and errors, keeps keyboard focus, prevents duplicate submission, clears the password after failure and never places credentials or tokens in the address, page or observed console calls.
 - A second user replaces the first user's cache, header and menu. A seller opening a manager destination sees the no-access page.
+- On `/entrar`, a reconnection that re-checks an unconfirmed token keeps the form and what was typed.
+- When the browser blocks site data, `/` and `/entrar` open the sign-in form without requesting `/me`; a sign-in whose token the tab cannot keep stays on `/entrar` with the unavailable message.
+- With the browser offline, sign-in fails at once with the unavailable message, and nothing is sent by itself when the connection returns.
+- If `/entrar` fails to render, the portal shows `Não foi possível abrir esta página`, and `Voltar ao início` reloads the portal.
 
 ## Impact
 
 - **Routes and navigation:** `/entrar` is public; internal routes depend on a confirmed session. The old development preview selector is gone.
 - **API:** consumes `POST /api/v1/auth/login` and `GET /api/v1/auth/me` on the configured API origin. No API contract or backend code changed.
-- **Security:** tokens live in `sessionStorage`, are sent only by the protected client and are excluded from query keys, logs and URLs. Server authorization remains authoritative; menu filtering is presentation.
+- **Security:** tokens live in `sessionStorage`, are sent only by the protected client and are excluded from query keys, logs and URLs. Server authorization remains authoritative; menu filtering is presentation. A contract error keeps the status, the address and the issues Zod reports, without the response body, so a sign-in answer with an unknown role no longer carries the token inside the error.
 - **Compatibility:** existing tabs without a token open `/entrar` after deployment. Local review now requires the S1-06 seeded users. Logout, global 401 handling and session expiry while a page is open remain S1-07.
-- **Visual:** the new screens use only the existing `background` and `foreground` tokens and `currentColor`; the literal-color guard covers them. The prototype's heading, instruction and field/button labels match. The `Entrar` button is filled with the `foreground` color and uses the `background` color for its text, so the primary action stands out from the fields in both schemes. Its logo scene and the v2 palette are deferred to the separate token migration. Arial, the default radius and existing `zinc`/`blue` classes in the pre-existing layout remain from the boilerplate. Screenshots at 390 px and desktop in light and dark schemes were reviewed; axe reported no WCAG 2.1 A/AA violations.
+- **Visual:** the new screens use only the existing `background` and `foreground` tokens and `currentColor`; the literal-color guard covers them. The prototype's heading, instruction and field/button labels match. The `Entrar` button is filled with the `foreground` color and uses the `background` color for its text, so the primary action stands out from the fields in both schemes. Above the heading, the page shows the brand guide's logo as an image (`distrilux-logo.svg` in the light scheme and `distrilux-logo-escuro.svg` in the dark one, chosen by a `<source>` with `prefers-color-scheme`), named `DistriLux, materiais elétricos`, at 291 × 64. The shared `Logo` component, the truck scene, the animation, the fonts and the v2 palette arrive with the token migration. Arial, the default radius and existing `zinc`/`blue` classes in the pre-existing layout remain from the boilerplate. Screenshots at 390 px and desktop in light and dark schemes were reviewed; axe reported no WCAG 2.1 A/AA violations.
 
 ## Validations executed
 
@@ -50,6 +60,7 @@ Node.js 22.23.2 ran the installed local binaries directly because Corepack could
 - `vitest run --coverage --reporter=dot` (coverage gate): 30 files and 203 tests passed; 96.88% lines, 96.93% statements, 90.85% branches and 95.04% functions.
 - `playwright test --config playwright.local.config.ts --reporter=list` (E2E gate, temporary local configuration for installed Chromium 1248): `27 passed (34.6s)`, after the pull request #5 review fixes. The two new browser checks (filled `Entrar` button, focused unavailable heading) failed against the previous build before the fix. The temporary configuration is excluded from the change.
 - `openspec validate add-portal-sign-in --strict`: `Change 'add-portal-sign-in' is valid`.
+- Second review round of PR #5, on 2026-11-29 with pnpm 12.5.1 and Node.js 24.12.0: `pnpm format:check` reported `All matched files use Prettier code style!`; `pnpm verify` passed with `Test Files 31 passed (31)`, `Tests 219 passed (219)` and OpenSpec `Totals: 3 passed, 0 failed (3 items)`; `pnpm test:coverage` reported 97.34% lines, 97.39% statements, 92.16% branches and 95.23% functions; `pnpm build` transformed 215 modules; `CI=1 pnpm test:e2e` reported `29 passed`, including the two logo checks with axe in both schemes. Each new test failed before its fix for the expected reason; the variant of the session hook that used `isPending` alone was tried and the reconnection test kept failing.
 - Sign-in against the real local API (pta-back `origin/develop` at `292e702`, PostgreSQL 17 in Docker, migrations applied, S1-06 seed with a private password) on 2026-11-27, driven in Chromium against a web build with `VITE_API_URL=http://127.0.0.1:3001`; no request was intercepted:
 
   | Scenario                             | Login HTTP | Page after sign-in | Header e-mail | Menu (1280 px)                                                   | After reload                                                                        |
@@ -76,6 +87,7 @@ Node.js 22.23.2 ran the installed local binaries directly because Corepack could
 - [Unavailable session at 390 px, light](screenshots/add-portal-sign-in/unavailable-390-light.png) and [dark](screenshots/add-portal-sign-in/unavailable-390-dark.png)
 - [Manager landing page](screenshots/add-portal-sign-in/manager-home.png)
 - Real local API at 390 px: [manager landing page](screenshots/add-portal-sign-in/manager-real-api-390.png) and [wrong password](screenshots/add-portal-sign-in/wrong-password-real-api-390.png)
+- Sign-in logo at 390 px, [light](screenshots/add-portal-sign-in/sign-in-logo-390-light.png) and [dark](screenshots/add-portal-sign-in/sign-in-logo-390-dark.png)
 
 ## Usage
 

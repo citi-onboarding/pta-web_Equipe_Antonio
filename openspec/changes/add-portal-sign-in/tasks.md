@@ -38,3 +38,16 @@
 - [x] 6.1 Specify that a background re-check of a confirmed session keeps the open page, that only a 401 from it ends the session, that the unavailable state is a focused level-1 heading inside an alert region, and that `Entrar` stands out as the primary action; run `openspec validate add-portal-sign-in --strict`.
 - [x] 6.2 Red: component tests keeping a typed value through a re-check caused by a broad invalidation and by a reconnection, through a re-check failing with a 5xx, and ending the session on a 401; the cached-user test updated to the new behavior; the unavailable-state focus and alert test; browser tests for the filled `Entrar` button in light and dark schemes and the focused unavailable heading. Record each failing assertion.
 - [x] 6.3 Green: render the confirmed user whenever session data exists, show the loading state only before the first confirmation or during a retry without data, render the unavailable heading with focus inside an alert region, and fill the `Entrar` button with the foreground token. Rerun the affected gates.
+
+## 7. Review fixes
+
+- [x] 7.1 Read no token, clear nothing, and throw `SessionStorageUnavailableError` on a failed write when the browser blocks site data (decision 10); cover it with a `SecurityError` on `window.sessionStorage` in `session-token.test.ts` and in `providers.test.tsx` (`/` and `/entrar` open the form; a successful sign-in shows the unavailable message).
+- [x] 7.2 Give `/entrar` the `RouteErrorPage` as its `errorElement`, translate the page to Brazilian Portuguese without the server's status text, and make `Voltar ao início` reload the document (decision 12); cover it in `route-error-page.test.tsx` and `router.test.tsx`.
+- [x] 7.3 Report `loading` only while the session has never answered and `rechecking` for a later request without data, so `/entrar` keeps the form and what was typed when the connection returns (decision 5); cover it in `login-page.test.tsx`, and the loading state during `Tentar de novo` in `providers.test.tsx`.
+- [x] 7.4 Drop the response body from `ApiContractError` (decision 11); cover a sign-in answer with an unknown role whose error, serialized whole, does not contain the token in `login.test.ts`.
+- [x] 7.5 Export `sessionQueryKey` and use it in the hooks and tests instead of the literal key.
+- [x] 7.6 Cover `usePortalClients` used outside its provider in `portal-clients.test.ts`.
+- [x] 7.7 Show the brand guide's logo above `Entrar no portal` in a `<picture>` switched by `prefers-color-scheme` (decision 13); cover it in `sign-in-form.test.tsx` and, in light and dark schemes with axe, in `e2e/sign-in.spec.ts`.
+- [x] 7.8 Run the sign-in mutation with `networkMode: "always"` (decision 14); cover it with `onlineManager.setOnline(false)` in `login-page.test.tsx`.
+- [x] 7.9 Record the `[task:SX-YY]` rule for commits and squash merge titles in `CONTRIBUTING.md`.
+- [x] 7.10 Add the scenarios of 7.1–7.4, 7.7 and 7.8 to `specs/auth/spec.md` and update `design.md` and `docs/changes/add-portal-sign-in.md`; run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`.
