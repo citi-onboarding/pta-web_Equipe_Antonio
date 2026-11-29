@@ -1,4 +1,8 @@
-import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -171,7 +175,24 @@ beforeEach(() => {
   logoutAuthorizations.length = 0;
 });
 
+const openChannels: BroadcastChannel[] = [];
+
+// Another portal tab of the same browser, as the page sees it.
+function otherTab() {
+  const channel = new BroadcastChannel("distrilux-session");
+  const received: unknown[] = [];
+  channel.onmessage = (event: MessageEvent) => {
+    received.push(event.data);
+  };
+  openChannels.push(channel);
+  return { channel, received };
+}
+
 afterEach(() => {
+  for (const channel of openChannels.splice(0)) {
+    channel.close();
+  }
+  focusManager.setFocused(undefined);
   onlineManager.setOnline(true);
   sessionStorage.clear();
   vi.restoreAllMocks();
@@ -442,5 +463,114 @@ describe("portal sign-out", () => {
     ).toEqual(menuForRole("SELLER").map((entry) => entry.path));
     expect(document.body).not.toHaveTextContent(manager.email);
     expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
+  });
+});
+
+describe("sign-out across tabs", () => {
+  it("tells the other tabs who signed out, and nothing else", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const tab = otherTab();
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+
+    await userEvent.click(signOutButton());
+
+    await expectSignedOut(queryClient, router);
+    await waitFor(() =>
+      expect(tab.received).toEqual([
+        { type: "signed-out", userId: manager.id },
+      ]),
+    );
+    expect(JSON.stringify(tab.received)).not.toContain("old-token");
+    expect(JSON.stringify(tab.received)).not.toContain(manager.email);
+  });
+
+  it("leaves when another tab of the same user signs out", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+
+    otherTab().channel.postMessage({ type: "signed-out", userId: manager.id });
+
+    await expectSignedOut(queryClient, router);
+    expect(logoutAuthorizations).toEqual(["Bearer old-token"]);
+    expect(events).toEqual(["logout"]);
+  });
+
+  it("leaves a duplicated tab even when its token was already ended", async () => {
+    answerApi(() => problem(401));
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+
+    otherTab().channel.postMessage({ type: "signed-out", userId: manager.id });
+
+    await expectSignedOut(queryClient, router);
+    expect(events).toEqual(["logout"]);
+  });
+
+  it("does not tell the other tabs again after leaving because of one", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    const observer = otherTab();
+
+    otherTab().channel.postMessage({ type: "signed-out", userId: manager.id });
+
+    await expectSignedOut(queryClient, router);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(observer.received).toEqual([
+      { type: "signed-out", userId: manager.id },
+    ]);
+  });
+
+  it("keeps the session when a tab of another user signs out", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    const { router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+
+    otherTab().channel.postMessage({ type: "signed-out", userId: seller.id });
+    otherTab().channel.postMessage({ type: "unknown", userId: manager.id });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(router.state.location.pathname).toBe("/painel");
+    expect(readSessionToken()).toBe("old-token");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Painel" }),
+    ).toBeInTheDocument();
+    expect(events).toEqual([]);
+  });
+
+  it("checks the session when the tab comes back after a minute and leaves on 401", async () => {
+    answerApi(
+      () => new HttpResponse(null, { status: 204 }),
+      () => problem(401),
+    );
+    const { queryClient, router } = renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    queryClient.setQueryData(sessionQueryKey, manager, {
+      updatedAt: Date.now() - 61_000,
+    });
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    await expectSignedOut(queryClient, router);
+    expect(events).toEqual(["me"]);
+  });
+
+  it("does not ask again when the tab comes back within a minute", async () => {
+    answerApi(() => new HttpResponse(null, { status: 204 }));
+    renderSignedInManager();
+    await screen.findByRole("heading", { level: 1, name: "Painel" });
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(events).toEqual([]);
   });
 });

@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 
+import { readSessionToken } from "@/shared/lib/session-token";
+
 import { AppLayout } from "../layouts/app-layout";
+import { listenForSignOut } from "./session-broadcast";
 import { SessionLoading } from "./session-loading";
 import { usePortalSession } from "./use-portal-session";
 import { useSignOut } from "./use-sign-out";
@@ -55,6 +58,23 @@ function SessionUnavailable({
 export function SessionBoundary() {
   const session = usePortalSession();
   const { signOut, signingOut } = useSignOut();
+  const confirmedUserId = session.status === "ready" ? session.user.id : null;
+
+  // The controls pass their click event; sign-out takes options instead.
+  const signOutHere = () => signOut();
+
+  useEffect(() => {
+    if (confirmedUserId === null) {
+      return undefined;
+    }
+    return listenForSignOut((userId) => {
+      // The tab that signed out hears its own message on this second channel
+      // object; it has already discarded its token, so it has nothing to end.
+      if (userId === confirmedUserId && readSessionToken() !== null) {
+        signOut({ fromOtherTab: true });
+      }
+    });
+  }, [confirmedUserId, signOut]);
 
   if (session.status === "absent") {
     return <Navigate to="/entrar" replace />;
@@ -69,7 +89,7 @@ export function SessionBoundary() {
     return (
       <SessionUnavailable
         onRetry={() => void session.retry()}
-        onSignOut={signOut}
+        onSignOut={signOutHere}
         signingOut={signingOut}
       />
     );
@@ -77,7 +97,7 @@ export function SessionBoundary() {
   return (
     <AppLayout
       user={session.user}
-      onSignOut={signOut}
+      onSignOut={signOutHere}
       signingOut={signingOut}
     />
   );
