@@ -11,6 +11,7 @@ import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -188,7 +189,7 @@ describe("sign-in page", () => {
     });
     await waitFor(() => expect(router.state.location.pathname).toBe("/painel"));
     expect(readSessionToken()).toBe("token-manager");
-    expect(queryClient.getQueryData(["auth", "session"])).toEqual(signedInUser);
+    expect(queryClient.getQueryData(sessionQueryKey)).toEqual(signedInUser);
     expect(queryClient.getQueryData(["stale", "private"])).toBeUndefined();
   });
 

@@ -6,6 +6,7 @@ import { login } from "@/features/auth/api/login";
 import type { SignInValues } from "@/features/auth/components/sign-in-form";
 import { classifySignInFailure } from "@/features/auth/lib/sign-in-failure";
 import type { SignInFailure } from "@/features/auth/lib/sign-in-failure";
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import {
   clearSessionToken,
   writeSessionToken,
@@ -34,7 +35,7 @@ export function useSignIn() {
     onSuccess: ({ token, user }) => {
       queryClient.clear();
       writeSessionToken(token);
-      queryClient.setQueryData(["auth", "session"], user);
+      queryClient.setQueryData(sessionQueryKey, user);
       navigate(landingByRole[user.role], { replace: true });
     },
     onError: (error) => {
