@@ -212,6 +212,7 @@ Review fixes verification:
 - [x] 8.5 Make the S1-04 loader assertions reject any status outside the header instead of one loader text.
 - [x] 8.6 Unit-test the status endpoint in the feature folder (Bruno, item 7).
 - [x] 8.7 Pin `VITE_ERP_SYNC_INTERVAL_MINUTES=60` in the Vitest and Playwright runs, so a local `.env` with another interval cannot change the test clock.
+- [x] 8.8 Obtain an independent Gate 2 verdict on the second round.
 
 Red output, before each fix:
 
@@ -234,3 +235,5 @@ Second-round verification:
 - `pnpm test:e2e`: 33 passed (31.2s).
 
 Test-run pin (8.7): with `VITE_ERP_SYNC_INTERVAL_MINUTES=30` in a local `.env`, 13 unit tests failed (the header tests and the env default) and, with the variable set in the shell, 2 browser tests in `e2e/erp-sync-status.spec.ts` failed. With the pin, the same runs pass: 43 unit tests in the header and env files, and 6 browser tests in the ERP spec.
+
+Independent Gate 2 verdict on the second round (2026-11-29): **PASS** on `ff7a18b..a66fd3d`, with no blocking findings. The reviewer traced T01–T16 to their tests and checked the overdue limit, the pending and retry states, HTTP 401, the hidden-tab and return paths, the environment schema, and the test-only interval pin. On the pushed branch (Node 22.23.5), the Red run against the original code gave 25 failed and 35 passed (60), plus the `sync-overdue.test.ts` import failure. The pin Red/Green gave 13 failed and 30 passed (43), then 43 passed. Every gate above repeated the same numbers. Bruno's review, the S1-05 environment check, and the rebase on `develop` after #5 and #6 remain pending.
