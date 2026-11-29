@@ -32,7 +32,6 @@
 - [x] 5.4 Write `docs/changes/add-portal-sign-out.md` from `docs/templates/change.md`, listing D4 as pending work, and decide whether D3 needs an ADR that links ADR-0002.
 - [ ] 5.5 Address the PR #6 review (2026-11-29): assert that `Sair` keeps keyboard focus while `Saindo…` is pending; record the acceptance of D1 and D4 and S1-19 as the owner of global `401` handling; attach the per-role result of the local API check (T15) without credentials or tokens.
 - [ ] 5.6 Obtain the Gate 2 verdict from a new session (PASSED on `5243a89`, 2026-11-29; a short Gate 2 covers 6.10 to 6.12), update the pull request against `develop` (S1-04 merged as `1c98a26`), and archive only after the user's explicit confirmation.
-
 - [x] 5.7 Address Gate 2 round 1 on `53dde80` (2026-11-29): specify the rejected-session cleanup in the `auth` delta ("A rejected session leaves no loaded data", covered by `session-cache.test.tsx`), and fix the pending-label wording in design decision 9.
 
 ## 6. Review fixes

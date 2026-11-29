@@ -2,7 +2,7 @@
 change_id: add-portal-sign-out
 date: 2026-11-27
 status: in-progress
-owners: [Bruno]
+owners: [Bruno, Antonio]
 tags: [authentication, portal, accessibility]
 related_adrs: [ADR-0003]
 openspec_change: openspec/changes/add-portal-sign-out/
@@ -41,7 +41,7 @@ Let a signed-in user end the portal session with `Sair`, so the next person at t
 
 - **Routes and navigation:** no new route. The no-access heading changes. The `Sair` control is now active for every role.
 - **API:** consumes the merged S1-01 `POST /api/v1/auth/logout` without changes. No new environment variable, dependency or secret.
-- **Security:** token and cache are discarded on every sign-out. Trade-off accepted in ADR-0003: if the request never reaches the API, the server session lives until its idle deadline.
+- **Security:** token and cache are discarded on every sign-out; the logout waits at most 3 s; the cross-tab message carries only the user id (ADR-0003). Trade-off accepted in ADR-0003: if the request never reaches the API, the server session lives until its idle deadline.
 - **Compatibility:** `AppLayout` has two new required props; `SessionBoundary` is its only caller. The `add-portal-navigation` change still carries the old heading in its scenarios, and this change's `portal-navigation` delta must be archived after it and after `add-portal-sign-in`.
 - **Branch:** created from `feat/s1-04-tela-entrar` at `30b7ab7`, rebased on 2026-11-28 onto its newer head `de2d1fb` and, after S1-04 merged (squash `1c98a26`), rebased onto `develop` with `git rebase --onto origin/develop de2d1fb`. Only `3e7f7c4` stopped: in `use-portal-session.ts` the whole-cache `queryClient.clear()` of this change was kept and the unused `sessionQueryKey` import dropped, with S1-04's `rechecking` state untouched; in `session-cache.test.tsx` both assertions were kept (the session under `sessionQueryKey` and `["private", "orders"]` gone). `session-boundary.tsx` and `providers.test.tsx` merged by themselves.
 - **Pending work (D4):** global handling of a `401` on protected requests other than `GET /api/v1/auth/me` is not part of this change. ADR-0002 assigned it to S1-07; the decision for this task is that only sign-out ships. This scope change was accepted on 2026-11-29 by Kaio (PR #6 reviewer) and Antonio (product owner), and the work moves to **S1-19** (web), the first screen that loads real protected data (customer search and record), preserving ADR-0003. S1-19 also checks that no mounted component recreates a protected query after `clear()`. `queryClient.cancelQueries()` before `clear()` is not needed: in TanStack Query 5.107, `clear()` already cancels running queries. `Sair` on the unavailable-session screen was done in this change.
