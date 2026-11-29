@@ -639,7 +639,7 @@ describe("DashboardPage in example mode", () => {
       expect(
         await within(
           await screen.findByRole("region", { name: "Por vendedor" }),
-        ).findByText(/Helena Duarte/),
+        ).findByText(/Lívia Prado/),
       ).toBeInTheDocument();
       await userEvent.click(
         screen.getByRole("tab", { name: "Clientes em atraso" }),

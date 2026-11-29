@@ -11,7 +11,7 @@ import type { OverdueCustomers, WeeklyRevenue } from "../types/sales-dashboard";
  * Sample data shown while VITE_SALES_DASHBOARD_SOURCE is `example`. Every
  * name and code is invented: no DistriLux customer, seller, or ERP code.
  */
-const sellers = ["Helena Duarte", "Otávio Ramos", "Sofia Cardoso"] as const;
+const sellers = ["Lívia Prado", "Otávio Ramos", "Sofia Cardoso"] as const;
 const states = ["PE", "PB", "RN", "AL"] as const;
 
 /** Deterministic cents for one seller and state in the week of `weekStart`. */
@@ -76,11 +76,11 @@ const overdueSamples = [
   {
     customerCode: "EX-001",
     companyName: "Elétrica Exemplo Ltda",
-    seller: "Helena Duarte",
+    seller: "Lívia Prado",
     state: "PE",
     receivables: [
-      { number: 900_101, amountCents: 450_000, daysOverdue: 37 },
-      { number: 900_102, amountCents: 125_050, daysOverdue: 7 },
+      { number: 101, amountCents: 450_000, daysOverdue: 37 },
+      { number: 102, amountCents: 125_050, daysOverdue: 7 },
     ],
   },
   {
@@ -88,14 +88,14 @@ const overdueSamples = [
     companyName: "Construtora Modelo S.A.",
     seller: "Otávio Ramos",
     state: "PB",
-    receivables: [{ number: 900_201, amountCents: 1_230_000, daysOverdue: 21 }],
+    receivables: [{ number: 201, amountCents: 1_230_000, daysOverdue: 21 }],
   },
   {
     customerCode: "EX-003",
     companyName: "Materiais Fictícios ME",
-    seller: "Helena Duarte",
+    seller: "Lívia Prado",
     state: "RN",
-    receivables: [{ number: 900_301, amountCents: 87_990, daysOverdue: 9 }],
+    receivables: [{ number: 301, amountCents: 87_990, daysOverdue: 9 }],
   },
 ];
 

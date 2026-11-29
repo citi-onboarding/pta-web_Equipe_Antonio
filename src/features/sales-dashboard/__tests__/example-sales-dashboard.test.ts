@@ -88,3 +88,19 @@ describe("example overdue customers", () => {
     }
   });
 });
+
+describe("example identifiers", () => {
+  it("uses receivable numbers far below the DistriLux title range", async () => {
+    // titulos.csv numbers its receivables from 893950 to 902209 (checked on
+    // 2026-11-29); sample numbers below 1000 can never look like real ones.
+    const overdue = await getExampleOverdueCustomers(now);
+    const numbers = overdue.customers.flatMap((customer) =>
+      customer.receivables.map((receivable) => receivable.number),
+    );
+
+    expect(numbers.length).toBeGreaterThan(0);
+    for (const number of numbers) {
+      expect(number).toBeLessThan(1000);
+    }
+  });
+});

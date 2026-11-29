@@ -241,11 +241,11 @@ describe("sales dashboard figures and the session", () => {
         ),
       );
       renderSignedInManager();
-      const seller = source === "api" ? "Manager Only Seller" : "Helena Duarte";
+      const seller = source === "api" ? "Manager Only Seller" : "Lívia Prado";
       expect((await screen.findAllByText(seller)).length).toBeGreaterThan(0);
 
       const stored = storedValues().join("\n");
-      expect(stored).not.toMatch(/sales-dashboard|R\$|Manager Only|Helena/);
+      expect(stored).not.toMatch(/sales-dashboard|R\$|Manager Only|Lívia/);
       expect(stored).not.toMatch(/\d{5,}/);
     },
   );
