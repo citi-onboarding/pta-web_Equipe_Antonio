@@ -35,3 +35,9 @@
 - [x] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, and `pnpm build`, and record the results in `docs/changes/vercel-security-headers.md`. All passed: 400 tests and 97.26% statement coverage.
 - [x] 5.4 Write `docs/changes/vercel-security-headers.md` from `docs/templates/change.md`, linking ADR-0005, and add ADR-0005 to the ADR index.
 - [x] 5.5 Review the branch against the repository rules and prepare the pull request to `develop`. The pull request is not archived: the archive waits for the manager's confirmation after the merge.
+
+## 6. Review fix: SVG inline styles
+
+- [x] 6.1 Red: add "keeps the SVG assets free of inline styles" to `tests/delivery/vercel.test.ts`. `pnpm exec vitest run tests/delivery/vercel.test.ts` — `Tests  1 failed | 8 passed (9)`: both logos carry `style` attributes.
+- [x] 6.2 Green: replace each `style="fill: var(--dl-…, #hex)"` in `src/shared/assets/brand/distrilux-logo.svg` and `distrilux-logo-escuro.svg` with `fill="#hex"` (and `fill-rule="evenodd"` on the symbol). `pnpm exec vitest run tests/delivery/vercel.test.ts` — `Tests  9 passed (9)`.
+- [x] 6.3 Run the gates again and update `docs/changes/vercel-security-headers.md`.

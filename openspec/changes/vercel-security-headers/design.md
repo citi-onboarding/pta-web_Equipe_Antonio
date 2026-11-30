@@ -3,7 +3,7 @@
 See [proposal.md](proposal.md) for the motivation.
 
 - The portal is a static Vite build. `index.html` loads one module script by `src`, and the production build emits CSS files under `/assets/`. No code injects `<style>` elements or inline HTML.
-- Images are imported SVG files. Vite may inline small ones as `data:` URIs.
+- Images are imported SVG files. Vite may inline small ones as `data:` URIs. The design-skill copies of the logos (`.agents/skills/citi-distrilux-design/assets/`) keep their CSS variables for inline use in mockups; a copy into `src/` must convert them.
 - The portal uses system fonts and calls no third-party origin. Its only remote calls go to `VITE_API_URL`, which is unset until the API is deployed.
 - Vercel reads response headers from the `headers` array of `vercel.json`. Every matching rule applies, so the `/(.*)` rule and a path-specific cache rule both reach `/assets/*`.
 - Vercel already sends `Strict-Transport-Security` on `*.vercel.app` domains.
@@ -26,6 +26,8 @@ See [proposal.md](proposal.md) for the motivation.
   - Rejected: `'unsafe-inline'` "just in case". It would undo most of the protection for a session token stored in `sessionStorage`.
 - **`style-src 'self'`.** The production build emits stylesheet files. React `style` props go through the CSSOM, which `style-src` does not block.
   - Rejected: `'unsafe-inline'` for styles. Nothing needs it today. If a future library injects `<style>` tags, that change adds a hash or nonce on purpose.
+- **SVG assets use presentation attributes, not `style`.** Firefox applies `style-src` to an SVG shown through `<img>`, so a `style` attribute inside the file is dropped and the shapes fall back to black (Mozilla bug 1410730). The two logos under `src/shared/assets/brand/` used `style="fill: var(--dl-…, #hex)"`. They now use `fill="#hex"` with the same fallback colors. An image-loaded SVG cannot read the page's CSS variables, so the rendering does not change. A test keeps every SVG under `src/` free of `style` attributes and `<style>` elements.
+  - Rejected: `style-src-attr 'unsafe-inline'`. It would weaken the policy for every page to keep a theming hook that `<img>` never uses.
 - **`img-src 'self' data:`.** This covers Vite's inlined SVGs. `data:` in `img-src` cannot run script.
 - **`connect-src` lists exact `https://` origins.** Today the list is `'self'` only.
   - When the API gets its address, the same release adds that origin and sets `VITE_API_URL`.

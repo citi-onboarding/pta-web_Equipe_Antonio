@@ -24,6 +24,8 @@ Protect the session token that the portal keeps in `sessionStorage` now that the
   - **`/assets/(.*)`:** `Cache-Control: public, max-age=31536000, immutable`.
   - **`/health.json`:** `Cache-Control: no-store`.
 - `tests/delivery/vercel.test.ts` guards the rewrite, the CSP directives, the hardening headers, and the cache rules. It also keeps `index.html` free of inline scripts.
+- The two logos in `src/shared/assets/brand/` set their colors with `fill` attributes instead of `style` attributes. Firefox applies `style-src` inside an SVG shown through `<img>` and would draw them black. The colors are the same as before.
+- The guard test also keeps every SVG under `src/` free of inline styles.
 - ADR-0005 records the Vercel hosting, the branch protection, and the CSP rules.
 - The README gains a "Delivery on Vercel" section.
 
@@ -40,7 +42,7 @@ Protect the session token that the portal keeps in `sessionStorage` now that the
 
 ## Impact
 
-- **No change under `src/` and no API contract change.**
+- **No code change under `src/` and no API contract change.** Only the two logo files change, with identical rendering.
 - **API go-live:** the release that sets `VITE_API_URL` in Vercel must add the exact API origin to `connect-src`. Otherwise every API call is blocked.
 - **New dependencies:** a dependency that injects inline styles or scripts, or calls a new origin, needs a policy update and a guard test update.
 - **Container delivery:** the Dockerfile and `nginx.conf` are unchanged and do not send these headers.
@@ -48,6 +50,7 @@ Protect the session token that the portal keeps in `sessionStorage` now that the
 ## Validations executed
 
 - **Red:** `pnpm exec vitest run tests/delivery/vercel.test.ts` — `Tests  5 failed | 3 passed (8)` against the previous `vercel.json`.
+- **Review fix (SVG styles):** Red `Tests  1 failed | 8 passed (9)` with the old logos; Green `Tests  9 passed (9)`.
 - **Green:** `pnpm exec vitest run tests/delivery/vercel.test.ts` — `Tests  8 passed (8)`.
 - **Format:** `pnpm format:check` — "All matched files use Prettier code style!"
 - **Verify:** `pnpm verify` (typecheck, lint, tests, OpenSpec, skills) — `Test Files  46 passed (46)`, `Tests  400 passed (400)`, `Totals: 7 passed, 0 failed (7 items)`.
