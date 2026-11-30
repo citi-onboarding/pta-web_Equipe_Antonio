@@ -17,6 +17,7 @@ export const envSchema = z.object({
   VITE_APP_URL: z.url().default("http://localhost:5173"),
   VITE_API_URL: z.url().default("http://localhost:3001"),
   VITE_ERP_SYNC_INTERVAL_MINUTES: syncIntervalMinutes,
+  VITE_SALES_DASHBOARD_SOURCE: z.enum(["example", "api"]).default("example"),
 });
 
 export type Env = z.infer<typeof envSchema>;

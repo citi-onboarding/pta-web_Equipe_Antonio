@@ -20,7 +20,13 @@ const landingByRole = {
   ADMIN: "/usuarios",
 } as const;
 const menuByRole = {
-  SELLER: ["Clientes", "Meus pedidos", "Triagem", "Clientes em risco"],
+  SELLER: [
+    "Clientes",
+    "Meus pedidos",
+    "Triagem",
+    "Clientes em risco",
+    "Clientes em atraso",
+  ],
   MANAGER: [
     "Clientes",
     "Pedidos",

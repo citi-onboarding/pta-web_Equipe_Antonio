@@ -18,7 +18,28 @@ import { server } from "@/shared/testing/msw/server";
 import { portalRoutes } from "./router";
 import { PortalClientsContext } from "./session/portal-clients";
 
+const dashboardSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
+
+vi.mock("@/shared/lib/env/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
+  return {
+    env: {
+      ...actual.env,
+      get VITE_SALES_DASHBOARD_SOURCE() {
+        return dashboardSource.kind;
+      },
+    },
+  };
+});
+
+afterEach(() => {
+  dashboardSource.kind = "example";
+});
+
 const apiOrigin = "http://localhost:3001";
+const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
 
 const cases = [
   {
@@ -31,6 +52,7 @@ const cases = [
       ["Meus pedidos", "/pedidos"],
       ["Triagem", "/triagem"],
       ["Clientes em risco", "/clientes-em-risco"],
+      ["Clientes em atraso", "/clientes-em-atraso"],
     ],
   },
   {
@@ -71,6 +93,10 @@ const cases = [
     ],
   },
 ] as const;
+
+// Destinations with content of their own; every other destination is still
+// a title-only placeholder (portal-navigation, add-sales-dashboard).
+const pagesWithContent = new Set(["/painel", "/clientes-em-atraso"]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
@@ -183,7 +209,9 @@ describe("application router", () => {
         name: title,
       });
       expect(content).toHaveTextContent(title);
-      expect(content.textContent).toBe(heading.textContent);
+      if (!pagesWithContent.has(path)) {
+        expect(content.textContent).toBe(heading.textContent);
+      }
       expect(router.state.location.pathname).toBe(path);
     });
   });
@@ -229,6 +257,11 @@ describe("application router", () => {
       restrictedPath: "/clientes-em-risco",
       destinationTitle: "Clientes em risco",
     })),
+    ...[cases[1], cases[2], cases[3]].map((user) => ({
+      ...user,
+      restrictedPath: "/clientes-em-atraso",
+      destinationTitle: "Clientes em atraso",
+    })),
   ])("keeps the $role menu on the restricted $restrictedPath", (user) => {
     const router = renderPortal(user, user.restrictedPath);
     const content = within(screen.getByRole("main"));
@@ -270,6 +303,64 @@ describe("application router", () => {
     expect(
       screen.getByRole("link", { name: "Voltar ao início" }),
     ).toHaveAttribute("href", "/");
+  });
+
+  it("shows the two dashboard tabs to a finance user", async () => {
+    renderPortal(cases[2], "/painel");
+
+    expect(
+      await screen.findByRole("tab", { name: "Semana" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "Clientes em atraso" }),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        await screen.findByRole("region", { name: "Faturamento da semana" }),
+      ).getByText(/^R\$ /),
+    ).toBeInTheDocument();
+  });
+
+  describe("overdue customers address with the real API", () => {
+    function countOverdueRequests() {
+      const requests: string[] = [];
+      server.use(
+        http.get(overdueUrl, ({ request }) => {
+          requests.push(request.url);
+          return HttpResponse.json({ asOf: "2026-11-29", customers: [] });
+        }),
+      );
+      return requests;
+    }
+
+    it("loads the seller's own list", async () => {
+      dashboardSource.kind = "api";
+      const requests = countOverdueRequests();
+      renderPortal(cases[0], "/clientes-em-atraso");
+
+      expect(
+        await screen.findByText("Nenhum cliente em atraso."),
+      ).toBeInTheDocument();
+      expect(requests).toEqual([overdueUrl]);
+    });
+
+    it.each([cases[1], cases[2], cases[3]])(
+      "sends no overdue request for $role",
+      async (user) => {
+        dashboardSource.kind = "api";
+        const requests = countOverdueRequests();
+        renderPortal(user, "/clientes-em-atraso");
+
+        expect(
+          await screen.findByRole("heading", {
+            level: 1,
+            name: "Você não tem acesso a esta página",
+          }),
+        ).toBeInTheDocument();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(requests).toEqual([]);
+      },
+    );
   });
 });
 

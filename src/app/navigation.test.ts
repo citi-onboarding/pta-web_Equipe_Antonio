@@ -12,9 +12,16 @@ import {
 // Each role and the destinations it may open, from two PRD tables: 4.2 says
 // what each role may do and 10.1 says which roles use each screen. Table 4.2
 // lists no pages; the seller's /clientes-em-risco comes from table 10.1
-// ("Gerente e vendedor (só a carteira)") and US-028.
+// ("Gerente e vendedor (só a carteira)") and US-028. /clientes-em-atraso is the
+// seller's own overdue list (S1-17, US-014, RN-08).
 const pagesByRole = {
-  SELLER: ["/clientes", "/pedidos", "/triagem", "/clientes-em-risco"],
+  SELLER: [
+    "/clientes",
+    "/pedidos",
+    "/triagem",
+    "/clientes-em-risco",
+    "/clientes-em-atraso",
+  ],
   MANAGER: [
     "/clientes",
     "/pedidos",

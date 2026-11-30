@@ -1,0 +1,38 @@
+import { queryOptions } from "@tanstack/react-query";
+
+import type { CivilDate } from "@/shared/lib/civil-date";
+
+import type {
+  OverduePortfolio,
+  SalesDashboardSource,
+} from "../api/sales-dashboard-source";
+
+/**
+ * Each week has its own key, so a late answer for an abandoned week never
+ * lands on the week on screen. The source kind keeps sample and real figures
+ * apart.
+ */
+export function weeklyRevenueQueryOptions(
+  source: SalesDashboardSource,
+  weekStart?: CivilDate,
+) {
+  return queryOptions({
+    queryKey: [
+      "sales-dashboard",
+      source.kind,
+      "weekly-revenue",
+      weekStart ?? "latest",
+    ],
+    queryFn: () => source.getWeeklyRevenue(weekStart),
+  });
+}
+
+export function overdueCustomersQueryOptions(
+  source: SalesDashboardSource,
+  portfolio: OverduePortfolio,
+) {
+  return queryOptions({
+    queryKey: ["sales-dashboard", source.kind, "overdue-customers", portfolio],
+    queryFn: () => source.getOverdueCustomers(portfolio),
+  });
+}

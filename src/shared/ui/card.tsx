@@ -1,0 +1,26 @@
+import { useId } from "react";
+import type { ReactNode } from "react";
+
+/** A titled surface, exposed as a named region. */
+export function Card({
+  title,
+  children,
+  className = "",
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const titleId = useId();
+  return (
+    <section
+      aria-labelledby={titleId}
+      className={`rounded-lg border border-current/20 p-5 ${className}`}
+    >
+      <h2 id={titleId} className="text-sm font-semibold opacity-75">
+        {title}
+      </h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}

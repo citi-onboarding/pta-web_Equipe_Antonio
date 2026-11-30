@@ -6,4 +6,5 @@ export const env = parseEnvironment({
   VITE_API_URL: import.meta.env.VITE_API_URL,
   VITE_ERP_SYNC_INTERVAL_MINUTES: import.meta.env
     .VITE_ERP_SYNC_INTERVAL_MINUTES,
+  VITE_SALES_DASHBOARD_SOURCE: import.meta.env.VITE_SALES_DASHBOARD_SOURCE,
 });
