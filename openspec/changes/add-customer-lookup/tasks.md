@@ -19,7 +19,7 @@
 
 - [x] 3.1 Run pnpm gen:feature customer-lookup at this slice's start; rename/remove every placeholder and its generated test before the first commit, retaining no scaffold implementation as completed product code.
 - [x] 3.2 Red checkpoint then tests: obtain fresh confirmation; write contract rejection, eligibility equivalence/order, integer/civil-date and CNPJ/leading-zero scenarios using invented fixtures (T11, T13, T16 schema half, T28). Run and record valid assertion failures before production implementation. The user explicitly authorized minimal schema/formatter scaffolding in this Red checkpoint.
-- [ ] 3.3 Green checkpoint then implementation: obtain fresh confirmation; implement customer schemas with consistency superRefine and format-cnpj, without checking/recomputing available-credit arithmetic. Run the same tests and record output.
+- [x] 3.3 Green checkpoint then implementation: obtain fresh confirmation; implement customer schemas with consistency superRefine and format-cnpj, without checking/recomputing available-credit arithmetic. Run the same tests and record output.
 - [ ] 3.4 Refactor checkpoint then review: obtain fresh confirmation; improve only structure if needed and retain green test output.
 
 ## 4. Slice 3 — API and example sources: Red, Green, Refactor
@@ -287,3 +287,24 @@ Tests  86 failed | 28 passed (114)
 All cases collect and execute; failures are behavior assertions, with no missing imports. Passing cases are baseline preservation/valid-input cases under the intentionally permissive schema scaffolding. They do not prove validation is implemented. TypeScript and ESLint checks were run separately on the scaffolds/tests; production validation and HTTP-boundary/component error handling remain pending.
 
 Next Green checkpoint: implement the six Zod schemas and inferred types, with required identity/record/title fields, enum values, integer numbers, z.iso.date dates and a 20-summary cap. Use superRefine to reject eligibility that disagrees with status/title data, allowed/reason emptiness or contract ordering/uniqueness. Do not validate or recalculate available-credit arithmetic. Implement CNPJ masking only when exactly 14 digits are present; otherwise preserve the original input. Run the same 114 tests plus shared and architecture regressions, and commit signed. Await fresh confirmation before this implementation.
+
+## Execution checkpoint — slice 2, contract and CNPJ Green
+
+The user confirmed the proposed Green implementation. Replaced all permissive schema scaffolds with the real contract schemas and inferred types. The search envelope validates at most 20 complete summaries. Records extend the summary identity, require integer amounts/title numbers/days, validate due/as-of dates using z.iso.date, and reject malformed eligibility. The record refinement compares received reasons with the exact ordered reasons required by status/title presence, rejecting missing, spurious, duplicated or out-of-order entries, and checks allowed iff received reasons are empty. It does not transform the record, recalculate available cents or enforce arithmetic equality. CNPJ formatting strips non-digits for the digit count, masks exactly 14 digits and otherwise returns the original string unchanged.
+
+Executed command (Node 22, maximum two workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/features/customer-lookup src/shared/ui/status-chip.test.tsx src/shared/ui/button.test.tsx src/shared/lib/use-debounced-value.test.ts src/shared/lib/env/env.test.ts tests/delivery/dockerfile.test.ts tests/architecture/literal-colors.test.ts
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  8 passed (8)
+Tests  162 passed (162)
+```
+
+Node 22 `tsc --noEmit` and ESLint for the customer-lookup feature exited 0 without output. Prettier formatted the two production files. API integration, sample data, query/page composition, browser validation and global protected 401 work remain pending.
+
+Next Refactor checkpoint: replace repeated whole-cent and civil-date schema expressions with local centsSchema/civilDateSchema constants, following the existing sales-dashboard pattern without cross-feature imports. Keep validation messages/paths, accepted/rejected values and displayed-data preservation unchanged. Rerun the same eight-file tests and typecheck. Await fresh user confirmation before making these structural changes.
