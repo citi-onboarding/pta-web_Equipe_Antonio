@@ -17,7 +17,10 @@ export function Card({
       aria-labelledby={titleId}
       className={`border-line bg-surface-raised rounded-lg border p-6 ${className}`}
     >
-      <h2 id={titleId} className="text-sm font-semibold opacity-75">
+      <h2
+        id={titleId}
+        className="font-display text-sm font-semibold opacity-75"
+      >
         {title}
       </h2>
       <div className="mt-3">{children}</div>

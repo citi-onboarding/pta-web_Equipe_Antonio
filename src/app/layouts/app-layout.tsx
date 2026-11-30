@@ -79,7 +79,7 @@ export function AppLayout({
         <aside className="border-line hidden border-r p-4 md:block">
           <PortalMenu role={user.role} />
         </aside>
-        <main className="min-w-0 px-5 py-8 sm:px-8">
+        <main className="min-w-0 px-6 py-8 sm:px-8">
           <Outlet context={user} />
         </main>
       </div>
