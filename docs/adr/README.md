@@ -21,13 +21,14 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 ## Index
 
-| Number                                                          | Title                                                          | Status   | Superseded by |
-| --------------------------------------------------------------- | -------------------------------------------------------------- | -------- | ------------- |
-| [0005](0005-end-session-on-protected-unauthorized-responses.md) | End the portal session on protected unauthorized responses     | Proposed | —             |
-| [0004](0004-erp-sync-interval-in-the-portal-build.md)           | The portal build carries the ERP sync interval                 | Accepted | —             |
-| [0003](0003-sign-out-always-ends-the-browser-session.md)        | Sign-out always ends the browser session                       | Accepted | —             |
-| [0002](0002-tab-scoped-portal-session.md)                       | Keep the portal session token in the browser tab               | Accepted | —             |
-| [0001](0001-design-skill-for-interfaces.md)                     | Build interfaces through the citi-distrilux-design agent skill | Accepted | —             |
+| Number                                                          | Title                                                           | Status   | Superseded by |
+| --------------------------------------------------------------- | --------------------------------------------------------------- | -------- | ------------- |
+| [0005](0005-end-session-on-protected-unauthorized-responses.md) | End the portal session on protected unauthorized responses      | Proposed | —             |
+| [0005](0005-portal-hosting-on-vercel.md)                        | Host the portal on Vercel with a strict content security policy | Accepted | —             |
+| [0004](0004-erp-sync-interval-in-the-portal-build.md)           | The portal build carries the ERP sync interval                  | Accepted | —             |
+| [0003](0003-sign-out-always-ends-the-browser-session.md)        | Sign-out always ends the browser session                        | Accepted | —             |
+| [0002](0002-tab-scoped-portal-session.md)                       | Keep the portal session token in the browser tab                | Accepted | —             |
+| [0001](0001-design-skill-for-interfaces.md)                     | Build interfaces through the citi-distrilux-design agent skill  | Accepted | —             |
 
 <!--
 Add one row per ADR, newest first.
