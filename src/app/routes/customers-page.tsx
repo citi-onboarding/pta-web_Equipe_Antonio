@@ -80,7 +80,7 @@ function CustomerSearch({
   );
 }
 
-export function CustomersPage({ role = "SELLER" }: { role?: PortalRole }) {
+export function CustomersPage({ role }: { role: PortalRole }) {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
   const source = useCustomerLookupSource(role);
@@ -106,7 +106,7 @@ export function CustomersPage({ role = "SELLER" }: { role?: PortalRole }) {
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
           placeholder="Buscar por nome, código ou CNPJ (com ou sem pontuação)"
-          className="bg-background text-foreground min-h-12 min-w-0 rounded-md border border-current px-4 placeholder:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="bg-background text-foreground min-h-12 min-w-0 rounded-md border border-current px-4 placeholder:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&::-webkit-search-cancel-button]:appearance-none"
         />
       </div>
       {trimmedSearch.length < 2 ? (

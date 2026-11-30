@@ -3,18 +3,20 @@ import { Link, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
-import { CustomerErrorState } from "@/features/customer-lookup/components/customer-search-states";
-import { CustomerLoadingState } from "@/features/customer-lookup/components/customer-search-states";
+import {
+  CustomerErrorState,
+  CustomerLoadingState,
+  CustomerSampleNotice,
+} from "@/features/customer-lookup/components/customer-search-states";
 import { CustomerRecordHeader } from "@/features/customer-lookup/components/customer-record-header";
 import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-block";
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
-import type { PortalRole } from "@/app/navigation";
 import { PageHeading } from "@/shared/ui/page-heading";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
-import { CustomerSampleNotice } from "@/features/customer-lookup/components/customer-search-states";
 import { navigation } from "../navigation";
+import type { PortalRole } from "../navigation";
 
 function recordErrorMessage(error: Error): string | undefined {
   if (!(error instanceof ApiError)) return undefined;

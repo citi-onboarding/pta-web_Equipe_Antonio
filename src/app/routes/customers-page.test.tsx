@@ -39,7 +39,7 @@ const first = customerSummaryFixture();
 const second = {
   ...first,
   code: "C9002",
-  companyName: "Cabos Jatoba Ltda",
+  companyName: "Cabos Jatobá Ltda",
   status: "BLOQUEADO",
   seller: "Nilo Serafim",
 };

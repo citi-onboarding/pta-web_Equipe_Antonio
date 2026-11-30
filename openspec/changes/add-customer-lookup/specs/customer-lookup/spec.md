@@ -194,6 +194,7 @@ The default source SHALL be `example`; only `example` and `api` SHALL be accepte
 - **WHEN** sample searches vary case, accents, code fragments, CNPJ digits/punctuation and surrounding spaces
 - **THEN** name/code matching ignores case and accents, digit-only CNPJ comparison applies only to text containing digits and CNPJ punctuation, and surrounding spaces are ignored
 - **AND** trimmed text shorter than two or longer than 100 characters fails with 400, matches are alphabetized by company name and limited to 20
+- **AND** invented names carry their Portuguese accents and are still found by text typed without them
 
 #### Scenario: Invented seller portfolio
 

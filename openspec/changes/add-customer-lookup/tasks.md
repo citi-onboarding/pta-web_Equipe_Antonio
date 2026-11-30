@@ -1029,3 +1029,17 @@ Actual output (exit 0):
 Test Files  1 passed (1)
 Tests  83 passed (83)
 ```
+
+## Review fix 4.4 — small adjustments (2026-11-30)
+
+`CustomersPage` now requires `role`; the record page merges its imports and uses relative app paths; the search field hides Chrome's native clear button; the invented names carry Portuguese accents. The scenario "Sample search normalization and boundaries" now states the accents. Accent tests failed before the data changed:
+
+```text
+× matches an accented search against the accented invented company
+× finds the accented invented name when typed without accents
+Tests  2 failed | 30 passed (32)
+```
+
+After the change, `vitest run src/features/customer-lookup src/app tests/architecture`: `Test Files 25 passed (25)`, `Tests 480 passed (480)`.
+
+Sample identity provenance, rerun on the two commercial spreadsheets (shared and inline strings) and titulos.csv, counting only: all seven accented invented names (the numbered Ateliê Quila series checked by its stem) have **0** occurrences, with and without accents, as do the words Jatobá, Cambará, Instalações, Soluções, Iluminação, Ateliê and Extensão. **Two generic trade words are not zero:** "Elétrica" occurs in 13 and 44 cells of the two spreadsheets and "Comércio" in 1 cell. They are generic business descriptions, which the original check already excluded from the word-level comparison while always checking full names. The PDFs were not rescanned: the original accent-folded comparison already covers these spellings.
