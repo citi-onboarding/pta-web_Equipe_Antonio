@@ -58,13 +58,14 @@ function holdResponse() {
   return { pending, release };
 }
 
-function observeQueryClientClears() {
+function observeQueryClientClears(onCleared?: (client: QueryClient) => void) {
   const cacheSnapshots: (readonly unknown[])[][] = [];
   const clear = QueryClient.prototype.clear;
   vi.spyOn(QueryClient.prototype, "clear").mockImplementation(function (
     this: QueryClient,
   ) {
     clear.call(this);
+    onCleared?.(this);
     cacheSnapshots.push(
       this.getQueryCache()
         .getAll()
@@ -362,7 +363,10 @@ describe("AppProviders", () => {
           return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
         }),
       );
-      const cacheSnapshots = observeQueryClientClears();
+      const clearedClients: QueryClient[] = [];
+      const cacheSnapshots = observeQueryClientClears((client) =>
+        clearedClients.push(client),
+      );
       const redirects: string[] = [];
       const unsubscribe = router.subscribe(({ location }) => {
         if (location.pathname === "/entrar") redirects.push(location.pathname);
@@ -392,6 +396,9 @@ describe("AppProviders", () => {
         expect(redirects).toEqual(["/entrar"]);
         await new Promise((resolve) => setTimeout(resolve, 500));
         expect(requests).toHaveLength(1);
+        for (const client of clearedClients) {
+          expect(client.getQueryCache().getAll()).toEqual([]);
+        }
       } finally {
         unsubscribe();
       }

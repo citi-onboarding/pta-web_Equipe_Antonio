@@ -649,3 +649,22 @@ Tests  87 passed (87)
 ```
 
 This confirms existing regression assertions, including protected customer/ERP rejection, public login rejection, and logout announcement. Direct concurrent-rejection assertions, user A/B customer-data isolation and the full post-clear cache audit remain for the traceability check in 8.3; no claim of complete T18/T19 evidence is made here. Browser accessibility/layout verification, screenshots and consolidation are still pending.
+
+## Execution checkpoint — post-clear cache Red (2026-11-30)
+
+The user approved complementary Red coverage. Extended the AppProviders rejection cases to retain the actual cleared QueryClient and inspect its complete cache 500 ms after navigation. Added a direct cleanup regression proving token removal precedes cache-removal events and two consecutive rejections navigate exactly once.
+
+Command under Node 22:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/providers.test.tsx src/app/session/end-rejected-session.test.ts --reporter=dot
+```
+
+Actual result (exit 1):
+
+```text
+Test Files  1 failed | 1 passed (2)
+Tests  2 failed | 50 passed (52)
+```
+
+Both failures are valid post-clear-cache assertions: after search/record rejection, the cache contains a recreated disabled `["auth", "session"]` query with undefined data. No additional customer request occurs, but the whole-cache-empty invariant is violated. Consecutive cleanup/token ordering passes. Production code is untouched. Task 8.3 remains pending. Before Green, update the design/specification with the observed session-query recreation and the selected unmount/cleanup strategy, as required by task 8.3 and the SDD rules. Customer A/B isolation still needs additional coverage.
