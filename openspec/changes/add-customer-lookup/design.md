@@ -87,6 +87,6 @@ Post-clear audit (2026-11-30): the customer queries do not request again, but th
 
 ## Migration Plan
 
-No dependency or API migration. Default builds keep sample mode and public source flags contain no secret. After S1-18 is deployed and session authentication works, a later Railway change sets `VITE_CUSTOMER_LOOKUP_SOURCE=api` and redeploys; it is not part of this task. Reverting that build argument and redeploying restores clearly labelled examples. Global 401 cleanup ships with this change and must preserve all prior session behavior.
+No dependency or API migration. Default builds keep sample mode and public source flags contain no secret. After S1-18 is deployed and session authentication works, a later change sets `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project and redeploys; it is not part of this task. Setting it back to `example` and redeploying restores clearly labelled examples. Global 401 cleanup ships with this change and must preserve all prior session behavior.
 
 Run narrow tests per phase with Node 22 and at most two workers, recording real Red/Green/Refactor output. Then run format, verify, coverage, build, browser tests, strict change/all-spec validation and shared-file comparison. Produce screenshots and template-based change summary only with actual evidence; add ADR/index updates. Signed commits carry `[task:S1-19]`. A new session performs gate 2 against the reviewed SHA before the PR, and any new commit invalidates that verdict. Archive only after explicit immediate user confirmation.
