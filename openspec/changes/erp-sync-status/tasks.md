@@ -238,3 +238,19 @@ Second-round verification:
 Test-run pin (8.7): with `VITE_ERP_SYNC_INTERVAL_MINUTES=30` in a local `.env`, 13 unit tests failed (the header tests and the env default) and, with the variable set in the shell, 2 browser tests in `e2e/erp-sync-status.spec.ts` failed. With the pin, the same runs pass: 43 unit tests in the header and env files, and 6 browser tests in the ERP spec.
 
 Independent Gate 2 verdict on the second round (2026-11-29): **PASS** on `ff7a18b..a66fd3d`, with no blocking findings. The reviewer traced T01–T16 to their tests and checked the overdue limit, the pending and retry states, HTTP 401, the hidden-tab and return paths, the environment schema, and the test-only interval pin. On the pushed branch (Node 22.23.5), the Red run against the original code gave 25 failed and 35 passed (60), plus the `sync-overdue.test.ts` import failure. The pin Red/Green gave 13 failed and 30 passed (43), then 43 passed. Every gate above repeated the same numbers. Bruno's review, the S1-05 environment check, and the rebase on `develop` after #5 and #6 remain pending.
+
+## 9. Merge with `develop` after S1-04 and S1-07
+
+- [x] 9.1 Merge `develop` (S1-04 squash `1c98a26`, S1-07 squash `63af808`) into the branch and resolve the header, session boundary, session cache and change index conflicts.
+- [x] 9.2 Mount `portalRoutes` in the header test now that S1-07 removed `createPortalRoutes`; without a session the portal opens `/entrar` and sends no status request (T09).
+- [x] 9.3 Test that `Sair` sends no further status request (T09). The test guards behavior S1-07 already had, so it has no Red.
+- [x] 9.4 Require the ERP status client in `AppLayout`: the session boundary is now its only caller.
+- [x] 9.5 Record the interval coupling with the back-end Cron in ADR-0004 (Bruno's review, item 2) and Antonio's approval of the interval + 15 minutes rule (item 1).
+
+Verification after the merge (Node 24.12.0, pnpm 12.5.1):
+
+- `pnpm format:check` and `git diff --check`: clean.
+- `pnpm verify`: 37 files and 321 tests passed, and all five OpenSpec items passed.
+- `pnpm build`: Vite built the bundle from 224 modules.
+- `pnpm test:datetime-timezones`: 33 tests passed in UTC and in Asia/Tokyo.
+- `CI=1 pnpm test:e2e`: 54 passed.
