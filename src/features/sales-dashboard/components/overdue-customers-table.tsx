@@ -86,7 +86,7 @@ export function OverdueCustomersTable({
               <select
                 value={active}
                 onChange={(event) => setSeller(event.target.value)}
-                className="bg-background text-foreground rounded-md border border-current px-3 py-2"
+                className="bg-surface text-ink border-line-forte rounded-md border px-3 py-2"
               >
                 <option value={ALL_PORTFOLIOS}>Todas as carteiras</option>
                 {sellers.map((name) => (

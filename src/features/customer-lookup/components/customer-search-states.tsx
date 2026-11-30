@@ -26,7 +26,7 @@ export function CustomerErrorState({ onRetry }: { onRetry: () => void }) {
       <p>Não foi possível carregar os dados.</p>
       <button
         type="button"
-        className="rounded-md border border-current px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        className="border-line-forte font-display text-ink hover:bg-surface-alt focus-visible:outline-azul rounded-md border px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
         onClick={onRetry}
       >
         Tentar novamente

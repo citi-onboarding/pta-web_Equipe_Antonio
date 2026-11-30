@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import { ErpSyncStatusBadge } from "@/features/erp-sync-status/components/erp-sync-status-badge";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { Drawer } from "@/shared/ui/drawer";
+import { Logo } from "@/shared/ui/logo";
 import { NavigationLink } from "@/shared/ui/navigation-link";
 
 import { menuForRole, navigationLabel } from "../navigation";
@@ -43,7 +44,7 @@ export function AppLayout({
 }: AppLayoutProps) {
   return (
     <div className="min-h-dvh">
-      <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-zinc-200 px-4 py-2 sm:px-6 dark:border-zinc-800">
+      <header className="border-line flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <div className="md:hidden">
             <Drawer
@@ -56,7 +57,7 @@ export function AppLayout({
               <PortalMenu role={user.role} />
             </Drawer>
           </div>
-          <span className="font-semibold tracking-tight">DistriLux</span>
+          <Logo variant="no-tagline" className="h-auto w-32" />
         </div>
         <div className="order-last w-full min-w-0 sm:order-none sm:w-auto">
           <ErpSyncStatusBadge client={erpSyncClient} />
@@ -68,14 +69,14 @@ export function AppLayout({
             type="button"
             aria-disabled={signingOut || undefined}
             onClick={signingOut ? undefined : onSignOut}
-            className="rounded-md border border-zinc-300 px-3 py-2 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+            className="border-line text-ink-muted rounded-md border px-3 py-2"
           >
             {signingOut ? "Saindo…" : "Sair"}
           </button>
         </div>
       </header>
       <div className="md:grid md:min-h-[calc(100dvh-4rem)] md:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="hidden border-r border-zinc-200 p-4 md:block dark:border-zinc-800">
+        <aside className="border-line hidden border-r p-4 md:block">
           <PortalMenu role={user.role} />
         </aside>
         <main className="min-w-0 px-5 py-8 sm:px-8">

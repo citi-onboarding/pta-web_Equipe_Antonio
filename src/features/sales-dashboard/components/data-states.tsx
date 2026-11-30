@@ -4,7 +4,7 @@ export const SAMPLE_DATA_NOTICE =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
 
 const buttonClass =
-  "rounded-md border border-current px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
+  "rounded-md border border-line-forte px-3 py-2 font-display font-semibold text-ink hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul";
 
 /** Shown whenever sample figures are on screen. */
 export function SampleDataNotice() {
