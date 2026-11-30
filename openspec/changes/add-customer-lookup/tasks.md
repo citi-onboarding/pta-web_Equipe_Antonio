@@ -10,8 +10,8 @@
 
 - [x] 2.1 Red checkpoint: explain the first scenarios and intended tests in Portuguese and obtain a fresh user confirmation before writing tests, following citi-tdd-cycle. Confirmed by the user on 2026-11-29; signed phase commits also explicitly authorized.
 - [x] 2.2 Red: write shared StatusChip tests (different glyph per tone, mandatory label), Button tests (enabled callback once, aria-disabled, focusable/no-op), debounce timing/cancellation tests, and environment default/accepted/rejected-value tests; extend delivery and literal-color coverage where targets exist (T24–T26). Run narrow tests, fix test defects, and retain actual assertion-failure output; import failures alone do not complete Red. Completed after the user's explicit minimal-scaffolding exception; see shared Red evidence below.
-- [ ] 2.3 Green checkpoint: explain minimal shared/UI/environment changes and obtain fresh confirmation.
-- [ ] 2.4 Green: add StatusChip, Button and use-debounced-value; add the customer source schema/import-meta mapping, .env.example, Docker ARG/ENV and README setting; leave merged helpers/Card unchanged. Run the same narrow tests and retain output.
+- [x] 2.3 Green checkpoint: explain minimal shared/UI/environment changes and obtain fresh confirmation. Environment and shared subcycles each received separate user confirmation.
+- [x] 2.4 Green: add StatusChip, Button and use-debounced-value; add the customer source schema/import-meta mapping, .env.example, Docker ARG/ENV and README setting; leave merged helpers/Card unchanged. Run the same narrow tests and retain output.
 - [ ] 2.5 Refactor checkpoint: explain structural improvements (or justify none) and obtain fresh confirmation; keep observable behavior unchanged, rerun relevant tests and record output.
 - [x] 2.6 Complete the environment-only Red/Green/Refactor subcycle with user confirmations, passing environment/delivery tests and signed phase commits. Shared UI and debounce portions of 2.2–2.5 remain pending.
 
@@ -224,3 +224,24 @@ Tests  12 failed | 6 passed (18)
 All 18 cases now execute. The 12 failures demonstrate missing glyphs, missing accessible unavailable-button behavior and missing debounce scheduling; six baseline cases already pass. This is assertion-based Red evidence, replacing the earlier import-only result. Do not implement Green before a fresh confirmation.
 
 Proposed Green: distinct currentColor glyphs and label for each StatusChip tone; Button primary/secondary and md/sm styles in the approved semantic vocabulary, aria-disabled instead of native disabled, click suppression and default non-submit type while forwarding the accessible description; a generic state/effect debounce with timeout cancellation on value change and unmount. Run the same 18 tests plus environment/delivery and literal-color regressions. No customer screen, source or session behavior belongs to this Green checkpoint.
+
+## Execution checkpoint — slice 1, shared Green
+
+The user explicitly confirmed Green after the preceding explanation. Implemented a text label plus a distinct decorative glyph for each StatusChip tone, without palette/status colors. Button now supports primary/secondary and md/sm styles, uses aria-disabled while remaining focusable, prevents activation when unavailable, forwards its accessible description, defaults to type=button, and calls the enabled onClick normally. Its focus outline uses foreground so the inverse primary-button text color does not hide focus against the surrounding page. The generic debounce retains its previous value until the caller's delay elapses and cancels its timeout on value changes and unmount. Merged currency/civil-date/Card files remain untouched.
+
+Executed command (Node 22, maximum two workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/shared/ui/status-chip.test.tsx src/shared/ui/button.test.tsx src/shared/lib/use-debounced-value.test.ts src/shared/lib/env/env.test.ts tests/delivery/dockerfile.test.ts tests/architecture/literal-colors.test.ts
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  6 passed (6)
+Tests  48 passed (48)
+```
+
+`node_modules/.bin/tsc --noEmit` under Node 22 exited 0 without output. ESLint and Prettier were run on the three changed modules. Browser/light/dark visual checks and full delivery gates are still pending; no customer screen is implemented in this phase.
+
+Next Refactor checkpoint: review the shared controls' props/event handling and the hook's timer cleanup for unnecessary duplication and clarity, retaining the existing behavior and avoiding abstractions without a demonstrated need. Rerun the same narrow regression set and record the result. Await a fresh user confirmation before starting Refactor.
