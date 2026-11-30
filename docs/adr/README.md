@@ -23,7 +23,7 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                                                          | Title                                                           | Status   | Superseded by |
 | --------------------------------------------------------------- | --------------------------------------------------------------- | -------- | ------------- |
-| [0005](0005-end-session-on-protected-unauthorized-responses.md) | End the portal session on protected unauthorized responses      | Proposed | —             |
+| [0006](0006-end-session-on-protected-unauthorized-responses.md) | End the portal session on protected unauthorized responses      | Accepted | —             |
 | [0005](0005-portal-hosting-on-vercel.md)                        | Host the portal on Vercel with a strict content security policy | Accepted | —             |
 | [0004](0004-erp-sync-interval-in-the-portal-build.md)           | The portal build carries the ERP sync interval                  | Accepted | —             |
 | [0003](0003-sign-out-always-ends-the-browser-session.md)        | Sign-out always ends the browser session                        | Accepted | —             |

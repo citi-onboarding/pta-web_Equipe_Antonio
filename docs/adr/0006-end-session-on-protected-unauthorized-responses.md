@@ -1,6 +1,6 @@
 ---
-title: ADR-0005
-status: proposed
+title: ADR-0006
+status: accepted
 date: 2026-11-30
 owners: [Bruno, Antonio]
 tags: [authentication, security, query-cache]
@@ -8,7 +8,7 @@ supersedes: null
 superseded_by: null
 ---
 
-# 0005: End the portal session on protected unauthorized responses
+# 0006: End the portal session on protected unauthorized responses
 
 ## Context
 

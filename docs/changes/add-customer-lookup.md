@@ -4,7 +4,7 @@ date: 2026-11-30
 status: in-progress
 owners: [Bruno]
 tags: [customers, credit, authentication, accessibility]
-related_adrs: [ADR-0005]
+related_adrs: [ADR-0006]
 openspec_change: openspec/changes/add-customer-lookup/
 ---
 
@@ -85,9 +85,9 @@ After the second gate-2 review identified a loaded-search 401 evidence gap in T1
 - [Customer requirements](../../openspec/changes/add-customer-lookup/specs/customer-lookup/spec.md)
 - [Navigation delta](../../openspec/changes/add-customer-lookup/specs/portal-navigation/spec.md)
 - [Auth delta](../../openspec/changes/add-customer-lookup/specs/auth/spec.md)
-- [ADR-0005](../adr/0005-end-session-on-protected-unauthorized-responses.md)
+- [ADR-0006](../adr/0006-end-session-on-protected-unauthorized-responses.md)
 
-ADR evaluation: global handling establishes a cross-cutting session/privacy invariant for every protected request, so ADR-0005 is warranted. It extends ADR-0002/0003 without changing their accepted text and remains proposed pending review.
+ADR evaluation: global handling establishes a cross-cutting session/privacy invariant for every protected request, so ADR-0006 is warranted. It extends ADR-0002/0003 without changing their accepted text. It was numbered 0005 until `develop` took that number for the Vercel hosting decision, and the project manager accepted it during the review on 2026-11-30.
 
 ## Usage
 
