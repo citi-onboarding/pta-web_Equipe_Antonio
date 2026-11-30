@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
@@ -10,9 +10,11 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { PortalRole } from "@/app/navigation";
+import { PageHeading } from "@/shared/ui/page-heading";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { CustomerSampleNotice } from "@/features/customer-lookup/components/customer-search-states";
+import { navigation } from "../navigation";
 
 function recordErrorMessage(error: Error): string | undefined {
   if (!(error instanceof ApiError)) return undefined;
@@ -28,25 +30,35 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
   const specificError = query.error
     ? recordErrorMessage(query.error)
     : undefined;
+  const record = query.isError ? undefined : query.data;
 
   return (
     <div className="grid min-w-0 gap-6">
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
-      {query.isError ? (
-        specificError ? (
-          <p role="alert">{specificError}</p>
-        ) : (
-          <CustomerErrorState onRetry={() => void query.refetch()} />
-        )
-      ) : query.data ? (
+      <Link
+        to={navigation.customers.path}
+        className="w-fit font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+      >
+        ← Clientes
+      </Link>
+      {record ? (
         <>
-          <CustomerRecordHeader customer={query.data} />
-          <CreditLimitBox customer={query.data} />
-          <OverdueReceivables customer={query.data} />
-          <NewOrderBlock customer={query.data} />
+          <CustomerRecordHeader customer={record} />
+          <CreditLimitBox customer={record} />
+          <OverdueReceivables customer={record} />
+          <NewOrderBlock customer={record} />
         </>
       ) : (
-        <CustomerLoadingState />
+        <>
+          <PageHeading title="Ficha do cliente" />
+          {!query.isError ? (
+            <CustomerLoadingState />
+          ) : specificError ? (
+            <p role="alert">{specificError}</p>
+          ) : (
+            <CustomerErrorState onRetry={() => void query.refetch()} />
+          )}
+        </>
       )}
     </div>
   );

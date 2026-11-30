@@ -949,3 +949,18 @@ Actual output excerpts (exit 1):
 AssertionError: expected [] to deeply equal [ 'Ficha do cliente' ]
 Tests  4 failed | 79 skipped (83)
 ```
+
+## Review fix 4.1 — record heading and way back: Green (2026-11-30)
+
+The record page now renders the `← Clientes` link once, outside the record header, in every state. Loading and failure states show `Ficha do cliente` through the existing PageHeading; a loaded record keeps the company name as its only h1. The link was removed from the record header component. Error-first priority is unchanged.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  1 passed (1)
+Tests  83 passed (83)
+```
