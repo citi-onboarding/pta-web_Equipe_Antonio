@@ -34,9 +34,9 @@ The ADR evaluation identified a cross-feature visual contract and new shared fon
 ## Validations executed
 
 - `pnpm format:check` (Node 22.23.5, cached pnpm 12.5.1): `All matched files use Prettier code style!`
-- `VITEST_MAX_WORKERS=2 pnpm verify`: 58 test files and 686 tests passed; 8 OpenSpec changes passed strict validation; all skill checks passed. This command ran outside the sandbox because the tooling test invokes `git ls-files` and receives `EPERM` inside the sandbox.
+- `VITEST_MAX_WORKERS=2 pnpm verify`: 59 test files and 696 tests passed. All 8 OpenSpec changes passed strict validation and all skill checks passed. This command ran outside the sandbox because the tooling test invokes `git ls-files` and receives `EPERM` inside the sandbox.
 - `pnpm build`: 272 modules transformed and the production build completed. Vite reported that the minified JavaScript chunk exceeds 500 kB.
-- `VITEST_MAX_WORKERS=2 pnpm test:coverage`: 686 tests passed; lines 98.41%, statements 97.97%, branches 94.82%, functions 97.65%.
+- `VITEST_MAX_WORKERS=2 pnpm test:coverage`: 696 tests passed. Coverage was 98.41% for lines, 97.97% for statements, 94.82% for branches, and 97.65% for functions.
 - `pnpm test:e2e`: 135 tests passed, including axe, computed Saira title checks on each route, and captures for 390 px and 1280 px in both schemes. The Playwright web server used a temporary pnpm shim and ran outside the sandbox to bind port 4173.
 - Focused Red run, `pnpm exec vitest run src/shared/ui/visual-tokens.test.tsx src/app/routes/distrilux-typography.test.tsx src/app/routes/route-error-page.test.tsx src/app/session/session-boundary.test.tsx`: 7 assertion failures and 10 passes before the production changes.
 - Focused Green and Refactor runs with the same command: 4 test files and 17 tests passed.
@@ -44,7 +44,8 @@ The ADR evaluation identified a cross-feature visual contract and new shared fon
 - Second Green and Refactor runs with the same command: 2 test files and 24 tests passed.
 - `pnpm typecheck`: passed as part of `verify`, `build` and the Playwright web server build.
 - `openspec validate --all --strict --no-interactive`: 8 passed as part of `verify`, including this change.
-- Visual review: the route matrix passed in light and dark at 390 px and 1280 px; Playwright generated screenshots in its test output directory.
+- Named color guard regression, `pnpm exec vitest run tests/architecture/distrilux-token-usage.test.ts`: 8 assertion failures and 16 passes before the detector update, then 24 passes. The guard checks CSS declarations, inline styles, SVG paint attributes, and arbitrary Tailwind color values.
+- Visual review: inspected dashboard screenshots at 390 px and 1280 px in both system schemes. Playwright generated 102 screenshots in its test output directory.
 
 ## Related artifacts
 
