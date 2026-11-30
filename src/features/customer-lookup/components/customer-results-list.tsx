@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import type { CustomerSummary } from "../types/customer-lookup";
 import { formatCnpj } from "../lib/format-cnpj";
 import { customerStatusPresentation } from "../lib/customer-status-presentation";
-import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
 
 export function CustomerResultsList({
@@ -21,18 +20,20 @@ export function CustomerResultsList({
       {customers.map((customer) => {
         const status = customerStatusPresentation[customer.status];
         return (
-          <Card
+          <section
             key={customer.code}
-            title={customer.companyName}
-            className="min-w-0"
+            aria-label={customer.companyName}
+            className="min-w-0 rounded-lg border border-current/20 p-5"
           >
-            <div className="flex min-w-0 flex-col gap-3">
+            <h2 className="mb-3 text-lg font-semibold break-words">
               <Link
                 to={`/clientes/${encodeURIComponent(customer.code)}`}
-                className="text-lg font-semibold break-words underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
               >
                 {customer.companyName}
               </Link>
+            </h2>
+            <div className="flex min-w-0 flex-col gap-3">
               <dl className="grid min-w-0 gap-2 text-sm sm:grid-cols-2">
                 <div className="min-w-0">
                   <dt className="opacity-75">Código</dt>
@@ -64,7 +65,7 @@ export function CustomerResultsList({
                 </div>
               </dl>
             </div>
-          </Card>
+          </section>
         );
       })}
     </div>

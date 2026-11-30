@@ -781,3 +781,15 @@ Tests  97 passed (97)
 ```
 
 All added scenarios pass existing production code; this is regression coverage, not Red evidence. T11/T13/T17 page gaps identified in the prior audit are now addressed by these cases. Typecheck and targeted ESLint exited 0. Remaining audit items and full gates remain pending. No production behavior changed.
+
+## Execution checkpoint — customer visual refinement (2026-11-30)
+
+The user approved removing duplicate company names and limiting the record chip width. Result cards now render one heading containing the company-name link, using the same surface classes as before. The record header aligns the status chip to its content. Shared Card remains unchanged and is reused for record surfaces.
+
+An initial whole-card link attempt triggered axe label-content-name-mismatch in all four viewport/theme cases (4 failed, 2 passed). Corrected that regression by keeping the link inside the single visible heading rather than labelling a link containing all customer details. No accessibility assertion was weakened. After correction, focused search/color tests returned 27 passed (2 files), targeted ESLint exited 0, and the Playwright command below returned 6 passed (19.9s):
+
+```sh
+PATH="/tmp/s1-19/bin:$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/playwright test e2e/customer-lookup.spec.ts
+```
+
+The webServer rebuilt and typechecked the app. All eight axe/overflow checks pass. Replaced all eight committed screenshots with the current output and visually inspected the 390 light list and 1280 dark record to confirm the duplicate heading and stretched chip are resolved. Final verification and remaining test traceability are pending.

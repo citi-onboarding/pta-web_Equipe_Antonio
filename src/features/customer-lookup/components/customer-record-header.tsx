@@ -19,7 +19,7 @@ export function CustomerRecordHeader({
       >
         ← Clientes
       </Link>
-      <div className="grid min-w-0 gap-3">
+      <div className="grid min-w-0 justify-items-start gap-3">
         <h1 className="text-3xl font-semibold tracking-tight break-words">
           {customer.companyName}
         </h1>
