@@ -82,7 +82,9 @@ export function OverdueCustomersTable({
         <>
           {showSeller ? (
             <label className="flex flex-col gap-1 sm:max-w-xs">
-              <span className="font-medium">Vendedor</span>
+              <span className="font-display text-ink-muted text-sm font-semibold">
+                Vendedor
+              </span>
               <select
                 value={active}
                 onChange={(event) => setSeller(event.target.value)}
