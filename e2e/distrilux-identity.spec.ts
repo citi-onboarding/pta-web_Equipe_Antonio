@@ -74,6 +74,12 @@ const specialVisualRoutes = [
 ] as const;
 
 async function expectVisualContract(page: Page, colorScheme: "light" | "dark") {
+  const title = page.getByRole("heading", { level: 1 }).first();
+  const titleFont = await title.evaluate(
+    (element) => getComputedStyle(element).fontFamily,
+  );
+  expect(titleFont).toContain("Saira");
+
   const background = await page.evaluate(
     () => getComputedStyle(document.body).backgroundColor,
   );

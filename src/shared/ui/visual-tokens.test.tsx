@@ -45,6 +45,9 @@ describe("DistriLux shared visual contract", () => {
       "bg-surface-raised",
       "border-line",
     );
+    expect(screen.getByRole("heading", { name: "Resumo" })).toHaveClass(
+      "font-display",
+    );
     expect(screen.getByRole("heading", { name: "Clientes" })).toHaveClass(
       "font-display",
     );

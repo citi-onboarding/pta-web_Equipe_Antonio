@@ -17,6 +17,15 @@ const tailwindPaletteUtility =
   /(?:^|[\s"'`])(?:[\w-+:]*:)*(?:bg|text|border|ring|fill|stroke|outline|divide|from|via|to|decoration|placeholder)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:\d{2,3}|\[))/gi;
 const literalColor =
   /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(|\b(?:oklch|oklab)\s*\(|\bcolor\s*\(\s*(?:srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)(?=\s)/gi;
+const spacingUtility =
+  /(?<![\w-])(-?(?:p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-(?:\[[^\]\s]+\]|\d+(?:\.\d+)?|auto|px|full))(?![\w/-])/g;
+const spacingScale = new Set(["0", "1", "2", "3", "4", "6", "8", "12", "16"]);
+const approvedSpacingExceptions: Record<string, ReadonlySet<string>> = {
+  // The design skill's StatusChip contract specifies these compact dimensions.
+  "src/shared/ui/status-chip.tsx": new Set(["gap-1.5", "px-2.5"]),
+  // The negative pixel margin overlaps the tab border; it is not layout spacing.
+  "src/features/sales-dashboard/components/tabs.tsx": new Set(["-mb-px"]),
+};
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -43,6 +52,22 @@ function findTokenViolations(source: string): string[] {
   ];
 }
 
+function findSpacingViolations(source: string, relativePath = ""): string[] {
+  const approvedExceptions =
+    approvedSpacingExceptions[relativePath] ?? new Set();
+  return [...source.matchAll(spacingUtility)]
+    .map((match) => match[1])
+    .filter((utility) => {
+      const value = utility.slice(utility.lastIndexOf("-") + 1);
+      const isAlignment = /^-?m(?:x|y|t|r|b|l|s|e)?-auto$/.test(utility);
+      return (
+        !spacingScale.has(value) &&
+        !isAlignment &&
+        !approvedExceptions.has(utility)
+      );
+    });
+}
+
 describe("DistriLux token usage guard", () => {
   it.each([
     ['className="bg-blue-700"', "bg-blue-700"],
@@ -64,6 +89,27 @@ describe("DistriLux token usage guard", () => {
     ).toEqual([]);
   });
 
+  it.each(["p-5", "px-10", "py-20", "gap-1.5", "px-2.5", "p-[18px]"])(
+    "recognizes %s as spacing outside the approved scale",
+    (utility) => {
+      expect(
+        findSpacingViolations(`className="${utility}"`, "src/app/example.tsx"),
+      ).toContain(utility);
+    },
+  );
+
+  it("allows only the approved StatusChip spacing exceptions", () => {
+    expect(
+      findSpacingViolations(
+        'className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1"',
+        "src/shared/ui/status-chip.tsx",
+      ),
+    ).toEqual([]);
+    expect(
+      findSpacingViolations('className="px-2.5"', "src/app/example.tsx"),
+    ).toEqual(["px-2.5"]);
+  });
+
   it("scans all production source outside the token definitions and brand assets", () => {
     const files = sourceFiles(sourceRoot);
     const violations = files.flatMap((file) =>
@@ -72,6 +118,19 @@ describe("DistriLux token usage guard", () => {
         value,
       })),
     );
+
+    expect(violations).toEqual([]);
+  });
+
+  it("keeps production spacing utilities on the approved scale", () => {
+    const files = sourceFiles(sourceRoot);
+    const violations = files.flatMap((file) => {
+      const relativePath = path.relative(repositoryRoot, file);
+      return findSpacingViolations(
+        readFileSync(file, "utf8"),
+        relativePath,
+      ).map((value) => ({ file: relativePath, value }));
+    });
 
     expect(violations).toEqual([]);
   });
