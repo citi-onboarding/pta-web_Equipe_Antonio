@@ -9,7 +9,7 @@ describe("environment", () => {
     expect(env.VITE_ERP_SYNC_INTERVAL_MINUTES).toBe(60);
     expect(env.VITE_SALES_DASHBOARD_SOURCE).toBe("example");
     expect(parseEnvironment({})).toEqual({
-      VITE_APP_NAME: "DistriLux Portal",
+      VITE_APP_NAME: "DistriLux",
       VITE_APP_URL: "http://localhost:5173",
       VITE_API_URL: "http://localhost:3001",
       VITE_ERP_SYNC_INTERVAL_MINUTES: 60,
