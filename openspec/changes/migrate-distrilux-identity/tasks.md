@@ -1,0 +1,29 @@
+## 1. SDD
+
+- [x] 1.1 Confirm the proposal, design decisions, approved token and asset references, and the unchanged route/role/API constraints before implementation.
+- [x] 1.2 Map every current route and shared UI surface to the appropriate token, type role, logo treatment, and existing role fixture.
+
+## 2. Red
+
+- [x] 2.1 Write the source guard tests for Tailwind default palette utilities and literal colors, including the approved token and brand asset exceptions; run them and record the failing result.
+- [x] 2.2 Add failing unit coverage for shared component semantic tokens, status icon-plus-label presentation, typography roles, and logo accessibility.
+- [x] 2.3 Add failing Playwright + axe coverage for existing route and role fixtures at 390 px and 1280 px in system light and dark schemes, including overflow and screenshots.
+
+## 3. Green
+
+- [x] 3.1 Replace starter global styles with the approved DistriLux v2 semantic tokens and system color scheme values; load only the approved self-hosted Saira and Barlow weights and document metadata.
+- [x] 3.2 Implement the shared logo from the approved checked-in asset and migrate shared buttons, cards, fields, status chips, drawer, navigation links, and page headings to semantic tokens.
+- [x] 3.3 Migrate the app shell, sign-in and every existing route/feature surface to the approved color, typography, radius and spacing roles without altering behavior.
+- [x] 3.4 Make the authored source guard, shared component tests, and route/theme/viewport Playwright + axe tests pass; capture the required screenshots.
+
+## 4. Refactor
+
+- [x] 4.1 Remove duplicated or inconsistent styling while preserving the tested semantic token mapping and existing behavior.
+- [x] 4.2 Review DistriLux identity and interface quality in light and dark schemes at phone and desktop widths; correct any token, contrast, layout, focus, icon or copy issues.
+
+## 5. Consolidation
+
+- [x] 5.1 Run the narrow relevant tests, then `format:check`, `verify`, `test:coverage`, `build`, and `test:e2e`; retain actual outputs and mark unavailable evidence `Não verificado`.
+- [x] 5.2 Run `openspec validate --strict` and confirm all existing routes, role access, login, session, API, content and status behavior remain intact.
+- [x] 5.3 Prepare the change summary and evaluate the cross-feature design decision for an ADR using the repository templates and workflow.
+- [ ] 5.4 Commit the completed change on `feat/s1-i02-identidade-distrilux`; obtain gate 2 against the exact final SHA, then prepare a PR to `develop` that names the S1-19 dependency and includes both gate verdicts and verification evidence.
