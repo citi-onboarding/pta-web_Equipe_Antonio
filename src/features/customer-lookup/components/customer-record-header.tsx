@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-
 import { formatCnpj } from "../lib/format-cnpj";
 import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import type { CustomerRecord } from "../types/customer-lookup";
@@ -13,12 +11,6 @@ export function CustomerRecordHeader({
   const status = customerStatusPresentation[customer.status];
   return (
     <header className="grid min-w-0 gap-4">
-      <Link
-        to="/clientes"
-        className="w-fit font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-      >
-        ← Clientes
-      </Link>
       <div className="grid min-w-0 justify-items-start gap-3">
         <h1 className="font-display text-3xl font-semibold tracking-tight break-words">
           {customer.companyName}

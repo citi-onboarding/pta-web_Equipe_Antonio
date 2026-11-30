@@ -71,7 +71,7 @@ All frontend environment values are public and embedded during `vite build`:
 
 `VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value, like an invalid URL, stops the portal at page load with `Invalid environment variables`.
 
-`VITE_CUSTOMER_LOOKUP_SOURCE` accepts only `example` and `api`. To enable real customer data after the API is deployed and session authentication is ready, set the Railway build argument to `api` and redeploy the portal; changing a runtime variable alone does not update the browser bundle.
+`VITE_CUSTOMER_LOOKUP_SOURCE` accepts only `example` and `api`. To enable real customer data after the API is deployed and session authentication is ready, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](#delivery-on-vercel)).
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 
@@ -135,6 +135,25 @@ docker build --build-arg VITE_API_URL=https://api.example.com -t vite-boilerplat
 ```
 
 Hosting providers that build this Dockerfile, such as Railway, pass a service variable to the build when it has the same name as the `ARG`. Changing a value requires a new build. A new public variable goes into the environment schema, `.env.example`, and the Dockerfile; `tests/delivery/dockerfile.test.ts` fails when the Dockerfile lacks one.
+
+## Delivery on Vercel
+
+The DistriLux portal runs on Vercel, built from `main` (ADR-0005). The Vercel project uses:
+
+- the Vite preset, Node.js 22.x, `pnpm install --frozen-lockfile`, and `pnpm build`;
+- `ENABLE_EXPERIMENTAL_COREPACK=1`, so the build uses the pnpm version pinned in `package.json`;
+- the Ignored Build Step "Only build production", so other branches and pull requests do not deploy;
+- the `VITE_*` values as project variables. Changing one requires a redeploy.
+
+`vercel.json` holds the SPA rewrite and the response headers:
+
+- a Content Security Policy that runs only the portal's own scripts and styles;
+- clickjacking, MIME-sniffing, referrer, opener, and permissions headers;
+- the same cache rules as the Nginx image.
+
+`tests/delivery/vercel.test.ts` enforces these headers on every pull request.
+
+The API runs at `https://distrilux-production.up.railway.app`. That origin is both the `VITE_API_URL` project variable and the only external entry of `connect-src` in `vercel.json`. **If the API address changes,** change both in the same release, along with the guard test. Otherwise the browser blocks every API call, and sign-in shows the "unavailable" message.
 
 ## Repository setup
 

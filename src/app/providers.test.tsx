@@ -406,6 +406,63 @@ describe("AppProviders", () => {
     },
   );
 
+  it("ends the session when a refined search returns 401 over earlier results", async () => {
+    sourceMode.customerLookup = "api";
+    const mountedClients: QueryClient[] = [];
+    const mount = QueryClient.prototype.mount;
+    vi.spyOn(QueryClient.prototype, "mount").mockImplementation(function (
+      this: QueryClient,
+    ) {
+      mountedClients.push(this);
+      return mount.call(this);
+    });
+    const terms: string[] = [];
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(customerSearchUrl, ({ request }) => {
+        const term = new URL(request.url).searchParams.get("search") ?? "";
+        terms.push(term);
+        return term === "pitanga"
+          ? HttpResponse.json({
+              customers: [
+                {
+                  code: "C9001",
+                  companyName: "Empresa mantida durante a busca",
+                  cnpj: "12345678000190",
+                  city: "Recife",
+                  state: "PE",
+                  seller: "Marina Teixeira",
+                  status: "ATIVO",
+                },
+              ],
+            })
+          : HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    writeSessionToken("refined-search-token");
+    await router.navigate("/clientes");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    const search = await screen.findByRole("searchbox");
+    await user.type(search, "pitanga");
+    await screen.findByRole("link", { name: /Empresa mantida/ });
+    await user.type(search, "s");
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Empresa mantida durante a busca"),
+    ).not.toBeInTheDocument();
+    expect(readSessionToken()).toBeNull();
+    expect(router.state.historyAction).toBe("REPLACE");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(terms).toEqual(["pitanga", "pitangas"]);
+    expect(mountedClients).toHaveLength(1);
+    expect(mountedClients[0].getQueryCache().getAll()).toEqual([]);
+  });
+
   it("removes previously loaded customer results when a search refresh returns 401", async () => {
     sourceMode.customerLookup = "api";
     const mountedClients: QueryClient[] = [];

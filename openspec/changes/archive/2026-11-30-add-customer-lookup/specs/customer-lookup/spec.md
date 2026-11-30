@@ -54,12 +54,25 @@ The portal SHALL show each result as a card with the company name linking to `/c
 
 ### Requirement: Current search and read failures take precedence
 
-The portal SHALL show `Carregando…` while awaiting a requested answer and SHALL never show an abandoned search's results in place of the current term. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 403 and 404 messages. Failures MUST NOT fall back to examples.
+The portal SHALL show `Carregando…` while awaiting a requested answer, except while a newer customer search is pending after a successful one: it SHALL then keep the last successful results, mark that list as busy and show the status `Atualizando…` until the new answer arrives. The 20-result notice applies to the results on screen. Text shorter than two characters MUST remove those results, and results removed by a failure MUST NOT come back. An abandoned search's late answer SHALL never be shown. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 400, 403 and 404 messages. Failures MUST NOT fall back to examples.
 
 #### Scenario: Late abandoned answer
 
 - **WHEN** `ab` is requested, `abc` is subsequently requested and answered, and the delayed `ab` answer finally arrives
 - **THEN** only the `abc` results remain visible
+
+#### Scenario: Previous results stay while the next search is pending
+
+- **WHEN** a search has succeeded and the user types another character
+- **THEN** during the delay and the request the previous results stay visible, the list is marked busy and the status `Atualizando…` appears
+- **AND** when the new answer arrives only it is shown, without `Atualizando…`
+- **AND** a first search, with no earlier result, shows `Carregando…` instead
+
+#### Scenario: A refined search fails
+
+- **WHEN** a search has succeeded, the user types more characters and that search fails with 500
+- **THEN** the earlier results disappear and only the generic error and retry action appear
+- **AND** the earlier results do not come back while retrying or typing again
 
 #### Scenario: A new search fails after a successful one
 
@@ -69,9 +82,16 @@ The portal SHALL show `Carregando…` while awaiting a requested answer and SHAL
 
 #### Scenario: Record failure messages and retry
 
-- **WHEN** a record returns 403 or 404
-- **THEN** it shows respectively `Você não tem acesso a este cliente.` or `Cliente não encontrado.`, with no figures and only one request
-- **AND** 400, 500 and network failures show the generic error with retry; a subsequent successful retry shows the record
+- **WHEN** a record returns 403, 404 or 400
+- **THEN** it shows respectively `Você não tem acesso a este cliente.`, `Cliente não encontrado.` or, for 400, also `Cliente não encontrado.`, with no figures, no retry action and only one request
+- **AND** 500 and network failures show the generic error with retry; a subsequent successful retry shows the record
+- **AND** every one of these failures keeps `Ficha do cliente` as the sole page heading and the `← Clientes` link, which returns to `/clientes`
+
+#### Scenario: Heading and way back while loading
+
+- **WHEN** a record is still loading and then answers successfully
+- **THEN** while loading, `Ficha do cliente` is the sole page heading and the `← Clientes` link is present
+- **AND** once shown, the company name is the sole page heading and there is still exactly one `← Clientes` link
 
 #### Scenario: Invalid responses expose no partial data
 
@@ -82,11 +102,11 @@ The portal SHALL show `Carregando…` while awaiting a requested answer and SHAL
 #### Scenario: Invalid long code fails safely
 
 - **WHEN** a 65-character record code receives 400 from the server
-- **THEN** the generic error is shown without a crash
+- **THEN** `Cliente não encontrado.` is shown, with no retry action and without a crash
 
 ### Requirement: Display server credit and civil dates exactly
 
-The record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. The `← Clientes` link SHALL return to `/clientes`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
+A loaded record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. The `← Clientes` link SHALL return to `/clientes` and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
 
 #### Scenario: Customer credit and overdue title
 
@@ -174,6 +194,7 @@ The default source SHALL be `example`; only `example` and `api` SHALL be accepte
 - **WHEN** sample searches vary case, accents, code fragments, CNPJ digits/punctuation and surrounding spaces
 - **THEN** name/code matching ignores case and accents, digit-only CNPJ comparison applies only to text containing digits and CNPJ punctuation, and surrounding spaces are ignored
 - **AND** trimmed text shorter than two or longer than 100 characters fails with 400, matches are alphabetized by company name and limited to 20
+- **AND** invented names carry their Portuguese accents and are still found by text typed without them
 
 #### Scenario: Invented seller portfolio
 

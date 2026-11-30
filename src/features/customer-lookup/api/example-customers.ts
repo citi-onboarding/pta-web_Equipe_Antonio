@@ -16,35 +16,35 @@ type ExampleIdentity = {
 
 const identities: ExampleIdentity[] = [
   { code: "C9001", companyName: "Obras Pitanga Ltda", overdue: true },
-  { code: "C9002", companyName: "Cabos Jatoba Ltda", status: "BLOQUEADO" },
+  { code: "C9002", companyName: "Cabos Jatobá Ltda", status: "BLOQUEADO" },
   { code: "C9003", companyName: "Ferragens Tiziu Ltda", status: "INATIVO" },
   {
     code: "C9004",
-    companyName: "Instalacoes Murici Ltda",
+    companyName: "Instalações Murici Ltda",
     status: "BLOQUEADO",
     overdue: true,
   },
-  { code: "C9005", companyName: "Oficina Cambara Ltda" },
+  { code: "C9005", companyName: "Oficina Cambará Ltda" },
   {
     code: "C9006",
     companyName: "Materiais Sapucaia Ltda",
     negativeAvailable: true,
   },
-  { code: "C9007", companyName: "Eletrica Zimbro Ltda" },
+  { code: "C9007", companyName: "Elétrica Zimbro Ltda" },
   {
     code: "C9008",
     companyName:
-      "Solucoes Uirapuru para Instalacoes Industriais e Redes de Iluminacao de Grande Extensao Ltda",
+      "Soluções Uirapuru para Instalações Industriais e Redes de Iluminação de Grande Extensão Ltda",
     overdue: true,
   },
   {
     code: "C9999",
-    companyName: "Comercio Bacurau Ltda",
+    companyName: "Comércio Bacurau Ltda",
     seller: "Nilo Serafim",
   },
   ...Array.from({ length: 21 }, (_, index) => ({
     code: `C${9100 + index}`,
-    companyName: `Atelie Quila ${String(index + 1).padStart(2, "0")} Ltda`,
+    companyName: `Ateliê Quila ${String(index + 1).padStart(2, "0")} Ltda`,
   })),
 ];
 

@@ -82,15 +82,25 @@ describe("example customer source", () => {
     },
   );
 
-  it("matches accented search against an unaccented invented company", async () => {
+  it("matches an accented search against the accented invented company", async () => {
     await expect(
       managerSource().searchCustomers("ELÉTRICA"),
     ).resolves.toMatchObject({
       customers: expect.arrayContaining([
         expect.objectContaining({
-          companyName: expect.stringContaining("Eletrica"),
+          companyName: expect.stringContaining("Elétrica"),
         }),
       ]),
+    });
+  });
+
+  it("finds the accented invented name when typed without accents", async () => {
+    await expect(
+      managerSource().searchCustomers("eletrica"),
+    ).resolves.toMatchObject({
+      customers: [
+        expect.objectContaining({ companyName: "Elétrica Zimbro Ltda" }),
+      ],
     });
   });
 

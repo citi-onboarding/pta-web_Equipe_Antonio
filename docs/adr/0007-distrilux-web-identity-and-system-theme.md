@@ -1,5 +1,5 @@
 ---
-title: ADR-0006
+title: ADR-0007
 status: proposed
 date: 2026-11-30
 owners: [Bruno Rodrigues]
@@ -8,7 +8,7 @@ supersedes: null
 superseded_by: null
 ---
 
-# 0006: DistriLux web identity tokens and system theme
+# 0007: DistriLux web identity tokens and system theme
 
 ## Context
 

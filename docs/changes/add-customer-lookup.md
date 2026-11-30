@@ -1,11 +1,11 @@
 ---
 change_id: add-customer-lookup
 date: 2026-11-30
-status: in-progress
+status: shipped
 owners: [Bruno]
 tags: [customers, credit, authentication, accessibility]
-related_adrs: [ADR-0005]
-openspec_change: openspec/changes/add-customer-lookup/
+related_adrs: [ADR-0006]
+openspec_change: openspec/changes/archive/2026-11-30-add-customer-lookup/
 ---
 
 # S1-19 Customer search and customer records
@@ -24,13 +24,13 @@ Added customer search and detail pages, validated customer schemas, injected API
 - Search waits 300 ms, requires two trimmed characters, accepts at most 100, and remains in React state. Cards contain identity and status, without credit; SELLER cards omit the seller field.
 - The record displays available cents exactly as received, including negative or arithmetically inconsistent amounts. Civil dates retain their calendar day.
 - New order is always unavailable and focusable, with all received restriction messages or the Sprint 2 release message as its description.
-- Contract failures show a generic error and retry. Record 403/404 have specific messages. API errors never fall back to examples.
+- Contract failures show a generic error and retry. Record 403/404 have specific messages, and a record 400 reads as not found without a retry. API errors never fall back to examples.
 - Example mode labels both screens and sends no customer HTTP request. API mode uses Bearer authentication.
 - Protected 401 discards the token, clears the cache and replaces the route with sign-in. Public wrong-password behavior is preserved. Logout still announces sign-out between tabs.
 
 ## Impact
 
-New read-only customer capability and protected detail route; no new menu item, dependency or auth-feature edit. Public build setting `VITE_CUSTOMER_LOOKUP_SOURCE` defaults to `example`. Existing backend contracts remain unchanged. The global 401 wiring touches providers and session hooks, raising risk to high. Antonio is the designated human reviewer/merger, with manager approval; the planning session explicitly waived his pre-code prompt review. No deployed environment was switched to API mode.
+New read-only customer capability and protected detail route; no new menu item, dependency or auth-feature edit. Public build setting `VITE_CUSTOMER_LOOKUP_SOURCE` defaults to `example`. Existing backend contracts remain unchanged. The global 401 wiring touches providers and session hooks, raising risk to high. Antonio is the designated human reviewer/merger, with manager approval; the planning session explicitly waived his pre-code prompt review. At review time no deployed environment had been switched to API mode (see Delivery).
 
 Token migration remains deferred to a separate change without an assigned owner. The new UI follows the approved semantic foreground/background/currentColor exception; existing navigation styling remains as merged.
 
@@ -77,22 +77,53 @@ Independent gate 2 failed at `af5f090` because T20 did not directly prove ADMIN 
 
 After the second gate-2 review identified a loaded-search 401 evidence gap in T19, added a regression test that loads the result first and rejects its refresh. The focused case and all 55 `providers.test.tsx` tests pass; the test confirms the loaded result disappears, the token/cache clear, one replacement landing occurs, and no follow-up request runs for 500 ms. This test passed against existing production behavior, so it adds regression evidence without changing production code. Third-round gates and review remain pending.
 
+## Review fixes (2026-11-30)
+
+The project manager reviewed pull request #17 and applied these corrections on the same branch:
+
+- Merged `develop` (Vercel hosting, content security policy and dependency updates). The only conflicts were the two documentation indexes.
+- Renumbered the session ADR to ADR-0006, because `develop` already holds ADR-0005, and marked it accepted.
+- Replaced the Railway instructions for the data source with the Vercel project setting, including the `connect-src` requirement.
+- A record that is loading or failed now has the heading `Ficha do cliente` and the `← Clientes` link.
+- The last search results stay on screen, marked busy with `Atualizando…`, while the next search is pending. A failed search still removes them.
+- A record 400 shows `Cliente não encontrado.` without a retry.
+- The search field hides Chrome's native clear button, `CustomersPage` requires the role, and the invented names carry Portuguese accents. The eight screenshots were taken again.
+- The third automated gate-2 round had reported files outside this task. That was a false positive: the difference against the branch base holds only S1-19 files.
+
+Red and green evidence for each behavior change is in the tasks file.
+
+## Delivery (2026-11-30)
+
+- Pull request #17 was squash-merged into `develop` (`a327b53`) with CI green. Statements above about pending CI describe the time before the pull request.
+- Release #20 published it from `main` (`82fa895`), with `VITE_CUSTOMER_LOOKUP_SOURCE=api` set in Vercel (Production and Preview) before the build.
+- Checked on the published portal: the bundle carries `api`, `/clientes` and `/clientes/:code` answer 200, and the API accepts the portal origin on the customer search preflight. The project manager then tested the accounts and reported no problem.
+- The staging database has no customers, so search results and the seller portfolio limit have not been observed with real records.
+
+The change was archived with 12 unticked tasks, left as they were:
+
+- 5.1 to 5.3, 8.3 and 9.1 to 9.4: the task record holds the output of this work, but the boxes were not ticked. The design review did not cover 320 px, 200% zoom or a screen reader.
+- 10.2: strict validation is recorded. The T01 to T30 traceability audit was the author's; later tests addressed its gaps, without an independent review of the whole table.
+- 10.5: no gate-2 PASS is recorded.
+- 10.6: the project manager reviewed and merged the pull request; the manager's approval of the task was not confirmed at archive time.
+- 10.7: the project manager confirmed the archive on 2026-11-30.
+
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-customer-lookup/proposal.md)
-- [Design](../../openspec/changes/add-customer-lookup/design.md)
-- [Tasks and per-phase evidence](../../openspec/changes/add-customer-lookup/tasks.md)
-- [Customer requirements](../../openspec/changes/add-customer-lookup/specs/customer-lookup/spec.md)
-- [Navigation delta](../../openspec/changes/add-customer-lookup/specs/portal-navigation/spec.md)
-- [Auth delta](../../openspec/changes/add-customer-lookup/specs/auth/spec.md)
-- [ADR-0005](../adr/0005-end-session-on-protected-unauthorized-responses.md)
+- [Proposal](../../openspec/changes/archive/2026-11-30-add-customer-lookup/proposal.md)
+- [Design](../../openspec/changes/archive/2026-11-30-add-customer-lookup/design.md)
+- [Tasks and per-phase evidence](../../openspec/changes/archive/2026-11-30-add-customer-lookup/tasks.md)
+- [Customer requirements](../../openspec/changes/archive/2026-11-30-add-customer-lookup/specs/customer-lookup/spec.md)
+- [Navigation delta](../../openspec/changes/archive/2026-11-30-add-customer-lookup/specs/portal-navigation/spec.md)
+- [Auth delta](../../openspec/changes/archive/2026-11-30-add-customer-lookup/specs/auth/spec.md)
+- [ADR-0006](../adr/0006-end-session-on-protected-unauthorized-responses.md)
+- [Current customer lookup requirements](../../openspec/specs/customer-lookup/spec.md)
 
-ADR evaluation: global handling establishes a cross-cutting session/privacy invariant for every protected request, so ADR-0005 is warranted. It extends ADR-0002/0003 without changing their accepted text and remains proposed pending review.
+ADR evaluation: global handling establishes a cross-cutting session/privacy invariant for every protected request, so ADR-0006 is warranted. It extends ADR-0002/0003 without changing their accepted text. It was numbered 0005 until `develop` took that number for the Vercel hosting decision, and the project manager accepted it during the review on 2026-11-30.
 
 ## Usage
 
-Search for `pitanga` in example mode. To use real data later, set the Railway build argument `VITE_CUSTOMER_LOOKUP_SOURCE=api` and redeploy after the customer API and authenticated session are deployed. API failures remain errors; rollback is the example setting plus redeploy.
+Search for `pitanga` in example mode. The published portal reads real data through `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project; changing the variable takes effect only on a new deployment. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](../../README.md#delivery-on-vercel)). API failures remain errors; rollback is the example setting plus redeploy.
 
 ## Implementation notes
 
-Server credit and portfolio authorization remain authoritative. Example portfolio matching is only invented-data simulation. Query keys contain source kind and search/code; user transitions clear the cache, preventing role-dependent sample answers from crossing sessions. Search data is not persisted. No order assembly or token migration is included. The OpenSpec change remains active; archiving requires a separate immediate user confirmation.
+Server credit and portfolio authorization remain authoritative. Example portfolio matching is only invented-data simulation. Query keys contain source kind and search/code; user transitions clear the cache, preventing role-dependent sample answers from crossing sessions. Search data is not persisted. No order assembly or token migration is included. The OpenSpec change was archived on 2026-11-30 with the project manager's confirmation.

@@ -480,6 +480,7 @@ describe("application router", () => {
   it.each([
     [403, "Você não tem acesso a este cliente."],
     [404, "Cliente não encontrado."],
+    [400, "Cliente não encontrado."],
   ])(
     "shows the specific customer message for HTTP %i",
     async (status, copy) => {
@@ -495,9 +496,79 @@ describe("application router", () => {
 
       expect(await screen.findByText(copy)).toBeVisible();
       expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Tentar novamente" }),
+      ).not.toBeInTheDocument();
       expect(requests).toEqual([customerRecordUrl]);
     },
   );
+
+  it.each([
+    [403, "Você não tem acesso a este cliente."],
+    [404, "Cliente não encontrado."],
+    [500, "Não foi possível carregar os dados."],
+  ])(
+    "keeps a page heading and a way back when the record fails with HTTP %i",
+    async (status, copy) => {
+      customerSource.kind = "api";
+      server.use(
+        http.get(customerRecordUrl, () => HttpResponse.json({}, { status })),
+      );
+      const router = renderPortal(cases[1], "/clientes/C9001");
+
+      const main = screen.getByRole("main");
+      expect(await within(main).findByText(copy)).toBeVisible();
+      expect(
+        within(main)
+          .queryAllByRole("heading", { level: 1 })
+          .map((heading) => heading.textContent),
+      ).toEqual(["Ficha do cliente"]);
+      const back = within(main).getByRole("link", { name: "← Clientes" });
+      expect(back).toHaveAttribute("href", "/clientes");
+      await userEvent.click(back);
+      expect(router.state.location.pathname).toBe("/clientes");
+    },
+  );
+
+  it("keeps one heading and one way back from loading to the loaded record", async () => {
+    customerSource.kind = "api";
+    let release: () => void = () => undefined;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(customerRecordUrl, async () => {
+        await pending;
+        return HttpResponse.json(customerRecordFixture());
+      }),
+    );
+    try {
+      renderPortal(cases[1], "/clientes/C9001");
+      const main = screen.getByRole("main");
+      const headings = () =>
+        within(main)
+          .queryAllByRole("heading", { level: 1 })
+          .map((heading) => heading.textContent);
+      expect(await within(main).findByText("Carregando…")).toBeVisible();
+      expect(headings()).toEqual(["Ficha do cliente"]);
+      expect(
+        within(main).getByRole("link", { name: "← Clientes" }),
+      ).toHaveAttribute("href", "/clientes");
+      release();
+      expect(
+        await within(main).findByRole("heading", {
+          level: 1,
+          name: "Obras Pitanga Ltda",
+        }),
+      ).toBeVisible();
+      expect(headings()).toEqual(["Obras Pitanga Ltda"]);
+      expect(
+        within(main).getAllByRole("link", { name: "← Clientes" }),
+      ).toHaveLength(1);
+    } finally {
+      release();
+    }
+  });
 
   it("rejects an inconsistent record without rendering customer figures", async () => {
     customerSource.kind = "api";
@@ -608,7 +679,7 @@ describe("application router", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("shows the generic error for a 65-character code rejected by the API", async () => {
+  it("shows not found, without retry, for a 65-character code the API rejects", async () => {
     customerSource.kind = "api";
     const code = "C".padEnd(65, "9");
     const requestUrls: string[] = [];
@@ -620,40 +691,38 @@ describe("application router", () => {
     );
     renderPortal(cases[1], `/clientes/${code}`);
 
+    expect(await screen.findByText("Cliente não encontrado.")).toBeVisible();
     expect(
-      await screen.findByText("Não foi possível carregar os dados."),
-    ).toBeVisible();
+      screen.queryByRole("button", { name: "Tentar novamente" }),
+    ).not.toBeInTheDocument();
     expect(requestUrls).toHaveLength(1);
     expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
   });
 
-  it.each([400, 500])(
-    "retries a record HTTP %i failure and then renders the record",
-    async (status) => {
-      customerSource.kind = "api";
-      let requests = 0;
-      server.use(
-        http.get(customerRecordUrl, () => {
-          requests += 1;
-          return requests <= (status === 400 ? 1 : 2)
-            ? HttpResponse.json({}, { status })
-            : HttpResponse.json(customerRecordFixture());
-        }),
-      );
-      renderPortal(cases[1], "/clientes/C9001");
+  it("retries a record HTTP 500 failure and then renders the record", async () => {
+    customerSource.kind = "api";
+    let requests = 0;
+    server.use(
+      http.get(customerRecordUrl, () => {
+        requests += 1;
+        return requests <= 2
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json(customerRecordFixture());
+      }),
+    );
+    renderPortal(cases[1], "/clientes/C9001");
 
-      expect(
-        await screen.findByText("Não foi possível carregar os dados."),
-      ).toBeVisible();
-      await userEvent.click(
-        screen.getByRole("button", { name: "Tentar novamente" }),
-      );
-      expect(
-        await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
-      ).toBeVisible();
-      expect(requests).toBe(status === 400 ? 2 : 3);
-    },
-  );
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
+    ).toBeVisible();
+    expect(requests).toBe(3);
+  });
 
   it("shows a retryable error after a record network failure", async () => {
     customerSource.kind = "api";

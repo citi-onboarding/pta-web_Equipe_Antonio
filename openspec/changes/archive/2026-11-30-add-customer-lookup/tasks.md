@@ -68,7 +68,7 @@
 - [x] 10.1 Run citi-verify-scope; run pnpm format:check, pnpm verify (typecheck, lint, unit tests, spec validation, skills), pnpm test:coverage with existing thresholds, pnpm build and pnpm test:e2e under Node 22 with limited Vitest workers; retain real commands/outputs (T30). Use a scratchpad pnpm shim for Playwright's build/preview and clean up its own preview server.
 - [ ] 10.2 Run openspec validate add-customer-lookup --strict --no-interactive and pnpm spec:validate; confirm observable WHEN/THEN scenarios map to tests for every T01–T30 row. Recheck shared-file identity (T24), placeholder removal, no forbidden auth-feature/dependency/other-repo edits and new literal-color targets (T25, T27, T29).
 - [x] 10.3 After the applicable suite is green, run citi-close-change: write docs/changes/add-customer-lookup.md from docs/templates/change.md with actual results, zero sample-identity occurrences, all eight screenshots, API-mode deployment instructions and limitations; update docs/changes/README.md (T29).
-- [x] 10.4 Create the global protected-401 ADR from docs/templates/adr.md (expected 0005; recheck index), link ADR-0002/0003, change and summary, and update the ADR index. Do not archive yet.
+- [x] 10.4 Create the global protected-401 ADR from docs/templates/adr.md (expected 0005; recheck index; renumbered to 0006 after the develop merge), link ADR-0002/0003, change and summary, and update the ADR index. Do not archive yet.
 - [ ] 10.5 Prepare signed Conventional Commit(s) with [task:S1-19], then hand the reviewed SHA to a new gate-2 session. Require PASS; a later commit invalidates the verdict. Do not claim gate 2 or CI evidence without executing/observing it.
 - [ ] 10.6 Run citi-prepare-pr for the develop PR with the required title; include both gate verdicts, real Red/Green/Refactor and gate outputs, CI status, the research plan (file scope, risk mitigations, scenario levels, debounce/hint decisions and zero-identity-check result), merged shared-file reuse, S1-17 shared-file provenance, session file changes, deliberate Pitanga replacement, deferred token migration, high risk, Antonio reviewer/merger and waived pre-code prompt review. Await Antonio's review and manager approval; do not impersonate either.
 - [ ] 10.7 Obtain explicit user confirmation immediately before any archive operation, only after required validations/docs are complete; archive through the repository workflow only if requested.
@@ -807,7 +807,7 @@ Actual results, each exit 0:
 - `pnpm test:e2e`: 71 passed (58.0s), including six customer tests.
 - Shared currency/civil-date helpers/tests and Card diff against the S1-17 ref: no output.
 
-Logs remain in the session scratchpad as final-format.log, final-verify.log, final-build.log, final-coverage.log and final-e2e.log. Wrote the change summary from the required template, linked eight screenshots and disclosed sample-scan limitations. Created proposed ADR-0005 for the cross-cutting protected-request invariant already authorized in the task and updated both indexes. No archive operation occurred. The final subassertion audit, independent gate 2, PR and CI remain pending; full green gates do not make those steps complete.
+Logs remain in the session scratchpad as final-format.log, final-verify.log, final-build.log, final-coverage.log and final-e2e.log. Wrote the change summary from the required template, linked eight screenshots and disclosed sample-scan limitations. Created a proposed ADR (then numbered 0005, now 0006) for the cross-cutting protected-request invariant already authorized in the task and updated both indexes. No archive operation occurred. The final subassertion audit, independent gate 2, PR and CI remain pending; full green gates do not make those steps complete.
 
 ## Final acceptance audit — 2026-11-30, SHA 4ef0e4c
 
@@ -930,3 +930,116 @@ All matched files use Prettier code style!
 ```
 
 Full third-round gates and independent review remain pending.
+
+## Review fix 4.1 — record heading and way back: Red (2026-11-30)
+
+The project manager's review found that a record in the 403, 404 or generic failure state showed only a sentence, with no page heading and no way back. Updated the requirement "Display server credit and civil dates exactly", the scenario "Record failure messages and retry", added "Heading and way back while loading" and recorded the decision in design.md before testing. Added four router tests (HTTP 403, 404 and 500, plus loading followed by the loaded record). No production code changed.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx -t 'way back'
+```
+
+Actual output excerpts (exit 1):
+
+```text
+× keeps a page heading and a way back when the record fails with HTTP 403
+× keeps a page heading and a way back when the record fails with HTTP 404
+× keeps a page heading and a way back when the record fails with HTTP 500
+× keeps one heading and one way back from loading to the loaded record
+AssertionError: expected [] to deeply equal [ 'Ficha do cliente' ]
+Tests  4 failed | 79 skipped (83)
+```
+
+## Review fix 4.1 — record heading and way back: Green (2026-11-30)
+
+The record page now renders the `← Clientes` link once, outside the record header, in every state. Loading and failure states show `Ficha do cliente` through the existing PageHeading; a loaded record keeps the company name as its only h1. The link was removed from the record header component. Error-first priority is unchanged.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  1 passed (1)
+Tests  83 passed (83)
+```
+
+## Review fix 4.2 — results stay while typing: Red (2026-11-30)
+
+The review found that every keystroke replaced the results with `Carregando…`. Updated the requirement "Current search and read failures take precedence", added the scenarios "Previous results stay while the next search is pending" and "A refined search fails", and replaced the "do not retain another key's data" decision in design.md before testing. The existing loading test now covers the first search only. No production code changed.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/routes/customers-page.test.tsx src/app/providers.test.tsx -t "updating|on screen|refined|abandoned|refinement"
+```
+
+Actual output excerpts (exit 1):
+
+```text
+× keeps the last results, marked as updating, until the next answer
+× keeps the 20-result notice with the results that are on screen
+× never shows the late answer of an abandoned refinement
+Tests  3 failed | 3 passed | 76 skipped (82)
+```
+
+The three failures are the new behavior. The other three cases already pass and are regression guards, not Red evidence: the earlier abandoned-answer test, a refined search failing with 500 (also while retrying), and a refined search returning 401 over earlier results (session ends and the cache stays empty).
+
+## Review fix 4.2 — results stay while typing: Green (2026-11-30)
+
+The search page now keeps the last term that answered and observes only that term and the current one. While the next search is pending the results stay, the list is `aria-busy` and a status reads `Atualizando…` in the gap above the list. A first search still shows `Carregando…`; short text unmounts the results; a failure forgets the kept term, so removed results do not return. One test defect was fixed here: the test's own route probe is an `<output>`, which has an implicit status role, so the status is now located by its text.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/routes/customers-page.test.tsx src/app/providers.test.tsx src/app/router.test.tsx src/app/session tests/architecture
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  13 passed (13)
+Tests  212 passed (212)
+```
+
+## Review fix 4.3 — record 400 reads as not found: Red (2026-11-30)
+
+The review found that a code the server rejects with 400 showed the generic error with a retry that could never succeed. Updated the scenarios "Record failure messages and retry" and "Invalid long code fails safely" and design.md before testing; 400 left the retryable list. No production code changed.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx -t "specific customer message|65-character|500 failure"
+```
+
+Actual output excerpts (exit 1):
+
+```text
+× shows the specific customer message for HTTP 400
+× shows not found, without retry, for a 65-character code the API rejects
+Tests  2 failed | 3 passed | 78 skipped (83)
+```
+
+## Review fix 4.3 — record 400 reads as not found: Green (2026-11-30)
+
+A record 400 now shows `Cliente não encontrado.` without a retry action.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  1 passed (1)
+Tests  83 passed (83)
+```
+
+## Review fix 4.4 — small adjustments (2026-11-30)
+
+`CustomersPage` now requires `role`; the record page merges its imports and uses relative app paths; the search field hides Chrome's native clear button; the invented names carry Portuguese accents. The scenario "Sample search normalization and boundaries" now states the accents. Accent tests failed before the data changed:
+
+```text
+× matches an accented search against the accented invented company
+× finds the accented invented name when typed without accents
+Tests  2 failed | 30 passed (32)
+```
+
+After the change, `vitest run src/features/customer-lookup src/app tests/architecture`: `Test Files 25 passed (25)`, `Tests 480 passed (480)`.
+
+Sample identity provenance, rerun on the two commercial spreadsheets (shared and inline strings) and titulos.csv, counting only: all seven accented invented names (the numbered Ateliê Quila series checked by its stem) have **0** occurrences, with and without accents, as do the words Jatobá, Cambará, Instalações, Soluções, Iluminação, Ateliê and Extensão. **Two generic trade words are not zero:** "Elétrica" occurs in 13 and 44 cells of the two spreadsheets and "Comércio" in 1 cell. They are generic business descriptions, which the original check already excluded from the word-level comparison while always checking full names. The PDFs were not rescanned: the original accent-folded comparison already covers these spellings.
