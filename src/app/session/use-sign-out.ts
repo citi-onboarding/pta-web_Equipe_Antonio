@@ -27,6 +27,7 @@ export function useSignOut() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const inFlight = useRef(false);
+  const signingOutUserId = useRef<string | undefined>(undefined);
   // The options only steer onSettled; the request is the same either way.
   const mutation = useMutation<void, Error, SignOutOptions>({
     mutationFn: () =>
@@ -41,13 +42,13 @@ export function useSignOut() {
     // the session query is enabled only while a token exists, so clearing the
     // cache afterwards cannot trigger a new request about the old user.
     onSettled: (_data, _error, options) => {
-      const user = queryClient.getQueryData<SessionUser>(sessionQueryKey);
       clearSessionToken();
       queryClient.clear();
       inFlight.current = false;
-      if (user && !options.fromOtherTab) {
-        announceSignOut(user.id);
+      if (signingOutUserId.current && !options.fromOtherTab) {
+        announceSignOut(signingOutUserId.current);
       }
+      signingOutUserId.current = undefined;
       void navigate("/entrar", { replace: true });
     },
   });
@@ -59,9 +60,11 @@ export function useSignOut() {
         return;
       }
       inFlight.current = true;
+      signingOutUserId.current =
+        queryClient.getQueryData<SessionUser>(sessionQueryKey)?.id;
       mutate(options);
     },
-    [mutate],
+    [mutate, queryClient],
   );
 
   return {

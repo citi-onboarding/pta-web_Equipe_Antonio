@@ -52,7 +52,7 @@
 ## 8. Slice 7 — protected 401 and user replacement: Red, Green, Refactor
 
 - [x] 8.1 Red checkpoint then tests: obtain fresh confirmation; write AppProviders regressions for user A/B replacement, search and record 401, empty token/cache, one replacement landing, no customer calls for 500 ms, public login 401 unchanged, and logout-401 single signed-out announcement (T18, T19). Also prove the merged ERP-status query ends the session on 401 and no mounted protected query survives/recreates after clearing. Preserve existing auth/session tests.
-- [ ] 8.2 Green checkpoint then implementation: obtain fresh confirmation; extract end-rejected-session and reuse it in use-portal-session, wire protected-only onUnauthorized in providers, capture user id before logout starts and use it for the announcement. Do not edit src/features/auth/.
+- [x] 8.2 Green checkpoint then implementation: obtain fresh confirmation; extract end-rejected-session and reuse it in use-portal-session, wire protected-only onUnauthorized in providers, capture user id before logout starts and use it for the announcement. Do not edit src/features/auth/.
 - [ ] 8.3 Run the narrow regressions and all existing session/provider tests; if any mounted query is recreated, halt production changes, document the observed race and minimal gate/unmount choice in the specification/design before implementing it. Preserve token-before-cache-before-navigation order and record passing output.
 - [ ] 8.4 Refactor checkpoint then review: obtain fresh confirmation; prove repeated rejection paths are safe and prior behavior unchanged, rerun tests and retain output.
 
@@ -611,3 +611,22 @@ Tests  3 failed | 48 passed (51)
 ```
 
 The three expected assertion failures are protected customer search 401, record 401 and ERP-status 401 remaining inside the signed-in app instead of ending the session. The public login 401 and logout broadcast assertions pass with the existing behavior; the logout test will guard the saved-user-id behavior once the protected client begins clearing the cache before `onSettled`. No import/fixture failures occurred. `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. Next is Green: extract the ordered, idempotent session-ending helper, wire it only to the protected client's `onUnauthorized`, and capture the session user id before logout starts.
+
+## Execution checkpoint — protected 401 Green (2026-11-30)
+
+The user confirmed Green. Added `endRejectedSession`, which checks whether a token remains, discards it, clears the whole query cache, then navigates to sign-in with replace. Both the existing session-rejection effect and the protected client's onUnauthorized use this helper; the public client is unchanged. Repeated rejections after token removal have no further effect. Sign-out captures the confirmed user id before starting the logout request, so its settled callback can announce that id even after a protected 401 clears the session cache. No auth-feature files changed.
+
+Executed under Node 22 with two workers:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/providers.test.tsx src/app/session --reporter=dot
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  8 passed (8)
+Tests  87 passed (87)
+```
+
+The search/record rejection cases pass their 500 ms no-additional-customer-request assertions, and the logout-401 case receives exactly one signed-out announcement with the expected user id. Existing session and sign-out regressions pass. Typecheck and targeted ESLint on the four changed production files exited 0; git diff --check exited 0. Full cache-race and user-replacement traceability still needs the consolidation audit under task 8.3; the passing narrow tests are not full delivery evidence. Next is the Refactor checkpoint.

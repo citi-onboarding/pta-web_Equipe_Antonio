@@ -4,12 +4,10 @@ import { useNavigate } from "react-router-dom";
 
 import { sessionQueryOptions } from "@/features/auth/queries/session-query";
 import { ApiError } from "@/shared/lib/api/errors";
-import {
-  clearSessionToken,
-  readSessionToken,
-} from "@/shared/lib/session-token";
+import { readSessionToken } from "@/shared/lib/session-token";
 
 import { usePortalClients } from "./portal-clients";
+import { endRejectedSession } from "./end-rejected-session";
 
 export function usePortalSession() {
   const token = readSessionToken();
@@ -27,9 +25,7 @@ export function usePortalSession() {
 
   useEffect(() => {
     if (rejected) {
-      clearSessionToken();
-      queryClient.clear();
-      void navigate("/entrar", { replace: true });
+      endRejectedSession({ queryClient, navigate });
     }
   }, [navigate, queryClient, rejected]);
 
