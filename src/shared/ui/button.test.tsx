@@ -1,0 +1,82 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { FormEvent } from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import { Button } from "./button";
+
+const variants = [
+  ["primary", "md"],
+  ["primary", "sm"],
+  ["secondary", "md"],
+  ["secondary", "sm"],
+] as const;
+
+describe("Button", () => {
+  it.each(variants)(
+    "activates an enabled %s button of size %s once",
+    async (variant, size) => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(
+        <Button variant={variant} size={size} onClick={onClick}>
+          Tentar novamente
+        </Button>,
+      );
+
+      const button = screen.getByRole("button", { name: "Tentar novamente" });
+      expect(button).not.toHaveAttribute("aria-disabled", "true");
+      await user.click(button);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(variants)(
+    "keeps an unavailable %s button of size %s focusable without activating it",
+    async (variant, size) => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(
+        <>
+          <Button
+            variant={variant}
+            size={size}
+            disabled
+            aria-describedby="order-reason"
+            onClick={onClick}
+          >
+            + Novo pedido
+          </Button>
+          <p id="order-reason">A montagem de pedido chega na versão de 07/12</p>
+        </>,
+      );
+
+      const button = screen.getByRole("button", { name: "+ Novo pedido" });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).not.toBeDisabled();
+      expect(button).toHaveAccessibleDescription(
+        "A montagem de pedido chega na versão de 07/12",
+      );
+      await user.tab();
+      expect(button).toHaveFocus();
+      await user.keyboard("{Enter} ");
+      await user.click(button);
+      expect(onClick).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not submit a form when an unavailable action is activated", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button disabled>+ Novo pedido</Button>
+      </form>,
+    );
+
+    await user.tab();
+    await user.keyboard("{Enter} ");
+    await user.click(screen.getByRole("button", { name: "+ Novo pedido" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});

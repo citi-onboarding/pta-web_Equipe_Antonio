@@ -9,6 +9,7 @@ import { sessionAuthHeaders } from "@/shared/lib/session-token";
 
 import { router } from "./router";
 import { PortalClientsContext } from "./session/portal-clients";
+import { endRejectedSession } from "./session/end-rejected-session";
 
 export function AppProviders() {
   const [queryClient] = useState(createQueryClient);
@@ -16,6 +17,8 @@ export function AppProviders() {
     publicClient: createBrowserApiClient(),
     protectedClient: createBrowserApiClient({
       getAuthHeaders: sessionAuthHeaders,
+      onUnauthorized: () =>
+        endRejectedSession({ queryClient, navigate: router.navigate }),
     }),
   }));
 

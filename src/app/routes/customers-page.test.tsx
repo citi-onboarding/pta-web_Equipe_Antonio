@@ -1,0 +1,662 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { customerSummaryFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { server } from "@/shared/testing/msw/server";
+import type { PortalRole } from "../navigation";
+import { PortalClientsContext } from "../session/portal-clients";
+import { CustomersPage } from "./customers-page";
+
+const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+vi.mock("@/shared/lib/env/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
+  return {
+    env: {
+      ...actual.env,
+      get VITE_CUSTOMER_LOOKUP_SOURCE() {
+        return mode.source;
+      },
+    },
+  };
+});
+
+const url = "http://localhost:3001/api/v1/customers";
+const notice =
+  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const placeholder = "Buscar por nome, código ou CNPJ (com ou sem pontuação)";
+const first = customerSummaryFixture();
+const second = {
+  ...first,
+  code: "C9002",
+  companyName: "Cabos Jatobá Ltda",
+  status: "BLOQUEADO",
+  seller: "Nilo Serafim",
+};
+
+function renderPage(role: PortalRole = "MANAGER") {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } },
+  });
+  const protectedClient = createApiClient({
+    baseUrl: "http://localhost:3001",
+    getAuthHeaders: () => ({ Authorization: "Bearer test-token" }),
+  });
+  const publicClient = createApiClient({ baseUrl: "http://localhost:3001" });
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <PortalClientsContext.Provider value={{ protectedClient, publicClient }}>
+        <MemoryRouter initialEntries={["/clientes"]}>
+          <LocationProbe />
+          <CustomersPage role={role} />
+        </MemoryRouter>
+      </PortalClientsContext.Provider>
+    </QueryClientProvider>,
+  );
+  return { queryClient, ...view };
+}
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <output data-testid="router-location">
+      {location.pathname}
+      {location.search}
+    </output>
+  );
+}
+
+function serve(body: unknown = { customers: [first, second] }) {
+  const requests: { url: string; authorization: string | null }[] = [];
+  server.use(
+    http.get(url, ({ request }) => {
+      requests.push({
+        url: request.url,
+        authorization: request.headers.get("Authorization"),
+      });
+      return HttpResponse.json(body as object);
+    }),
+  );
+  return requests;
+}
+
+beforeEach(() => {
+  mode.source = "api";
+});
+afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+describe("customer search page", () => {
+  it.each([
+    ["SELLER", "Mostrando só a sua carteira."],
+    ["MANAGER", "Clientes de todas as carteiras."],
+    ["FINANCE", "Clientes de todas as carteiras."],
+  ] as const)(
+    "shows the accessible search and caption for %s",
+    (role, caption) => {
+      renderPage(role);
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(caption)).toBeVisible();
+      expect(screen.getByPlaceholderText(placeholder)).toHaveAccessibleName();
+      expect(
+        screen.getByText("Digite ao menos 2 caracteres para buscar."),
+      ).toBeVisible();
+    },
+  );
+
+  it.each(["SELLER", "MANAGER"] as const)(
+    "renders result cards for %s without credit figures",
+    async (role) => {
+      const requests = serve();
+      renderPage(role);
+      await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+      const link = await screen.findByRole("link", { name: first.companyName });
+      expect(link).toHaveAttribute("href", "/clientes/C9001");
+      expect(
+        screen.getByRole("link", { name: second.companyName }),
+      ).toHaveAttribute("href", "/clientes/C9002");
+      expect(screen.getByText("C9001")).toHaveClass("tabular-nums");
+      expect(screen.getAllByText("12.345.678/0001-90")).toHaveLength(2);
+      expect(screen.getAllByText(/Recife.*PE/)).toHaveLength(2);
+      expect(screen.getByText("Ativo")).toBeVisible();
+      expect(screen.getByText("Bloqueado")).toBeVisible();
+      expect(screen.queryByText(/R\$/)).not.toBeInTheDocument();
+      if (role === "SELLER") {
+        expect(screen.queryByText("Marina Teixeira")).not.toBeInTheDocument();
+      } else {
+        expect(screen.getByText("Marina Teixeira")).toBeVisible();
+      }
+      expect(requests).toEqual([
+        { url: `${url}?search=pitanga`, authorization: "Bearer test-token" },
+      ]);
+      expect(window.location.search).toBe("");
+    },
+  );
+
+  it("waits 300 ms, trims input, enforces two characters and does not submit on Enter", async () => {
+    vi.useFakeTimers();
+    const requests = serve();
+    renderPage();
+    const input = screen.getByPlaceholderText(placeholder);
+    expect(input).toHaveAttribute("maxlength", "100");
+    fireEvent.change(input, { target: { value: " a " } });
+    fireEvent.keyDown(input, { key: "Enter", code: "Enter" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(requests).toHaveLength(0);
+    expect(
+      screen.getByText("Digite ao menos 2 caracteres para buscar."),
+    ).toBeVisible();
+    fireEvent.change(input, { target: { value: " ab " } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    fireEvent.change(input, { target: { value: " abc " } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(299);
+    });
+    expect(requests).toHaveLength(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    await act(async () => {
+      await vi.waitFor(() => expect(requests).toHaveLength(1));
+    });
+    expect(requests[0].url).toBe(`${url}?search=abc`);
+  });
+
+  it.each([0, 19, 20])("handles %i search results", async (count) => {
+    serve({
+      customers: Array.from({ length: count }, (_, index) => ({
+        ...first,
+        code: `C${9000 + index}`,
+        companyName: `Empresa exemplo ${index}`,
+      })),
+    });
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "ab");
+    if (count === 0)
+      expect(
+        await screen.findByText("Nenhum cliente encontrado na sua busca."),
+      ).toBeVisible();
+    else
+      await waitFor(() =>
+        expect(screen.getAllByRole("link")).toHaveLength(count),
+      );
+    expect(
+      screen.queryByText("Mostrando os 20 primeiros. Refine a busca.") !== null,
+    ).toBe(count === 20);
+  });
+
+  it("trims a settled search and clears the result when the input is cleared", async () => {
+    const requests = serve({ customers: [{ ...first, status: "INATIVO" }] });
+    renderPage();
+    const user = userEvent.setup();
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.type(input, "  ab  ");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(screen.getByText("Inativo")).toBeVisible();
+    expect(requests[0].url).toBe(`${url}?search=ab`);
+    await user.clear(input);
+    expect(
+      screen.getByText("Digite ao menos 2 caracteres para buscar."),
+    ).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("shows a retryable error and replaces it after a successful retry", async () => {
+    let requests = 0;
+    server.use(
+      http.get(url, () => {
+        requests += 1;
+        return requests <= 2
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json({ customers: [first] });
+      }),
+    );
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    expect(screen.queryByText(first.companyName)).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(requests).toBe(3);
+  });
+
+  it("labels example data and makes no customer HTTP request", async () => {
+    mode.source = "example";
+    const requests = serve();
+    renderPage("SELLER");
+    expect(screen.getByRole("note")).toHaveTextContent(notice);
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(requests).toEqual([]);
+  });
+
+  it("shows loading while the first search is pending", async () => {
+    let release: () => void = () => undefined;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(url, async () => {
+        await pending;
+        return HttpResponse.json({ customers: [first] });
+      }),
+    );
+    try {
+      renderPage();
+      await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+      expect(await screen.findByText("Carregando…")).toBeVisible();
+      release();
+      expect(
+        await screen.findByRole("link", { name: first.companyName }),
+      ).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+
+  it.each([
+    ["missing CNPJ", { customers: [{ ...first, cnpj: undefined }] }],
+    ["unknown status", { customers: [{ ...first, status: "ATIVADO" }] }],
+    [
+      "non-array results",
+      { customers: { privateValue: "invalid-search-body" } },
+    ],
+  ])(
+    "rejects a search with %s without partial results or logging",
+    async (_label, body) => {
+      const logging = ["log", "info", "warn", "error", "debug"] as const;
+      const spies = logging.map((method) => vi.spyOn(console, method));
+      const requests = serve(body);
+      try {
+        renderPage();
+        await userEvent.type(
+          screen.getByPlaceholderText(placeholder),
+          "pitanga",
+        );
+        expect(
+          await screen.findByText("Não foi possível carregar os dados."),
+        ).toBeVisible();
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent("invalid-search-body");
+        expect(screen.queryByText(first.companyName)).not.toBeInTheDocument();
+        expect(requests).toHaveLength(1);
+        for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+      } finally {
+        spies.forEach((spy) => spy.mockRestore());
+      }
+    },
+  );
+
+  it("hides old results when a different search fails and retries the current term", async () => {
+    const terms: string[] = [];
+    let failing = true;
+    server.use(
+      http.get(url, ({ request }) => {
+        const term = new URL(request.url).searchParams.get("search") ?? "";
+        terms.push(term);
+        if (term === "cabos" && failing)
+          return HttpResponse.json({}, { status: 500 });
+        return HttpResponse.json({
+          customers: [term === "pitanga" ? first : second],
+        });
+      }),
+    );
+    renderPage();
+    const user = userEvent.setup();
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.type(input, "pitanga");
+    await screen.findByRole("link", { name: first.companyName });
+    await user.clear(input);
+    await user.type(input, "cabos");
+    expect(
+      screen.queryByRole("link", { name: first.companyName }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(
+      await screen.findByRole("link", { name: second.companyName }),
+    ).toBeVisible();
+    expect(terms).toEqual(["pitanga", "cabos", "cabos", "cabos"]);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("does not persist the search in the route or browser storage", async () => {
+    serve({ customers: [first] });
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      "/clientes",
+    );
+    expect(screen.getByTestId("router-location")).not.toHaveTextContent(
+      "pitanga",
+    );
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("never replaces an API failure with matching example data", async () => {
+    const requests: string[] = [];
+    server.use(
+      http.get(url, ({ request }) => {
+        requests.push(request.url);
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
+    expect(requests).toEqual([
+      `${url}?search=pitanga`,
+      `${url}?search=pitanga`,
+    ]);
+  });
+
+  it("reuses a fresh result when the same search is entered again", async () => {
+    const requests = serve({ customers: [first] });
+    renderPage();
+    const input = screen.getByPlaceholderText(placeholder);
+    const user = userEvent.setup();
+
+    await user.type(input, "pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    await user.clear(input);
+    await user.type(input, "pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("limits pasted search text to 100 characters before requesting", async () => {
+    const requests = serve({ customers: [] });
+    renderPage();
+    const input = screen.getByPlaceholderText(placeholder);
+    const user = userEvent.setup();
+
+    await user.click(input);
+    await user.paste("x".repeat(120));
+    expect(input).toHaveValue("x".repeat(100));
+    await screen.findByText("Nenhum cliente encontrado na sua busca.");
+    expect(requests).toHaveLength(1);
+    expect(new URL(requests[0].url).searchParams.get("search")).toHaveLength(
+      100,
+    );
+  });
+
+  function serveByTerm(
+    answer: (term: string, attempt: number) => Response | Promise<Response>,
+  ) {
+    const terms: string[] = [];
+    server.use(
+      http.get(url, ({ request }) => {
+        const term = new URL(request.url).searchParams.get("search") ?? "";
+        terms.push(term);
+        return answer(term, terms.filter((sent) => sent === term).length);
+      }),
+    );
+    return terms;
+  }
+
+  function deferred() {
+    let release: () => void = () => undefined;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { pending, release };
+  }
+
+  const busyRegion = (element: HTMLElement) => element.closest("[aria-busy]");
+
+  it("keeps the last results, marked as updating, until the next answer", async () => {
+    const next = deferred();
+    const terms = serveByTerm(async (term) => {
+      if (term === "pitanga") return HttpResponse.json({ customers: [first] });
+      await next.pending;
+      return HttpResponse.json({ customers: [second] });
+    });
+    try {
+      renderPage();
+      const user = userEvent.setup();
+      const input = screen.getByPlaceholderText(placeholder);
+      await user.type(input, "pitanga");
+      expect(screen.getByText("Carregando…")).toBeVisible();
+      expect(screen.queryByText("Atualizando…")).not.toBeInTheDocument();
+      const old = await screen.findByRole("link", { name: first.companyName });
+      expect(busyRegion(old)).toHaveAttribute("aria-busy", "false");
+
+      await user.type(input, "s");
+      // Still inside the 300 ms delay: nothing new was requested.
+      expect(terms).toEqual(["pitanga"]);
+      expect(old).toBeVisible();
+      expect(busyRegion(old)).toHaveAttribute("aria-busy", "true");
+      expect(screen.getByText("Atualizando…")).toHaveAttribute(
+        "role",
+        "status",
+      );
+      expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
+
+      await waitFor(() => expect(terms).toEqual(["pitanga", "pitangas"]));
+      expect(
+        screen.getByRole("link", { name: first.companyName }),
+      ).toBeVisible();
+      expect(screen.getByText("Atualizando…")).toHaveAttribute(
+        "role",
+        "status",
+      );
+
+      next.release();
+      const fresh = await screen.findByRole("link", {
+        name: second.companyName,
+      });
+      expect(
+        screen.queryByRole("link", { name: first.companyName }),
+      ).not.toBeInTheDocument();
+      expect(busyRegion(fresh)).toHaveAttribute("aria-busy", "false");
+      expect(screen.queryByText("Atualizando…")).not.toBeInTheDocument();
+      expect(terms).toEqual(["pitanga", "pitangas"]);
+    } finally {
+      next.release();
+    }
+  });
+
+  it("keeps the 20-result notice with the results that are on screen", async () => {
+    const next = deferred();
+    serveByTerm(async (term) => {
+      if (term === "ab")
+        return HttpResponse.json({
+          customers: Array.from({ length: 20 }, (_, index) => ({
+            ...first,
+            code: "C" + (9000 + index),
+            companyName: "Empresa exemplo " + index,
+          })),
+        });
+      await next.pending;
+      return HttpResponse.json({ customers: [second] });
+    });
+    const capNotice = "Mostrando os 20 primeiros. Refine a busca.";
+    try {
+      renderPage();
+      const user = userEvent.setup();
+      const input = screen.getByPlaceholderText(placeholder);
+      await user.type(input, "ab");
+      expect(await screen.findByText(capNotice)).toBeVisible();
+      await user.type(input, "c");
+      expect(screen.getByText(capNotice)).toBeVisible();
+      next.release();
+      expect(
+        await screen.findByRole("link", { name: second.companyName }),
+      ).toBeVisible();
+      expect(screen.queryByText(capNotice)).not.toBeInTheDocument();
+    } finally {
+      next.release();
+    }
+  });
+
+  it("drops the earlier results when the refined search fails, also while retrying", async () => {
+    const retry = deferred();
+    serveByTerm(async (term, attempt) => {
+      if (term === "pitanga") return HttpResponse.json({ customers: [first] });
+      // The first load and its one automatic retry fail.
+      if (term === "pitangas" && attempt <= 2)
+        return HttpResponse.json({}, { status: 500 });
+      await retry.pending;
+      return HttpResponse.json({ customers: [second] });
+    });
+    try {
+      renderPage();
+      const user = userEvent.setup();
+      const input = screen.getByPlaceholderText(placeholder);
+      await user.type(input, "pitanga");
+      await screen.findByRole("link", { name: first.companyName });
+      await user.type(input, "s");
+      expect(
+        await screen.findByText("Não foi possível carregar os dados."),
+      ).toBeVisible();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      expect(screen.queryByText("Atualizando…")).not.toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: "Tentar novamente" }),
+      );
+      expect(await screen.findByText("Carregando…")).toBeVisible();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+      await user.type(input, "x");
+      expect(screen.getByText("Carregando…")).toBeVisible();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      expect(screen.queryByText("Atualizando…")).not.toBeInTheDocument();
+    } finally {
+      retry.release();
+    }
+  });
+
+  it("never shows the late answer of an abandoned refinement", async () => {
+    const abandoned = deferred();
+    const terms = serveByTerm(async (term) => {
+      if (term === "pitanga") return HttpResponse.json({ customers: [first] });
+      if (term === "pitangas") {
+        await abandoned.pending;
+        return HttpResponse.json({
+          customers: [{ ...second, companyName: "Resposta antiga" }],
+        });
+      }
+      return HttpResponse.json({ customers: [second] });
+    });
+    try {
+      renderPage();
+      const user = userEvent.setup();
+      const input = screen.getByPlaceholderText(placeholder);
+      await user.type(input, "pitanga");
+      await screen.findByRole("link", { name: first.companyName });
+      await user.type(input, "s");
+      await waitFor(() => expect(terms).toEqual(["pitanga", "pitangas"]));
+      await user.type(input, "x");
+      expect(
+        screen.getByRole("link", { name: first.companyName }),
+      ).toBeVisible();
+      expect(
+        await screen.findByRole("link", { name: second.companyName }),
+      ).toBeVisible();
+      abandoned.release();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByText("Resposta antiga")).not.toBeInTheDocument();
+      expect(terms).toEqual(["pitanga", "pitangas", "pitangasx"]);
+    } finally {
+      abandoned.release();
+    }
+  });
+
+  it("does not show a late response for an abandoned search", async () => {
+    const user = userEvent.setup();
+    let releaseOld: () => void = () => undefined;
+    const oldResponse = new Promise<void>((resolve) => {
+      releaseOld = resolve;
+    });
+    const requested: string[] = [];
+    server.use(
+      http.get(url, async ({ request }) => {
+        const search = new URL(request.url).searchParams.get("search") ?? "";
+        requested.push(search);
+        if (search === "ab") {
+          await oldResponse;
+          return HttpResponse.json({
+            customers: [
+              { ...first, code: "C9003", companyName: "Resposta antiga" },
+            ],
+          });
+        }
+        return HttpResponse.json({
+          customers: [
+            { ...first, code: "C9004", companyName: "Resposta atual" },
+          ],
+        });
+      }),
+    );
+
+    try {
+      renderPage();
+      const input = screen.getByPlaceholderText(placeholder);
+      await user.type(input, "ab");
+      await waitFor(() => expect(requested).toEqual(["ab"]));
+      await user.type(input, "c");
+
+      expect(
+        await screen.findByRole("link", { name: "Resposta atual" }),
+      ).toBeVisible();
+      releaseOld();
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("link", { name: "Resposta antiga" }),
+        ).not.toBeInTheDocument();
+      });
+      expect(requested).toEqual(["ab", "abc"]);
+    } finally {
+      releaseOld();
+    }
+  });
+});

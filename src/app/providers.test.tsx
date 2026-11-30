@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
 
 import {
   readSessionToken,
@@ -14,7 +16,25 @@ import { menuForRole, navigation, navigationLabel } from "./navigation";
 import { AppProviders } from "./providers";
 import { router } from "./router";
 
+const sourceMode = vi.hoisted(() => ({
+  customerLookup: "example" as "example" | "api",
+}));
+
+vi.mock("@/shared/lib/env/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
+  return {
+    env: {
+      ...actual.env,
+      get VITE_CUSTOMER_LOOKUP_SOURCE() {
+        return sourceMode.customerLookup;
+      },
+    },
+  };
+});
+
 const currentUserUrl = "http://localhost:3001/api/v1/auth/me";
+const customerSearchUrl = "http://localhost:3001/api/v1/customers";
+const erpStatusUrl = "http://localhost:3001/api/v1/erp-sync/status";
 const manager = {
   id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
   email: "fernanda@example.test",
@@ -39,11 +59,32 @@ function holdResponse() {
   return { pending, release };
 }
 
+function observeQueryClientClears(onCleared?: (client: QueryClient) => void) {
+  const cacheSnapshots: (readonly unknown[])[][] = [];
+  const clear = QueryClient.prototype.clear;
+  vi.spyOn(QueryClient.prototype, "clear").mockImplementation(function (
+    this: QueryClient,
+  ) {
+    clear.call(this);
+    onCleared?.(this);
+    cacheSnapshots.push(
+      this.getQueryCache()
+        .getAll()
+        .map((query) => query.queryKey),
+    );
+  });
+  return cacheSnapshots;
+}
+
 beforeEach(async () => {
   sessionStorage.clear();
+  sourceMode.customerLookup = "example";
   await router.navigate("/");
 });
-afterEach(() => sessionStorage.clear());
+afterEach(() => {
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+});
 
 describe("AppProviders", () => {
   it("starts a visitor at the public sign-in page", async () => {
@@ -296,6 +337,468 @@ describe("AppProviders", () => {
       screen.getByRole("heading", { name: "Entrar no portal" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
+  });
+
+  it.each([
+    ["search", "/clientes"],
+    ["record", "/clientes/C9001"],
+  ] as const)(
+    "ends the session after a protected customer %s request returns 401",
+    async (requestKind, path) => {
+      sourceMode.customerLookup = "api";
+      const requests: { url: string; authorization: string | null }[] = [];
+      server.use(
+        http.get(currentUserUrl, () => HttpResponse.json(manager)),
+        http.get(customerSearchUrl, ({ request }) => {
+          requests.push({
+            url: request.url,
+            authorization: request.headers.get("authorization"),
+          });
+          return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+        }),
+        http.get(`${customerSearchUrl}/:code`, ({ request }) => {
+          requests.push({
+            url: request.url,
+            authorization: request.headers.get("authorization"),
+          });
+          return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+        }),
+      );
+      const clearedClients: QueryClient[] = [];
+      const cacheSnapshots = observeQueryClientClears((client) =>
+        clearedClients.push(client),
+      );
+      const redirects: string[] = [];
+      const unsubscribe = router.subscribe(({ location }) => {
+        if (location.pathname === "/entrar") redirects.push(location.pathname);
+      });
+      writeSessionToken("protected-token");
+      await router.navigate(path);
+      render(<AppProviders />);
+
+      try {
+        if (requestKind === "search") {
+          await screen.findByRole("heading", { name: "Clientes" });
+          await userEvent.type(
+            screen.getByPlaceholderText(
+              "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+            ),
+            "pitanga",
+          );
+        }
+        expect(
+          await screen.findByRole("heading", { name: "Entrar no portal" }),
+        ).toBeInTheDocument();
+        expect(readSessionToken()).toBeNull();
+        expect(router.state.location.pathname).toBe("/entrar");
+        expect(requests).toHaveLength(1);
+        expect(requests[0].authorization).toBe("Bearer protected-token");
+        expect(cacheSnapshots).toEqual([[]]);
+        expect(redirects).toEqual(["/entrar"]);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        expect(requests).toHaveLength(1);
+        for (const client of clearedClients) {
+          expect(client.getQueryCache().getAll()).toEqual([]);
+        }
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
+
+  it("ends the session when a refined search returns 401 over earlier results", async () => {
+    sourceMode.customerLookup = "api";
+    const mountedClients: QueryClient[] = [];
+    const mount = QueryClient.prototype.mount;
+    vi.spyOn(QueryClient.prototype, "mount").mockImplementation(function (
+      this: QueryClient,
+    ) {
+      mountedClients.push(this);
+      return mount.call(this);
+    });
+    const terms: string[] = [];
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(customerSearchUrl, ({ request }) => {
+        const term = new URL(request.url).searchParams.get("search") ?? "";
+        terms.push(term);
+        return term === "pitanga"
+          ? HttpResponse.json({
+              customers: [
+                {
+                  code: "C9001",
+                  companyName: "Empresa mantida durante a busca",
+                  cnpj: "12345678000190",
+                  city: "Recife",
+                  state: "PE",
+                  seller: "Marina Teixeira",
+                  status: "ATIVO",
+                },
+              ],
+            })
+          : HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    writeSessionToken("refined-search-token");
+    await router.navigate("/clientes");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    const search = await screen.findByRole("searchbox");
+    await user.type(search, "pitanga");
+    await screen.findByRole("link", { name: /Empresa mantida/ });
+    await user.type(search, "s");
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Empresa mantida durante a busca"),
+    ).not.toBeInTheDocument();
+    expect(readSessionToken()).toBeNull();
+    expect(router.state.historyAction).toBe("REPLACE");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(terms).toEqual(["pitanga", "pitangas"]);
+    expect(mountedClients).toHaveLength(1);
+    expect(mountedClients[0].getQueryCache().getAll()).toEqual([]);
+  });
+
+  it("removes previously loaded customer results when a search refresh returns 401", async () => {
+    sourceMode.customerLookup = "api";
+    const mountedClients: QueryClient[] = [];
+    const mount = QueryClient.prototype.mount;
+    vi.spyOn(QueryClient.prototype, "mount").mockImplementation(function (
+      this: QueryClient,
+    ) {
+      mountedClients.push(this);
+      return mount.call(this);
+    });
+    const requests: string[] = [];
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(customerSearchUrl, ({ request }) => {
+        requests.push(request.url);
+        return requests.length === 1
+          ? HttpResponse.json({
+              customers: [
+                {
+                  code: "C9001",
+                  companyName: "Empresa carregada antes do 401",
+                  cnpj: "12345678000190",
+                  city: "Recife",
+                  state: "PE",
+                  seller: "Marina Teixeira",
+                  status: "ATIVO",
+                },
+              ],
+            })
+          : HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+      http.get(`${customerSearchUrl}/:code`, () =>
+        HttpResponse.json(customerRecordFixture()),
+      ),
+    );
+    const clears = observeQueryClientClears();
+    const landings: string[] = [];
+    const unsubscribe = router.subscribe(({ location, historyAction }) => {
+      if (location.pathname === "/entrar")
+        landings.push(`${location.pathname}:${historyAction}`);
+    });
+    writeSessionToken("loaded-search-token");
+    await router.navigate("/clientes");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    try {
+      const search = await screen.findByRole("searchbox");
+      await user.type(search, "pitanga");
+      expect(
+        await screen.findByRole("link", {
+          name: /Empresa carregada antes do 401/,
+        }),
+      ).toBeVisible();
+      expect(requests).toHaveLength(1);
+      expect(mountedClients).toHaveLength(1);
+      const client = mountedClients[0];
+
+      await client.invalidateQueries({ queryKey: ["customer-lookup"] });
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByText("Empresa carregada antes do 401"),
+      ).not.toBeInTheDocument();
+      expect(readSessionToken()).toBeNull();
+      expect(router.state.historyAction).toBe("REPLACE");
+      expect(landings).toEqual(["/entrar:REPLACE"]);
+      expect(clears).toEqual([[]]);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(requests).toHaveLength(2);
+      expect(client.getQueryCache().getAll()).toEqual([]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("isolates customer data and credentials when another user signs in", async () => {
+    sourceMode.customerLookup = "api";
+    const pendingB = holdResponse();
+    const authorizations: (string | null)[] = [];
+    const userB = {
+      ...manager,
+      id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+      email: "seller-b@example.test",
+      role: "SELLER",
+    };
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(`${customerSearchUrl}/C9001`, async ({ request }) => {
+        const authorization = request.headers.get("authorization");
+        authorizations.push(authorization);
+        if (authorization === "Bearer token-b") {
+          await pendingB.pending;
+          return HttpResponse.json({
+            ...customerRecordFixture(),
+            companyName: "Empresa exemplo B",
+            availableCents: 123,
+          });
+        }
+        return HttpResponse.json(customerRecordFixture());
+      }),
+      http.post(
+        "http://localhost:3001/api/v1/auth/logout",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("http://localhost:3001/api/v1/auth/login", () =>
+        HttpResponse.json({ token: "token-b", user: userB }),
+      ),
+    );
+    writeSessionToken("token-a");
+    await router.navigate("/clientes/C9001");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+    const leakedStates: string[] = [];
+    const observer = new MutationObserver(() => {
+      const text = document.body.textContent ?? "";
+      if (text.includes("Obras Pitanga Ltda") || text.includes("26.000,00")) {
+        leakedStates.push(text);
+      }
+    });
+
+    try {
+      expect(
+        await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
+      ).toBeVisible();
+      await user.click(screen.getByRole("button", { name: "Sair" }));
+      await screen.findByRole("heading", { name: "Entrar no portal" });
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
+      expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+      expect(document.body).not.toHaveTextContent("R$ 26.000,00");
+      await user.type(
+        screen.getByRole("textbox", { name: "E-mail" }),
+        userB.email,
+      );
+      await user.type(screen.getByLabelText("Senha"), "example-password");
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+      await screen.findByRole("heading", { name: "Clientes" });
+      expect(screen.getByRole("searchbox")).toHaveValue("");
+      await router.navigate("/clientes/C9001");
+      await waitFor(() => expect(authorizations).toHaveLength(2));
+      expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+      expect(document.body).not.toHaveTextContent("R$ 26.000,00");
+      expect(authorizations).toEqual(["Bearer token-a", "Bearer token-b"]);
+      pendingB.release();
+      expect(
+        await screen.findByRole("heading", { name: "Empresa exemplo B" }),
+      ).toBeVisible();
+      expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+      expect(readSessionToken()).toBe("token-b");
+      expect(leakedStates).toEqual([]);
+    } finally {
+      observer.disconnect();
+      pendingB.release();
+    }
+  });
+
+  it("removes a previously loaded customer when its refresh returns 401", async () => {
+    sourceMode.customerLookup = "api";
+    const mountedClients: QueryClient[] = [];
+    const mount = QueryClient.prototype.mount;
+    vi.spyOn(QueryClient.prototype, "mount").mockImplementation(function (
+      this: QueryClient,
+    ) {
+      mountedClients.push(this);
+      return mount.call(this);
+    });
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(`${customerSearchUrl}/C9001`, () => {
+        requests += 1;
+        return requests === 1
+          ? HttpResponse.json(customerRecordFixture())
+          : HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    writeSessionToken("refresh-token");
+    await router.navigate("/clientes/C9001");
+    render(<AppProviders />);
+    await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
+    expect(mountedClients).toHaveLength(1);
+    const client = mountedClients[0];
+    await client.invalidateQueries({ queryKey: ["customer-lookup"] });
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeVisible();
+    expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+    expect(document.body).not.toHaveTextContent("26.000,00");
+    expect(readSessionToken()).toBeNull();
+    expect(router.state.historyAction).toBe("REPLACE");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(client.getQueryCache().getAll()).toEqual([]);
+    expect(requests).toBe(2);
+  });
+
+  it("handles overlapping customer and ERP rejection with one replacement landing", async () => {
+    sourceMode.customerLookup = "api";
+    const response = holdResponse();
+    const started: string[] = [];
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(`${customerSearchUrl}/C9001`, async () => {
+        started.push("customer");
+        await response.pending;
+        return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+      http.get(erpStatusUrl, async () => {
+        started.push("erp");
+        await response.pending;
+        return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    const clients: QueryClient[] = [];
+    const clears = observeQueryClientClears((client) => clients.push(client));
+    const landings: string[] = [];
+    const unsubscribe = router.subscribe(({ location }) => {
+      if (location.pathname === "/entrar") landings.push(location.pathname);
+    });
+    writeSessionToken("overlapping-token");
+    await router.navigate("/clientes/C9001");
+    render(<AppProviders />);
+    try {
+      await waitFor(() => expect(started).toHaveLength(2));
+      response.release();
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(readSessionToken()).toBeNull();
+      expect(router.state.historyAction).toBe("REPLACE");
+      expect(landings).toEqual(["/entrar"]);
+      expect(clears).toEqual([[]]);
+      expect(started).toHaveLength(2);
+      for (const client of clients)
+        expect(client.getQueryCache().getAll()).toEqual([]);
+    } finally {
+      response.release();
+      unsubscribe();
+    }
+  });
+
+  it("does not treat a public login 401 as a rejected session", async () => {
+    let loginRequests = 0;
+    let currentUserRequests = 0;
+    server.use(
+      http.get(currentUserUrl, () => {
+        currentUserRequests += 1;
+        return HttpResponse.json(manager);
+      }),
+      http.post("http://localhost:3001/api/v1/auth/login", () => {
+        loginRequests += 1;
+        return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    await router.navigate("/entrar");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    await user.type(
+      await screen.findByRole("textbox", { name: "E-mail" }),
+      "seller@example.test",
+    );
+    await user.type(screen.getByLabelText("Senha"), "wrong-password");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "E-mail ou senha incorretos",
+    );
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(readSessionToken()).toBeNull();
+    expect(loginRequests).toBe(1);
+    expect(currentUserRequests).toBe(0);
+  });
+
+  it("ends the session when the protected ERP status request returns 401", async () => {
+    let statusRequests = 0;
+    const cacheSnapshots = observeQueryClientClears();
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(erpStatusUrl, () => {
+        statusRequests += 1;
+        return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    writeSessionToken("protected-token");
+    await router.navigate("/painel");
+    render(<AppProviders />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(readSessionToken()).toBeNull();
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(statusRequests).toBe(1);
+    expect(cacheSnapshots).toEqual([[]]);
+  });
+
+  it("announces the user after logout returns 401 and the protected cache clears", async () => {
+    const announcements: unknown[] = [];
+    const channel = new BroadcastChannel("distrilux-session");
+    channel.onmessage = (event: MessageEvent) => announcements.push(event.data);
+    const cacheSnapshots = observeQueryClientClears();
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.post("http://localhost:3001/api/v1/auth/logout", () =>
+        HttpResponse.json({ title: "Unauthorized" }, { status: 401 }),
+      ),
+    );
+    writeSessionToken("protected-token");
+    await router.navigate("/painel");
+    render(<AppProviders />);
+
+    try {
+      await screen.findByRole("heading", { name: "Painel" });
+      await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(announcements).toHaveLength(1));
+      expect(announcements).toEqual([
+        { type: "signed-out", userId: manager.id },
+      ]);
+      expect(cacheSnapshots.length).toBeGreaterThan(0);
+      expect(cacheSnapshots.every((snapshot) => snapshot.length === 0)).toBe(
+        true,
+      );
+      expect(readSessionToken()).toBeNull();
+      expect(router.state.location.pathname).toBe("/entrar");
+    } finally {
+      channel.close();
+    }
   });
 
   it.each(["429", "503", "network", "contract"] as const)(

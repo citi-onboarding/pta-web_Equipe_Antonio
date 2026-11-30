@@ -95,7 +95,7 @@ function renderSessionApp(
             element: (
               <SessionPage
                 path="/clientes"
-                createPage={() => <CustomersPage />}
+                createPage={(user) => <CustomersPage role={user.role} />}
               />
             ),
           },
