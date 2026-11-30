@@ -91,7 +91,7 @@ ADR evaluation: global handling establishes a cross-cutting session/privacy inva
 
 ## Usage
 
-Search for `pitanga` in example mode. To use real data later, set the Railway build argument `VITE_CUSTOMER_LOOKUP_SOURCE=api` and redeploy after the customer API and authenticated session are deployed. API failures remain errors; rollback is the example setting plus redeploy.
+Search for `pitanga` in example mode. To use real data later, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy after the customer API and authenticated session are deployed; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](../../README.md#delivery-on-vercel)). API failures remain errors; rollback is the example setting plus redeploy.
 
 ## Implementation notes
 
