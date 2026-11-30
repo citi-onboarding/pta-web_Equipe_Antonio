@@ -136,4 +136,25 @@ Test Files  1 failed (1)
 Tests  8 failed | 15 passed (23)
 ```
 
-The missing setting is discarded by the current schema; all eight failures are expected behavior assertions, not import or fixture errors. Awaiting a fresh Green confirmation for this environment subcycle: add the enum/default and import-meta mapping, wire Docker ARG/ENV, and document the public setting in .env.example and README. Run these tests plus the existing Docker delivery test. Shared UI/debounce follow their own remaining subcycles; do not implement them under this environment-only Green checkpoint.
+The missing setting was discarded by the schema at Red; all eight failures were expected behavior assertions, not import or fixture errors. The user then explicitly confirmed this environment subcycle's Green phase. Shared UI/debounce follow their own remaining subcycles and remain pending.
+
+## Execution checkpoint — slice 1, environment Green
+
+Implemented only the approved environment subcycle: source enum/default in the schema, import-meta mapping, Docker ARG/ENV, .env.example entry and README setting/deployment instructions. The source defaults to example, accepts api/example and rejects all other values. No customer UI, source hook, session or shared UI implementation is included. Tasks 2.3/2.4 remain unchecked because their shared UI/debounce portions are not yet complete.
+
+Executed command (Node 22, maximum two workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/shared/lib/env/env.test.ts tests/delivery/dockerfile.test.ts
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  2 passed (2)
+Tests  24 passed (24)
+```
+
+`PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` also exited 0 without output. Full gates, Docker image execution and browser validation are pending for consolidation; only the existing Dockerfile delivery unit test ran here, as specified by the approved task.
+
+Next checkpoint: environment Refactor. The implementation is a direct enum and mapping matching the existing dashboard pattern, so no new abstraction or production change is justified. Review the diff for duplication/consistency and rerun the same narrow tests without changing observable behavior, then record the result in a signed phase commit. Await fresh user confirmation before this phase.
