@@ -52,22 +52,15 @@ describe("SignInForm brand", () => {
     ).toBeTruthy();
   });
 
-  it("switches to the dark-surface logo with the system dark scheme and keeps its proportion", () => {
+  it("uses the theme-aware logo with its approved proportions", () => {
     renderForm();
 
     const logo = screen.getByRole("img", {
       name: "DistriLux, materiais elétricos",
     });
-    expect(logo.getAttribute("src")).toMatch(/distrilux-logo\.svg$/);
-    const darkSource = logo
-      .closest("picture")
-      ?.querySelector('source[media="(prefers-color-scheme: dark)"]');
-    expect(darkSource?.getAttribute("srcset")).toMatch(
-      /distrilux-logo-escuro\.svg$/,
-    );
-    // The 291 x 64 viewBox: the lockup with its tagline, above the 120 px minimum.
-    expect(logo).toHaveAttribute("width", "291");
-    expect(logo).toHaveAttribute("height", "64");
+    expect(logo).toHaveAttribute("viewBox", "0 0 291 64");
+    expect(logo.querySelector(".fill-ink")).toBeInTheDocument();
+    expect(logo.querySelector(".fill-azul")).toBeInTheDocument();
   });
 });
 
