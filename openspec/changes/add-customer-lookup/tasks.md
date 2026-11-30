@@ -27,7 +27,7 @@
 - [x] 4.1 Red checkpoint then tests: obtain fresh confirmation; prove encoded relative paths, schema validation, Bearer token and AbortSignal through injected transport/MSW; prove sample normalization/boundaries/order/cap, portfolio/403/404, every record state and both Recife-midnight instants (T14, T16). Retain assertion-failure evidence. Tests execute and fail against the explicitly authorized minimal scaffolds; passing proof remains required in Green.
 - [x] 4.2 Green checkpoint then implementation: obtain fresh confirmation; implement API functions, source interface/factories and invented fixtures, with fixed sample seller, Pitanga figures, dynamic civil dates, long name and enough matches to prove the 20 cap. Run tests and record output.
 - [x] 4.3 Check every sample identity and distinctive name word against the authorized commercial XLSX sharedStrings, CSV and PDF texts using a scratchpad-only script; rename collisions and repeat until zero. Keep the script/client material outside the repo and retain aggregate counts for T29. Zero matches in the available text; three PDFs have no extractable text, explicitly recorded below.
-- [ ] 4.4 Refactor checkpoint then review: obtain fresh confirmation; separate matching into feature lib if needed, keep all source tests green, and record output.
+- [x] 4.4 Refactor checkpoint then review: obtain fresh confirmation; separate matching into feature lib if needed, keep all source tests green, and record output.
 
 ## 5. Slice 4 — queries and debounce wiring: Red, Green, Refactor
 
@@ -388,3 +388,18 @@ python3 /tmp/s1-19/check-sample-identities.py
 Result: zero occurrences in the spreadsheets, CSV and available pdftotext output. **Limitation:** three PDFs have no extractable text; this check does not claim OCR or visual coverage of those images. Preserve this limitation with the zero-result evidence in the final change summary and research plan. No sample rename was required.
 
 Next Refactor checkpoint: extract the sample's name/code/CNPJ matching predicate into feature lib so the source focuses on input validation, portfolio selection and read errors. Reuse normalizeSearch, preserve numeric-only CNPJ behavior, ordering/cap, identities and clocks, and rerun the same 206 tests plus typecheck. Obtain fresh confirmation before this structural change.
+
+## Execution checkpoint — slice 3, API and example sources Refactor
+
+The user confirmed this structural refactor. Extracted matchesCustomerSearch into feature lib, importing the summary type and existing normalization helper directly. The example source retains input validation, portfolio selection, sorting/capping and read errors, while name/code/CNPJ comparisons live in the predicate. Numeric-only CNPJ rules and case/accent behavior are unchanged. Neither sample identities nor dates/amounts changed, so the recorded D13 identity comparison still applies without a new extraction.
+
+Executed the same ten-file regression command recorded in slice 3 Green. Actual output (exit 0):
+
+```text
+Test Files  10 passed (10)
+Tests  206 passed (206)
+```
+
+Node 22 typecheck, feature ESLint, feature Prettier and git diff --check exited 0. Slice 3 is complete; queries, customer pages/routing, global 401 and browser verification remain pending.
+
+Next checkpoint is slice 4 Red, beginning with query orchestration: query keys must contain source kind plus trimmed search/code; short text must not enable a search; reads must pass cancellation signals, reuse fresh cached answers and isolate different terms/codes/sources; retries must reject 400/401/403/404/contract failures and allow the app's one retry for other failures. Use the real source/API with MSW and a real query client, not mocked query hooks. Add minimal query-option scaffolding only if explicitly authorized to execute assertions. Debounce/page loading/error/late-answer integration and input-length/Enter scenarios remain part of the subsequent page-wiring portion, not silently dropped. Obtain fresh user confirmation before starting Red.

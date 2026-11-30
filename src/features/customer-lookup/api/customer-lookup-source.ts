@@ -1,7 +1,7 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 
-import { normalizeSearch } from "../lib/normalize-search";
+import { matchesCustomerSearch } from "../lib/matches-customer-search";
 import { customerSearchResultSchema } from "../types/customer-lookup";
 import type {
   CustomerRecord,
@@ -49,19 +49,11 @@ export function createExampleCustomerLookupSource(
           body: undefined,
         });
       }
-      const normalized = normalizeSearch(text);
-      const digits = text.replace(/\D/g, "");
-      const numeric = /^[\d./\-\s]+$/.test(text) && digits.length > 0;
       const customers = getExampleCustomers(now())
         .filter(
           (customer) => role !== "SELLER" || customer.seller === EXAMPLE_SELLER,
         )
-        .filter(
-          (customer) =>
-            normalizeSearch(customer.companyName).includes(normalized) ||
-            normalizeSearch(customer.code).includes(normalized) ||
-            (numeric && customer.cnpj.replace(/\D/g, "").includes(digits)),
-        )
+        .filter((customer) => matchesCustomerSearch(customer, text))
         .sort((left, right) =>
           left.companyName.localeCompare(right.companyName, "pt-BR"),
         )
