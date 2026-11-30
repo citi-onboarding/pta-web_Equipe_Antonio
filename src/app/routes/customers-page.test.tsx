@@ -474,14 +474,20 @@ describe("customer search page", () => {
       expect(terms).toEqual(["pitanga"]);
       expect(old).toBeVisible();
       expect(busyRegion(old)).toHaveAttribute("aria-busy", "true");
-      expect(screen.getByRole("status")).toHaveTextContent("Atualizando…");
+      expect(screen.getByText("Atualizando…")).toHaveAttribute(
+        "role",
+        "status",
+      );
       expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
 
       await waitFor(() => expect(terms).toEqual(["pitanga", "pitangas"]));
       expect(
         screen.getByRole("link", { name: first.companyName }),
       ).toBeVisible();
-      expect(screen.getByRole("status")).toHaveTextContent("Atualizando…");
+      expect(screen.getByText("Atualizando…")).toHaveAttribute(
+        "role",
+        "status",
+      );
 
       next.release();
       const fresh = await screen.findByRole("link", {

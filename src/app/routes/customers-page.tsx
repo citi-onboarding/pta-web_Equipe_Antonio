@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
@@ -16,29 +16,66 @@ import { useCustomerLookupSource } from "../customer-lookup-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
 
-function SettledCustomerSearch({
+function CustomerSearch({
   role,
-  search,
   source,
+  text,
+  settledText,
 }: {
   role: PortalRole;
-  search: string;
   source: CustomerLookupSource;
+  text: string;
+  settledText: string;
 }) {
-  const query = useQuery(customerSearchQueryOptions(source, search));
-  if (query.isError) {
-    return <CustomerErrorState onRetry={() => void query.refetch()} />;
+  // The last term that answered: its results stay on screen while a newer
+  // search is pending. Only the term is kept; the data stays in the query cache.
+  const [shownTerm, setShownTerm] = useState<string | null>(null);
+  const currentTerm = text === settledText ? text : null;
+  const terms = [...new Set([currentTerm, shownTerm])].filter(
+    (term): term is string => term !== null,
+  );
+  const queries = useQueries({
+    queries: terms.map((term) => customerSearchQueryOptions(source, term)),
+  });
+  const current =
+    currentTerm === null ? undefined : queries[terms.indexOf(currentTerm)];
+  const shown =
+    shownTerm === null ? undefined : queries[terms.indexOf(shownTerm)];
+
+  // State adjusted during render; both branches settle on the next pass.
+  if (current?.isSuccess) {
+    if (shownTerm !== currentTerm) setShownTerm(currentTerm);
+  } else if (shownTerm !== null && (current?.isError || shown?.isError)) {
+    // A failure removes the kept results for good.
+    setShownTerm(null);
   }
-  if (query.data === undefined) return <CustomerLoadingState />;
+
+  if (current?.isError) {
+    return <CustomerErrorState onRetry={() => void current.refetch()} />;
+  }
+  const data = current?.data ?? (shown?.isError ? undefined : shown?.data);
+  if (data === undefined) return <CustomerLoadingState />;
+  const updating = current?.data === undefined;
   return (
-    <div className="grid gap-4">
-      {query.data.customers.length === 20 ? (
-        <p>Mostrando os 20 primeiros. Refine a busca.</p>
-      ) : null}
-      <CustomerResultsList
-        customers={query.data.customers}
-        showSeller={role !== "SELLER"}
-      />
+    <div className="relative">
+      {/* Sits in the gap above the list, so the results do not move. */}
+      <p
+        role="status"
+        className={
+          updating ? "absolute -top-5 right-0 text-xs opacity-75" : "sr-only"
+        }
+      >
+        {updating ? "Atualizando…" : ""}
+      </p>
+      <div aria-busy={updating} className="grid gap-4">
+        {data.customers.length === 20 ? (
+          <p>Mostrando os 20 primeiros. Refine a busca.</p>
+        ) : null}
+        <CustomerResultsList
+          customers={data.customers}
+          showSeller={role !== "SELLER"}
+        />
+      </div>
     </div>
   );
 }
@@ -48,7 +85,6 @@ export function CustomersPage({ role = "SELLER" }: { role?: PortalRole }) {
   const debouncedSearch = useDebouncedValue(search, 300);
   const source = useCustomerLookupSource(role);
   const trimmedSearch = search.trim();
-  const settledSearch = debouncedSearch.trim();
 
   return (
     <div className="grid gap-6">
@@ -75,13 +111,12 @@ export function CustomersPage({ role = "SELLER" }: { role?: PortalRole }) {
       </div>
       {trimmedSearch.length < 2 ? (
         <p>Digite ao menos 2 caracteres para buscar.</p>
-      ) : trimmedSearch !== settledSearch || settledSearch.length < 2 ? (
-        <CustomerLoadingState />
       ) : (
-        <SettledCustomerSearch
+        <CustomerSearch
           role={role}
-          search={settledSearch}
           source={source}
+          text={trimmedSearch}
+          settledText={debouncedSearch.trim()}
         />
       )}
     </div>
