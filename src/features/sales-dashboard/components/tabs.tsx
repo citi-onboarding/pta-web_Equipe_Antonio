@@ -68,10 +68,10 @@ export function Tabs<TId extends string>({
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`-mb-px border-b-2 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${
+            className={`font-display -mb-px border-b-2 px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${
               isSelected
-                ? "border-current font-semibold"
-                : "border-transparent opacity-75"
+                ? "border-current"
+                : "text-ink-muted border-transparent"
             }`}
           >
             {tab.label}

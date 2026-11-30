@@ -41,7 +41,7 @@ export function Drawer({
         type="button"
         aria-haspopup="dialog"
         aria-label={openLabel}
-        className="border-line-forte rounded-md border px-3 py-2 text-sm font-medium"
+        className="border-line-forte font-display rounded-md border px-3 py-2 text-sm font-semibold"
         onClick={() => dialog.current?.showModal()}
       >
         {title}
@@ -68,7 +68,7 @@ export function Drawer({
               <button
                 type="submit"
                 aria-label={closeLabel}
-                className="border-line-forte rounded-md border px-3 py-2 text-sm"
+                className="border-line-forte font-display rounded-md border px-3 py-2 text-sm font-semibold"
               >
                 {closeLabel}
               </button>

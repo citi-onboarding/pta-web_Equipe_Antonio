@@ -19,7 +19,7 @@ export function Card({
     >
       <h2
         id={titleId}
-        className="font-display text-sm font-semibold opacity-75"
+        className="font-display text-ink text-2xl leading-7.5 font-bold"
       >
         {title}
       </h2>

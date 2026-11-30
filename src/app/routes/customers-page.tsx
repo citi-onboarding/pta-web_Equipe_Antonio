@@ -73,7 +73,7 @@ export function CustomersPage({ role = "SELLER" }: { role?: PortalRole }) {
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
           placeholder="Buscar por nome, código ou CNPJ (com ou sem pontuação)"
-          className="bg-surface text-ink border-line-forte min-h-12 min-w-0 rounded-md border px-4 placeholder:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="bg-surface text-ink border-line-forte placeholder:text-ink-muted min-h-12 min-w-0 rounded-md border px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
         />
       </div>
       {trimmedSearch.length < 2 ? (

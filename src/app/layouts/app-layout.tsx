@@ -69,7 +69,7 @@ export function AppLayout({
             type="button"
             aria-disabled={signingOut || undefined}
             onClick={signingOut ? undefined : onSignOut}
-            className="border-line text-ink-muted rounded-md border px-3 py-2"
+            className="border-line-forte font-display text-ink-muted rounded-md border px-3 py-2 font-semibold"
           >
             {signingOut ? "Saindo…" : "Sair"}
           </button>
