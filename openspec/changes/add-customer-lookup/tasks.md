@@ -54,7 +54,7 @@
 - [x] 8.1 Red checkpoint then tests: obtain fresh confirmation; write AppProviders regressions for user A/B replacement, search and record 401, empty token/cache, one replacement landing, no customer calls for 500 ms, public login 401 unchanged, and logout-401 single signed-out announcement (T18, T19). Also prove the merged ERP-status query ends the session on 401 and no mounted protected query survives/recreates after clearing. Preserve existing auth/session tests.
 - [x] 8.2 Green checkpoint then implementation: obtain fresh confirmation; extract end-rejected-session and reuse it in use-portal-session, wire protected-only onUnauthorized in providers, capture user id before logout starts and use it for the announcement. Do not edit src/features/auth/.
 - [ ] 8.3 Run the narrow regressions and all existing session/provider tests; if any mounted query is recreated, halt production changes, document the observed race and minimal gate/unmount choice in the specification/design before implementing it. Preserve token-before-cache-before-navigation order and record passing output.
-- [ ] 8.4 Refactor checkpoint then review: obtain fresh confirmation; prove repeated rejection paths are safe and prior behavior unchanged, rerun tests and retain output.
+- [x] 8.4 Refactor checkpoint then review: obtain fresh confirmation; prove repeated rejection paths are safe and prior behavior unchanged, rerun tests and retain output.
 
 ## 9. Slice 8 — browser behavior and visual evidence: Red, Green, Refactor
 
@@ -630,3 +630,22 @@ Tests  87 passed (87)
 ```
 
 The search/record rejection cases pass their 500 ms no-additional-customer-request assertions, and the logout-401 case receives exactly one signed-out announcement with the expected user id. Existing session and sign-out regressions pass. Typecheck and targeted ESLint on the four changed production files exited 0; git diff --check exited 0. Full cache-race and user-replacement traceability still needs the consolidation audit under task 8.3; the passing narrow tests are not full delivery evidence. Next is the Refactor checkpoint.
+
+## Execution checkpoint — protected 401 Refactor (2026-11-30)
+
+The user confirmed Refactor. Reviewed the synchronous token-before-cache-before-navigation sequence, the token guard for repeated unauthorized responses, the protected-only callback, and the saved user id across logout settlement. The helper already centralizes rejection handling; sharing it with ordinary sign-out would conflate its token guard with the unconditional sign-out cleanup. No structural edit was justified, so production behavior and tests remain unchanged. This phase records the review only.
+
+Repeated the focused regression command under Node 22:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/providers.test.tsx src/app/session --reporter=dot
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  8 passed (8)
+Tests  87 passed (87)
+```
+
+This confirms existing regression assertions, including protected customer/ERP rejection, public login rejection, and logout announcement. Direct concurrent-rejection assertions, user A/B customer-data isolation and the full post-clear cache audit remain for the traceability check in 8.3; no claim of complete T18/T19 evidence is made here. Browser accessibility/layout verification, screenshots and consolidation are still pending.
