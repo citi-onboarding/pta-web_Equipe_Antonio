@@ -76,13 +76,13 @@ describe("portal delivery on Vercel", () => {
       }
     });
 
-    it("connects to the portal itself and to HTTPS origins only", () => {
-      const sources = csp.get("connect-src") ?? [];
-
-      expect(sources).toContain("'self'");
-      for (const source of sources.filter((value) => value !== "'self'")) {
-        expect(source, "connect-src origin").toMatch(/^https:\/\/[^*/]+$/);
-      }
+    // The exact list: a missing, misspelled, or extra origin must fail here,
+    // not in the browser of a signed-in user.
+    it("connects to the portal itself and to the DistriLux API only", () => {
+      expect(csp.get("connect-src")).toEqual([
+        "'self'",
+        "https://distrilux-production.up.railway.app",
+      ]);
     });
 
     it("sends the browser hardening headers", () => {

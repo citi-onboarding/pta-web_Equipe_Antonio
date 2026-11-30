@@ -150,7 +150,7 @@ The DistriLux portal runs on Vercel, built from `main` (ADR-0005). The Vercel pr
 
 `tests/delivery/vercel.test.ts` enforces these headers on every pull request.
 
-**When the API gets its address,** add its exact `https://` origin to `connect-src` in `vercel.json` in the same release that sets `VITE_API_URL`. Otherwise the browser blocks every API call, and sign-in shows the "unavailable" message.
+The API runs at `https://distrilux-production.up.railway.app`. That origin is both the `VITE_API_URL` project variable and the only external entry of `connect-src` in `vercel.json`. **If the API address changes,** change both in the same release, along with the guard test. Otherwise the browser blocks every API call, and sign-in shows the "unavailable" message.
 
 ## Repository setup
 
