@@ -51,7 +51,7 @@
 
 ## 8. Slice 7 — protected 401 and user replacement: Red, Green, Refactor
 
-- [ ] 8.1 Red checkpoint then tests: obtain fresh confirmation; write AppProviders regressions for user A/B replacement, search and record 401, empty token/cache, one replacement landing, no customer calls for 500 ms, public login 401 unchanged, and logout-401 single signed-out announcement (T18, T19). Also prove the merged ERP-status query ends the session on 401 and no mounted protected query survives/recreates after clearing. Preserve existing auth/session tests.
+- [x] 8.1 Red checkpoint then tests: obtain fresh confirmation; write AppProviders regressions for user A/B replacement, search and record 401, empty token/cache, one replacement landing, no customer calls for 500 ms, public login 401 unchanged, and logout-401 single signed-out announcement (T18, T19). Also prove the merged ERP-status query ends the session on 401 and no mounted protected query survives/recreates after clearing. Preserve existing auth/session tests.
 - [ ] 8.2 Green checkpoint then implementation: obtain fresh confirmation; extract end-rejected-session and reuse it in use-portal-session, wire protected-only onUnauthorized in providers, capture user id before logout starts and use it for the announcement. Do not edit src/features/auth/.
 - [ ] 8.3 Run the narrow regressions and all existing session/provider tests; if any mounted query is recreated, halt production changes, document the observed race and minimal gate/unmount choice in the specification/design before implementing it. Preserve token-before-cache-before-navigation order and record passing output.
 - [ ] 8.4 Refactor checkpoint then review: obtain fresh confirmation; prove repeated rejection paths are safe and prior behavior unchanged, rerun tests and retain output.
@@ -592,3 +592,22 @@ Tests  275 passed (275)
 ```
 
 `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. ESLint on `src/features/customer-lookup` exited 0. Prettier check on the changed status mapping and consumers exited 0. The record slice is complete; protected 401 behavior remains the next TDD slice.
+
+## Execution checkpoint — protected 401 Red (2026-11-30)
+
+The user confirmed the Red checkpoint. Added AppProviders integration tests for search/record 401, ERP-status 401, public login 401 and logout-401 broadcast behavior. The protected-request tests assert token removal, empty query cache, one `/entrar` navigation, the Bearer header, and no repeat customer request during 500 ms. The logout case listens on `BroadcastChannel("distrilux-session")` and asserts exactly one signed-out message with the confirmed user id after the cache is empty. Existing session-cache tests continue covering user replacement and `/me` rejection. Only test code and this record changed.
+
+Executed Red command (Node 22, two Vitest workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/providers.test.tsx --reporter=dot
+```
+
+Actual output (exit 1):
+
+```text
+Test Files  1 failed (1)
+Tests  3 failed | 48 passed (51)
+```
+
+The three expected assertion failures are protected customer search 401, record 401 and ERP-status 401 remaining inside the signed-in app instead of ending the session. The public login 401 and logout broadcast assertions pass with the existing behavior; the logout test will guard the saved-user-id behavior once the protected client begins clearing the cache before `onSettled`. No import/fixture failures occurred. `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. Next is Green: extract the ordered, idempotent session-ending helper, wire it only to the protected client's `onUnauthorized`, and capture the session user id before logout starts.
