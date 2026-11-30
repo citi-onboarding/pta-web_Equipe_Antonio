@@ -35,13 +35,23 @@ Give the sales manager and finance staff the weekly revenue report and a single 
 ## Impact
 
 - **Routes and navigation:** new SELLER destination `/clientes-em-atraso`; `/painel` is no longer a title-only page. Existing unit and browser tests that listed the seller menu now expect five entries.
-- **API contract:** consumes the S1-16 contract as implemented on `feat/s1-16-painel-comercial` (`fd8af94`) without changes. Before switching to `api`, compare the integrated `openapi.json` on back `develop` with `src/features/sales-dashboard/types/sales-dashboard.ts`.
+- **API contract:** consumes the S1-16 contract as implemented on `feat/s1-16-painel-comercial` (`fd8af94`) without changes. Before switching to `api`, compare the integrated `openapi.json` on back `develop` with `src/features/sales-dashboard/types/sales-dashboard.ts`. Done on 2026-11-29 against `361680f`, the S1-16 squash on back `develop`: no difference.
 - **Environment and delivery:** new public build setting `VITE_SALES_DASHBOARD_SOURCE`; the image declares it as a build argument with default `example`, so deployments without it keep sample mode. Switching to real data is a Railway build argument plus a redeploy; rollback is setting it back to `example`.
 - **Shared code:** `currency.ts`, `civil-date.ts`, and `Card` are new in `src/shared`, for S1-19 to reuse.
-- **Dependencies between changes:** built on `add-portal-sign-in` (S1-04, PR #5) and `add-portal-sign-out` (S1-07, PR #6); merge and archive after them and after `add-portal-navigation`.
+- **Dependencies between changes:** built on `add-portal-sign-in` (S1-04, PR #5) and `add-portal-sign-out` (S1-07, PR #6); merge and archive after them and after `add-portal-navigation`. On 2026-11-29 the branch was rebuilt on `develop` after #5, #6, and #7 (S1-14) were merged; S1-14's `VITE_ERP_SYNC_INTERVAL_MINUTES` and this `VITE_SALES_DASHBOARD_SOURCE` sit side by side in every file that lists the public variables.
 - **Risk:** the earliest week (2026-10-12) is mirrored from the S1-16 service; if the API extends coverage, the arrow stops early until the constant changes.
 
 ## Validations executed
+
+**After Antonio's review (2026-11-29, rebuilt on `develop` `6fde183`, with the fixes of decision D10 and of Alam's review):** Node 24.12.0, pnpm 12.5.1.
+
+- `pnpm format:check` ok; typecheck and lint without errors; `pnpm exec vitest run --maxWorkers 2` → `Test Files 45 passed (45)`, `Tests 392 passed (392)`; `spec:validate` → `Totals: 6 passed, 0 failed (6 items)`; `skills:check` ok.
+- Coverage (`--maxWorkers 2`) → `All files | 97.42 | 94.15 | 96.59 | 97.84`.
+- `pnpm test:datetime-timezones` → 33/33 in UTC and in Tokyo. `pnpm build` → 242 modules.
+- `CI=true pnpm test:e2e` → `65 passed`, including the tab-panel links and the dates on the comparison and overdue cards, with axe at 390 and 1280 px in light and dark.
+- With the default worker count, this machine under load fails timing tests in S1-07 and S1-14 files too, and so does `develop` itself (8 of 321 under coverage); CI does not run coverage.
+
+**Before the rebuild (Kaio):**
 
 All on Node 22.23.2 and pnpm 12.5.1, branch `feat/s1-17-painel-comercial`, on the final code (after commit `210d10b`, with this document):
 

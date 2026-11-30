@@ -42,3 +42,12 @@
 - [x] 6.3 Map the sample-data and large-percentage tests to the new scenarios (spec only, no code change).
 - [x] 6.4 Refactor: move the sample data generation from `api/` to `lib/` (an `api/*.ts` function only calls the injected transport), with all tests green.
 - [x] 6.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm exec openspec validate add-sales-dashboard --strict --no-interactive`.
+
+## 7. Antonio's review (PR #8, 2026-11-29)
+
+- [x] 7.1 Rebuild on `develop` `6fde183` (#5, #6, #7 merged): merge `develop` and keep only `05994b7..aff58a5`; same 63 files as the original diff; resolve the three test conflicts and the two public variables side by side.
+- [x] 7.2 Red: the comparison card's dates, with both years across New Year; the overdue count's own `Posição em`; the limit of `Próxima semana` after a newer closed week; the failed week's dates hidden; a seller who leaves and returns is not reselected; both tab panels linked (unit and browser). All seven failed on assertions.
+- [x] 7.3 Green: `previousWeekTitle` in `weekly-revenue-view.tsx`; `Posição em` under the count; `latest` taken from the answer without `weekStart`; `weekStart` hidden while the week is in error; the seller filter state reset when the seller leaves; `TabPanel` always rendered with `hidden` and `tabIndex`.
+- [x] 7.4 Alam's review (PR #8): in `example` mode the seller page showed every sample portfolio. Red in `overdue-customers-page.test.tsx` (three rows instead of two); Green: `overdueCustomersQueryOptions(source, "all" | "own")`, the portfolio in the query key, and the sample source returning only `EXAMPLE_OWN_SELLER` for `own`. His second point (the filter coming back) is 7.2/7.3.
+- [x] 7.5 Point the contract references at `361680f` and record decision D10.
+- [x] 7.6 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:datetime-timezones`, `pnpm build`, and `pnpm test:e2e`.
