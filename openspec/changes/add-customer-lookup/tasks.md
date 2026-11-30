@@ -8,7 +8,7 @@
 
 ## 2. Slice 1 — shared pieces and environment: Red, Green, Refactor
 
-- [ ] 2.1 Red checkpoint: explain the first scenarios and intended tests in Portuguese and obtain a fresh user confirmation before writing tests, following citi-tdd-cycle.
+- [x] 2.1 Red checkpoint: explain the first scenarios and intended tests in Portuguese and obtain a fresh user confirmation before writing tests, following citi-tdd-cycle. Confirmed by the user on 2026-11-29; signed phase commits also explicitly authorized.
 - [ ] 2.2 Red: write shared StatusChip tests (different glyph per tone, mandatory label), Button tests (enabled callback once, aria-disabled, focusable/no-op), debounce timing/cancellation tests, and environment default/accepted/rejected-value tests; extend delivery and literal-color coverage where targets exist (T24–T26). Run narrow tests, fix test defects, and retain actual assertion-failure output; import failures alone do not complete Red.
 - [ ] 2.3 Green checkpoint: explain minimal shared/UI/environment changes and obtain fresh confirmation.
 - [ ] 2.4 Green: add StatusChip, Button and use-debounced-value; add the customer source schema/import-meta mapping, .env.example, Docker ARG/ENV and README setting; leave merged helpers/Card unchanged. Run the same narrow tests and retain output.
@@ -91,7 +91,7 @@
 | T26                | Invented examples source setting                                      | 1                   |
 | T29, T30           | Delivery verification and provenance evidence                         | consolidation       |
 
-Execution starts with slice 1's Red explanation/confirmation. No test or production implementation has been written by this planning workflow. The supplied task approval and general tool permissions do not replace the per-phase checkpoints required by citi-tdd-cycle.
+The planning workflow wrote no test or production implementation. Execution status and evidence follow below. General tool permissions do not replace the per-phase checkpoints required by citi-tdd-cycle. The user explicitly requested signed commits for each phase, overriding the skill's usual no-commit workflow restriction.
 
 ## Planning validation evidence — 2026-11-29
 
@@ -111,3 +111,29 @@ node_modules/.bin/openspec validate --all --strict --no-interactive
 ✓ change/railway-build-args
 Totals: 7 passed, 0 failed (7 items)
 ```
+
+## Execution checkpoint — slice 1, environment Red
+
+Started implementation with openspec-apply-change after the user's fresh request to proceed. The first executable subcycle covers the environment portion of T26, using the existing parser so Red fails on behavior assertions rather than missing imports. StatusChip, Button, debounce and architecture-target tests in task 2.2 remain pending; no scope has been dropped and that combined task is not marked complete. The merged shared helpers/Card are reused unchanged.
+
+Tests now require the customer source default in the parsed environment and runtime environment, accept explicit example/api, and reject unknown/empty/uppercase values while naming the setting. Existing exact-default/explicit-value assertions include the new setting. No production code has changed.
+
+Executed command (Node 22, maximum two workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/shared/lib/env/env.test.ts
+```
+
+Actual output excerpts (exit 1):
+
+```text
+src/shared/lib/env/env.test.ts (23 tests | 8 failed)
+AssertionError: expected { …(5) } to deeply equal { …(6) }
+-   "VITE_CUSTOMER_LOOKUP_SOURCE": "example",
+AssertionError: expected { …(5) } to have property "VITE_CUSTOMER_LOOKUP_SOURCE" with value 'example'
+AssertionError: expected [Function] to throw an error
+Test Files  1 failed (1)
+Tests  8 failed | 15 passed (23)
+```
+
+The missing setting is discarded by the current schema; all eight failures are expected behavior assertions, not import or fixture errors. Awaiting a fresh Green confirmation for this environment subcycle: add the enum/default and import-meta mapping, wire Docker ARG/ENV, and document the public setting in .env.example and README. Run these tests plus the existing Docker delivery test. Shared UI/debounce follow their own remaining subcycles; do not implement them under this environment-only Green checkpoint.
