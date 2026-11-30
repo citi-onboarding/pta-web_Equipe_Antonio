@@ -17,8 +17,8 @@
 
 ## 3. Slice 2 — types and consistency: Red, Green, Refactor
 
-- [ ] 3.1 Run pnpm gen:feature customer-lookup at this slice's start; rename/remove every placeholder and its generated test before the first commit, retaining no scaffold implementation as completed product code.
-- [ ] 3.2 Red checkpoint then tests: obtain fresh confirmation; write contract rejection, eligibility equivalence/order, integer/civil-date and CNPJ/leading-zero scenarios using invented fixtures (T11, T13, T16 schema half, T28). Run and record valid assertion failures before production implementation.
+- [x] 3.1 Run pnpm gen:feature customer-lookup at this slice's start; rename/remove every placeholder and its generated test before the first commit, retaining no scaffold implementation as completed product code.
+- [x] 3.2 Red checkpoint then tests: obtain fresh confirmation; write contract rejection, eligibility equivalence/order, integer/civil-date and CNPJ/leading-zero scenarios using invented fixtures (T11, T13, T16 schema half, T28). Run and record valid assertion failures before production implementation. The user explicitly authorized minimal schema/formatter scaffolding in this Red checkpoint.
 - [ ] 3.3 Green checkpoint then implementation: obtain fresh confirmation; implement customer schemas with consistency superRefine and format-cnpj, without checking/recomputing available-credit arithmetic. Run the same tests and record output.
 - [ ] 3.4 Refactor checkpoint then review: obtain fresh confirmation; improve only structure if needed and retain green test output.
 
@@ -260,3 +260,30 @@ Tests  48 passed (48)
 ESLint and Prettier checks on the three shared modules exited 0. The comparison against origin/feat/s1-17-painel-comercial for currency/civil-date helpers, their tests and Card produced no output, confirming unchanged shared files. Full gates and visual/browser verification remain pending for the finished screens.
 
 Next checkpoint is slice 2 Red: generate customer-lookup with the existing generator, remove or rename all placeholders before committing, and write tests for the S1-18 schemas and eligibility consistency plus CNPJ formatting. Validate required fields, statuses, integer amounts/title numbers/days, civil dates, reason/status/title equivalences and reason ordering; explicitly allow received available cents that disagree with the other figures. CNPJ tests cover 14 digits with/without punctuation, unchanged invalid lengths/text and leading-zero customer codes. Obtain fresh user confirmation before starting this phase. Any minimal schema/formatter scaffolding needed to get assertion failures must be explicitly covered by that checkpoint rather than silently treating import failures as Red evidence.
+
+## Execution checkpoint — slice 2, contract and CNPJ Red
+
+The user confirmed this Red phase including minimal scaffolding. Ran the actual pnpm gen:feature customer-lookup script using Node 22/pnpm 12.5.1 (outside the sandbox after the sandbox could not access the pnpm cache). Deleted its placeholder API/query/component and all three generated tests. Replaced the generated types placeholder with the six planned real schema export names temporarily accepting unknown input; the formatter temporarily returns its input. These deliberately incomplete scaffolds are not used by any screen. No original generator placeholder export or test remains. Added the now-existing feature directory to the literal-color guard.
+
+Wrote customer-lookup-schema.test.ts (106 cases), format-cnpj.test.ts (8 cases) and invented fixtures. Coverage includes each required summary/record/title field, summary field types, status/reason values, search envelope and 20-result cap, integer amounts/title numbers/days, valid and invalid calendar dates, all six consistent status/title combinations, inverted allowed values, missing/spurious/mismatched/duplicate/unordered reasons, unchanged negative or arithmetically inconsistent available cents, leading-zero codes, and masked/unmasked/invalid CNPJs.
+
+Executed command:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/features/customer-lookup/__tests__/customer-lookup-schema.test.ts src/features/customer-lookup/__tests__/format-cnpj.test.ts
+```
+
+Actual output excerpts (exit 1):
+
+```text
+src/features/customer-lookup/__tests__/format-cnpj.test.ts (8 tests | 2 failed)
+src/features/customer-lookup/__tests__/customer-lookup-schema.test.ts (106 tests | 84 failed)
+AssertionError: expected true to be false
+AssertionError: expected '12345678000190' to be '12.345.678/0001-90'
+Test Files  2 failed (2)
+Tests  86 failed | 28 passed (114)
+```
+
+All cases collect and execute; failures are behavior assertions, with no missing imports. Passing cases are baseline preservation/valid-input cases under the intentionally permissive schema scaffolding. They do not prove validation is implemented. TypeScript and ESLint checks were run separately on the scaffolds/tests; production validation and HTTP-boundary/component error handling remain pending.
+
+Next Green checkpoint: implement the six Zod schemas and inferred types, with required identity/record/title fields, enum values, integer numbers, z.iso.date dates and a 20-summary cap. Use superRefine to reject eligibility that disagrees with status/title data, allowed/reason emptiness or contract ordering/uniqueness. Do not validate or recalculate available-credit arithmetic. Implement CNPJ masking only when exactly 14 digits are present; otherwise preserve the original input. Run the same 114 tests plus shared and architecture regressions, and commit signed. Await fresh confirmation before this implementation.

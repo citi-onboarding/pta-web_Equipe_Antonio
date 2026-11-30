@@ -14,6 +14,7 @@ const sourceTargets = [
   "src/app/session",
   "src/app/routes/login-page.tsx",
   "src/features/sales-dashboard",
+  "src/features/customer-lookup",
   "src/app/routes/dashboard-page.tsx",
   "src/app/routes/overdue-customers-page.tsx",
   "src/shared/ui/card.tsx",
