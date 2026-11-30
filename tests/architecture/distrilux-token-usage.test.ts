@@ -17,6 +17,31 @@ const tailwindPaletteUtility =
   /(?:^|[\s"'`])(?:[\w-+:]*:)*(?:bg|text|border|ring|fill|stroke|outline|divide|from|via|to|decoration|placeholder)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:\d{2,3}|\[))/gi;
 const literalColor =
   /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(|\b(?:oklch|oklab)\s*\(|\bcolor\s*\(\s*(?:srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)(?=\s)/gi;
+const paintProperty =
+  "(?:[a-z-]*color|background|border(?:-?(?:top|right|bottom|left|block|inline))?|outline|(?:box|text)-?shadow|fill|stroke)";
+const quotedPaint = new RegExp(
+  String.raw`\b${paintProperty}["']?\s*[:=]\s*(?:\{\s*)?(['"])(.*?)\1`,
+  "gi",
+);
+const cssPaint = new RegExp(
+  String.raw`(?:^|[;{])\s*${paintProperty}\s*:\s*([^;{}'"]+)`,
+  "gi",
+);
+const arbitraryPaint = new RegExp(
+  String.raw`(?:\b(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|outline|divide(?:-[xy])?|from|via|to|decoration|placeholder|accent|caret|shadow)-\[(?:color:)?|\[${paintProperty}:)([^\]]+)\]`,
+  "gi",
+);
+const allowedColorKeywords = new Set([
+  "black",
+  "white",
+  "currentcolor",
+  "transparent",
+  "inherit",
+  "initial",
+  "revert",
+  "revert-layer",
+  "unset",
+]);
 const spacingUtility =
   /(?<![\w-])(-?(?:p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-(?:\[[^\]\s]+\]|\d+(?:\.\d+)?|auto|px|full))(?![\w/-])/g;
 const spacingScale = new Set(["0", "1", "2", "3", "4", "6", "8", "12", "16"]);
@@ -49,7 +74,32 @@ function findTokenViolations(source: string): string[] {
   return [
     ...[...source.matchAll(tailwindPaletteUtility)].map((match) => match[0]),
     ...[...source.matchAll(literalColor)].map((match) => match[0]),
+    ...findNamedColors(source),
   ];
+}
+
+function findNamedColors(source: string): string[] {
+  const paintValues = [
+    ...Array.from(source.matchAll(quotedPaint), (match) => match[2]),
+    ...Array.from(source.matchAll(cssPaint), (match) => match[1]),
+    ...Array.from(source.matchAll(arbitraryPaint), (match) =>
+      match[1].replaceAll("_", " "),
+    ),
+  ];
+  const { style } = document.createElement("span");
+
+  return paintValues.flatMap((value) =>
+    (value.replace(/url\([^)]*\)/gi, "").match(/[\w-]+/g) ?? []).filter(
+      (word) => {
+        if (!/^[a-z][a-z-]*$/i.test(word)) return false;
+        if (allowedColorKeywords.has(word.toLowerCase())) return false;
+        // Use the CSS parser already available in the test environment.
+        style.color = "";
+        style.color = word;
+        return style.color !== "";
+      },
+    ),
+  );
 }
 
 function findSpacingViolations(source: string, relativePath = ""): string[] {
@@ -75,6 +125,14 @@ describe("DistriLux token usage guard", () => {
     ['style={{ color: "#123abc" }}', "#123abc"],
     ['style={{ color: "rgb(1, 2, 3)" }}', "rgb("],
     ['style={{ color: "hsl(1 2% 3%)" }}', "hsl("],
+    ['style={{ color: "red" }}', "red"],
+    ['style={{ "backgroundColor": "LightSeaGreen" }}', "LightSeaGreen"],
+    ['style={{ border: "1px solid tomato" }}', "tomato"],
+    ['<path fill="rebeccapurple" />', "rebeccapurple"],
+    [".panel { border-color: navy; }", "navy"],
+    ['className="hover:bg-[red]/50"', "red"],
+    ['className="text-[color:goldenrod]"', "goldenrod"],
+    ['className="[outline-color:coral]"', "coral"],
   ])("recognizes %s as an unapproved color", (source, expected) => {
     expect(
       findTokenViolations(source).some((value) => value.includes(expected)),
@@ -86,6 +144,16 @@ describe("DistriLux token usage guard", () => {
       findTokenViolations(
         'className="mt-4 bg-surface text-ink border-line-forte"',
       ),
+    ).toEqual([]);
+  });
+
+  it("allows approved color keywords, token references and color names in copy", () => {
+    expect(
+      findTokenViolations(`
+        <p className="bg-transparent text-[var(--ink)] bg-black/50">red</p>
+        <path fill="currentColor" stroke="none" />
+        <span style={{ color: "var(--ink)", backgroundColor: "white" }} />
+      `),
     ).toEqual([]);
   });
 
