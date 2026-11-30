@@ -430,3 +430,22 @@ Tests  18 failed | 6 passed (24)
 All 24 cases execute. The failures expose absent key inputs, trim/enabling and selective retry behavior; cancellation and ordinary one-retry baseline cases already pass. This proves query-only Red, not the pending page debounce/input/error scenarios of the full slice.
 
 Next Green checkpoint: implement source-kind/input-specific keys, trimmed search request/key, enabled only for at least two trimmed characters, and a shared local retry predicate that excludes ApiError 400/401/403/404 and ApiContractError while allowing one retry otherwise. Preserve forwarded signals and the app's stale time, without adding prior-key placeholder data or persistence. Run these 24 tests plus the existing feature/shared/delivery/color regressions, then commit signed. Await fresh user confirmation before implementation.
+
+## Execution checkpoint — slice 4, query-only Green (2026-11-30)
+
+The user confirmed Green. Search keys include source kind and trimmed text, record keys include source kind and code, and searches shorter than two trimmed characters are disabled. Both reads forward the query cancellation signal and share a retry predicate excluding contract failures and HTTP 400/401/403/404, allowing one retry otherwise. No persistence or placeholder data was added. Page integration remains pending; tasks 5.1 and 5.2 are not complete.
+
+Executed under Node 22 with at most two workers:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/features/customer-lookup src/shared/ui/status-chip.test.tsx src/shared/ui/button.test.tsx src/shared/lib/use-debounced-value.test.ts src/shared/lib/env/env.test.ts tests/delivery/dockerfile.test.ts tests/architecture/literal-colors.test.ts
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  11 passed (11)
+Tests  230 passed (230)
+```
+
+Node 22 typecheck and feature ESLint exited 0. Next Refactor: review the retry predicate and option construction for clarity without behavior changes, then rerun the same tests. Obtain fresh user confirmation before Refactor.
