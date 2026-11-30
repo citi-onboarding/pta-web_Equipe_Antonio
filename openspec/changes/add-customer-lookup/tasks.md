@@ -178,3 +178,25 @@ Tests  24 passed (24)
 ```
 
 Prettier check passed on schema, environment loader/tests, README and this change's artifacts. `git diff --check` exited 0 without output. Environment subcycle is complete; the rest of slice 1 is pending. Next Red checkpoint covers StatusChip glyph/label, Button focusable unavailability/no-op and enabled callback, and debounce timing/reset/unmount behavior. Obtain fresh user confirmation before writing those tests. The setting is configured but customer screens and API/example sources are not implemented yet; this is not full S1-19 completion.
+
+## Execution checkpoint — slice 1, shared test preparation (Red not yet proven)
+
+The user confirmed writing the shared tests after the Refactor checkpoint. Added 18 test cases across status-chip.test.tsx (four cases: each tone's visible label/glyph and distinct glyphs), button.test.tsx (nine cases: each variant/size's enabled callback and focusable aria-disabled keyboard/pointer no-op with accessible explanation, plus no form submission), and use-debounced-value.test.ts (five cases: initial value, exact 300 ms boundary, reset on new input, generic value identity and pending timer cancellation on unmount). Only tests and this execution record changed; the real modules are not mocked or implemented.
+
+Executed command:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/shared/ui/status-chip.test.tsx src/shared/ui/button.test.tsx src/shared/lib/use-debounced-value.test.ts
+```
+
+Actual output excerpts (exit 1):
+
+```text
+Error: Failed to resolve import "./use-debounced-value"
+Error: Failed to resolve import "./button"
+Error: Failed to resolve import "./status-chip"
+Test Files  3 failed (3)
+Tests  no tests
+```
+
+This is collection failure because the new modules do not exist, not valid behavior-based Red evidence. Task 2.2 remains incomplete. Do not claim these assertions ran or proceed to Green on this evidence. To reach assertion failures, the proposed next step is minimal real module scaffolding: StatusChip renders its label without a glyph, Button renders its native control without the final disabled behavior, and useDebouncedValue returns the incoming value immediately. Those deliberately incomplete implementations would let the actual tests exercise and reject missing behavior. Since the current Red rule disallows production edits, obtain an explicit user exception for this scaffolding before creating it; then rerun and record actual assertion failures, pause, and explain the proper Green implementation separately.
