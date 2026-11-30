@@ -62,6 +62,6 @@ Rejected because the protected callback clears the session cache before settleme
 
 - [ADR-0002](0002-tab-scoped-portal-session.md)
 - [ADR-0003](0003-sign-out-always-ends-the-browser-session.md)
-- [Design](../../openspec/changes/add-customer-lookup/design.md)
-- [Auth delta](../../openspec/changes/add-customer-lookup/specs/auth/spec.md)
+- [Design](../../openspec/changes/archive/2026-11-30-add-customer-lookup/design.md)
+- [Auth delta](../../openspec/changes/archive/2026-11-30-add-customer-lookup/specs/auth/spec.md)
 - [Change summary](../changes/add-customer-lookup.md)
