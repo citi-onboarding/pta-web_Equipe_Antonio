@@ -54,12 +54,25 @@ The portal SHALL show each result as a card with the company name linking to `/c
 
 ### Requirement: Current search and read failures take precedence
 
-The portal SHALL show `Carregando…` while awaiting a requested answer and SHALL never show an abandoned search's results in place of the current term. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 403 and 404 messages. Failures MUST NOT fall back to examples.
+The portal SHALL show `Carregando…` while awaiting a requested answer, except while a newer customer search is pending after a successful one: it SHALL then keep the last successful results, mark that list as busy and show the status `Atualizando…` until the new answer arrives. The 20-result notice applies to the results on screen. Text shorter than two characters MUST remove those results, and results removed by a failure MUST NOT come back. An abandoned search's late answer SHALL never be shown. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 403 and 404 messages. Failures MUST NOT fall back to examples.
 
 #### Scenario: Late abandoned answer
 
 - **WHEN** `ab` is requested, `abc` is subsequently requested and answered, and the delayed `ab` answer finally arrives
 - **THEN** only the `abc` results remain visible
+
+#### Scenario: Previous results stay while the next search is pending
+
+- **WHEN** a search has succeeded and the user types another character
+- **THEN** during the delay and the request the previous results stay visible, the list is marked busy and the status `Atualizando…` appears
+- **AND** when the new answer arrives only it is shown, without `Atualizando…`
+- **AND** a first search, with no earlier result, shows `Carregando…` instead
+
+#### Scenario: A refined search fails
+
+- **WHEN** a search has succeeded, the user types more characters and that search fails with 500
+- **THEN** the earlier results disappear and only the generic error and retry action appear
+- **AND** the earlier results do not come back while retrying or typing again
 
 #### Scenario: A new search fails after a successful one
 

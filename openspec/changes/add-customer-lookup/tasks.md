@@ -964,3 +964,22 @@ Actual output (exit 0):
 Test Files  1 passed (1)
 Tests  83 passed (83)
 ```
+
+## Review fix 4.2 — results stay while typing: Red (2026-11-30)
+
+The review found that every keystroke replaced the results with `Carregando…`. Updated the requirement "Current search and read failures take precedence", added the scenarios "Previous results stay while the next search is pending" and "A refined search fails", and replaced the "do not retain another key's data" decision in design.md before testing. The existing loading test now covers the first search only. No production code changed.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/routes/customers-page.test.tsx src/app/providers.test.tsx -t "updating|on screen|refined|abandoned|refinement"
+```
+
+Actual output excerpts (exit 1):
+
+```text
+× keeps the last results, marked as updating, until the next answer
+× keeps the 20-result notice with the results that are on screen
+× never shows the late answer of an abandoned refinement
+Tests  3 failed | 3 passed | 76 skipped (82)
+```
+
+The three failures are the new behavior. The other three cases already pass and are regression guards, not Red evidence: the earlier abandoned-answer test, a refined search failing with 500 (also while retrying), and a refined search returning 401 over earlier results (session ends and the cache stays empty).
