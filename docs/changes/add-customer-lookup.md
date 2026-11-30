@@ -38,6 +38,20 @@ Token migration remains deferred to a separate change without an assigned owner.
 
 Commands ran with Node 22 and the scratchpad pnpm shim on PATH. Full command logs were captured in the session scratchpad; excerpts below are actual outputs, not CI claims.
 
+The following table preserves the original validation run (652 tests). The latest test-only correction was validated on 2026-11-30 with Node 22, pnpm 12.5.1 and `VITEST_MAX_WORKERS=2`:
+
+| Command                                                                 | Latest result                                                                                                               |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm exec vitest run src/app/router.test.tsx -t 'denies ADMIN access'` | `Tests 2 passed`, 77 skipped; both customer routes deny ADMIN in API mode with zero customer requests                       |
+| `pnpm format:check`                                                     | `All matched files use Prettier code style!`                                                                                |
+| `pnpm verify`                                                           | `Test Files 55 passed (55)`; `Tests 658 passed (658)`; OpenSpec `Totals: 7 passed, 0 failed (7 items)`; skills check passed |
+| `pnpm test:coverage`                                                    | 658 tests passed; statements 97.7%, branches 95.02%, functions 97.29%, lines 98.13%; existing thresholds preserved          |
+| `pnpm build`                                                            | `265 modules transformed`; `built in 494ms`                                                                                 |
+
+The earlier independent gate-2 run at `af5f090` also passed all 71 e2e tests and both timezone runs (33 tests each). E2E was not repeated for this test-only correction: production UI and routing are unchanged. Verify and coverage ran outside the sandbox because a repository test's child `git` process is blocked there with `EPERM`. Logs for this correction are `/tmp/s1-19-fix-verify.log`, `/tmp/s1-19-fix-coverage.log` and `/tmp/s1-19-fix-build.log`.
+
+Historical validation run:
+
 | Command                                                           | Result                                                                                                                      |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm format:check`                                               | `All matched files use Prettier code style!`                                                                                |
@@ -59,7 +73,7 @@ Browser customer tests include eight axe analyses with wcag2a/wcag2aa/wcag21a/wc
 
 Sample identity scan: 30 records, 106 distinct terms, two spreadsheets, one CSV, 18 PDFs, 21 text-bearing source documents, **0 occurrences**. Three PDFs had no extractable text. All four pages of those three PDFs were subsequently rendered and visually checked against the sample identities, with no collision observed. This manual check is distinct from the automated zero-occurrence result; OCR was unavailable. Script and client materials remain outside the repository. The task's real example names were deliberately replaced by invented Pitanga/Marina identities.
 
-CI and independent gate 2 have not run for this reviewed SHA. Passing suites do not replace the pending final acceptance-subassertion audit recorded in tasks.md. No Docker image/container test applies under the approved task scope; the Dockerfile delivery unit test ran inside verify.
+Independent gate 2 failed at `af5f090` because T20 did not directly prove ADMIN denial without customer requests on both routes in API mode. The correction adds those two regression cases with MSW request counters; no production change was needed. A new committed SHA and another independent gate-2 round remain pending. CI remains pending. No Docker image/container test applies under the approved task scope; the Dockerfile delivery unit test ran inside verify.
 
 ## Related artifacts
 

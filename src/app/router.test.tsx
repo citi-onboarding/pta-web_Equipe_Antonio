@@ -232,17 +232,31 @@ describe("application router", () => {
     },
   );
 
-  it("denies ADMIN access to the customer record route", async () => {
-    renderPortal(cases[3], "/clientes/C9001");
+  it.each(["/clientes", "/clientes/C9001"])(
+    "denies ADMIN access to %s without requesting customers in API mode",
+    async (path) => {
+      customerSource.kind = "api";
+      let customerRequests = 0;
+      const rejectCustomerRequest = () => {
+        customerRequests += 1;
+        return new HttpResponse(null, { status: 403 });
+      };
+      server.use(
+        http.get(`${apiOrigin}/api/v1/customers`, rejectCustomerRequest),
+        http.get(`${apiOrigin}/api/v1/customers/:code`, rejectCustomerRequest),
+      );
+      renderPortal(cases[3], path);
 
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Você não tem acesso a esta página",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
-  });
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
+      expect(customerRequests).toBe(0);
+    },
+  );
 
   it("redirects a visitor from the customer record to sign-in", async () => {
     const router = renderVisitor("/clientes/C9001");

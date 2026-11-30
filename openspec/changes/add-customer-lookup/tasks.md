@@ -877,3 +877,35 @@ PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_mod
 Actual output (exit 0): 2 files passed; 100 tests passed. Typecheck and targeted ESLint exited 0. These passing regressions address the corresponding T01/T02/T07/T08/T10/T12/T15 audit gaps. Exact full-table traceability still needs independent review; latest full-gate counts predate these additional tests.
 
 Tesseract is unavailable. Rendered all three image-only PDFs using pdftoppm into the session scratchpad: page counts 1, 1 and 2. Visually read all four pages and compared identity-bearing names/CNPJs/codes against the invented samples; no sample identity collision observed. This is a separate manual visual check, not an OCR/automated zero-occurrence result. Automated extraction remains 0 matches in readable source text with 3 image-only PDFs. No client document content or rendered source image is committed. The change summary now distinguishes these two evidence types.
+
+## Gate-2 T20 correction — 2026-11-30
+
+Independent gate 2 returned FAIL for `af5f090`: the ADMIN record test used example mode and did not count customer requests; the list route also needed an explicit case. Replaced that single test with API-mode cases for `/clientes` and `/clientes/C9001`. Both install MSW handlers counting customer search and record requests and assert the access-denied heading, no customer identity and zero requests. This closes the T20 evidence gap in the historical audit above. Existing authorization behavior and production code are unchanged; these are passing regression tests, not Red-phase evidence.
+
+Actual Node 22 / pnpm 12.5.1 outputs with `VITEST_MAX_WORKERS=2` (all exit 0):
+
+```text
+pnpm exec vitest run src/app/router.test.tsx -t 'denies ADMIN access'
+Test Files 1 passed (1)
+Tests 2 passed | 77 skipped (79)
+
+pnpm format:check
+All matched files use Prettier code style!
+
+pnpm verify
+Test Files 55 passed (55)
+Tests 658 passed (658)
+Totals: 7 passed, 0 failed (7 items)
+Skills check passed.
+
+pnpm test:coverage
+Test Files 55 passed (55)
+Tests 658 passed (658)
+Statements 97.7%; branches 95.02%; functions 97.29%; lines 98.13%.
+
+pnpm build
+265 modules transformed
+built in 494ms
+```
+
+Verify and coverage ran outside the sandbox to allow the existing skills test to spawn `git`. The earlier gate-2 e2e result remains 71 passed; no UI, production route or delivery change required another browser run for this correction. Updated the change summary with current results and retained its historical validation evidence. No new ADR is warranted for test coverage of an existing authorization invariant. Commit and independent gate-2 rerun remain pending; the recorded FAIL still covers only `af5f090`.
