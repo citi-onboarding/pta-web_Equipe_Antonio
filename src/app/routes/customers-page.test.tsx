@@ -123,9 +123,11 @@ describe("customer search page", () => {
       expect(screen.getByText("Ativo")).toBeVisible();
       expect(screen.getByText("Bloqueado")).toBeVisible();
       expect(screen.queryByText(/R\$/)).not.toBeInTheDocument();
-      expect(screen.queryByText("Marina Teixeira")).toBe(
-        role === "SELLER" ? null : expect.any(HTMLElement),
-      );
+      if (role === "SELLER") {
+        expect(screen.queryByText("Marina Teixeira")).not.toBeInTheDocument();
+      } else {
+        expect(screen.getByText("Marina Teixeira")).toBeVisible();
+      }
       expect(requests).toEqual([
         { url: `${url}?search=pitanga`, authorization: "Bearer test-token" },
       ]);

@@ -96,7 +96,11 @@ const cases = [
 
 // Destinations with content of their own; every other destination is still
 // a title-only placeholder (portal-navigation, add-sales-dashboard).
-const pagesWithContent = new Set(["/painel", "/clientes-em-atraso"]);
+const pagesWithContent = new Set([
+  "/painel",
+  "/clientes",
+  "/clientes-em-atraso",
+]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
@@ -209,6 +213,14 @@ describe("application router", () => {
         name: title,
       });
       expect(content).toHaveTextContent(title);
+      if (path === "/clientes") {
+        expect(heading).toHaveTextContent("Clientes");
+        expect(content).toHaveTextContent(
+          user.role === "SELLER"
+            ? "Mostrando só a sua carteira."
+            : "Clientes de todas as carteiras.",
+        );
+      }
       if (!pagesWithContent.has(path)) {
         expect(content.textContent).toBe(heading.textContent);
       }

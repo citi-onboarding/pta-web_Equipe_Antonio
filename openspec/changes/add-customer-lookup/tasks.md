@@ -38,8 +38,8 @@
 
 ## 6. Slice 5 — search page: Red, Green, Refactor
 
-- [ ] 6.1 Red checkpoint then tests: obtain fresh confirmation; write API-mode MSW page tests for two result cards, roles/captions/seller visibility/no money, empty/19/20 results, no URL/storage data, sample notice/no requests, source failure/no fallback and cache reuse (T01, T04–T06, T15). Retain valid assertion failures.
-- [ ] 6.2 Green checkpoint then implementation: obtain fresh confirmation; add role-aware app source hook, search box/results/states and CustomersPage composition with transient text; wire existing /clientes createPage to user.role. Include new existing source targets in the architecture guard without duplicate Card target. Run relevant tests and record output.
+- [x] 6.1 Red checkpoint then tests: obtain fresh confirmation; write API-mode MSW page tests for two result cards, roles/captions/seller visibility/no money, empty/19/20 results, no URL/storage data, sample notice/no requests, source failure/no fallback and cache reuse (T01, T04–T06, T15). Retain valid assertion failures.
+- [x] 6.2 Green checkpoint then implementation: obtain fresh confirmation; add role-aware app source hook, search box/results/states and CustomersPage composition with transient text; wire existing /clientes createPage to user.role. Include new existing source targets in the architecture guard without duplicate Card target. Run relevant tests and record output.
 - [ ] 6.3 Refactor checkpoint then review: obtain fresh confirmation; keep rendering and orchestration separated without cross-feature imports, rerun tests and record output.
 
 ## 7. Slice 6 — record and routes: Red, Green, Refactor
@@ -481,3 +481,24 @@ Tests  12 failed (12)
 All tests collected and failed on the missing page behavior, not imports. An unused test import was removed after the run; typecheck and targeted lint were checked separately. The page, query integration and UI are not complete.
 
 Next Green checkpoint: implement the role-aware example/API source hook with the protected client; compose a labelled controlled search with maxLength 100, 300 ms debounce and trimmed minimum; render role captions, sample notice, loading, errors/retry, empty and 20-result notices, and result cards with identity/status, seller visibility and links, using the existing shared controls and semantic colors. Wire the /clientes route with user.role and make only the authorized one-line role-prop updates to existing session tests; adjust the existing router's Clientes placeholder assertion without weakening other destinations. Preserve search only in React state and never send requests in example mode. Run the page tests and relevant router/session regressions, then commit signed. Page-level stale/error/storage and paste tests remain to be completed in the page cycle. Await fresh user confirmation before Green.
+
+## Execution checkpoint — search page Green (2026-11-30)
+
+The user confirmed Green. Implemented the role-aware source hook (sample mode by default; API mode uses the protected client), the controlled search UI, 300 ms debounce, trimmed minimum, maximum input length, role captions, sample notice, loading/error/retry, result cards, and 20-result notice. Seller cards omit the seller field; all cards omit credit figures. The route passes the authenticated role, and the two existing session tests now pass that role into the page. Updated the router destination assertion to check the page heading and role-appropriate caption. Added the route and source hook to the literal-color guard.
+
+The first focused run exposed that `useQuery` with an empty disabled key still created a query-cache entry when the page mounted. To avoid recreating protected query state after a cache clear, the query component now mounts only after a valid term finishes debouncing. The router role caption assertion was also corrected for MANAGER and FINANCE.
+
+Focused verification (Node 22, maximum two Vitest workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/routes/customers-page.test.tsx src/app/router.test.tsx src/app/session/session-cache.test.tsx src/app/session/session-sign-out.test.tsx tests/architecture/literal-colors.test.ts
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  5 passed (5)
+Tests  93 passed (93)
+```
+
+`PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. Targeted ESLint over changed TS/TSX files exited 0. Prettier wrote the changed TS/TSX files. The network-backed `npx -y pnpm@12.5.1` wrapper could not resolve `registry.npmjs.org` (EAI_AGAIN); already installed repository executables were used instead. Page-level stale-answer/error/storage and paste coverage remain pending; this Green does not complete the page slice. The next action is a Refactor review, requiring a fresh user confirmation.

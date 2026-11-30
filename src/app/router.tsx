@@ -22,7 +22,9 @@ import { SessionBoundary } from "./session/session-boundary";
 import { SessionIndex, SessionPage } from "./session/session-route-pages";
 
 const pages = {
-  [navigation.customers.path]: () => <CustomersPage />,
+  [navigation.customers.path]: (user: PortalUser) => (
+    <CustomersPage role={user.role} />
+  ),
   [navigation.orders.path]: (user: PortalUser) => (
     <OrdersPage role={user.role} />
   ),
