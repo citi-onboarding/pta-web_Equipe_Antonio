@@ -7,7 +7,7 @@ export function HomePage() {
         <p className="text-azul text-sm font-semibold tracking-widest uppercase">
           React and Vite scalable core
         </p>
-        <h1 className="text-ink mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">
+        <h1 className="font-display text-ink mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">
           Start with enforced architecture, not accidental conventions.
         </h1>
         <p className="text-ink-muted mt-6 text-lg leading-8">

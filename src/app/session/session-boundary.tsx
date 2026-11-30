@@ -30,7 +30,11 @@ function SessionUnavailable({
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center gap-4 px-5 py-8">
       <div role="alert">
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-xl font-semibold"
+        >
           Não foi possível conectar ao portal agora.
         </h1>
       </div>

@@ -25,7 +25,7 @@ export function CustomerResultsList({
             aria-label={customer.companyName}
             className="min-w-0 rounded-lg border border-current/20 p-5"
           >
-            <h2 className="mb-3 text-lg font-semibold break-words">
+            <h2 className="font-display mb-3 text-lg font-semibold break-words">
               <Link
                 to={`/clientes/${encodeURIComponent(customer.code)}`}
                 className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"

@@ -55,7 +55,7 @@ function SignInField({
         spellCheck={spellCheck}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="border-line-forte bg-surface text-ink focus:border-azul h-12 rounded-md border px-4"
+        className="border-line-forte bg-surface text-ink focus:border-azul focus-visible:outline-azul h-12 rounded-md border px-4 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
       />
       {error ? <p id={errorId}>{error}</p> : null}
     </div>

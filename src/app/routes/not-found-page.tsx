@@ -4,7 +4,7 @@ export function NotFoundPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-20">
       <p className="text-azul text-sm font-semibold">404</p>
-      <h1 className="text-ink mt-3 text-4xl font-semibold">
+      <h1 className="font-display text-ink mt-3 text-4xl font-semibold">
         Página não encontrada
       </h1>
       <p className="text-ink-muted mt-4">O endereço solicitado não existe.</p>

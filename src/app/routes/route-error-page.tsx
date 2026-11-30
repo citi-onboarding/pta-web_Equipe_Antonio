@@ -13,7 +13,7 @@ export function RouteErrorPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-20">
-      <h1 className="text-ink text-4xl font-semibold">
+      <h1 className="font-display text-ink text-4xl font-semibold">
         Não foi possível abrir esta página
       </h1>
       <p className="text-ink-muted mt-4">
