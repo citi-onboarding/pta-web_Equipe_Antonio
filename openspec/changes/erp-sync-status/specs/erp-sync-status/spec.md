@@ -65,7 +65,7 @@ The portal SHALL request status from the DistriLux API with the authenticated po
 
 #### Scenario: T09 — Only a confirmed session reads the status
 
-- **WHEN** the portal has no confirmed session or is showing a preview-only layout
+- **WHEN** the portal has no confirmed session
 - **THEN** it sends no status request.
 - **WHEN** it has a confirmed session
 - **THEN** the status request uses the Bearer header and goes to the configured DistriLux API.
@@ -73,6 +73,8 @@ The portal SHALL request status from the DistriLux API with the authenticated po
 - **THEN** the previous timestamp disappears and no retry or scheduled request is issued for the rejected session.
 - **AND** leaving and returning to the header after the normal cache lifetime sends no status request with the same rejected session.
 - **AND** a new confirmed session resumes the query without displaying the previous session's cached status.
+- **WHEN** the person selects `Sair` (S1-07) while the badge shows a timestamp
+- **THEN** the portal opens `/entrar` and sends no further status request.
 
 #### Scenario: T12 — Sign-in enables status on the standard portal route
 
