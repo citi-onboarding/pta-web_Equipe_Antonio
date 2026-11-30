@@ -121,6 +121,9 @@ function tokenFor(user: TestUser) {
 // so the guard renders the layout without a new GET /api/v1/auth/me.
 function renderPortal(user: TestUser, path = "/") {
   const queryClient = createQueryClient();
+  queryClient.setDefaultOptions({
+    queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
+  });
   queryClient.setQueryData(sessionQueryKey, {
     id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
     ...user,
@@ -207,7 +210,9 @@ describe("application router", () => {
         within(main).getByRole("link", { name: "← Clientes" }),
       ).toHaveAttribute("href", "/clientes");
       expect(
-        within(main).getByRole("link", { name: "Clientes" }),
+        within(
+          screen.getByRole("navigation", { name: "Menu principal" }),
+        ).getByRole("link", { name: "Clientes" }),
       ).toHaveAttribute("aria-current", "page");
       expect(main).toHaveTextContent("Limite disponível");
       expect(main).toHaveTextContent("R$ 50.000,00");

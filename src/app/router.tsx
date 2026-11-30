@@ -7,6 +7,7 @@ import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
 import { ContractsPage } from "./routes/contracts-page";
 import { CustomersPage } from "./routes/customers-page";
+import { CustomerDetailPage } from "./routes/customer-detail-page";
 import { DashboardPage } from "./routes/dashboard-page";
 import { DocumentTriagePage } from "./routes/document-triage-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
@@ -49,6 +50,15 @@ function createProtectedChildren(): RouteObject[] {
       path,
       element: <SessionPage path={path} createPage={createPage} />,
     })),
+    {
+      path: "clientes/:code",
+      element: (
+        <SessionPage
+          path={navigation.customers.path}
+          createPage={(user) => <CustomerDetailPage role={user.role} />}
+        />
+      ),
+    },
   ];
 }
 

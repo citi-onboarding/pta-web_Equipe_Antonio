@@ -46,7 +46,7 @@
 
 - [x] 7.1 Red checkpoint then tests: obtain fresh confirmation; write record identity/credit/date/tabular-number/no-recompute/empty-title, all restriction combinations, focusable no-op action/description, inconsistent response, 403/404/400/500/network/retry and long-code cases (T07–T13, T21). Retain valid assertion-failure evidence.
 - [x] 7.2 Red: add production-tree route tests for all permitted roles, ADMIN, visitor, current Clientes link and trailing slash (T20); replace only the Clientes placeholder-content assertion, preserving all other destination cases (T27). Existing session-cache/session-sign-out tests allow only createPage={(user) => <CustomersPage role={user.role} />} changes.
-- [ ] 7.3 Green checkpoint then implementation: obtain fresh confirmation; add record header/credit/overdue/new-order pieces, detail page and protected detail route using the existing customer permission, and the exact fixed Portuguese copy. Keep the action always unavailable. Run narrow and existing router/session tests, recording output.
+- [x] 7.3 Green checkpoint then implementation: obtain fresh confirmation; add record header/credit/overdue/new-order pieces, detail page and protected detail route using the existing customer permission, and the exact fixed Portuguese copy. Keep the action always unavailable. Run narrow and existing router/session tests, recording output.
 - [ ] 7.4 Refactor checkpoint then review: obtain fresh confirmation; improve structure without behavior changes, run relevant tests and record output.
 
 ## 8. Slice 7 — protected 401 and user replacement: Red, Green, Refactor
@@ -552,3 +552,24 @@ Tests  19 failed | 51 passed (70)
 ```
 
 The 19 failures are assertion failures against the current 404 route: the authorized roles cannot render the record, ADMIN is not reaching the route guard, and record UI/error assertions find no record page. The trailing-slash list case passes. There are no unresolved imports or missing fixtures. `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0, and `git diff --check` exited 0. No production code changed in Red.
+
+## Execution checkpoint — customer record Green (2026-11-30)
+
+The user confirmed Green. Added the protected `/clientes/:code` route using the same customer-list permission check, plus the record page and render-only header, credit box, overdue-title list and unavailable-order block. The page uses the injected API/example source and existing record query options. It shows the source-provided available cents verbatim, formats civil dates without timestamp parsing, maps every received restriction reason in order, keeps the order control focusable and no-op, and shows the specific 403/404 copy or the generic retry state. Example mode labels the record and does not call the customer API. The detail route is now covered by the literal-color architecture guard.
+
+The first Green regression run exposed a test assertion that looked for the `Clientes` navigation link inside `<main>`; the menu is outside `<main>`, so the assertion was corrected to inspect the navigation region. Retry tests were made deterministic by setting zero retry delay in the router test helper. Once assertions reached the rendered record, they also showed the code/CNPJ needed `tabular-nums` on the value elements themselves; the header now applies it to each value.
+
+Executed focused command (Node 22, two Vitest workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/router.test.tsx src/app/routes/customers-page.test.tsx src/features/customer-lookup tests/architecture/literal-colors.test.ts --reporter=dot
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  8 passed (8)
+Tests  275 passed (275)
+```
+
+`PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. Targeted ESLint on all new/changed production UI files and the literal-color guard exited 0. The next phase is Refactor review; the protected 401 slice and full verification remain pending.
