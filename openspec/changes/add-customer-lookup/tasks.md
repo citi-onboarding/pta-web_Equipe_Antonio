@@ -34,6 +34,7 @@
 - [ ] 5.1 Red checkpoint then tests: obtain fresh confirmation; test trimmed two-character enabling/300 ms debounce/Enter/maxLength, late-answer isolation, retry counts and error precedence/new-term retry with real query orchestration (T02, T03, T17, T21; T15 cache reuse). Retain valid failing assertions.
 - [ ] 5.2 Green checkpoint then implementation: obtain fresh confirmation; add query options with source/input keys, selective retry and no prior-key placeholders; add the minimal page orchestration needed for these scenarios. Record the same tests passing.
 - [ ] 5.3 Refactor checkpoint then review: obtain fresh confirmation; keep all prior source/query tests green and record output.
+- [x] 5.4 Complete the query-only Red subcycle with explicitly authorized minimal query-option scaffolding; keep page debounce/loading/error/input scenarios in 5.1 pending until actual page wiring.
 
 ## 6. Slice 5 — search page: Red, Green, Refactor
 
@@ -403,3 +404,29 @@ Tests  206 passed (206)
 Node 22 typecheck, feature ESLint, feature Prettier and git diff --check exited 0. Slice 3 is complete; queries, customer pages/routing, global 401 and browser verification remain pending.
 
 Next checkpoint is slice 4 Red, beginning with query orchestration: query keys must contain source kind plus trimmed search/code; short text must not enable a search; reads must pass cancellation signals, reuse fresh cached answers and isolate different terms/codes/sources; retries must reject 400/401/403/404/contract failures and allow the app's one retry for other failures. Use the real source/API with MSW and a real query client, not mocked query hooks. Add minimal query-option scaffolding only if explicitly authorized to execute assertions. Debounce/page loading/error/late-answer integration and input-length/Enter scenarios remain part of the subsequent page-wiring portion, not silently dropped. Obtain fresh user confirmation before starting Red.
+
+## Execution checkpoint — slice 4, query-only Red (2026-11-30)
+
+The user confirmed the query-only Red phase including a minimal options scaffold. Added customer-lookup-queries.test.ts with 24 cases using real QueryClient/QueryObserver, real sources and MSW-controlled HTTP. The query client retains the app's one retry and 60-second stale time; only retryDelay is zeroed for deterministic fast failure tests. Deferred responses drive late-answer and cancellation scenarios without sleeping or mocking query hooks.
+
+Cases assert exact source/input keys, trimmed requests/fresh reuse, record-code separation, API/example separation, no observed query for empty/one-character/space-padded-short input, abandoned-term isolation, zero retries for 400/401/403/404/invalid contracts on both endpoints, one retry for server/network failures, recovery after the permitted retry, and HTTP abort after query cancellation. The authorized options scaffold delegates reads/signals but deliberately uses a shared incomplete key and omits enabling/trim/retry policy. It is not wired to any app page.
+
+Fixed a test helper's overly narrow inferred callback return type during Red; final typecheck, feature ESLint and feature Prettier pass. Executed final narrow command:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/features/customer-lookup/__tests__/customer-lookup-queries.test.ts --reporter=dot
+```
+
+Actual output excerpts (exit 1, no unhandled errors):
+
+```text
+AssertionError: expected [ 'customer-lookup' ] to deeply equal [ 'customer-lookup', 'api', …(2) ]
+Expected: http://localhost:3001/api/v1/customers?search=pitanga
+Received: http://localhost:3001/api/v1/customers?search=++pitanga++
+Test Files  1 failed (1)
+Tests  18 failed | 6 passed (24)
+```
+
+All 24 cases execute. The failures expose absent key inputs, trim/enabling and selective retry behavior; cancellation and ordinary one-retry baseline cases already pass. This proves query-only Red, not the pending page debounce/input/error scenarios of the full slice.
+
+Next Green checkpoint: implement source-kind/input-specific keys, trimmed search request/key, enabled only for at least two trimmed characters, and a shared local retry predicate that excludes ApiError 400/401/403/404 and ApiContractError while allowing one retry otherwise. Preserve forwarded signals and the app's stale time, without adding prior-key placeholder data or persistence. Run these 24 tests plus the existing feature/shared/delivery/color regressions, then commit signed. Await fresh user confirmation before implementation.
