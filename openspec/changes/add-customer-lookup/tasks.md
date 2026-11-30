@@ -25,8 +25,8 @@
 ## 4. Slice 3 — API and example sources: Red, Green, Refactor
 
 - [x] 4.1 Red checkpoint then tests: obtain fresh confirmation; prove encoded relative paths, schema validation, Bearer token and AbortSignal through injected transport/MSW; prove sample normalization/boundaries/order/cap, portfolio/403/404, every record state and both Recife-midnight instants (T14, T16). Retain assertion-failure evidence. Tests execute and fail against the explicitly authorized minimal scaffolds; passing proof remains required in Green.
-- [ ] 4.2 Green checkpoint then implementation: obtain fresh confirmation; implement API functions, source interface/factories and invented fixtures, with fixed sample seller, Pitanga figures, dynamic civil dates, long name and enough matches to prove the 20 cap. Run tests and record output.
-- [ ] 4.3 Check every sample identity and distinctive name word against the authorized commercial XLSX sharedStrings, CSV and PDF texts using a scratchpad-only script; rename collisions and repeat until zero. Keep the script/client material outside the repo and retain aggregate counts for T29.
+- [x] 4.2 Green checkpoint then implementation: obtain fresh confirmation; implement API functions, source interface/factories and invented fixtures, with fixed sample seller, Pitanga figures, dynamic civil dates, long name and enough matches to prove the 20 cap. Run tests and record output.
+- [x] 4.3 Check every sample identity and distinctive name word against the authorized commercial XLSX sharedStrings, CSV and PDF texts using a scratchpad-only script; rename collisions and repeat until zero. Keep the script/client material outside the repo and retain aggregate counts for T29. Zero matches in the available text; three PDFs have no extractable text, explicitly recorded below.
 - [ ] 4.4 Refactor checkpoint then review: obtain fresh confirmation; separate matching into feature lib if needed, keep all source tests green, and record output.
 
 ## 5. Slice 4 — queries and debounce wiring: Red, Green, Refactor
@@ -350,3 +350,41 @@ Tests  44 failed (44)
 All 44 cases execute and fail on assertions about missing behavior/data; no missing imports remain. Typecheck and feature ESLint exited 0. Full passing API/sample evidence is pending; the sample identities do not exist yet and D13's zero-occurrence check has not been run.
 
 Next Green checkpoint: implement both relative API calls with schemas/signals, real API delegation, and the invented sample records and matching source. Planned sample codes C9001–C9006 cover Pitanga/blocked/inactive/combined/eligible/negative states, C9999 is another portfolio, and additional invented records provide the cap/long-name/accent cases. Use Recife civil-day helpers, normalize search text, validate input length and records, and throw real ApiError 400/403/404 for example errors. Run the tests, then the scratchpad-only identity comparison against the authorized spreadsheets/PDF texts, rename any collisions and repeat before recording a zero result. Await fresh user confirmation before implementing this Green phase.
+
+## Execution checkpoint — slice 3, API and example sources Green
+
+The user confirmed this Green phase. Implemented the two relative client requests with schema/parameter/code encoding and caller signal, the API adapter without fallback, and 30 invented records validated through the real record schema. The sample source uses fixed seller Marina Teixeira, role-based portfolio simulation, case/accent-folded name/code matching, digit-only CNPJ matching only for numeric/punctuation input, trimmed 2–100 character validation, name sorting and a 20-result cap. Sample errors are ApiError 400/403/404. Every sample read derives dates from the supplied clock and Recife civil-day helpers. C9001 is Pitanga, C9002–C9006 cover the required status/credit cases, C9008 is the long overdue-name case, and C9999 belongs to another seller. API queries never apply this example-only portfolio filter to real data.
+
+First ran the two new test files: 44 passed. Then ran the broader narrow regression set:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/features/customer-lookup src/shared/ui/status-chip.test.tsx src/shared/ui/button.test.tsx src/shared/lib/use-debounced-value.test.ts src/shared/lib/env/env.test.ts tests/delivery/dockerfile.test.ts tests/architecture/literal-colors.test.ts
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  10 passed (10)
+Tests  206 passed (206)
+```
+
+Node 22 typecheck and feature ESLint exited 0 without output. Prettier formatted changed feature files. No customer page is wired yet; query/cache/session/browser evidence remains pending.
+
+### D13 provenance evidence
+
+Scratchpad-only scripts export the actual getExampleCustomers output through Vite and compare full company/seller names, every distinctive name word, CNPJ digits and codes with the authorized sources. Common legal suffixes/function words and generic business descriptions are excluded only from distinctive-word checks; full names are always checked. Matching folds case/accents and uses whole-word boundaries; CNPJ matching removes punctuation from source digit text. No client text or scripts are added to the repository.
+
+One workbook has inline cell strings without sharedStrings.xml. Updated design and script to inspect every worksheet XML as well as sharedStrings.xml when present. The initial Vite export hit a sandbox websocket restriction; the authorized rerun outside the sandbox completed and its server exited. The comparison scripts remain under /tmp/s1-19/.
+
+Executed export and comparison:
+
+```text
+Node 22: /tmp/s1-19/export-sample-identities.mjs
+Exported 30 invented identities.
+python3 /tmp/s1-19/check-sample-identities.py
+{"records": 30, "unique_terms": 106, "spreadsheets": 2, "csv": 1, "pdfs": 18, "textless_pdfs": 3, "source_documents": 21, "occurrences": 0, "sample_collisions": []}
+```
+
+Result: zero occurrences in the spreadsheets, CSV and available pdftotext output. **Limitation:** three PDFs have no extractable text; this check does not claim OCR or visual coverage of those images. Preserve this limitation with the zero-result evidence in the final change summary and research plan. No sample rename was required.
+
+Next Refactor checkpoint: extract the sample's name/code/CNPJ matching predicate into feature lib so the source focuses on input validation, portfolio selection and read errors. Reuse normalizeSearch, preserve numeric-only CNPJ behavior, ordering/cap, identities and clocks, and rerun the same 206 tests plus typecheck. Obtain fresh confirmation before this structural change.

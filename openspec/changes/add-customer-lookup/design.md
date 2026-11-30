@@ -36,6 +36,8 @@ Samples also include blocked, inactive, blocked-with-overdue, active-without-tit
 
 Before delivery, run a scratchpad-only identity check against `Clientes - Comercial.xlsx`, `Pedidos 2025-2026 - Comercial.xlsx`, `titulos.csv`, and PDFs under the supplied order/contract directories. Read XLSX shared strings from the zip and PDF text through `pdftotext`. Check every company, seller, distinctive name word, CNPJ digits and code, rename collisions and repeat to zero. Keep client text out of repo/log evidence; report only counts. The task's real example names are intentionally replaced by the Pitanga sample; record that deviation in the PR.
 
+Execution observation: at least one supplied XLSX has no sharedStrings.xml and stores inline strings in worksheet XML. The scratchpad check must inspect every worksheet XML as well as sharedStrings.xml when present, covering both encodings. Track PDFs without extractable text explicitly rather than claiming lexical coverage that did not run.
+
 Rejected alternatives: waiting for S1-17 is unnecessary after its merge; sharing rendering from another feature violates the dependency boundary; silently substituting samples after an API failure misrepresents real data.
 
 ### Query identity, debounce and errors (D4, D7, D15)

@@ -1,5 +1,6 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
+import { customerRecordSchema } from "../types/customer-lookup";
 import type { CustomerRecord } from "../types/customer-lookup";
 
 export function getCustomer(
@@ -7,8 +8,8 @@ export function getCustomer(
   code: string,
   signal?: AbortSignal,
 ): Promise<CustomerRecord> {
-  void client;
-  void code;
-  void signal;
-  return Promise.reject(new Error("Customer record is not implemented."));
+  return client.request(`api/v1/customers/${encodeURIComponent(code)}`, {
+    schema: customerRecordSchema,
+    signal,
+  });
 }
