@@ -16,7 +16,7 @@ Apply the approved DistriLux v2 identity across the existing portal while preser
 
 ## Change made
 
-Replaced the starter palette with theme-aware semantic tokens, self-hosted Saira and Barlow, and the approved logo and favicon. Updated shared controls, the shell, login and existing screens, and added source, component and browser coverage. Follow-up reviews added missed Saira title roles, token-based keyboard focus outlines, a spacing-scale guard, and computed title-font checks across the route matrix. The default public application name and Docker build argument are now `DistriLux`.
+Replaced the starter palette with theme-aware semantic tokens, self-hosted Saira and Barlow, and the approved logo and favicon. Updated shared controls, the shell, login and existing screens. The default public application name and Docker build argument are now `DistriLux`. The browser suite checks contrast tokens for search and sign-out, system theme and width changes on a rendered page, signed-out redirects, and the router error boundary. The source guard checks both standard palette utilities and literal colors.
 
 ## Resulting behavior
 
@@ -34,10 +34,10 @@ The ADR evaluation identified a cross-feature visual contract and new shared fon
 ## Validations executed
 
 - `pnpm format:check` (Node 22.23.5, cached pnpm 12.5.1): `All matched files use Prettier code style!`
-- `VITEST_MAX_WORKERS=2 pnpm verify`: 59 test files and 696 tests passed. All 8 OpenSpec changes passed strict validation and all skill checks passed. This command ran outside the sandbox because the tooling test invokes `git ls-files` and receives `EPERM` inside the sandbox.
+- `VITEST_MAX_WORKERS=2 pnpm verify`: 59 test files and 700 tests passed. All 8 OpenSpec changes passed strict validation and all skill checks passed. This command ran outside the sandbox because the tooling test invokes `git ls-files` and receives `EPERM` inside the sandbox.
 - `pnpm build`: 272 modules transformed and the production build completed. Vite reported that the minified JavaScript chunk exceeds 500 kB.
-- `VITEST_MAX_WORKERS=2 pnpm test:coverage`: 696 tests passed. Coverage was 98.41% for lines, 97.97% for statements, 94.82% for branches, and 97.65% for functions.
-- `pnpm test:e2e`: 135 tests passed, including axe, computed Saira title checks on each route, and captures for 390 px and 1280 px in both schemes. The Playwright web server used a temporary pnpm shim and ran outside the sandbox to bind port 4173.
+- `VITEST_MAX_WORKERS=2 pnpm test:coverage`: 700 tests passed. Coverage was 98.41% for lines, 97.97% for statements, 94.82% for branches, and 97.65% for functions.
+- `pnpm test:e2e`: 141 tests passed, including axe, computed Saira title checks, and captures for 390 px and 1280 px in both schemes. The Playwright web server used a temporary pnpm shim and ran outside the sandbox to bind port 4173.
 - Focused Red run, `pnpm exec vitest run src/shared/ui/visual-tokens.test.tsx src/app/routes/distrilux-typography.test.tsx src/app/routes/route-error-page.test.tsx src/app/session/session-boundary.test.tsx`: 7 assertion failures and 10 passes before the production changes.
 - Focused Green and Refactor runs with the same command: 4 test files and 17 tests passed.
 - Second Red run, `pnpm exec vitest run src/shared/ui/visual-tokens.test.tsx tests/architecture/distrilux-token-usage.test.ts`: 2 assertion failures and 22 passes, proving the missing Card title role and unapproved production spacing.
@@ -45,7 +45,8 @@ The ADR evaluation identified a cross-feature visual contract and new shared fon
 - `pnpm typecheck`: passed as part of `verify`, `build` and the Playwright web server build.
 - `openspec validate --all --strict --no-interactive`: 8 passed as part of `verify`, including this change.
 - Named color guard regression, `pnpm exec vitest run tests/architecture/distrilux-token-usage.test.ts`: 8 assertion failures and 16 passes before the detector update, then 24 passes. The guard checks CSS declarations, inline styles, SVG paint attributes, and arbitrary Tailwind color values.
-- Visual review: inspected dashboard screenshots at 390 px and 1280 px in both system schemes. Playwright generated 102 screenshots in its test output directory.
+- Final focused tests: 8 unit assertions failed before the fixes and 51 tests passed afterwards. The new browser cases reproduced the search placeholder failure, and the full E2E run passed after the fix.
+- Visual review: inspected dashboard screenshots at 390 px and 1280 px in both system schemes. Playwright generated 106 screenshots, including 64 [route-matrix captures](screenshots/migrate-distrilux-identity/).
 
 ## Related artifacts
 
@@ -59,4 +60,4 @@ The browser uses the operating system color scheme. `VITE_APP_NAME` can still be
 
 ## Implementation notes
 
-The Playwright web server requires pnpm on `PATH` and a local Chromium installation. Screenshots are generated in Playwright's test output directory; they must be attached to the PR before review.
+The Playwright web server requires pnpm on `PATH` and a local Chromium installation. The integration branch later received S1-19 by squash. A merge simulation against `develop` at `45bc5ee` found conflicts in the customer lookup and shared UI files as well as documentation. Resolve those conflicts before merging the migration.
