@@ -668,3 +668,22 @@ Tests  2 failed | 50 passed (52)
 ```
 
 Both failures are valid post-clear-cache assertions: after search/record rejection, the cache contains a recreated disabled `["auth", "session"]` query with undefined data. No additional customer request occurs, but the whole-cache-empty invariant is violated. Consecutive cleanup/token ordering passes. Production code is untouched. Task 8.3 remains pending. Before Green, update the design/specification with the observed session-query recreation and the selected unmount/cleanup strategy, as required by task 8.3 and the SDD rules. Customer A/B isolation still needs additional coverage.
+
+## Execution checkpoint — post-clear cache Green (2026-11-30)
+
+The user approved Green. Updated design.md before production edits to record the observed disabled auth/session recreation and the selected exact-key cleanup. The session hook now removes that empty session query in an effect whenever no token remains, including subsequent renders on the public sign-in page. It leaves the existing token-first global cleanup intact and does not clear unrelated public query/mutation state.
+
+Executed under Node 22:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/providers.test.tsx src/app/session --reporter=dot
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  9 passed (9)
+Tests  88 passed (88)
+```
+
+The whole-cache assertions now pass 500 ms after customer rejection, with no additional customer request. Consecutive rejection and cleanup-order regression also pass. Typecheck, targeted ESLint and strict OpenSpec validation exited 0. Refactor confirmation remains pending; the separate customer user A/B isolation case and full delivery checks are not yet complete.

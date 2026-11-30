@@ -72,6 +72,8 @@ Prove idempotence and a single replacement landing when `/me` and the global cal
 
 Create ADR-0005 during consolidation from the repository template, after checking the number is still free. This is a cross-cutting protected-request security invariant extending ADR-0002/0003, not a local refactor. Antonio is the PR reviewer and merger; manager approval applies. The prompt-review waiver and raised risk must be disclosed in the PR.
 
+Post-clear audit (2026-11-30): the customer queries do not request again, but the mounted session observer recreates a disabled, data-less auth/session entry, including on the sign-in page. When there is no token, the session hook's effect removes that exact session key. The query remains disabled, so removal cannot fetch; the effect also runs after subsequent renders to remove any recreated empty entry. This preserves the complete empty-cache invariant after settlement without changing public login transport or auth feature code. Retain the ordered global cleanup and test the actual cache 500 ms after navigation. Rejected alternatives: weakening the assertion to only private data, or clearing every query on every public render, would either weaken the invariant or interfere with public login state.
+
 ## Risks / Trade-offs
 
 - Sample identities collide with client material → scratchpad comparison, rename/recheck to zero; note on every sample page.
