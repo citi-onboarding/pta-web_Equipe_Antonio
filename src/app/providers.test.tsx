@@ -406,6 +406,83 @@ describe("AppProviders", () => {
     },
   );
 
+  it("removes previously loaded customer results when a search refresh returns 401", async () => {
+    sourceMode.customerLookup = "api";
+    const mountedClients: QueryClient[] = [];
+    const mount = QueryClient.prototype.mount;
+    vi.spyOn(QueryClient.prototype, "mount").mockImplementation(function (
+      this: QueryClient,
+    ) {
+      mountedClients.push(this);
+      return mount.call(this);
+    });
+    const requests: string[] = [];
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(customerSearchUrl, ({ request }) => {
+        requests.push(request.url);
+        return requests.length === 1
+          ? HttpResponse.json({
+              customers: [
+                {
+                  code: "C9001",
+                  companyName: "Empresa carregada antes do 401",
+                  cnpj: "12345678000190",
+                  city: "Recife",
+                  state: "PE",
+                  seller: "Marina Teixeira",
+                  status: "ATIVO",
+                },
+              ],
+            })
+          : HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+      http.get(`${customerSearchUrl}/:code`, () =>
+        HttpResponse.json(customerRecordFixture()),
+      ),
+    );
+    const clears = observeQueryClientClears();
+    const landings: string[] = [];
+    const unsubscribe = router.subscribe(({ location, historyAction }) => {
+      if (location.pathname === "/entrar")
+        landings.push(`${location.pathname}:${historyAction}`);
+    });
+    writeSessionToken("loaded-search-token");
+    await router.navigate("/clientes");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    try {
+      const search = await screen.findByRole("searchbox");
+      await user.type(search, "pitanga");
+      expect(
+        await screen.findByRole("link", {
+          name: /Empresa carregada antes do 401/,
+        }),
+      ).toBeVisible();
+      expect(requests).toHaveLength(1);
+      expect(mountedClients).toHaveLength(1);
+      const client = mountedClients[0];
+
+      await client.invalidateQueries({ queryKey: ["customer-lookup"] });
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByText("Empresa carregada antes do 401"),
+      ).not.toBeInTheDocument();
+      expect(readSessionToken()).toBeNull();
+      expect(router.state.historyAction).toBe("REPLACE");
+      expect(landings).toEqual(["/entrar:REPLACE"]);
+      expect(clears).toEqual([[]]);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(requests).toHaveLength(2);
+      expect(client.getQueryCache().getAll()).toEqual([]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it("isolates customer data and credentials when another user signs in", async () => {
     sourceMode.customerLookup = "api";
     const pendingB = holdResponse();

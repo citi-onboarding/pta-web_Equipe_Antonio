@@ -75,6 +75,8 @@ Sample identity scan: 30 records, 106 distinct terms, two spreadsheets, one CSV,
 
 Independent gate 2 failed at `af5f090` because T20 did not directly prove ADMIN denial without customer requests on both routes in API mode. The correction adds those two regression cases with MSW request counters; no production change was needed. A new committed SHA and another independent gate-2 round remain pending. CI remains pending. No Docker image/container test applies under the approved task scope; the Dockerfile delivery unit test ran inside verify.
 
+After the second gate-2 review identified a loaded-search 401 evidence gap in T19, added a regression test that loads the result first and rejects its refresh. The focused case and all 55 `providers.test.tsx` tests pass; the test confirms the loaded result disappears, the token/cache clear, one replacement landing occurs, and no follow-up request runs for 500 ms. This test passed against existing production behavior, so it adds regression evidence without changing production code. Third-round gates and review remain pending.
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/add-customer-lookup/proposal.md)

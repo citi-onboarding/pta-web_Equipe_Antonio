@@ -909,3 +909,24 @@ built in 494ms
 ```
 
 Verify and coverage ran outside the sandbox to allow the existing skills test to spawn `git`. The earlier gate-2 e2e result remains 71 passed; no UI, production route or delivery change required another browser run for this correction. Updated the change summary with current results and retained its historical validation evidence. No new ADR is warranted for test coverage of an existing authorization invariant. Commit and independent gate-2 rerun remain pending; the recorded FAIL still covers only `af5f090`.
+
+## Gate-2 T19 correction — loaded search rejection — 2026-11-30
+
+The second independent gate-2 review found that the search path's 401 test started with an empty result state. Added an AppProviders integration regression that first loads a customer result, then invalidates the live customer search query so its next request returns 401. It verifies the prior result link disappears, the token and cache clear, navigation reaches sign-in exactly once with `REPLACE`, and no extra search request occurs for 500 ms. The test passed on the existing implementation, so this is regression coverage and not fabricated Red evidence. Production code is unchanged.
+
+Actual Node 22 / pnpm 12.5.1 output:
+
+```text
+pnpm exec vitest run src/app/providers.test.tsx -t 'removes previously loaded customer results'
+Test Files 1 passed (1)
+Tests 1 passed | 54 skipped (55)
+
+pnpm exec vitest run src/app/providers.test.tsx
+Test Files 1 passed (1)
+Tests 55 passed (55)
+
+pnpm exec prettier --check src/app/providers.test.tsx
+All matched files use Prettier code style!
+```
+
+Full third-round gates and independent review remain pending.
