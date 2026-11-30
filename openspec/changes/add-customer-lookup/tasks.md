@@ -1014,3 +1014,18 @@ Actual output excerpts (exit 1):
 × shows not found, without retry, for a 65-character code the API rejects
 Tests  2 failed | 3 passed | 78 skipped (83)
 ```
+
+## Review fix 4.3 — record 400 reads as not found: Green (2026-11-30)
+
+A record 400 now shows `Cliente não encontrado.` without a retry action.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  1 passed (1)
+Tests  83 passed (83)
+```

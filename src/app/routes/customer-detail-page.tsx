@@ -19,7 +19,9 @@ import { navigation } from "../navigation";
 function recordErrorMessage(error: Error): string | undefined {
   if (!(error instanceof ApiError)) return undefined;
   if (error.status === 403) return "Você não tem acesso a este cliente.";
-  if (error.status === 404) return "Cliente não encontrado.";
+  // 400 means the server rejects the code itself, so retrying cannot work.
+  if (error.status === 400 || error.status === 404)
+    return "Cliente não encontrado.";
   return undefined;
 }
 
