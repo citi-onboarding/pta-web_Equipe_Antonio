@@ -32,7 +32,7 @@ type AppLayoutProps = {
   user: PortalUser;
   onSignOut: () => void;
   signingOut: boolean;
-  erpSyncClient?: ApiClient;
+  erpSyncClient: ApiClient;
 };
 
 export function AppLayout({
@@ -58,11 +58,9 @@ export function AppLayout({
           </div>
           <span className="font-semibold tracking-tight">DistriLux</span>
         </div>
-        {erpSyncClient && (
-          <div className="order-last w-full min-w-0 sm:order-none sm:w-auto">
-            <ErpSyncStatusBadge client={erpSyncClient} />
-          </div>
-        )}
+        <div className="order-last w-full min-w-0 sm:order-none sm:w-auto">
+          <ErpSyncStatusBadge client={erpSyncClient} />
+        </div>
         {/* A zero basis keeps the e-mail and Sair beside the brand on phones; the e-mail truncates. */}
         <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-3 text-sm sm:flex-none sm:basis-auto">
           <span className="truncate font-medium">{user.email}</span>
