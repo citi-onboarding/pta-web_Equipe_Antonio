@@ -687,3 +687,22 @@ Tests  88 passed (88)
 ```
 
 The whole-cache assertions now pass 500 ms after customer rejection, with no additional customer request. Consecutive rejection and cleanup-order regression also pass. Typecheck, targeted ESLint and strict OpenSpec validation exited 0. Refactor confirmation remains pending; the separate customer user A/B isolation case and full delivery checks are not yet complete.
+
+## Execution checkpoint — post-clear cache Refactor (2026-11-30)
+
+The user confirmed Refactor. Reviewed the exact-key removal, its token guard, and its execution after every render. The effect intentionally has no dependency array: the disabled observer may recreate the empty entry during a later render while the token remains absent. Adding a token-only dependency would skip that cleanup. No additional abstraction is warranted for this single operation, and production code remains unchanged.
+
+Repeated focused command under Node 22:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/providers.test.tsx src/app/session --reporter=dot
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  9 passed (9)
+Tests  88 passed (88)
+```
+
+Post-clear cache and consecutive-rejection regressions remain green. This completes the complementary cache cycle. Customer A/B data isolation, browser checks and full verification are still pending; task 8.3 remains open until its complete traceability audit.
