@@ -54,7 +54,7 @@ The portal SHALL show each result as a card with the company name linking to `/c
 
 ### Requirement: Current search and read failures take precedence
 
-The portal SHALL show `Carregando…` while awaiting a requested answer, except while a newer customer search is pending after a successful one: it SHALL then keep the last successful results, mark that list as busy and show the status `Atualizando…` until the new answer arrives. The 20-result notice applies to the results on screen. Text shorter than two characters MUST remove those results, and results removed by a failure MUST NOT come back. An abandoned search's late answer SHALL never be shown. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 403 and 404 messages. Failures MUST NOT fall back to examples.
+The portal SHALL show `Carregando…` while awaiting a requested answer, except while a newer customer search is pending after a successful one: it SHALL then keep the last successful results, mark that list as busy and show the status `Atualizando…` until the new answer arrives. The 20-result notice applies to the results on screen. Text shorter than two characters MUST remove those results, and results removed by a failure MUST NOT come back. An abandoned search's late answer SHALL never be shown. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 400, 403 and 404 messages. Failures MUST NOT fall back to examples.
 
 #### Scenario: Late abandoned answer
 
@@ -82,9 +82,9 @@ The portal SHALL show `Carregando…` while awaiting a requested answer, except 
 
 #### Scenario: Record failure messages and retry
 
-- **WHEN** a record returns 403 or 404
-- **THEN** it shows respectively `Você não tem acesso a este cliente.` or `Cliente não encontrado.`, with no figures and only one request
-- **AND** 400, 500 and network failures show the generic error with retry; a subsequent successful retry shows the record
+- **WHEN** a record returns 403, 404 or 400
+- **THEN** it shows respectively `Você não tem acesso a este cliente.`, `Cliente não encontrado.` or, for 400, also `Cliente não encontrado.`, with no figures, no retry action and only one request
+- **AND** 500 and network failures show the generic error with retry; a subsequent successful retry shows the record
 - **AND** every one of these failures keeps `Ficha do cliente` as the sole page heading and the `← Clientes` link, which returns to `/clientes`
 
 #### Scenario: Heading and way back while loading
@@ -102,7 +102,7 @@ The portal SHALL show `Carregando…` while awaiting a requested answer, except 
 #### Scenario: Invalid long code fails safely
 
 - **WHEN** a 65-character record code receives 400 from the server
-- **THEN** the generic error is shown without a crash
+- **THEN** `Cliente não encontrado.` is shown, with no retry action and without a crash
 
 ### Requirement: Display server credit and civil dates exactly
 

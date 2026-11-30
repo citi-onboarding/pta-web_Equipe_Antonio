@@ -998,3 +998,19 @@ Actual output (exit 0):
 Test Files  13 passed (13)
 Tests  212 passed (212)
 ```
+
+## Review fix 4.3 — record 400 reads as not found: Red (2026-11-30)
+
+The review found that a code the server rejects with 400 showed the generic error with a retry that could never succeed. Updated the scenarios "Record failure messages and retry" and "Invalid long code fails safely" and design.md before testing; 400 left the retryable list. No production code changed.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx -t "specific customer message|65-character|500 failure"
+```
+
+Actual output excerpts (exit 1):
+
+```text
+× shows the specific customer message for HTTP 400
+× shows not found, without retry, for a 65-character code the API rejects
+Tests  2 failed | 3 passed | 78 skipped (83)
+```
