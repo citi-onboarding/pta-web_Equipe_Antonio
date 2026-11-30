@@ -16,7 +16,7 @@ Apply the approved DistriLux v2 identity across the existing portal while preser
 
 ## Change made
 
-Replaced the starter palette with theme-aware semantic tokens, self-hosted Saira and Barlow, and the approved logo and favicon. Updated shared controls, the shell, login and existing screens, and added source, component and browser coverage. The default public application name and Docker build argument are now `DistriLux`.
+Replaced the starter palette with theme-aware semantic tokens, self-hosted Saira and Barlow, and the approved logo and favicon. Updated shared controls, the shell, login and existing screens, and added source, component and browser coverage. A follow-up review added the missing Saira title roles and token-based keyboard focus outlines to sign-in fields and active navigation links. The default public application name and Docker build argument are now `DistriLux`.
 
 ## Resulting behavior
 
@@ -29,18 +29,20 @@ Replaced the starter palette with theme-aware semantic tokens, self-hosted Saira
 
 The shared visual contract affects all portal features. Font packages are bundled locally; no external font service is required. The default `VITE_APP_NAME` and Docker build argument changed, while an explicit build value continues to override the default. No API contract, session behavior or business rules were changed. No other service is affected.
 
-The ADR evaluation identified a cross-feature visual contract and new shared font dependencies, with a durable choice between system-only theme handling and persisted overrides. ADR-0006 records these trade-offs.
+The ADR evaluation identified a cross-feature visual contract and new shared font dependencies, with a durable choice between system-only theme handling and persisted overrides. ADR-0006 records these trade-offs. The Gate 2 typography and control-coverage corrections use the same approved tokens and do not introduce a new architectural decision.
 
 ## Validations executed
 
-- `pnpm format:check`: `All matched files use Prettier code style!`
-- `VITEST_MAX_WORKERS=2 pnpm verify`: 57 test files and 672 tests passed; 8 OpenSpec changes passed strict validation; skills checks passed.
-- `pnpm build`: 272 modules transformed; Vite production build completed.
-- `VITEST_MAX_WORKERS=2 pnpm test:coverage`: 672 tests passed; lines 98.15%, statements 97.72%, branches 94.62%, functions 97.31%.
-- `pnpm test:e2e`: 135 tests passed, including axe and captures for 390 px and 1280 px in both schemes.
+- `pnpm format:check` (Node 22.23.5, cached pnpm 12.5.1): `All matched files use Prettier code style!`
+- `VITEST_MAX_WORKERS=2 pnpm verify`: 58 test files and 678 tests passed; 8 OpenSpec changes passed strict validation; all skill checks passed. This command ran outside the sandbox because the tooling test invokes `git ls-files` and receives `EPERM` inside the sandbox.
+- `pnpm build`: 272 modules transformed and the production build completed. Vite reported that the minified JavaScript chunk exceeds 500 kB.
+- `VITEST_MAX_WORKERS=2 pnpm test:coverage`: 678 tests passed; lines 98.41%, statements 97.97%, branches 94.82%, functions 97.65%.
+- `pnpm test:e2e`: 135 tests passed, including axe and captures for 390 px and 1280 px in both schemes. The Playwright web server used a temporary pnpm shim and ran outside the sandbox to bind port 4173.
+- Focused Red run, `pnpm exec vitest run src/shared/ui/visual-tokens.test.tsx src/app/routes/distrilux-typography.test.tsx src/app/routes/route-error-page.test.tsx src/app/session/session-boundary.test.tsx`: 7 assertion failures and 10 passes before the production changes.
+- Focused Green and Refactor runs with the same command: 4 test files and 17 tests passed.
 - `pnpm typecheck`: passed as part of `verify`, `build` and the Playwright web server build.
 - `openspec validate --all --strict --no-interactive`: 8 passed as part of `verify`, including this change.
-- Visual inspection: dashboard captures at both widths and both system color schemes.
+- Visual review: the route matrix passed in light and dark at 390 px and 1280 px; Playwright generated screenshots in its test output directory.
 
 ## Related artifacts
 

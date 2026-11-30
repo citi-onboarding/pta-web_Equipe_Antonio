@@ -8,6 +8,7 @@
 - [x] 2.1 Write the source guard tests for Tailwind default palette utilities and literal colors, including the approved token and brand asset exceptions; run them and record the failing result.
 - [x] 2.2 Add failing unit coverage for shared component semantic tokens, status icon-plus-label presentation, typography roles, and logo accessibility.
 - [x] 2.3 Add failing Playwright + axe coverage for existing route and role fixtures at 390 px and 1280 px in system light and dark schemes, including overflow and screenshots.
+- [x] 2.4 Add regression tests for missed Saira title roles and semantic token styling on form fields, the navigation drawer, and active navigation links.
 
 ## 3. Green
 
@@ -15,11 +16,13 @@
 - [x] 3.2 Implement the shared logo from the approved checked-in asset and migrate shared buttons, cards, fields, status chips, drawer, navigation links, and page headings to semantic tokens.
 - [x] 3.3 Migrate the app shell, sign-in and every existing route/feature surface to the approved color, typography, radius and spacing roles without altering behavior.
 - [x] 3.4 Make the authored source guard, shared component tests, and route/theme/viewport Playwright + axe tests pass; capture the required screenshots.
+- [x] 3.5 Apply the approved display type role to every missed route and customer result title without changing copy or behavior.
 
 ## 4. Refactor
 
 - [x] 4.1 Remove duplicated or inconsistent styling while preserving the tested semantic token mapping and existing behavior.
 - [x] 4.2 Review DistriLux identity and interface quality in light and dark schemes at phone and desktop widths; correct any token, contrast, layout, focus, icon or copy issues.
+- [x] 4.3 Re-review the corrected titles and shared field, drawer, and navigation states against the design skill.
 
 ## 5. Consolidation
 
