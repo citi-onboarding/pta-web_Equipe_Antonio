@@ -443,6 +443,13 @@ describe("AppProviders", () => {
     await router.navigate("/clientes/C9001");
     render(<AppProviders />);
     const user = userEvent.setup();
+    const leakedStates: string[] = [];
+    const observer = new MutationObserver(() => {
+      const text = document.body.textContent ?? "";
+      if (text.includes("Obras Pitanga Ltda") || text.includes("26.000,00")) {
+        leakedStates.push(text);
+      }
+    });
 
     try {
       expect(
@@ -450,6 +457,11 @@ describe("AppProviders", () => {
       ).toBeVisible();
       await user.click(screen.getByRole("button", { name: "Sair" }));
       await screen.findByRole("heading", { name: "Entrar no portal" });
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
       expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
       expect(document.body).not.toHaveTextContent("R$ 26.000,00");
       await user.type(
@@ -471,8 +483,95 @@ describe("AppProviders", () => {
       ).toBeVisible();
       expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
       expect(readSessionToken()).toBe("token-b");
+      expect(leakedStates).toEqual([]);
     } finally {
+      observer.disconnect();
       pendingB.release();
+    }
+  });
+
+  it("removes a previously loaded customer when its refresh returns 401", async () => {
+    sourceMode.customerLookup = "api";
+    const mountedClients: QueryClient[] = [];
+    const mount = QueryClient.prototype.mount;
+    vi.spyOn(QueryClient.prototype, "mount").mockImplementation(function (
+      this: QueryClient,
+    ) {
+      mountedClients.push(this);
+      return mount.call(this);
+    });
+    let requests = 0;
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(`${customerSearchUrl}/C9001`, () => {
+        requests += 1;
+        return requests === 1
+          ? HttpResponse.json(customerRecordFixture())
+          : HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    writeSessionToken("refresh-token");
+    await router.navigate("/clientes/C9001");
+    render(<AppProviders />);
+    await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
+    expect(mountedClients).toHaveLength(1);
+    const client = mountedClients[0];
+    await client.invalidateQueries({ queryKey: ["customer-lookup"] });
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeVisible();
+    expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+    expect(document.body).not.toHaveTextContent("26.000,00");
+    expect(readSessionToken()).toBeNull();
+    expect(router.state.historyAction).toBe("REPLACE");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(client.getQueryCache().getAll()).toEqual([]);
+    expect(requests).toBe(2);
+  });
+
+  it("handles overlapping customer and ERP rejection with one replacement landing", async () => {
+    sourceMode.customerLookup = "api";
+    const response = holdResponse();
+    const started: string[] = [];
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(`${customerSearchUrl}/C9001`, async () => {
+        started.push("customer");
+        await response.pending;
+        return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+      http.get(erpStatusUrl, async () => {
+        started.push("erp");
+        await response.pending;
+        return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    const clients: QueryClient[] = [];
+    const clears = observeQueryClientClears((client) => clients.push(client));
+    const landings: string[] = [];
+    const unsubscribe = router.subscribe(({ location }) => {
+      if (location.pathname === "/entrar") landings.push(location.pathname);
+    });
+    writeSessionToken("overlapping-token");
+    await router.navigate("/clientes/C9001");
+    render(<AppProviders />);
+    try {
+      await waitFor(() => expect(started).toHaveLength(2));
+      response.release();
+      expect(
+        await screen.findByRole("heading", { name: "Entrar no portal" }),
+      ).toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(readSessionToken()).toBeNull();
+      expect(router.state.historyAction).toBe("REPLACE");
+      expect(landings).toEqual(["/entrar"]);
+      expect(clears).toEqual([[]]);
+      expect(started).toHaveLength(2);
+      for (const client of clients)
+        expect(client.getQueryCache().getAll()).toEqual([]);
+    } finally {
+      response.release();
+      unsubscribe();
     }
   });
 

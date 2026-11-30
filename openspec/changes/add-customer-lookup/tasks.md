@@ -847,3 +847,19 @@ This is the author's acceptance audit requested by the user, not independent gat
 | T30 | local format/verify/coverage/build/71 e2e pass                                                         | Partial: PR/CI run has not happened                                                                                                                             |
 
 Prioritize T18/T19 security-observation gaps, then close the exact record/search integration subassertions before requesting gate 2. The three textless PDFs require a separate permitted read/verification method or an explicitly accepted limitation. No private client text should enter repository artifacts. The PR checklist is met for layering, runtime validation, source/input query keys, public settings and documented environment; full acceptance traceability and independent review remain unmet. Passing coverage percentages do not establish those missing assertions.
+
+## Acceptance follow-up — loaded-data rejection and overlapping reads (2026-11-30)
+
+The user approved complementary session tests. The A/B test now observes subtree mutations from the sign-in page through B's delayed record answer, collecting any reappearance of A's company/available figure. Added a loaded-record refresh rejection through the actual QueryClient and a held pair of customer/ERP requests released together with 401. The latter asserts one clear, one sign-in landing, REPLACE history, empty cache after 500 ms and no further reads. The loaded-record case asserts customer data disappears and the cache remains empty. Production code is unchanged.
+
+Node 22 commands/results:
+
+```text
+vitest run --maxWorkers=2 src/app/providers.test.tsx -t "previously loaded|overlapping|isolates customer" --reporter=dot
+3 passed | 51 skipped (54)
+
+vitest run --maxWorkers=2 src/app/providers.test.tsx --reporter=dot
+54 passed (54)
+```
+
+The full file passed before an observational spy was rewritten to avoid ESLint's no-this-alias rule; the focused three scenarios passed again after that rewrite. Typecheck passed, and targeted ESLint passed after the rewrite. The MutationObserver samples browser mutation delivery states; it is not a recording of arbitrary synchronous intermediate JavaScript execution. Existing rejection tests still cover one automatic landing and no customer requests after clearing. These additions close the identified loaded-data/overlap and DOM-observation gaps for T18/T19 at the stated observation level, without claiming fresh full-gate/CI evidence. Remaining record/search/cache subassertions and textless-PDF checks still need completion.
