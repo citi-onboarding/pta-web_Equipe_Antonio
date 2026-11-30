@@ -24,7 +24,7 @@ Added customer search and detail pages, validated customer schemas, injected API
 - Search waits 300 ms, requires two trimmed characters, accepts at most 100, and remains in React state. Cards contain identity and status, without credit; SELLER cards omit the seller field.
 - The record displays available cents exactly as received, including negative or arithmetically inconsistent amounts. Civil dates retain their calendar day.
 - New order is always unavailable and focusable, with all received restriction messages or the Sprint 2 release message as its description.
-- Contract failures show a generic error and retry. Record 403/404 have specific messages. API errors never fall back to examples.
+- Contract failures show a generic error and retry. Record 403/404 have specific messages, and a record 400 reads as not found without a retry. API errors never fall back to examples.
 - Example mode labels both screens and sends no customer HTTP request. API mode uses Bearer authentication.
 - Protected 401 discards the token, clears the cache and replaces the route with sign-in. Public wrong-password behavior is preserved. Logout still announces sign-out between tabs.
 
@@ -76,6 +76,21 @@ Sample identity scan: 30 records, 106 distinct terms, two spreadsheets, one CSV,
 Independent gate 2 failed at `af5f090` because T20 did not directly prove ADMIN denial without customer requests on both routes in API mode. The correction adds those two regression cases with MSW request counters; no production change was needed. A new committed SHA and another independent gate-2 round remain pending. CI remains pending. No Docker image/container test applies under the approved task scope; the Dockerfile delivery unit test ran inside verify.
 
 After the second gate-2 review identified a loaded-search 401 evidence gap in T19, added a regression test that loads the result first and rejects its refresh. The focused case and all 55 `providers.test.tsx` tests pass; the test confirms the loaded result disappears, the token/cache clear, one replacement landing occurs, and no follow-up request runs for 500 ms. This test passed against existing production behavior, so it adds regression evidence without changing production code. Third-round gates and review remain pending.
+
+## Review fixes (2026-11-30)
+
+The project manager reviewed pull request #17 and applied these corrections on the same branch:
+
+- Merged `develop` (Vercel hosting, content security policy and dependency updates). The only conflicts were the two documentation indexes.
+- Renumbered the session ADR to ADR-0006, because `develop` already holds ADR-0005, and marked it accepted.
+- Replaced the Railway instructions for the data source with the Vercel project setting, including the `connect-src` requirement.
+- A record that is loading or failed now has the heading `Ficha do cliente` and the `← Clientes` link.
+- The last search results stay on screen, marked busy with `Atualizando…`, while the next search is pending. A failed search still removes them.
+- A record 400 shows `Cliente não encontrado.` without a retry.
+- The search field hides Chrome's native clear button, `CustomersPage` requires the role, and the invented names carry Portuguese accents. The eight screenshots were taken again.
+- The third automated gate-2 round had reported files outside this task. That was a false positive: the difference against the branch base holds only S1-19 files.
+
+Red and green evidence for each behavior change is in the tasks file.
 
 ## Related artifacts
 
