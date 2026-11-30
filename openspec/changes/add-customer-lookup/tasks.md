@@ -930,3 +930,22 @@ All matched files use Prettier code style!
 ```
 
 Full third-round gates and independent review remain pending.
+
+## Review fix 4.1 — record heading and way back: Red (2026-11-30)
+
+The project manager's review found that a record in the 403, 404 or generic failure state showed only a sentence, with no page heading and no way back. Updated the requirement "Display server credit and civil dates exactly", the scenario "Record failure messages and retry", added "Heading and way back while loading" and recorded the decision in design.md before testing. Added four router tests (HTTP 403, 404 and 500, plus loading followed by the loaded record). No production code changed.
+
+```sh
+pnpm exec vitest run --maxWorkers=2 src/app/router.test.tsx -t 'way back'
+```
+
+Actual output excerpts (exit 1):
+
+```text
+× keeps a page heading and a way back when the record fails with HTTP 403
+× keeps a page heading and a way back when the record fails with HTTP 404
+× keeps a page heading and a way back when the record fails with HTTP 500
+× keeps one heading and one way back from loading to the loaded record
+AssertionError: expected [] to deeply equal [ 'Ficha do cliente' ]
+Tests  4 failed | 79 skipped (83)
+```

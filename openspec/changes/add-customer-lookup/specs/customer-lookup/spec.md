@@ -72,6 +72,13 @@ The portal SHALL show `Carregando…` while awaiting a requested answer and SHAL
 - **WHEN** a record returns 403 or 404
 - **THEN** it shows respectively `Você não tem acesso a este cliente.` or `Cliente não encontrado.`, with no figures and only one request
 - **AND** 400, 500 and network failures show the generic error with retry; a subsequent successful retry shows the record
+- **AND** every one of these failures keeps `Ficha do cliente` as the sole page heading and the `← Clientes` link, which returns to `/clientes`
+
+#### Scenario: Heading and way back while loading
+
+- **WHEN** a record is still loading and then answers successfully
+- **THEN** while loading, `Ficha do cliente` is the sole page heading and the `← Clientes` link is present
+- **AND** once shown, the company name is the sole page heading and there is still exactly one `← Clientes` link
 
 #### Scenario: Invalid responses expose no partial data
 
@@ -86,7 +93,7 @@ The portal SHALL show `Carregando…` while awaiting a requested answer and SHAL
 
 ### Requirement: Display server credit and civil dates exactly
 
-The record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. The `← Clientes` link SHALL return to `/clientes`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
+A loaded record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. The `← Clientes` link SHALL return to `/clientes` and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
 
 #### Scenario: Customer credit and overdue title
 
