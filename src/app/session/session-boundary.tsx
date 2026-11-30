@@ -5,6 +5,7 @@ import { readSessionToken } from "@/shared/lib/session-token";
 
 import { AppLayout } from "../layouts/app-layout";
 import { listenForSignOut } from "./session-broadcast";
+import { usePortalClients } from "./portal-clients";
 import { SessionLoading } from "./session-loading";
 import { usePortalSession } from "./use-portal-session";
 import { useSignOut } from "./use-sign-out";
@@ -75,6 +76,7 @@ export function SessionBoundary() {
       }
     });
   }, [confirmedUserId, signOut]);
+  const { protectedClient } = usePortalClients();
 
   if (session.status === "absent") {
     return <Navigate to="/entrar" replace />;
@@ -99,6 +101,7 @@ export function SessionBoundary() {
       user={session.user}
       onSignOut={signOutHere}
       signingOut={signingOut}
+      erpSyncClient={protectedClient}
     />
   );
 }

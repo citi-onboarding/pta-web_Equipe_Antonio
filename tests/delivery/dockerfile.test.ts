@@ -39,7 +39,7 @@ describe("portal image delivery", () => {
     expect(build, "pnpm build in the builder stage").toBeGreaterThan(-1);
     for (const [name, value] of Object.entries(envSchema.parse({}))) {
       const declaration = new RegExp(
-        `^ARG ${name}=("?)${escapeRegExp(value)}\\1$`,
+        `^ARG ${name}=("?)${escapeRegExp(String(value))}\\1$`,
       );
       const line = stage.findIndex((candidate) => declaration.test(candidate));
 
