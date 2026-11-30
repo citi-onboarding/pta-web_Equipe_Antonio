@@ -1,21 +1,16 @@
 import { Link } from "react-router-dom";
 
 import { formatCnpj } from "../lib/format-cnpj";
+import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import type { CustomerRecord } from "../types/customer-lookup";
 import { StatusChip } from "@/shared/ui/status-chip";
-
-const statusPresentation = {
-  ATIVO: { label: "Ativo", tone: "ok" },
-  BLOQUEADO: { label: "Bloqueado", tone: "bad" },
-  INATIVO: { label: "Inativo", tone: "warn" },
-} as const;
 
 export function CustomerRecordHeader({
   customer,
 }: {
   customer: CustomerRecord;
 }) {
-  const status = statusPresentation[customer.status];
+  const status = customerStatusPresentation[customer.status];
   return (
     <header className="grid min-w-0 gap-4">
       <Link

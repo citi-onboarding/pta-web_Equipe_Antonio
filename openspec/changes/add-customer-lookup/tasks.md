@@ -47,7 +47,7 @@
 - [x] 7.1 Red checkpoint then tests: obtain fresh confirmation; write record identity/credit/date/tabular-number/no-recompute/empty-title, all restriction combinations, focusable no-op action/description, inconsistent response, 403/404/400/500/network/retry and long-code cases (T07–T13, T21). Retain valid assertion-failure evidence.
 - [x] 7.2 Red: add production-tree route tests for all permitted roles, ADMIN, visitor, current Clientes link and trailing slash (T20); replace only the Clientes placeholder-content assertion, preserving all other destination cases (T27). Existing session-cache/session-sign-out tests allow only createPage={(user) => <CustomersPage role={user.role} />} changes.
 - [x] 7.3 Green checkpoint then implementation: obtain fresh confirmation; add record header/credit/overdue/new-order pieces, detail page and protected detail route using the existing customer permission, and the exact fixed Portuguese copy. Keep the action always unavailable. Run narrow and existing router/session tests, recording output.
-- [ ] 7.4 Refactor checkpoint then review: obtain fresh confirmation; improve structure without behavior changes, run relevant tests and record output.
+- [x] 7.4 Refactor checkpoint then review: obtain fresh confirmation; improve structure without behavior changes, run relevant tests and record output.
 
 ## 8. Slice 7 — protected 401 and user replacement: Red, Green, Refactor
 
@@ -573,3 +573,22 @@ Tests  275 passed (275)
 ```
 
 `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. Targeted ESLint on all new/changed production UI files and the literal-color guard exited 0. The next phase is Refactor review; the protected 401 slice and full verification remain pending.
+
+## Execution checkpoint — customer record Refactor (2026-11-30)
+
+The user confirmed Refactor. Extracted the status label/tone mapping into `customer-status-presentation.ts` and reused it in both result cards and the record header. The schema type ensures every customer status has a presentation, while labels and glyph tones remain unchanged. No observable behavior changed.
+
+Focused regression command (Node 22, two Vitest workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/router.test.tsx src/app/routes/customers-page.test.tsx src/features/customer-lookup tests/architecture/literal-colors.test.ts --reporter=dot
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  8 passed (8)
+Tests  275 passed (275)
+```
+
+`PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. ESLint on `src/features/customer-lookup` exited 0. Prettier check on the changed status mapping and consumers exited 0. The record slice is complete; protected 401 behavior remains the next TDD slice.

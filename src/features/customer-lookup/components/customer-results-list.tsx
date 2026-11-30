@@ -2,14 +2,9 @@ import { Link } from "react-router-dom";
 
 import type { CustomerSummary } from "../types/customer-lookup";
 import { formatCnpj } from "../lib/format-cnpj";
+import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
-
-const statusPresentation = {
-  ATIVO: { label: "Ativo", tone: "ok" },
-  BLOQUEADO: { label: "Bloqueado", tone: "bad" },
-  INATIVO: { label: "Inativo", tone: "warn" },
-} as const;
 
 export function CustomerResultsList({
   customers,
@@ -24,7 +19,7 @@ export function CustomerResultsList({
   return (
     <div className="grid gap-4">
       {customers.map((customer) => {
-        const status = statusPresentation[customer.status];
+        const status = customerStatusPresentation[customer.status];
         return (
           <Card
             key={customer.code}
