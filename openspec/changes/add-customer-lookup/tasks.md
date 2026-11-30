@@ -13,6 +13,7 @@
 - [ ] 2.3 Green checkpoint: explain minimal shared/UI/environment changes and obtain fresh confirmation.
 - [ ] 2.4 Green: add StatusChip, Button and use-debounced-value; add the customer source schema/import-meta mapping, .env.example, Docker ARG/ENV and README setting; leave merged helpers/Card unchanged. Run the same narrow tests and retain output.
 - [ ] 2.5 Refactor checkpoint: explain structural improvements (or justify none) and obtain fresh confirmation; keep observable behavior unchanged, rerun relevant tests and record output.
+- [x] 2.6 Complete the environment-only Red/Green/Refactor subcycle with user confirmations, passing environment/delivery tests and signed phase commits. Shared UI and debounce portions of 2.2–2.5 remain pending.
 
 ## 3. Slice 2 — types and consistency: Red, Green, Refactor
 
@@ -157,4 +158,23 @@ Tests  24 passed (24)
 
 `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` also exited 0 without output. Full gates, Docker image execution and browser validation are pending for consolidation; only the existing Dockerfile delivery unit test ran here, as specified by the approved task.
 
-Next checkpoint: environment Refactor. The implementation is a direct enum and mapping matching the existing dashboard pattern, so no new abstraction or production change is justified. Review the diff for duplication/consistency and rerun the same narrow tests without changing observable behavior, then record the result in a signed phase commit. Await fresh user confirmation before this phase.
+The user subsequently confirmed the environment Refactor phase; results follow below.
+
+## Execution checkpoint — slice 1, environment Refactor
+
+Reviewed the schema/default and import-meta mapping against the existing sales-dashboard setting, and checked that Docker ARG/ENV, README and .env.example use the same name/default. The two source settings are independent business switches with identical simple validation, so extracting a shared abstraction adds no useful structure. No production or test change was needed; observable behavior is unchanged. The phase commit records this review and evidence only, as requested by the user.
+
+Executed the same narrow command again (Node 22, maximum two workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/shared/lib/env/env.test.ts tests/delivery/dockerfile.test.ts
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  2 passed (2)
+Tests  24 passed (24)
+```
+
+Prettier check passed on schema, environment loader/tests, README and this change's artifacts. `git diff --check` exited 0 without output. Environment subcycle is complete; the rest of slice 1 is pending. Next Red checkpoint covers StatusChip glyph/label, Button focusable unavailability/no-op and enabled callback, and debounce timing/reset/unmount behavior. Obtain fresh user confirmation before writing those tests. The setting is configured but customer screens and API/example sources are not implemented yet; this is not full S1-19 completion.
