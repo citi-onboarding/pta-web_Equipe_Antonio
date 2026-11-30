@@ -743,3 +743,22 @@ The sandbox could not start the preview; the same command ran with escalation fo
 ```
 
 The configured webServer built the application before preview. All eight axe runs returned zero violations under wcag2a/wcag2aa/wcag21a/wcag21aa, and all eight no-horizontal-scroll assertions passed. The eight PNGs were copied into docs/changes/screenshots/add-customer-lookup/. Inspected the 390 dark record and 1280 light list visually; no clipping observed. Targeted e2e ESLint exited 0. All scenarios passed existing production code, so this is browser regression evidence rather than fabricated Red evidence. Full design review, final test traceability audit and full-suite verification remain pending.
+
+## Execution checkpoint — visual and traceability review (2026-11-30)
+
+The user approved the review. Inspected all eight committed list/record screenshots at 390/1280 px in both schemes, read citi-distrilux-design and its web reference, and compared the implementation with the explicitly approved D9/D18 exception. The v2 migration remains deferred: foreground/background/currentColor and opacity are used, fonts and radii remain the existing project defaults, and no new token was invented or rounded. Status uses a glyph and text; the available amount is prominent; long names and overdue details remain visible without clipping in these screenshots. Browser keyboard/axe/overflow evidence is recorded above. No production code changed during this review.
+
+Visual polish observations: customer-results-list.tsx repeats the company name as the Card heading and the company-name link; customer-record-header.tsx lets the status pill stretch across the grid. Neither blocks the tested flow, but both should be addressed in the next UI refinement. Existing blue navigation classes remain outside scope under D9. A complete owner-skill review at 320 px, 200% zoom and with a screen reader was not performed; do not describe this limited screenshot/code audit as holistic accessibility approval.
+
+Traceability gaps found before final gates:
+
+- T13: schemas/API tests reject malformed payloads, but page tests do not exercise every specified malformed search/record body and assert generic copy, absence of partial content and no response-body logging.
+- T17: the page tests retry an initial failed search and isolate late answers, but do not yet prove that changing from successful results to a failed new term removes the old list and retries the current term.
+- T11: page integration tests cover one inconsistency; the other listed combinations are covered at schema level, not individually through rendered error states.
+- T07/T08: the record uses permitted stacked title rows; complete assertions for received identity fields, ordered credit labels, all title labels, both civil-date boundary cases and money tabular numerals still need tightening.
+- T15: fresh-record reuse is proved by query tests, not a repeated mounted record navigation. Source-hook tests use api/example correctly; remaining page-level reuse traceability should be explicit.
+- T18: A/B isolation is checked at meaningful pending/success states, not at every DOM mutation as the prompt requests.
+- T19: consecutive cleanup is directly tested, but truly overlapping protected rejections and replacement history semantics need explicit assertions.
+- T29/T30: final docs/ADR, full validation/coverage/e2e outputs, independent gate 2, PR and CI evidence remain pending.
+
+The existing checked slice tasks describe completed implementation checkpoints, not proof that every T01–T30 subassertion is done. Leave consolidation/traceability tasks open until these gaps are closed. No new test run was required for this documentation-only review; the latest browser evidence remains six passing tests and eight screenshots.
