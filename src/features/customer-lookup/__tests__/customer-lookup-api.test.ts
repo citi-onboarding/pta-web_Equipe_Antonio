@@ -1,0 +1,209 @@
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import { server } from "@/shared/testing/msw/server";
+
+import { createApiCustomerLookupSource } from "../api/customer-lookup-source";
+import { getCustomer } from "../api/get-customer";
+import { searchCustomers } from "../api/search-customers";
+import {
+  customerRecordSchema,
+  customerSearchResultSchema,
+} from "../types/customer-lookup";
+import {
+  customerRecordFixture,
+  customerSummaryFixture,
+} from "./customer-fixtures";
+
+const apiOrigin = "http://localhost:3001";
+const searchUrl = `${apiOrigin}/api/v1/customers`;
+const recordUrl = `${searchUrl}/:code`;
+
+function client() {
+  return createApiClient({
+    baseUrl: apiOrigin,
+    getAuthHeaders: () => ({ Authorization: "Bearer customer-session-token" }),
+  });
+}
+
+function serveCustomers() {
+  const received: {
+    url: string;
+    method: string;
+    authorization: string | null;
+  }[] = [];
+  const capture = (request: Request) => {
+    received.push({
+      url: request.url,
+      method: request.method,
+      authorization: request.headers.get("Authorization"),
+    });
+  };
+  server.use(
+    http.get(searchUrl, ({ request }) => {
+      capture(request);
+      return HttpResponse.json({ customers: [customerSummaryFixture()] });
+    }),
+    http.get(recordUrl, ({ request }) => {
+      capture(request);
+      return HttpResponse.json(customerRecordFixture());
+    }),
+  );
+  return received;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("customer API calls", () => {
+  it("sends encoded search as a query parameter with Bearer authentication", async () => {
+    const received = serveCustomers();
+    const apiClient = client();
+    const request = vi.spyOn(apiClient, "request");
+    const signal = new AbortController().signal;
+
+    await expect(
+      searchCustomers(apiClient, "construção 12/3", signal),
+    ).resolves.toEqual({ customers: [customerSummaryFixture()] });
+    expect(request).toHaveBeenCalledWith("api/v1/customers", {
+      params: { search: "construção 12/3" },
+      schema: customerSearchResultSchema,
+      signal,
+    });
+    expect(received).toEqual([
+      {
+        url: `${searchUrl}?search=constru%C3%A7%C3%A3o+12%2F3`,
+        method: "GET",
+        authorization: "Bearer customer-session-token",
+      },
+    ]);
+  });
+
+  it("encodes record codes inside the relative path and forwards the signal", async () => {
+    const received = serveCustomers();
+    const apiClient = client();
+    const request = vi.spyOn(apiClient, "request");
+    const signal = new AbortController().signal;
+
+    await expect(getCustomer(apiClient, "C 1/2", signal)).resolves.toEqual(
+      customerRecordFixture(),
+    );
+    expect(request).toHaveBeenCalledWith("api/v1/customers/C%201%2F2", {
+      schema: customerRecordSchema,
+      signal,
+    });
+    expect(received).toEqual([
+      {
+        url: `${searchUrl}/C%201%2F2`,
+        method: "GET",
+        authorization: "Bearer customer-session-token",
+      },
+    ]);
+  });
+
+  it.each(["search", "record"] as const)(
+    "rejects an invalid %s body without retaining or logging it",
+    async (operation) => {
+      const errorLog = vi.spyOn(console, "error");
+      const warningLog = vi.spyOn(console, "warn");
+      const infoLog = vi.spyOn(console, "log");
+      const marker = "DO_NOT_LOG_CUSTOMER_BODY";
+      server.use(
+        http.get(searchUrl, () =>
+          HttpResponse.json({ customers: [{ companyName: marker }] }),
+        ),
+        http.get(recordUrl, () =>
+          HttpResponse.json({
+            ...customerRecordFixture(),
+            companyName: marker,
+            newOrder: null,
+          }),
+        ),
+      );
+      const response =
+        operation === "search"
+          ? searchCustomers(client(), "pitanga")
+          : getCustomer(client(), "C9001");
+      const failure: unknown = await response.catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(ApiContractError);
+      expect(failure).not.toHaveProperty("body");
+      expect(JSON.stringify(failure)).not.toContain(marker);
+      expect(errorLog).not.toHaveBeenCalled();
+      expect(warningLog).not.toHaveBeenCalled();
+      expect(infoLog).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([400, 401, 403, 404, 500])(
+    "preserves status %i from both endpoints",
+    async (status) => {
+      server.use(
+        http.get(searchUrl, () =>
+          HttpResponse.json({ title: "Request rejected" }, { status }),
+        ),
+        http.get(recordUrl, () =>
+          HttpResponse.json({ title: "Request rejected" }, { status }),
+        ),
+      );
+      await Promise.all(
+        [
+          searchCustomers(client(), "pitanga"),
+          getCustomer(client(), "C9001"),
+        ].map(async (response) => {
+          await expect(response).rejects.toBeInstanceOf(ApiError);
+          await expect(response).rejects.toHaveProperty("status", status);
+        }),
+      );
+    },
+  );
+
+  it.each(["search", "record"] as const)(
+    "cancels a %s call when its caller signal is aborted",
+    async (operation) => {
+      serveCustomers();
+      const controller = new AbortController();
+      controller.abort();
+      const response =
+        operation === "search"
+          ? searchCustomers(client(), "pitanga", controller.signal)
+          : getCustomer(client(), "C9001", controller.signal);
+      await expect(response).rejects.toMatchObject({ name: "AbortError" });
+    },
+  );
+});
+
+describe("API customer source", () => {
+  it("delegates both reads through the injected protected client", async () => {
+    const received = serveCustomers();
+    const source = createApiCustomerLookupSource(client());
+    const signal = new AbortController().signal;
+
+    expect(source.kind).toBe("api");
+    await expect(source.searchCustomers("pitanga", signal)).resolves.toEqual({
+      customers: [customerSummaryFixture()],
+    });
+    await expect(source.getCustomer("C9001", signal)).resolves.toEqual(
+      customerRecordFixture(),
+    );
+    expect(received).toHaveLength(2);
+    expect(
+      received.every(
+        (request) => request.authorization === "Bearer customer-session-token",
+      ),
+    ).toBe(true);
+  });
+
+  it("propagates failures without falling back to examples", async () => {
+    server.use(
+      http.get(searchUrl, () => HttpResponse.json({}, { status: 500 })),
+      http.get(recordUrl, () => HttpResponse.json({}, { status: 500 })),
+    );
+    const source = createApiCustomerLookupSource(client());
+    await expect(source.searchCustomers("pitanga")).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    await expect(source.getCustomer("C9001")).rejects.toBeInstanceOf(ApiError);
+  });
+});

@@ -60,15 +60,18 @@ Read [docs/architecture.md](docs/architecture.md) for the rules and [docs/boiler
 
 All frontend environment values are public and embedded during `vite build`:
 
-| Variable                         | Default                 | Purpose                                                                                    |
-| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| `VITE_APP_NAME`                  | `DistriLux Portal`      | Browser title and display name                                                             |
-| `VITE_APP_URL`                   | `http://localhost:5173` | Public application URL                                                                     |
-| `VITE_API_URL`                   | `http://localhost:3001` | pta-api base URL (no path)                                                                 |
-| `VITE_ERP_SYNC_INTERVAL_MINUTES` | `60`                    | Minutes between ERP sync rounds, 1-1440                                                    |
-| `VITE_SALES_DASHBOARD_SOURCE`    | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes |
+| Variable                         | Default                 | Purpose                                                                                       |
+| -------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| `VITE_APP_NAME`                  | `DistriLux Portal`      | Browser title and display name                                                                |
+| `VITE_APP_URL`                   | `http://localhost:5173` | Public application URL                                                                        |
+| `VITE_API_URL`                   | `http://localhost:3001` | pta-api base URL (no path)                                                                    |
+| `VITE_ERP_SYNC_INTERVAL_MINUTES` | `60`                    | Minutes between ERP sync rounds, 1-1440                                                       |
+| `VITE_SALES_DASHBOARD_SOURCE`    | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes    |
+| `VITE_CUSTOMER_LOOKUP_SOURCE`    | `example`               | Customer lookup data: `example` shows labelled samples, `api` selects protected pta-api reads |
 
 `VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value, like an invalid URL, stops the portal at page load with `Invalid environment variables`.
+
+`VITE_CUSTOMER_LOOKUP_SOURCE` accepts only `example` and `api`. To enable real customer data after the API is deployed and session authentication is ready, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](#delivery-on-vercel)).
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 

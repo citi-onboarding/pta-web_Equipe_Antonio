@@ -2,14 +2,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { sessionQueryOptions } from "@/features/auth/queries/session-query";
-import { ApiError } from "@/shared/lib/api/errors";
 import {
-  clearSessionToken,
-  readSessionToken,
-} from "@/shared/lib/session-token";
+  sessionQueryKey,
+  sessionQueryOptions,
+} from "@/features/auth/queries/session-query";
+import { ApiError } from "@/shared/lib/api/errors";
+import { readSessionToken } from "@/shared/lib/session-token";
 
 import { usePortalClients } from "./portal-clients";
+import { endRejectedSession } from "./end-rejected-session";
 
 export function usePortalSession() {
   const token = readSessionToken();
@@ -27,11 +28,17 @@ export function usePortalSession() {
 
   useEffect(() => {
     if (rejected) {
-      clearSessionToken();
-      queryClient.clear();
-      void navigate("/entrar", { replace: true });
+      endRejectedSession({ queryClient, navigate });
     }
   }, [navigate, queryClient, rejected]);
+
+  // A disabled observer can recreate its empty entry after global cleanup.
+  // Without a token it must leave no session query behind on the public page.
+  useEffect(() => {
+    if (token === null) {
+      queryClient.removeQueries({ queryKey: sessionQueryKey, exact: true });
+    }
+  });
 
   if (!token) {
     return { status: "absent" as const };
