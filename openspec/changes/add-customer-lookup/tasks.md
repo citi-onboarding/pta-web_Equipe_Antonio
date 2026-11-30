@@ -24,7 +24,7 @@
 
 ## 4. Slice 3 — API and example sources: Red, Green, Refactor
 
-- [ ] 4.1 Red checkpoint then tests: obtain fresh confirmation; prove encoded relative paths, schema validation, Bearer token and AbortSignal through injected transport/MSW; prove sample normalization/boundaries/order/cap, portfolio/403/404, every record state and both Recife-midnight instants (T14, T16). Retain assertion-failure evidence.
+- [x] 4.1 Red checkpoint then tests: obtain fresh confirmation; prove encoded relative paths, schema validation, Bearer token and AbortSignal through injected transport/MSW; prove sample normalization/boundaries/order/cap, portfolio/403/404, every record state and both Recife-midnight instants (T14, T16). Retain assertion-failure evidence. Tests execute and fail against the explicitly authorized minimal scaffolds; passing proof remains required in Green.
 - [ ] 4.2 Green checkpoint then implementation: obtain fresh confirmation; implement API functions, source interface/factories and invented fixtures, with fixed sample seller, Pitanga figures, dynamic civil dates, long name and enough matches to prove the 20 cap. Run tests and record output.
 - [ ] 4.3 Check every sample identity and distinctive name word against the authorized commercial XLSX sharedStrings, CSV and PDF texts using a scratchpad-only script; rename collisions and repeat until zero. Keep the script/client material outside the repo and retain aggregate counts for T29.
 - [ ] 4.4 Refactor checkpoint then review: obtain fresh confirmation; separate matching into feature lib if needed, keep all source tests green, and record output.
@@ -323,3 +323,30 @@ Tests  162 passed (162)
 Node 22 typecheck, feature ESLint, feature Prettier and git diff --check exited 0. Slice 2 is complete; HTTP integrations, samples, query/page composition, session 401 wiring and browser evidence remain pending.
 
 Next checkpoint is slice 3 Red: tests for encoded relative API calls, Bearer authentication, schema rejection and AbortSignal forwarding/cancellation with the injected client/MSW; tests for API/example source delegation, sample normalization, search length/order/cap, seller portfolio access/403/404, Recife dates and all required example states. Include minimal source/API scaffolding only if explicitly authorized to avoid import-only failures. Sample identities will be checked with the scratchpad-only D13 script when the sample implementation exists; do not claim zero matches before actually running it. Obtain fresh user confirmation before starting this Red phase.
+
+## Execution checkpoint — slice 3, API and example sources Red
+
+The user confirmed this Red phase including minimal source/API scaffolds. Added customer-lookup-api.test.ts (13 cases) using real createApiClient and MSW responses, plus example-customers.test.ts (31 cases) exercising actual source factories without mocking the source. The API request spy observes the real injected client's call and does not replace it. Only HTTP and clock input are controlled externally.
+
+API assertions cover encoded relative search/code paths, session Bearer headers, schema and caller-signal forwarding, invalid-response ApiContractError without body/log exposure, both endpoints' 400/401/403/404/500 statuses, already-aborted request cancellation, API source delegation and failure propagation without examples. Sample assertions cover every invented record/summary (including beyond the 20-result cap), no HTTP, Pitanga for all allowed roles, accent/case/whitespace/code/CNPJ matching, numeric-input-only CNPJ comparison, 2/100-character boundaries and 400 errors, alphabetical cap, fixed seller filtering, foreign/unknown 403/404, manager/finance access, both Recife-midnight instants, and required blocked/inactive/overdue/active/negative states.
+
+Minimal real scaffolds export the final typed API/source interfaces: API reads and example methods currently reject with an explicit not-implemented error; getExampleCustomers returns an empty array. They are not wired into customer pages and provide no successful data path. The API factory only delegates to the read scaffolds. The sample source clock follows the merged dashboard pattern (a function returning milliseconds), and the role union is declared inside the feature to preserve layer boundaries.
+
+The initial run exposed unhandled rejections caused by starting both endpoint promises before the first assertion; fixed the test to attach both assertions immediately through Promise.all. This test defect was corrected within Red before accepting evidence. Final executed command (Node 22, at most two workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/features/customer-lookup/__tests__/customer-lookup-api.test.ts src/features/customer-lookup/__tests__/example-customers.test.ts --reporter=dot
+```
+
+Actual final output excerpts (exit 1, no unhandled errors):
+
+```text
+AssertionError: promise rejected "Error: Customer search is not implemented." instead of resolving
+AssertionError: expected Error: Customer search is not implemented. to be an instance of ApiContractError
+Test Files  2 failed (2)
+Tests  44 failed (44)
+```
+
+All 44 cases execute and fail on assertions about missing behavior/data; no missing imports remain. Typecheck and feature ESLint exited 0. Full passing API/sample evidence is pending; the sample identities do not exist yet and D13's zero-occurrence check has not been run.
+
+Next Green checkpoint: implement both relative API calls with schemas/signals, real API delegation, and the invented sample records and matching source. Planned sample codes C9001–C9006 cover Pitanga/blocked/inactive/combined/eligible/negative states, C9999 is another portfolio, and additional invented records provide the cap/long-name/accent cases. Use Recife civil-day helpers, normalize search text, validate input length and records, and throw real ApiError 400/403/404 for example errors. Run the tests, then the scratchpad-only identity comparison against the authorized spreadsheets/PDF texts, rename any collisions and repeat before recording a zero result. Await fresh user confirmation before implementing this Green phase.
