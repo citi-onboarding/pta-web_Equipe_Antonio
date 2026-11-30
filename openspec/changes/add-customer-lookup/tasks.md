@@ -455,3 +455,29 @@ Node 22 typecheck and feature ESLint exited 0. Next Refactor: review the retry p
 The user confirmed Refactor. Reviewed the keys, trimmed input, cancellation forwarding and shared retry predicate. The two option functions have distinct keys and responsibilities and the predicate already centralizes the shared rule; no structural change is justified. Behavior is unchanged. The same regression command as query-only Green returned `Test Files 11 passed (11)` and `Tests 230 passed (230)`. Node 22 typecheck and feature ESLint exited 0. This completes the query-only subcycle; page wiring and its debounce/loading/error tests remain pending under tasks 5.1–5.3.
 
 Next Red checkpoint: create tests for the search page using the actual query options, injected sources and MSW. Cover the 300 ms debounce, trimmed minimum and maximum input, Enter, stale answers, loading/error/retry and result/role/sample behavior (T01–T06, T15, T17, T21). Minimal page/source-hook scaffolds may be necessary for assertion-based Red and require explicit approval. Await a fresh confirmation before starting.
+
+## Execution checkpoint — search page Red (2026-11-30)
+
+The user approved this Red phase and minimal page/source-hook scaffolds. Added twelve page tests using the actual page, QueryClient, injected protected client, MemoryRouter and MSW. They cover role captions and accessible input, result identity/status/seller visibility and Bearer request, no credit in cards, 300 ms debounce and trimmed minimum/Enter/maxLength, empty/19/20 results, retry after 500, labelled example mode without customer requests, and loading. The existing query-only tests already cover abandoned answers, cache isolation and retry policy; page-level stale/error/storage and paste coverage remain pending and must be added during the page cycle, not considered complete by these tests.
+
+The page scaffold retains its existing heading and accepts an optional role so existing routes still compile; the source-hook scaffold throws and is not called. Neither is the intended implementation. No query or hook under test is mocked; only the environment setting and HTTP are controlled.
+
+Executed under Node 22 with two workers:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/routes/customers-page.test.tsx --reporter=dot
+```
+
+Actual output excerpts (exit 1):
+
+```text
+TestingLibraryElementError: Unable to find an element with the text: Mostrando só a sua carteira.
+TestingLibraryElementError: Unable to find an element with the placeholder text of: Buscar por nome, código ou CNPJ (com ou sem pontuação)
+TestingLibraryElementError: Unable to find an accessible element with the role "note"
+Test Files  1 failed (1)
+Tests  12 failed (12)
+```
+
+All tests collected and failed on the missing page behavior, not imports. An unused test import was removed after the run; typecheck and targeted lint were checked separately. The page, query integration and UI are not complete.
+
+Next Green checkpoint: implement the role-aware example/API source hook with the protected client; compose a labelled controlled search with maxLength 100, 300 ms debounce and trimmed minimum; render role captions, sample notice, loading, errors/retry, empty and 20-result notices, and result cards with identity/status, seller visibility and links, using the existing shared controls and semantic colors. Wire the /clientes route with user.role and make only the authorized one-line role-prop updates to existing session tests; adjust the existing router's Clientes placeholder assertion without weakening other destinations. Preserve search only in React state and never send requests in example mode. Run the page tests and relevant router/session regressions, then commit signed. Page-level stale/error/storage and paste tests remain to be completed in the page cycle. Await fresh user confirmation before Green.
