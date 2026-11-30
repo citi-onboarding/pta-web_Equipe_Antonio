@@ -12,7 +12,7 @@
 - [x] 2.2 Red: write shared StatusChip tests (different glyph per tone, mandatory label), Button tests (enabled callback once, aria-disabled, focusable/no-op), debounce timing/cancellation tests, and environment default/accepted/rejected-value tests; extend delivery and literal-color coverage where targets exist (T24–T26). Run narrow tests, fix test defects, and retain actual assertion-failure output; import failures alone do not complete Red. Completed after the user's explicit minimal-scaffolding exception; see shared Red evidence below.
 - [x] 2.3 Green checkpoint: explain minimal shared/UI/environment changes and obtain fresh confirmation. Environment and shared subcycles each received separate user confirmation.
 - [x] 2.4 Green: add StatusChip, Button and use-debounced-value; add the customer source schema/import-meta mapping, .env.example, Docker ARG/ENV and README setting; leave merged helpers/Card unchanged. Run the same narrow tests and retain output.
-- [ ] 2.5 Refactor checkpoint: explain structural improvements (or justify none) and obtain fresh confirmation; keep observable behavior unchanged, rerun relevant tests and record output.
+- [x] 2.5 Refactor checkpoint: explain structural improvements (or justify none) and obtain fresh confirmation; keep observable behavior unchanged, rerun relevant tests and record output. Both environment and shared subcycles completed with separate confirmations; no additional abstraction was justified.
 - [x] 2.6 Complete the environment-only Red/Green/Refactor subcycle with user confirmations, passing environment/delivery tests and signed phase commits. Shared UI and debounce portions of 2.2–2.5 remain pending.
 
 ## 3. Slice 2 — types and consistency: Red, Green, Refactor
@@ -245,3 +245,18 @@ Tests  48 passed (48)
 `node_modules/.bin/tsc --noEmit` under Node 22 exited 0 without output. ESLint and Prettier were run on the three changed modules. Browser/light/dark visual checks and full delivery gates are still pending; no customer screen is implemented in this phase.
 
 Next Refactor checkpoint: review the shared controls' props/event handling and the hook's timer cleanup for unnecessary duplication and clarity, retaining the existing behavior and avoiding abstractions without a demonstrated need. Rerun the same narrow regression set and record the result. Await a fresh user confirmation before starting Refactor.
+
+## Execution checkpoint — slice 1, shared Refactor
+
+The user confirmed the proposed Refactor review. Reviewed mandatory StatusChip props and its centralized glyph map, Button variant/size maps, native-prop forwarding and unavailable-click suppression, and the debounce's timeout cleanup and generic value handling. Each module has one responsibility, the maps keep visual choices local, and no reusable duplication warrants extracting another layer. No production or test changes were necessary; this phase records the review and real verification only. Slice 1 is complete, with the feature/page color targets still scheduled when those files are created.
+
+Executed the same six-file regression command as shared Green under Node 22 with at most two workers. Actual output (exit 0):
+
+```text
+Test Files  6 passed (6)
+Tests  48 passed (48)
+```
+
+ESLint and Prettier checks on the three shared modules exited 0. The comparison against origin/feat/s1-17-painel-comercial for currency/civil-date helpers, their tests and Card produced no output, confirming unchanged shared files. Full gates and visual/browser verification remain pending for the finished screens.
+
+Next checkpoint is slice 2 Red: generate customer-lookup with the existing generator, remove or rename all placeholders before committing, and write tests for the S1-18 schemas and eligibility consistency plus CNPJ formatting. Validate required fields, statuses, integer amounts/title numbers/days, civil dates, reason/status/title equivalences and reason ordering; explicitly allow received available cents that disagree with the other figures. CNPJ tests cover 14 digits with/without punctuation, unchanged invalid lengths/text and leading-zero customer codes. Obtain fresh user confirmation before starting this phase. Any minimal schema/formatter scaffolding needed to get assertion failures must be explicitly covered by that checkpoint rather than silently treating import failures as Red evidence.
