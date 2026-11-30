@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+const centsSchema = z.number().int();
+const civilDateSchema = z.iso.date();
+
 export const customerStatusSchema = z.enum(["ATIVO", "BLOQUEADO", "INATIVO"]);
 
 export const customerSummarySchema = z.object({
@@ -18,8 +21,8 @@ export const customerSearchResultSchema = z.object({
 
 export const overdueReceivableSchema = z.object({
   number: z.number().int(),
-  amountCents: z.number().int(),
-  dueOn: z.iso.date(),
+  amountCents: centsSchema,
+  dueOn: civilDateSchema,
   daysOverdue: z.number().int(),
 });
 
@@ -32,16 +35,16 @@ export const newOrderReasonSchema = z.enum([
 export const customerRecordSchema = customerSummarySchema
   .extend({
     segment: z.string(),
-    creditLimitCents: z.number().int(),
-    openCents: z.number().int(),
-    overdueCents: z.number().int(),
-    availableCents: z.number().int(),
+    creditLimitCents: centsSchema,
+    openCents: centsSchema,
+    overdueCents: centsSchema,
+    availableCents: centsSchema,
     overdueReceivables: z.array(overdueReceivableSchema),
     newOrder: z.object({
       allowed: z.boolean(),
       reasons: z.array(newOrderReasonSchema),
     }),
-    asOf: z.iso.date(),
+    asOf: civilDateSchema,
   })
   .superRefine((record, context) => {
     const expectedReasons: z.infer<typeof newOrderReasonSchema>[] = [];
