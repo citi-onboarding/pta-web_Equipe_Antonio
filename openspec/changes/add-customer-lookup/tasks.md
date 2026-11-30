@@ -9,7 +9,7 @@
 ## 2. Slice 1 — shared pieces and environment: Red, Green, Refactor
 
 - [x] 2.1 Red checkpoint: explain the first scenarios and intended tests in Portuguese and obtain a fresh user confirmation before writing tests, following citi-tdd-cycle. Confirmed by the user on 2026-11-29; signed phase commits also explicitly authorized.
-- [ ] 2.2 Red: write shared StatusChip tests (different glyph per tone, mandatory label), Button tests (enabled callback once, aria-disabled, focusable/no-op), debounce timing/cancellation tests, and environment default/accepted/rejected-value tests; extend delivery and literal-color coverage where targets exist (T24–T26). Run narrow tests, fix test defects, and retain actual assertion-failure output; import failures alone do not complete Red.
+- [x] 2.2 Red: write shared StatusChip tests (different glyph per tone, mandatory label), Button tests (enabled callback once, aria-disabled, focusable/no-op), debounce timing/cancellation tests, and environment default/accepted/rejected-value tests; extend delivery and literal-color coverage where targets exist (T24–T26). Run narrow tests, fix test defects, and retain actual assertion-failure output; import failures alone do not complete Red. Completed after the user's explicit minimal-scaffolding exception; see shared Red evidence below.
 - [ ] 2.3 Green checkpoint: explain minimal shared/UI/environment changes and obtain fresh confirmation.
 - [ ] 2.4 Green: add StatusChip, Button and use-debounced-value; add the customer source schema/import-meta mapping, .env.example, Docker ARG/ENV and README setting; leave merged helpers/Card unchanged. Run the same narrow tests and retain output.
 - [ ] 2.5 Refactor checkpoint: explain structural improvements (or justify none) and obtain fresh confirmation; keep observable behavior unchanged, rerun relevant tests and record output.
@@ -200,3 +200,27 @@ Tests  no tests
 ```
 
 This is collection failure because the new modules do not exist, not valid behavior-based Red evidence. Task 2.2 remains incomplete. Do not claim these assertions ran or proceed to Green on this evidence. To reach assertion failures, the proposed next step is minimal real module scaffolding: StatusChip renders its label without a glyph, Button renders its native control without the final disabled behavior, and useDebouncedValue returns the incoming value immediately. Those deliberately incomplete implementations would let the actual tests exercise and reject missing behavior. Since the current Red rule disallows production edits, obtain an explicit user exception for this scaffolding before creating it; then rerun and record actual assertion failures, pause, and explain the proper Green implementation separately.
+
+## Execution checkpoint — slice 1, shared Red proven
+
+The user explicitly approved the proposed minimal-scaffolding exception in a new message after its explanation. Added real, deliberately incomplete modules without mocking the system under test: StatusChip renders only the label, Button forwards native button props while consuming variant/size, and useDebouncedValue immediately returns the value. These files are not wired into a customer page. Added existing StatusChip/Button targets to the literal-color guard; Card was already covered. Future feature/page targets remain pending until those files exist.
+
+Ran the same shared-test command shown above. Actual output excerpts (exit 1):
+
+```text
+src/shared/lib/use-debounced-value.test.ts (5 tests | 4 failed)
+src/shared/ui/button.test.tsx (9 tests | 4 failed)
+src/shared/ui/status-chip.test.tsx (4 tests | 4 failed)
+AssertionError: expected 'ab' to be ''
+AssertionError: expected 'abc' to be ''
+AssertionError: expected +0 to be 1
+Expected the element to have attribute: aria-disabled="true"
+Received: null
+AssertionError: expected [] to have a length of 3 but got +0
+Test Files  3 failed (3)
+Tests  12 failed | 6 passed (18)
+```
+
+All 18 cases now execute. The 12 failures demonstrate missing glyphs, missing accessible unavailable-button behavior and missing debounce scheduling; six baseline cases already pass. This is assertion-based Red evidence, replacing the earlier import-only result. Do not implement Green before a fresh confirmation.
+
+Proposed Green: distinct currentColor glyphs and label for each StatusChip tone; Button primary/secondary and md/sm styles in the approved semantic vocabulary, aria-disabled instead of native disabled, click suppression and default non-submit type while forwarding the accessible description; a generic state/effect debounce with timeout cancellation on value change and unmount. Run the same 18 tests plus environment/delivery and literal-color regressions. No customer screen, source or session behavior belongs to this Green checkpoint.
