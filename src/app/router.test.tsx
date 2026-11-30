@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
+import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -21,6 +22,9 @@ import { PortalClientsContext } from "./session/portal-clients";
 const dashboardSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
+const customerSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -30,16 +34,21 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_SALES_DASHBOARD_SOURCE() {
         return dashboardSource.kind;
       },
+      get VITE_CUSTOMER_LOOKUP_SOURCE() {
+        return customerSource.kind;
+      },
     },
   };
 });
 
 afterEach(() => {
   dashboardSource.kind = "example";
+  customerSource.kind = "example";
 });
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
+const customerRecordUrl = `${apiOrigin}/api/v1/customers/C9001`;
 
 const cases = [
   {
@@ -135,6 +144,26 @@ function renderPortal(user: TestUser, path = "/") {
   return router;
 }
 
+function renderVisitor(path: string) {
+  const queryClient = createQueryClient();
+  const clients = {
+    publicClient: createApiClient({ baseUrl: apiOrigin }),
+    protectedClient: createApiClient({
+      baseUrl: apiOrigin,
+      getAuthHeaders: sessionAuthHeaders,
+    }),
+  };
+  const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PortalClientsContext.Provider value={clients}>
+        <RouterProvider router={router} />
+      </PortalClientsContext.Provider>
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
 afterEach(() => sessionStorage.clear());
 
 describe("application router", () => {
@@ -160,6 +189,337 @@ describe("application router", () => {
     expect(
       within(menu).getByRole("link", { name: user.title }),
     ).toHaveAttribute("aria-current", "page");
+  });
+
+  it.each([cases[0], cases[1], cases[2]])(
+    "opens the customer record for $role with its server-provided credit and order restriction",
+    async (user) => {
+      renderPortal(user, "/clientes/C9001");
+
+      const main = screen.getByRole("main");
+      expect(
+        await within(main).findByRole("heading", {
+          level: 1,
+          name: "Obras Pitanga Ltda",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(main).getByRole("link", { name: "← Clientes" }),
+      ).toHaveAttribute("href", "/clientes");
+      expect(
+        within(main).getByRole("link", { name: "Clientes" }),
+      ).toHaveAttribute("aria-current", "page");
+      expect(main).toHaveTextContent("Limite disponível");
+      expect(main).toHaveTextContent("R$ 50.000,00");
+      expect(main).toHaveTextContent("R$ 18.000,00");
+      expect(main).toHaveTextContent("R$ 6.000,00");
+      expect(main).toHaveTextContent("R$ 26.000,00");
+      expect(main).toHaveTextContent("12 dias");
+      expect(
+        within(main).getByRole("button", { name: "+ Novo pedido" }),
+      ).toHaveAttribute("aria-disabled", "true");
+      expect(main).toHaveTextContent(
+        "Novo pedido indisponível: o cliente tem títulos vencidos.",
+      );
+      expect(within(main).getByRole("note")).toHaveTextContent(
+        "Dados de exemplo",
+      );
+    },
+  );
+
+  it("denies ADMIN access to the customer record route", async () => {
+    renderPortal(cases[3], "/clientes/C9001");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Você não tem acesso a esta página",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
+  });
+
+  it("redirects a visitor from the customer record to sign-in", async () => {
+    const router = renderVisitor("/clientes/C9001");
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/entrar");
+  });
+
+  it("treats a trailing slash as the customer list route", async () => {
+    renderPortal(cases[0], "/clientes/");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the available amount exactly as received and keeps civil dates", async () => {
+    customerSource.kind = "api";
+    const record = {
+      ...customerRecordFixture(),
+      availableCents: 1,
+      overdueReceivables: [
+        {
+          number: 900007,
+          amountCents: 600_000,
+          dueOn: "2026-12-01",
+          daysOverdue: 1,
+        },
+      ],
+    };
+    server.use(http.get(customerRecordUrl, () => HttpResponse.json(record)));
+    renderPortal(cases[1], "/clientes/C9001");
+
+    const main = screen.getByRole("main");
+    expect(await within(main).findByText("R$ 0,01")).toBeVisible();
+    expect(main).toHaveTextContent("01/12/2026");
+    expect(main).toHaveTextContent("1 dia");
+    expect(main).not.toHaveTextContent("R$ 26.000,00");
+    expect(within(main).getByText("C9001")).toHaveClass("tabular-nums");
+    expect(within(main).getByText("12.345.678/0001-90")).toHaveClass(
+      "tabular-nums",
+    );
+    expect(within(main).getByText("900007")).toHaveClass("tabular-nums");
+  });
+
+  it("shows a negative available amount without recalculating it", async () => {
+    customerSource.kind = "api";
+    server.use(
+      http.get(customerRecordUrl, () =>
+        HttpResponse.json({
+          ...customerRecordFixture(),
+          availableCents: -50_000,
+        }),
+      ),
+    );
+    renderPortal(cases[1], "/clientes/C9001");
+
+    expect(
+      await within(screen.getByRole("main")).findByText("−R$ 500,00"),
+    ).toBeVisible();
+  });
+
+  it.each([
+    {
+      label: "overdue title",
+      record: customerRecordFixture(),
+      reasons: ["Novo pedido indisponível: o cliente tem títulos vencidos."],
+    },
+    {
+      label: "blocked status",
+      record: {
+        ...customerRecordFixture(),
+        status: "BLOQUEADO",
+        overdueReceivables: [],
+        overdueCents: 0,
+        newOrder: { allowed: false, reasons: ["CUSTOMER_BLOCKED"] },
+      },
+      reasons: ["Novo pedido indisponível: cliente Bloqueado no ERP."],
+    },
+    {
+      label: "inactive status",
+      record: {
+        ...customerRecordFixture(),
+        status: "INATIVO",
+        overdueReceivables: [],
+        overdueCents: 0,
+        newOrder: { allowed: false, reasons: ["CUSTOMER_INACTIVE"] },
+      },
+      reasons: ["Novo pedido indisponível: cliente Inativo no ERP."],
+    },
+    {
+      label: "combined overdue and blocked reasons",
+      record: {
+        ...customerRecordFixture(),
+        status: "BLOQUEADO",
+        newOrder: {
+          allowed: false,
+          reasons: ["OVERDUE_RECEIVABLES", "CUSTOMER_BLOCKED"],
+        },
+      },
+      reasons: [
+        "Novo pedido indisponível: o cliente tem títulos vencidos.",
+        "Novo pedido indisponível: cliente Bloqueado no ERP.",
+      ],
+    },
+  ])("keeps new order unavailable for $label", async ({ record, reasons }) => {
+    customerSource.kind = "api";
+    let requests = 0;
+    server.use(
+      http.get(customerRecordUrl, () => {
+        requests += 1;
+        return HttpResponse.json(record);
+      }),
+    );
+    const router = renderPortal(cases[1], "/clientes/C9001");
+
+    const main = screen.getByRole("main");
+    const button = await within(main).findByRole("button", {
+      name: "+ Novo pedido",
+    });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toHaveAttribute("disabled");
+    expect(button).toHaveAccessibleDescription(reasons.join(" "));
+    for (const reason of reasons) expect(main).toHaveTextContent(reason);
+    expect(main).not.toHaveTextContent(
+      "A montagem de pedido chega na versão de 07/12",
+    );
+    await userEvent.click(button);
+    expect(router.state.location.pathname).toBe("/clientes/C9001");
+    expect(requests).toBe(1);
+  });
+
+  it("keeps an otherwise eligible customer's order button unavailable", async () => {
+    customerSource.kind = "api";
+    const record = {
+      ...customerRecordFixture(),
+      overdueCents: 0,
+      availableCents: 3_200_000,
+      overdueReceivables: [],
+      newOrder: { allowed: true, reasons: [] },
+    };
+    server.use(http.get(customerRecordUrl, () => HttpResponse.json(record)));
+    renderPortal(cases[1], "/clientes/C9001");
+
+    const button = await within(screen.getByRole("main")).findByRole("button", {
+      name: "+ Novo pedido",
+    });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(
+      "A montagem de pedido chega na versão de 07/12",
+    );
+  });
+
+  it.each([
+    [403, "Você não tem acesso a este cliente."],
+    [404, "Cliente não encontrado."],
+  ])(
+    "shows the specific customer message for HTTP %i",
+    async (status, copy) => {
+      customerSource.kind = "api";
+      const requests: string[] = [];
+      server.use(
+        http.get(customerRecordUrl, ({ request }) => {
+          requests.push(request.url);
+          return HttpResponse.json({}, { status });
+        }),
+      );
+      renderPortal(cases[1], "/clientes/C9001");
+
+      expect(await screen.findByText(copy)).toBeVisible();
+      expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
+      expect(requests).toEqual([customerRecordUrl]);
+    },
+  );
+
+  it("rejects an inconsistent record without rendering customer figures", async () => {
+    customerSource.kind = "api";
+    server.use(
+      http.get(customerRecordUrl, () =>
+        HttpResponse.json({
+          ...customerRecordFixture(),
+          newOrder: { allowed: true, reasons: ["OVERDUE_RECEIVABLES"] },
+        }),
+      ),
+    );
+    renderPortal(cases[1], "/clientes/C9001");
+
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
+    expect(screen.queryByText("R$ 50.000,00")).not.toBeInTheDocument();
+  });
+
+  it("shows no overdue table when the customer has no overdue titles", async () => {
+    customerSource.kind = "api";
+    server.use(
+      http.get(customerRecordUrl, () =>
+        HttpResponse.json({
+          ...customerRecordFixture(),
+          overdueCents: 0,
+          overdueReceivables: [],
+          availableCents: 3_200_000,
+          newOrder: { allowed: true, reasons: [] },
+        }),
+      ),
+    );
+    renderPortal(cases[1], "/clientes/C9001");
+
+    expect(await screen.findByText("Nenhum título vencido.")).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("shows the generic error for a 65-character code rejected by the API", async () => {
+    customerSource.kind = "api";
+    const code = "C".padEnd(65, "9");
+    const requestUrls: string[] = [];
+    server.use(
+      http.get(`${apiOrigin}/api/v1/customers/:code`, ({ request }) => {
+        requestUrls.push(request.url);
+        return HttpResponse.json({}, { status: 400 });
+      }),
+    );
+    renderPortal(cases[1], `/clientes/${code}`);
+
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    expect(requestUrls).toHaveLength(1);
+    expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
+  });
+
+  it("retries a temporary record failure and then renders the record", async () => {
+    customerSource.kind = "api";
+    let requests = 0;
+    server.use(
+      http.get(customerRecordUrl, () => {
+        requests += 1;
+        return requests <= 2
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json(customerRecordFixture());
+      }),
+    );
+    renderPortal(cases[1], "/clientes/C9001");
+
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
+    ).toBeVisible();
+    expect(requests).toBe(3);
+  });
+
+  it("shows a retryable error after a record network failure", async () => {
+    customerSource.kind = "api";
+    let requests = 0;
+    server.use(
+      http.get(customerRecordUrl, () => {
+        requests += 1;
+        return requests <= 2
+          ? HttpResponse.error()
+          : HttpResponse.json(customerRecordFixture());
+      }),
+    );
+    renderPortal(cases[1], "/clientes/C9001");
+
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
+    ).toBeVisible();
+    expect(requests).toBe(3);
   });
 
   it.each(cases)("offers an available Sair control to $role", (user) => {

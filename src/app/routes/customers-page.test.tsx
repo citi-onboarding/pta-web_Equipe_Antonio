@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { customerSummaryFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
@@ -46,7 +46,7 @@ const second = {
 
 function renderPage(role: PortalRole = "MANAGER") {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retryDelay: 0 } },
+    defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } },
   });
   const protectedClient = createApiClient({
     baseUrl: "http://localhost:3001",
@@ -57,12 +57,23 @@ function renderPage(role: PortalRole = "MANAGER") {
     <QueryClientProvider client={queryClient}>
       <PortalClientsContext.Provider value={{ protectedClient, publicClient }}>
         <MemoryRouter initialEntries={["/clientes"]}>
+          <LocationProbe />
           <CustomersPage role={role} />
         </MemoryRouter>
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
   );
   return { queryClient, ...view };
+}
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <output data-testid="router-location">
+      {location.pathname}
+      {location.search}
+    </output>
+  );
 }
 
 function serve(body: unknown = { customers: [first, second] }) {
@@ -84,6 +95,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("customer search page", () => {
@@ -249,6 +262,128 @@ describe("customer search page", () => {
       ).toBeVisible();
     } finally {
       release();
+    }
+  });
+
+  it("does not persist the search in the route or browser storage", async () => {
+    serve({ customers: [first] });
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      "/clientes",
+    );
+    expect(screen.getByTestId("router-location")).not.toHaveTextContent(
+      "pitanga",
+    );
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("never replaces an API failure with matching example data", async () => {
+    const requests: string[] = [];
+    server.use(
+      http.get(url, ({ request }) => {
+        requests.push(request.url);
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
+    expect(requests).toEqual([
+      `${url}?search=pitanga`,
+      `${url}?search=pitanga`,
+    ]);
+  });
+
+  it("reuses a fresh result when the same search is entered again", async () => {
+    const requests = serve({ customers: [first] });
+    renderPage();
+    const input = screen.getByPlaceholderText(placeholder);
+    const user = userEvent.setup();
+
+    await user.type(input, "pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    await user.clear(input);
+    await user.type(input, "pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("limits pasted search text to 100 characters before requesting", async () => {
+    const requests = serve({ customers: [] });
+    renderPage();
+    const input = screen.getByPlaceholderText(placeholder);
+    const user = userEvent.setup();
+
+    await user.click(input);
+    await user.paste("x".repeat(120));
+    expect(input).toHaveValue("x".repeat(100));
+    await screen.findByText("Nenhum cliente encontrado na sua busca.");
+    expect(requests).toHaveLength(1);
+    expect(new URL(requests[0].url).searchParams.get("search")).toHaveLength(
+      100,
+    );
+  });
+
+  it("does not show a late response for an abandoned search", async () => {
+    const user = userEvent.setup();
+    let releaseOld: () => void = () => undefined;
+    const oldResponse = new Promise<void>((resolve) => {
+      releaseOld = resolve;
+    });
+    const requested: string[] = [];
+    server.use(
+      http.get(url, async ({ request }) => {
+        const search = new URL(request.url).searchParams.get("search") ?? "";
+        requested.push(search);
+        if (search === "ab") {
+          await oldResponse;
+          return HttpResponse.json({
+            customers: [
+              { ...first, code: "C9003", companyName: "Resposta antiga" },
+            ],
+          });
+        }
+        return HttpResponse.json({
+          customers: [
+            { ...first, code: "C9004", companyName: "Resposta atual" },
+          ],
+        });
+      }),
+    );
+
+    try {
+      renderPage();
+      const input = screen.getByPlaceholderText(placeholder);
+      await user.type(input, "ab");
+      await waitFor(() => expect(requested).toEqual(["ab"]));
+      await user.type(input, "c");
+
+      expect(
+        await screen.findByRole("link", { name: "Resposta atual" }),
+      ).toBeVisible();
+      releaseOld();
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("link", { name: "Resposta antiga" }),
+        ).not.toBeInTheDocument();
+      });
+      expect(requested).toEqual(["ab", "abc"]);
+    } finally {
+      releaseOld();
     }
   });
 });

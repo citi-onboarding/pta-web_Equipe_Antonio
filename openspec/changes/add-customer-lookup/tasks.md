@@ -44,8 +44,8 @@
 
 ## 7. Slice 6 — record and routes: Red, Green, Refactor
 
-- [ ] 7.1 Red checkpoint then tests: obtain fresh confirmation; write record identity/credit/date/tabular-number/no-recompute/empty-title, all restriction combinations, focusable no-op action/description, inconsistent response, 403/404/400/500/network/retry and long-code cases (T07–T13, T21). Retain valid assertion-failure evidence.
-- [ ] 7.2 Red: add production-tree route tests for all permitted roles, ADMIN, visitor, current Clientes link and trailing slash (T20); replace only the Clientes placeholder-content assertion, preserving all other destination cases (T27). Existing session-cache/session-sign-out tests allow only createPage={(user) => <CustomersPage role={user.role} />} changes.
+- [x] 7.1 Red checkpoint then tests: obtain fresh confirmation; write record identity/credit/date/tabular-number/no-recompute/empty-title, all restriction combinations, focusable no-op action/description, inconsistent response, 403/404/400/500/network/retry and long-code cases (T07–T13, T21). Retain valid assertion-failure evidence.
+- [x] 7.2 Red: add production-tree route tests for all permitted roles, ADMIN, visitor, current Clientes link and trailing slash (T20); replace only the Clientes placeholder-content assertion, preserving all other destination cases (T27). Existing session-cache/session-sign-out tests allow only createPage={(user) => <CustomersPage role={user.role} />} changes.
 - [ ] 7.3 Green checkpoint then implementation: obtain fresh confirmation; add record header/credit/overdue/new-order pieces, detail page and protected detail route using the existing customer permission, and the exact fixed Portuguese copy. Keep the action always unavailable. Run narrow and existing router/session tests, recording output.
 - [ ] 7.4 Refactor checkpoint then review: obtain fresh confirmation; improve structure without behavior changes, run relevant tests and record output.
 
@@ -521,3 +521,34 @@ Tests  93 passed (93)
 ```
 
 `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0. Targeted ESLint on `src/app/routes/customers-page.tsx` exited 0. Page-level stale-answer/error/storage and paste coverage still remain pending, so additional search-page Red work is required before moving to the customer record slice.
+
+## Execution checkpoint — search regression coverage and record Red (2026-11-30)
+
+After the user approved keeping the passing search tests as regression coverage and starting the record Red phase, added five additional search-page tests for transient route/storage behavior, no fallback to examples after an API failure, reuse of fresh query data, paste capped at 100 characters, and late abandoned answers. These tests pass against the search implementation; they do not represent a separate Red failure. Command:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/routes/customers-page.test.tsx
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  1 passed (1)
+Tests  17 passed (17)
+```
+
+For the record Red, expanded the existing production-tree router tests to cover SELLER/MANAGER/FINANCE records, available credit and overdue title display, civil dates/tabular numerals, negative server-provided available credit, all order restriction combinations and accessible no-op behavior, eligible-but-unavailable orders, invalid records, 403/404, 400 long codes, 500/network retry, ADMIN denial, visitor redirect and the trailing-slash list route. The existing Clientes destination assertion already checks the list heading and role caption; all other destinations remain asserted.
+
+Executed command (Node 22, two workers):
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/router.test.tsx --reporter=dot
+```
+
+Actual output (exit 1):
+
+```text
+Tests  19 failed | 51 passed (70)
+```
+
+The 19 failures are assertion failures against the current 404 route: the authorized roles cannot render the record, ADMIN is not reaching the route guard, and record UI/error assertions find no record page. The trailing-slash list case passes. There are no unresolved imports or missing fixtures. `PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/tsc --noEmit` exited 0, and `git diff --check` exited 0. No production code changed in Red.
