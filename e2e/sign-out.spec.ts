@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 
 import {
   authUsers,
+  fulfillApi,
   recordLogout,
   sessionStorageKey,
   startSignedIn,
@@ -83,6 +84,51 @@ for (const logoutStatus of [204, 503]) {
   });
 }
 
+test("signs out while the browser is offline", async ({ context, page }) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Clientes" }),
+  ).toBeVisible();
+  expect(await storedToken(page)).toBe(tokenFor("SELLER"));
+  await context.setOffline(true);
+
+  await page.getByRole("button", { name: "Sair" }).click();
+
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+  expect(await storedToken(page)).toBeNull();
+  await expect(page.getByText(authUsers.SELLER.email)).toHaveCount(0);
+});
+
+test("signs out from the unavailable session screen while the API is down", async ({
+  page,
+}) => {
+  await startSignedIn(page, "MANAGER");
+  await page.route("**/api/v1/auth/me", (route) =>
+    fulfillApi(route, 503, { title: "Service Unavailable" }),
+  );
+  const logouts = await recordLogout(page, 503);
+  await page.goto("/painel");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Não foi possível conectar ao portal agora.",
+    }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Sair" }).click();
+
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+  expect(logouts).toEqual([`Bearer ${tokenFor("MANAGER")}`]);
+  expect(await storedToken(page)).toBeNull();
+});
+
 for (const role of Object.keys(authUsers) as AuthRole[]) {
   test(`lets ${role} sign out`, async ({ page }) => {
     await startSignedIn(page, role);
@@ -132,3 +178,47 @@ for (const width of [390, 1280]) {
     });
   }
 }
+
+test("Sair in one tab ends the other tabs of the same user and keeps another user's tab", async ({
+  context,
+  page,
+}) => {
+  // Same role, same token: the second manager tab is a duplicated tab.
+  await startSignedIn(page, "MANAGER");
+  const logouts = await recordLogout(page, 204);
+  const duplicate = await context.newPage();
+  await startSignedIn(duplicate, "MANAGER");
+  const duplicateLogouts = await recordLogout(duplicate, 401);
+  const sellerTab = await context.newPage();
+  await startSignedIn(sellerTab, "SELLER");
+  const sellerLogouts = await recordLogout(sellerTab, 204);
+  for (const [tab, path, title] of [
+    [page, "/painel", "Painel"],
+    [duplicate, "/painel", "Painel"],
+    [sellerTab, "/clientes", "Clientes"],
+  ] as const) {
+    await tab.goto(path);
+    await expect(
+      tab.getByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
+  }
+
+  await page.getByRole("button", { name: "Sair" }).click();
+
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(duplicate).toHaveURL(/\/entrar$/);
+  await expect(
+    duplicate.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+  await expect(duplicate.getByText(authUsers.MANAGER.email)).toHaveCount(0);
+  expect(await storedToken(duplicate)).toBeNull();
+  expect(logouts).toEqual([`Bearer ${tokenFor("MANAGER")}`]);
+  expect(duplicateLogouts).toEqual([`Bearer ${tokenFor("MANAGER")}`]);
+
+  await expect(
+    sellerTab.getByRole("heading", { level: 1, name: "Clientes" }),
+  ).toBeVisible();
+  await expect(sellerTab).toHaveURL(/\/clientes$/);
+  expect(await storedToken(sellerTab)).toBe(tokenFor("SELLER"));
+  expect(sellerLogouts).toEqual([]);
+});

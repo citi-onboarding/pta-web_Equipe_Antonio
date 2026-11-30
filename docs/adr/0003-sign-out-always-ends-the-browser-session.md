@@ -2,7 +2,7 @@
 title: ADR-0003
 status: accepted
 date: 2026-11-27
-owners: [Bruno]
+owners: [Bruno, Antonio]
 tags: [authentication, browser-storage, security]
 supersedes: null
 superseded_by: null
@@ -21,6 +21,8 @@ The call can also fail for reasons the contract does not describe: a server erro
 - Selecting `Sair` always ends the session in the browser, whatever the logout call returns: success, `401`, any other status, a network error or a timeout. In every case, in this order, the portal discards the token, clears the whole query cache and opens `/entrar` replacing the current history entry.
 - The token is discarded before the cache is cleared. The session query is enabled only while a token exists, so clearing the cache cannot trigger a new `GET /api/v1/auth/me` about the old user.
 - The server revocation is a best effort. The portal never keeps a signed-in user in place because the call failed, and it never shows an error for it.
+- The portal waits at most 3 seconds for the logout answer, and attempts it even while the browser reports being offline; when no answer arrives in time, the session ends in the browser as for a timeout. Decided by Antonio on 2026-11-29, in the review of PR #6.
+- `Sair` also ends the other portal tabs of the same user in the same browser. The tab that signs out sends `{ "type": "signed-out", "userId": … }` on a `BroadcastChannel` named `distrilux-session`: never the token, the e-mail or loaded data. Every other tab whose confirmed user has that id ends its own session through the same path (logout with its own token, then token, cache, `/entrar`) and does not announce again; a duplicated tab, whose token was already revoked, leaves the same way. A tab of another user stays. As a fallback for a tab that missed the message, the session query asks `GET /api/v1/auth/me` again when the tab comes back after its one-minute stale time. Other browsers, other devices and the mobile app are not affected; ending every session of a user would need an API change and would also end the manager's app session. Decided by Antonio on 2026-11-29, in the review of PR #6, who also accepted this ADR's text.
 - While a sign-out request is pending, a second activation sends no second request.
 - Future session code (including the global handling of a `401` on protected requests, which this change defers) must preserve this invariant: any path that ends a session discards the token and the cached data, and never renders data of the previous user.
 

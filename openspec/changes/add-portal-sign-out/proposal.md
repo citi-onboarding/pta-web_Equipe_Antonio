@@ -9,11 +9,11 @@ S1-04 lets DistriLux staff sign in, but the `Sair` button in the portal header i
 - While sign-out is pending the button reads `Saindo…` and a second activation sends no second request.
 - After sign-out, the browser's back button and every internal address lead to `/entrar`.
 - The no-access page heading changes from `Sem acesso a esta página` to `Você não tem acesso a esta página`, the wording of PRD US-001 (the PRD wins over other context).
-- The page × role matrix already encoded in `src/app/navigation.ts` is proved against PRD table 4.2 by a test; no role mapping changes.
+- The page × role matrix already encoded in `src/app/navigation.ts` is proved against PRD tables 4.2 and 10.1 by a test; no role mapping changes.
 
 ### In Scope
 
-The sign-out action and its pending state, the cleanup order (token, then cached data, then navigation), the new no-access heading, the matrix test, and the browser tests with one user of each role.
+The sign-out action and its pending state, the cleanup order (token, then cached data, then navigation), the new no-access heading, the matrix test, and the browser tests with one user of each role, and a rejected session on `GET /api/v1/auth/me` clearing all cached data instead of only the session entry.
 
 ### Out of Scope
 

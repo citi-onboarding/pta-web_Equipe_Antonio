@@ -6,11 +6,13 @@ import { parseEnvironment } from "./schema";
 describe("environment", () => {
   it("uses safe public defaults", () => {
     expect(env.VITE_API_URL).toBe("http://localhost:3001");
+    expect(env.VITE_ERP_SYNC_INTERVAL_MINUTES).toBe(60);
     expect(env.VITE_SALES_DASHBOARD_SOURCE).toBe("example");
     expect(parseEnvironment({})).toEqual({
       VITE_APP_NAME: "DistriLux Portal",
       VITE_APP_URL: "http://localhost:5173",
       VITE_API_URL: "http://localhost:3001",
+      VITE_ERP_SYNC_INTERVAL_MINUTES: 60,
       VITE_SALES_DASHBOARD_SOURCE: "example",
     });
   });
@@ -21,12 +23,14 @@ describe("environment", () => {
         VITE_APP_NAME: "Operations Console",
         VITE_APP_URL: "https://app.example.com",
         VITE_API_URL: "https://api.example.com",
+        VITE_ERP_SYNC_INTERVAL_MINUTES: "30",
         VITE_SALES_DASHBOARD_SOURCE: "api",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
       VITE_APP_URL: "https://app.example.com",
       VITE_API_URL: "https://api.example.com",
+      VITE_ERP_SYNC_INTERVAL_MINUTES: 30,
       VITE_SALES_DASHBOARD_SOURCE: "api",
     });
   });
@@ -35,6 +39,35 @@ describe("environment", () => {
     expect(() => parseEnvironment({ VITE_API_URL: "not-a-url" })).toThrow(
       "Invalid environment variables",
     );
+  });
+
+  it.each(["1", "360", "1440"])(
+    "reads the ERP sync interval %s as whole minutes",
+    (minutes) => {
+      expect(
+        parseEnvironment({ VITE_ERP_SYNC_INTERVAL_MINUTES: minutes })
+          .VITE_ERP_SYNC_INTERVAL_MINUTES,
+      ).toBe(Number(minutes));
+    },
+  );
+
+  // Like VITE_API_URL, an invalid value stops the portal at page load instead
+  // of silently using the default. "3600" catches seconds typed as minutes.
+  it.each([
+    "",
+    "0",
+    "-30",
+    "1.5",
+    "30min",
+    " 60",
+    "1e2",
+    "0x3c",
+    "1441",
+    "3600",
+  ])("rejects the ERP sync interval %j", (minutes) => {
+    expect(() =>
+      parseEnvironment({ VITE_ERP_SYNC_INTERVAL_MINUTES: minutes }),
+    ).toThrow("Invalid environment variables");
   });
 
   it("rejects an unknown sales dashboard source, naming the setting", () => {

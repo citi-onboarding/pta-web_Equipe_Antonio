@@ -22,6 +22,9 @@ export default defineConfig({
   ],
   webServer: {
     command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${previewPort}`,
+    // The browser tests assume the default scheduler interval, whatever the
+    // local .env says. Variables already set win over .env files in Vite.
+    env: { VITE_ERP_SYNC_INTERVAL_MINUTES: "60" },
     url: `${previewURL}/health.json`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

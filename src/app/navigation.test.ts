@@ -9,8 +9,11 @@ import {
   type PortalRole,
 } from "./navigation";
 
-// PRD table 4.2, page by page: each role and the destinations it may open.
-// Clientes em atraso is the seller's own overdue list (S1-17, US-014, RN-08).
+// Each role and the destinations it may open, from two PRD tables: 4.2 says
+// what each role may do and 10.1 says which roles use each screen. Table 4.2
+// lists no pages; the seller's /clientes-em-risco comes from table 10.1
+// ("Gerente e vendedor (só a carteira)") and US-028. /clientes-em-atraso is the
+// seller's own overdue list (S1-17, US-014, RN-08).
 const pagesByRole = {
   SELLER: [
     "/clientes",
@@ -37,7 +40,7 @@ describe("portal roles", () => {
   });
 
   it.each(Object.keys(pagesByRole) as PortalRole[])(
-    "gives %s exactly the pages of PRD table 4.2",
+    "gives %s exactly the pages of PRD tables 4.2 and 10.1",
     (role) => {
       expect(menuForRole(role).map((entry) => entry.path)).toEqual(
         pagesByRole[role],

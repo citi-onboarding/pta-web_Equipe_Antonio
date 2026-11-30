@@ -1,15 +1,21 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import {
+  readSessionToken,
+  sessionAuthHeaders,
+  writeSessionToken,
+} from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
 
-import { createPortalRoutes, router } from "./router";
+import { portalRoutes } from "./router";
 import { PortalClientsContext } from "./session/portal-clients";
 
 const dashboardSource = vi.hoisted(() => ({
@@ -94,34 +100,38 @@ const pagesWithContent = new Set(["/painel", "/clientes-em-atraso"]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 
-function renderPortal(
-  user: TestUser,
-  path = "/",
-  onSignOut: () => void = () => undefined,
-) {
-  const router = createMemoryRouter(createPortalRoutes(user, onSignOut), {
-    initialEntries: [path],
+function tokenFor(user: TestUser) {
+  return `token-${user.role.toLowerCase()}`;
+}
+
+// Mounts the production route tree with a session the API already confirmed,
+// so the guard renders the layout without a new GET /api/v1/auth/me.
+function renderPortal(user: TestUser, path = "/") {
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(sessionQueryKey, {
+    id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
+    ...user,
   });
-  // The sales dashboard reads its figures through TanStack Query; tests use
-  // sample mode unless they switch dashboardSource.kind to "api".
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  // Created per render: the client keeps the fetch it sees, and MSW patches
-  // fetch only once the server listens.
-  const testClients = {
+  writeSessionToken(tokenFor(user));
+  const clients = {
     publicClient: createApiClient({ baseUrl: apiOrigin }),
-    protectedClient: createApiClient({ baseUrl: apiOrigin }),
+    protectedClient: createApiClient({
+      baseUrl: apiOrigin,
+      getAuthHeaders: sessionAuthHeaders,
+    }),
   };
+  const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={queryClient}>
-      <PortalClientsContext.Provider value={testClients}>
+      <PortalClientsContext.Provider value={clients}>
         <RouterProvider router={router} />
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
   );
   return router;
 }
+
+afterEach(() => sessionStorage.clear());
 
 describe("application router", () => {
   it.each(cases)("opens the landing page and menu for $role", async (user) => {
@@ -158,21 +168,29 @@ describe("application router", () => {
     expect(signOut).not.toHaveAttribute("aria-disabled");
   });
 
-  it.each(cases)(
-    "asks to sign out once when $role selects Sair",
-    async (user) => {
-      const onSignOut = vi.fn();
-      renderPortal(user, "/", onSignOut);
+  it.each(cases)("signs $role out from Sair", async (user) => {
+    const logouts: (string | null)[] = [];
+    server.use(
+      http.post(`${apiOrigin}/api/v1/auth/logout`, ({ request }) => {
+        logouts.push(request.headers.get("authorization"));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const router = renderPortal(user);
 
-      await userEvent.click(
-        within(screen.getByRole("banner")).getByRole("button", {
-          name: "Sair",
-        }),
-      );
+    await userEvent.click(
+      within(screen.getByRole("banner")).getByRole("button", {
+        name: "Sair",
+      }),
+    );
 
-      expect(onSignOut).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(logouts).toEqual([`Bearer ${tokenFor(user)}`]);
+    expect(readSessionToken()).toBeNull();
+  });
 
   describe.each(cases)("destinations for $role", (user) => {
     const destinations = user.menu.map(([title, path]) => ({ title, path }));
@@ -346,7 +364,9 @@ describe("sign-in route failure", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
-    await router.navigate("/entrar");
+    const router = createMemoryRouter(portalRoutes, {
+      initialEntries: ["/entrar"],
+    });
 
     try {
       // Rendered without the API clients provider, the sign-in page throws.

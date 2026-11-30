@@ -37,6 +37,13 @@ const newUser = {
   role: "SELLER",
 };
 
+/** The session loader is any status outside the header, which holds the ERP sync badge. */
+function sessionLoadersOnScreen() {
+  return screen
+    .queryAllByRole("status")
+    .filter((element) => element.closest("header") === null);
+}
+
 function holdResponse() {
   let release: () => void = () => undefined;
   const pending = new Promise<void>((resolve) => {
@@ -111,7 +118,7 @@ afterEach(() => sessionStorage.clear());
 
 describe("session cache replacement", () => {
   it.each(["/painel", "/entrar"])(
-    "keeps the confirmed cached user while re-checking from %s and removes it after 401",
+    "keeps the confirmed cached user while re-checking from %s and clears all loaded data after 401",
     async (path) => {
       const response = holdResponse();
       let currentUserRequests = 0;
@@ -129,7 +136,7 @@ describe("session cache replacement", () => {
 
       try {
         await waitFor(() => expect(currentUserRequests).toBe(1));
-        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(sessionLoadersOnScreen()).toEqual([]);
         expect(
           within(screen.getByRole("banner")).getByText(oldUser.email),
         ).toBeInTheDocument();
@@ -193,7 +200,7 @@ describe("session cache replacement", () => {
         .getQueryCache()
         .getAll()
         .map((query) => query.queryKey),
-    ).toEqual([sessionQueryKey]);
+    ).toEqual([sessionQueryKey, ["erp-sync-status"]]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(
       within(screen.getByRole("banner")).getByText(newUser.email),
