@@ -65,10 +65,10 @@
 
 ## 10. Consolidation, documentation and delivery
 
-- [ ] 10.1 Run citi-verify-scope; run pnpm format:check, pnpm verify (typecheck, lint, unit tests, spec validation, skills), pnpm test:coverage with existing thresholds, pnpm build and pnpm test:e2e under Node 22 with limited Vitest workers; retain real commands/outputs (T30). Use a scratchpad pnpm shim for Playwright's build/preview and clean up its own preview server.
+- [x] 10.1 Run citi-verify-scope; run pnpm format:check, pnpm verify (typecheck, lint, unit tests, spec validation, skills), pnpm test:coverage with existing thresholds, pnpm build and pnpm test:e2e under Node 22 with limited Vitest workers; retain real commands/outputs (T30). Use a scratchpad pnpm shim for Playwright's build/preview and clean up its own preview server.
 - [ ] 10.2 Run openspec validate add-customer-lookup --strict --no-interactive and pnpm spec:validate; confirm observable WHEN/THEN scenarios map to tests for every T01–T30 row. Recheck shared-file identity (T24), placeholder removal, no forbidden auth-feature/dependency/other-repo edits and new literal-color targets (T25, T27, T29).
-- [ ] 10.3 After the applicable suite is green, run citi-close-change: write docs/changes/add-customer-lookup.md from docs/templates/change.md with actual results, zero sample-identity occurrences, all eight screenshots, API-mode deployment instructions and limitations; update docs/changes/README.md (T29).
-- [ ] 10.4 Create the global protected-401 ADR from docs/templates/adr.md (expected 0005; recheck index), link ADR-0002/0003, change and summary, and update the ADR index. Do not archive yet.
+- [x] 10.3 After the applicable suite is green, run citi-close-change: write docs/changes/add-customer-lookup.md from docs/templates/change.md with actual results, zero sample-identity occurrences, all eight screenshots, API-mode deployment instructions and limitations; update docs/changes/README.md (T29).
+- [x] 10.4 Create the global protected-401 ADR from docs/templates/adr.md (expected 0005; recheck index), link ADR-0002/0003, change and summary, and update the ADR index. Do not archive yet.
 - [ ] 10.5 Prepare signed Conventional Commit(s) with [task:S1-19], then hand the reviewed SHA to a new gate-2 session. Require PASS; a later commit invalidates the verdict. Do not claim gate 2 or CI evidence without executing/observing it.
 - [ ] 10.6 Run citi-prepare-pr for the develop PR with the required title; include both gate verdicts, real Red/Green/Refactor and gate outputs, CI status, the research plan (file scope, risk mitigations, scenario levels, debounce/hint decisions and zero-identity-check result), merged shared-file reuse, S1-17 shared-file provenance, session file changes, deliberate Pitanga replacement, deferred token migration, high risk, Antonio reviewer/merger and waived pre-code prompt review. Await Antonio's review and manager approval; do not impersonate either.
 - [ ] 10.7 Obtain explicit user confirmation immediately before any archive operation, only after required validations/docs are complete; archive through the repository workflow only if requested.
@@ -793,3 +793,18 @@ PATH="/tmp/s1-19/bin:$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.
 ```
 
 The webServer rebuilt and typechecked the app. All eight axe/overflow checks pass. Replaced all eight committed screenshots with the current output and visually inspected the 390 light list and 1280 dark record to confirm the duplicate heading and stretched chip are resolved. Final verification and remaining test traceability are pending.
+
+## Consolidation validation and documentation (2026-11-30)
+
+The user approved continuing with final coverage review, gates and documentation. Applied citi-verify-scope against develop and citi-close-change after the full suite passed. Node 22 and `/tmp/s1-19/bin` were on PATH. The sandbox pnpm wrapper lacked access to its cached package (ENOTCACHED), so gates ran with escalation; no dependency or lockfile was changed.
+
+Actual results, each exit 0:
+
+- `pnpm format:check`: All matched files use Prettier code style!
+- `pnpm verify`: 55 test files, 652 tests passed; seven OpenSpec changes valid; skills check passed.
+- `pnpm build`: 265 modules transformed; built in 312ms.
+- `pnpm test:coverage --maxWorkers=2`: 652 passed; statements 97.83%, branches 95.22%, functions 97.29%, lines 98.27%; thresholds unchanged.
+- `pnpm test:e2e`: 71 passed (58.0s), including six customer tests.
+- Shared currency/civil-date helpers/tests and Card diff against the S1-17 ref: no output.
+
+Logs remain in the session scratchpad as final-format.log, final-verify.log, final-build.log, final-coverage.log and final-e2e.log. Wrote the change summary from the required template, linked eight screenshots and disclosed sample-scan limitations. Created proposed ADR-0005 for the cross-cutting protected-request invariant already authorized in the task and updated both indexes. No archive operation occurred. The final subassertion audit, independent gate 2, PR and CI remain pending; full green gates do not make those steps complete.

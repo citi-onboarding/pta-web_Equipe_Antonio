@@ -1,0 +1,82 @@
+---
+change_id: add-customer-lookup
+date: 2026-11-30
+status: in-progress
+owners: [Bruno]
+tags: [customers, credit, authentication, accessibility]
+related_adrs: [ADR-0005]
+openspec_change: openspec/changes/add-customer-lookup/
+---
+
+# S1-19 Customer search and customer records
+
+## Objective
+
+Let sellers inspect their permitted customers and server-provided credit without calling finance, while clearly identifying invented sample data until the real source is enabled.
+
+## Change made
+
+Added customer search and detail pages, validated customer schemas, injected API/example sources, query options, shared unavailable Button/StatusChip and debounce helper. Reused the merged currency, civil-date and Card files unchanged. Added global protected-401 cleanup received from S1-07 D4, including saved logout user identity and post-clear empty-session-query cleanup.
+
+## Resulting behavior
+
+- SELLER, MANAGER and FINANCE can open `/clientes` and `/clientes/:code`; ADMIN cannot.
+- Search waits 300 ms, requires two trimmed characters, accepts at most 100, and remains in React state. Cards contain identity and status, without credit; SELLER cards omit the seller field.
+- The record displays available cents exactly as received, including negative or arithmetically inconsistent amounts. Civil dates retain their calendar day.
+- New order is always unavailable and focusable, with all received restriction messages or the Sprint 2 release message as its description.
+- Contract failures show a generic error and retry. Record 403/404 have specific messages. API errors never fall back to examples.
+- Example mode labels both screens and sends no customer HTTP request. API mode uses Bearer authentication.
+- Protected 401 discards the token, clears the cache and replaces the route with sign-in. Public wrong-password behavior is preserved. Logout still announces sign-out between tabs.
+
+## Impact
+
+New read-only customer capability and protected detail route; no new menu item, dependency or auth-feature edit. Public build setting `VITE_CUSTOMER_LOOKUP_SOURCE` defaults to `example`. Existing backend contracts remain unchanged. The global 401 wiring touches providers and session hooks, raising risk to high. Antonio is the designated human reviewer/merger, with manager approval; the planning session explicitly waived his pre-code prompt review. No deployed environment was switched to API mode.
+
+Token migration remains deferred to a separate change without an assigned owner. The new UI follows the approved semantic foreground/background/currentColor exception; existing navigation styling remains as merged.
+
+## Validations executed
+
+Commands ran with Node 22 and the scratchpad pnpm shim on PATH. Full command logs were captured in the session scratchpad; excerpts below are actual outputs, not CI claims.
+
+| Command                                                           | Result                                                                                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                               | `All matched files use Prettier code style!`                                                                                |
+| `pnpm verify`                                                     | `Test Files 55 passed (55)`; `Tests 652 passed (652)`; OpenSpec `Totals: 7 passed, 0 failed (7 items)`; skills check passed |
+| `pnpm build`                                                      | `265 modules transformed`; `built in 312ms`                                                                                 |
+| `pnpm test:coverage --maxWorkers=2`                               | 652 tests passed; statements 97.83%, branches 95.22%, functions 97.29%, lines 98.27%; existing thresholds preserved         |
+| `pnpm test:e2e`                                                   | `71 passed (58.0s)`                                                                                                         |
+| `openspec validate add-customer-lookup --strict --no-interactive` | `Change 'add-customer-lookup' is valid`                                                                                     |
+| Shared-file diff against `origin/feat/s1-17-painel-comercial`     | No output for currency/civil-date helpers and tests, and Card                                                               |
+
+Browser customer tests include eight axe analyses with wcag2a/wcag2aa/wcag21a/wcag21aa and eight no-horizontal-overflow assertions. Screenshots cover a long name and overdue title:
+
+| Width/theme | List                                                                  | Record                                                                    |
+| ----------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 390 light   | [List](screenshots/add-customer-lookup/customers-list-390-light.png)  | [Record](screenshots/add-customer-lookup/customers-record-390-light.png)  |
+| 390 dark    | [List](screenshots/add-customer-lookup/customers-list-390-dark.png)   | [Record](screenshots/add-customer-lookup/customers-record-390-dark.png)   |
+| 1280 light  | [List](screenshots/add-customer-lookup/customers-list-1280-light.png) | [Record](screenshots/add-customer-lookup/customers-record-1280-light.png) |
+| 1280 dark   | [List](screenshots/add-customer-lookup/customers-list-1280-dark.png)  | [Record](screenshots/add-customer-lookup/customers-record-1280-dark.png)  |
+
+Sample identity scan: 30 records, 106 distinct terms, two spreadsheets, one CSV, 18 PDFs, 21 text-bearing source documents, **0 occurrences**. Three PDFs had no extractable text and could not be checked by that text scan. Script and client materials remain outside the repository. The task's real example names were deliberately replaced by invented Pitanga/Marina identities.
+
+CI and independent gate 2 have not run for this reviewed SHA. Passing suites do not replace the pending final acceptance-subassertion audit recorded in tasks.md. No Docker image/container test applies under the approved task scope; the Dockerfile delivery unit test ran inside verify.
+
+## Related artifacts
+
+- [Proposal](../../openspec/changes/add-customer-lookup/proposal.md)
+- [Design](../../openspec/changes/add-customer-lookup/design.md)
+- [Tasks and per-phase evidence](../../openspec/changes/add-customer-lookup/tasks.md)
+- [Customer requirements](../../openspec/changes/add-customer-lookup/specs/customer-lookup/spec.md)
+- [Navigation delta](../../openspec/changes/add-customer-lookup/specs/portal-navigation/spec.md)
+- [Auth delta](../../openspec/changes/add-customer-lookup/specs/auth/spec.md)
+- [ADR-0005](../adr/0005-end-session-on-protected-unauthorized-responses.md)
+
+ADR evaluation: global handling establishes a cross-cutting session/privacy invariant for every protected request, so ADR-0005 is warranted. It extends ADR-0002/0003 without changing their accepted text and remains proposed pending review.
+
+## Usage
+
+Search for `pitanga` in example mode. To use real data later, set the Railway build argument `VITE_CUSTOMER_LOOKUP_SOURCE=api` and redeploy after the customer API and authenticated session are deployed. API failures remain errors; rollback is the example setting plus redeploy.
+
+## Implementation notes
+
+Server credit and portfolio authorization remain authoritative. Example portfolio matching is only invented-data simulation. Query keys contain source kind and search/code; user transitions clear the cache, preventing role-dependent sample answers from crossing sessions. Search data is not persisted. No order assembly or token migration is included. The OpenSpec change remains active; archiving requires a separate immediate user confirmation.
