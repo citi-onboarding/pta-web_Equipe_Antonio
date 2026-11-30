@@ -4,7 +4,7 @@ date: 2026-11-28
 status: in-progress
 owners: [AlamGuilherme]
 tags: [s1-14, erp, portal]
-related_adrs: [ADR-0001, ADR-0002]
+related_adrs: [ADR-0001, ADR-0002, ADR-0004]
 openspec_change: openspec/changes/erp-sync-status/
 ---
 
@@ -56,6 +56,7 @@ The [task log](../../openspec/changes/erp-sync-status/tasks.md) records the Red,
 - [Tasks and TDD evidence](../../openspec/changes/erp-sync-status/tasks.md)
 - [ADR-0001 · DistriLux interface design](../adr/0001-design-skill-for-interfaces.md)
 - [ADR-0002 · Tab-scoped portal session](../adr/0002-tab-scoped-portal-session.md)
+- [ADR-0004 · The portal build carries the ERP sync interval](../adr/0004-erp-sync-interval-in-the-portal-build.md)
 
 ## Usage
 
@@ -66,4 +67,4 @@ On Railway, set `VITE_ERP_SYNC_INTERVAL_MINUTES` on the portal (web) service to 
 ## Implementation notes
 
 - **Session integration:** `SessionBoundary` passes the S1-04 protected client to `AppLayout` after confirmation. The S1-04 sign-in flow clears query state before issuing a new session. Verify the authenticated header and the API's authentication boundary against a test deployment serving S1-05.
-- **ADR evaluation:** Not applicable for a new ADR. The feature reuses the existing API contract, session boundary, client injection, and theme roles. The polling interval and warning presentation are local, reversible decisions.
+- **ADR evaluation:** [ADR-0004](../adr/0004-erp-sync-interval-in-the-portal-build.md) records the cross-service decision: `VITE_ERP_SYNC_INTERVAL_MINUTES` ties the portal build to the back-end Cron, with a 15-minute tolerance and an order for changing the two. The rest reuses the existing API contract, session boundary, client injection and theme roles, and the polling interval and warning presentation are local, reversible decisions.
