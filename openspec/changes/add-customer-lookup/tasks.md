@@ -449,3 +449,9 @@ Tests  230 passed (230)
 ```
 
 Node 22 typecheck and feature ESLint exited 0. Next Refactor: review the retry predicate and option construction for clarity without behavior changes, then rerun the same tests. Obtain fresh user confirmation before Refactor.
+
+## Execution checkpoint — slice 4, query-only Refactor (2026-11-30)
+
+The user confirmed Refactor. Reviewed the keys, trimmed input, cancellation forwarding and shared retry predicate. The two option functions have distinct keys and responsibilities and the predicate already centralizes the shared rule; no structural change is justified. Behavior is unchanged. The same regression command as query-only Green returned `Test Files 11 passed (11)` and `Tests 230 passed (230)`. Node 22 typecheck and feature ESLint exited 0. This completes the query-only subcycle; page wiring and its debounce/loading/error tests remain pending under tasks 5.1–5.3.
+
+Next Red checkpoint: create tests for the search page using the actual query options, injected sources and MSW. Cover the 300 ms debounce, trimmed minimum and maximum input, Enter, stale answers, loading/error/retry and result/role/sample behavior (T01–T06, T15, T17, T21). Minimal page/source-hook scaffolds may be necessary for assertion-based Red and require explicit approval. Await a fresh confirmation before starting.
