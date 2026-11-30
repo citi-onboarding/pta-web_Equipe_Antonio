@@ -1,11 +1,11 @@
 ---
 change_id: vercel-security-headers
 date: 2026-11-30
-status: in-progress
+status: shipped
 owners: [AntonioNetoG]
 tags: [deployment, security, vercel]
 related_adrs: [ADR-0005]
-openspec_change: openspec/changes/vercel-security-headers/
+openspec_change: openspec/changes/archive/2026-11-30-vercel-security-headers/
 ---
 
 # Security headers for the portal on Vercel
@@ -62,11 +62,16 @@ Protect the session token that the portal keeps in `sessionStorage` now that the
   - in Chrome, `/entrar` loaded with no violation, and `/painel` redirected to `/entrar`;
   - a sign-in attempt produced exactly one violation, `connect-src http://localhost:3001/api/v1/auth/login`.
 
+- **Production (2026-11-30, release #13, `main` `2484420`):**
+  - `curl -I https://distrilu-portal.vercel.app/entrar` returned the CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Permissions-Policy`, and Vercel's `Strict-Transport-Security`;
+  - an `/assets/*` logo returned `Cache-Control: public, max-age=31536000, immutable`;
+  - in Chrome, `/entrar` loaded the new logo with no CSP violation in the console. Firefox was not available for a manual check; the guard test covers the SVG rule.
+
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/vercel-security-headers/proposal.md)
-- [Design](../../openspec/changes/vercel-security-headers/design.md)
-- [Tasks](../../openspec/changes/vercel-security-headers/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-11-30-vercel-security-headers/proposal.md)
+- [Design](../../openspec/changes/archive/2026-11-30-vercel-security-headers/design.md)
+- [Tasks](../../openspec/changes/archive/2026-11-30-vercel-security-headers/tasks.md)
 - Specifications: Not applicable (`skip_specs: true`; no spec-level behavior changes).
 - [ADR-0005: Host the portal on Vercel with a strict content security policy](../adr/0005-portal-hosting-on-vercel.md)
 

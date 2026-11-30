@@ -1,6 +1,6 @@
 ---
 title: ADR-0005
-status: proposed
+status: accepted
 date: 2026-11-30
 owners: [AntonioNetoG]
 tags: [deployment, hosting, security]
@@ -75,7 +75,7 @@ Either would remove the main protection for a token stored in `sessionStorage`.
 
 ## References
 
-- [OpenSpec change](../../openspec/changes/vercel-security-headers/proposal.md)
+- [OpenSpec change](../../openspec/changes/archive/2026-11-30-vercel-security-headers/proposal.md)
 - [Change summary](../changes/vercel-security-headers.md)
 - [ADR-0002: Keep the portal session token in the browser tab](0002-tab-scoped-portal-session.md)
 - `pta-back` ADR-0005: Hosting on Railway and Supabase
