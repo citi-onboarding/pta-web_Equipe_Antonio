@@ -205,7 +205,7 @@ function renderDashboard() {
   return { queryClient };
 }
 
-const region = (name: string) => screen.getByRole("region", { name });
+const region = (name: string | RegExp) => screen.getByRole("region", { name });
 
 async function openOverdueTab() {
   await userEvent.click(
@@ -245,7 +245,12 @@ describe("DashboardPage in api mode", () => {
     expect(
       within(region("Faturamento da semana")).getByText("R$ 184.500,00"),
     ).toBeInTheDocument();
-    const previous = region("Semana anterior");
+    const previous = region(/^Semana anterior/);
+    expect(
+      within(previous).getByRole("heading", {
+        name: "Semana anterior (16/11 a 22/11)",
+      }),
+    ).toBeInTheDocument();
     expect(within(previous).getByText("R$ 161.200,00")).toBeInTheDocument();
     expect(
       within(previous).getByText("▲ +14,5% · +R$ 23.300,00"),
@@ -296,7 +301,7 @@ describe("DashboardPage in api mode", () => {
       ).findByText("R$ 0,00"),
     ).toBeInTheDocument();
     expect(
-      within(region("Semana anterior")).getByText(
+      within(region(/^Semana anterior/)).getByText(
         "sem faturamento na semana anterior",
       ),
     ).toBeInTheDocument();
@@ -440,6 +445,114 @@ describe("DashboardPage in api mode", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows both years when the comparison week crosses New Year", async () => {
+    serveDashboard({
+      weeksByStart: {
+        latest: week(
+          "2027-01-04",
+          "2027-01-10",
+          ["2026-12-28", "2027-01-03"],
+          18_450_000,
+          16_120_000,
+        ),
+      },
+    });
+    renderDashboard();
+
+    expect(
+      await screen.findByRole("region", {
+        name: "Semana anterior (28/12/2026 a 03/01/2027)",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the overdue position date independent of the selected revenue week", async () => {
+    serveDashboard();
+    renderDashboard();
+    await screen.findByText("23/11/2026 a 29/11/2026");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    );
+    await screen.findByText("16/11/2026 a 22/11/2026");
+    const card = region("Clientes em atraso");
+    expect(within(card).getByText("3")).toBeInTheDocument();
+    expect(within(card).getByText("Posição em 29/11/2026")).toBeInTheDocument();
+  });
+
+  it("keeps the navigation limit current when a newer closed week arrives", async () => {
+    let lastClosed = weeks.latest;
+    serveDashboard();
+    server.use(
+      http.get(weeklyUrl, ({ request }) => {
+        const start = new URL(request.url).searchParams.get("weekStart");
+        if (start === weeks.latest.week.start)
+          return HttpResponse.json(weeks.latest);
+        return HttpResponse.json(start ? weeks[start] : lastClosed);
+      }),
+    );
+    const { queryClient } = renderDashboard();
+    const back = screen.getByRole("button", { name: "Semana anterior" });
+    const next = screen.getByRole("button", { name: "Próxima semana" });
+    await screen.findByText("23/11/2026 a 29/11/2026");
+    await userEvent.click(back);
+    expect(
+      within(
+        await screen.findByRole("region", { name: "Faturamento da semana" }),
+      ).getByText("R$ 161.200,00"),
+    ).toBeInTheDocument();
+    await userEvent.click(next);
+    await screen.findByText("23/11/2026 a 29/11/2026");
+
+    lastClosed = week(
+      "2026-11-30",
+      "2026-12-06",
+      ["2026-11-23", "2026-11-29"],
+      22_000_000,
+      18_450_000,
+    );
+    await queryClient.refetchQueries({
+      queryKey: ["sales-dashboard", "api", "weekly-revenue", "latest"],
+      exact: true,
+    });
+    await screen.findByText("30/11/2026 a 06/12/2026");
+    await userEvent.click(back);
+    await screen.findByText("23/11/2026 a 29/11/2026");
+    expect(next).toBeEnabled();
+    await userEvent.click(next);
+    expect(
+      await screen.findByText("30/11/2026 a 06/12/2026"),
+    ).toBeInTheDocument();
+    expect(next).toBeDisabled();
+  });
+
+  it("clears the failed week's date label while keeping recovery available", async () => {
+    serveDashboard();
+    server.use(
+      http.get(weeklyUrl, ({ request }) =>
+        new URL(request.url).searchParams.has("weekStart")
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json(weeks.latest),
+      ),
+    );
+    renderDashboard();
+    await screen.findByText("23/11/2026 a 29/11/2026");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar os dados.",
+    );
+    expect(
+      screen.queryByText("16/11/2026 a 22/11/2026"),
+    ).not.toBeInTheDocument();
+    const next = screen.getByRole("button", { name: "Próxima semana" });
+    await userEvent.click(next);
+    expect(
+      await screen.findByText("23/11/2026 a 29/11/2026"),
+    ).toBeInTheDocument();
+    expect(next).toBeDisabled();
+  });
+
   it("shows loading without amounts while the week is pending", async () => {
     const hold = holdResponse();
     serveDashboard();
@@ -503,6 +616,7 @@ describe("DashboardPage in api mode", () => {
     expect(
       within(count).getByRole("button", { name: "Tentar novamente" }),
     ).toBeInTheDocument();
+    expect(within(count).queryByText(/Posição em/)).not.toBeInTheDocument();
 
     await userEvent.click(
       screen.getByRole("tab", { name: "Clientes em atraso" }),
@@ -660,17 +774,74 @@ describe("DashboardPage overdue tab", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("moves between tabs with the arrow keys", async () => {
+  it("resets a removed seller and keeps all portfolios when that seller returns", async () => {
+    serveDashboard();
+    const { queryClient } = renderDashboard();
+    const table = await openOverdueTab();
+    const select = screen.getByRole("combobox", { name: "Vendedor" });
+    await userEvent.selectOptions(select, "Seller A");
+    expect(rowNames(table)).toEqual(["Alpha Electric Ltd"]);
+
+    const refetch = () =>
+      queryClient.refetchQueries({
+        queryKey: ["sales-dashboard", "api", "overdue-customers", "all"],
+        exact: true,
+      });
+    server.use(
+      http.get(overdueUrl, () =>
+        HttpResponse.json({
+          ...overdue,
+          asOf: "2026-11-30",
+          customers: overdue.customers.filter(
+            ({ seller }) => seller === "Seller B",
+          ),
+        }),
+      ),
+    );
+    await refetch();
+    await screen.findByText("Posição em 30/11/2026");
+    expect(select).toHaveValue("");
+    expect(rowNames(table)).toEqual(["Gamma Supplies Ltd", "Beta Works Ltd"]);
+
+    server.use(http.get(overdueUrl, () => HttpResponse.json(overdue)));
+    await refetch();
+    await screen.findByText("Posição em 29/11/2026");
+    expect(select).toHaveValue("");
+    expect(rowNames(table)).toEqual([
+      "Gamma Supplies Ltd",
+      "Alpha Electric Ltd",
+      "Beta Works Ltd",
+    ]);
+  });
+
+  it("keeps both tab panels linked while moving focus with the arrow keys", async () => {
     serveDashboard();
     renderDashboard();
     const weekTab = await screen.findByRole("tab", { name: "Semana" });
+    const overdueTab = screen.getByRole("tab", { name: "Clientes em atraso" });
+    const panels = [weekTab, overdueTab].map((tab) => {
+      const id = tab.getAttribute("aria-controls");
+      const matches = Array.from(
+        document.querySelectorAll("[role=tabpanel]"),
+      ).filter((panel) => panel.id === id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toHaveAttribute("aria-labelledby", tab.id);
+      return matches[0];
+    });
+    expect(screen.getAllByRole("tabpanel")).toEqual([panels[0]]);
+    expect(panels[0]).toHaveAttribute("tabindex", "0");
+    expect(panels[1]).not.toBeVisible();
+    expect(panels[1]).toHaveAttribute("tabindex", "-1");
 
     weekTab.focus();
     await userEvent.keyboard("{ArrowRight}");
 
-    const overdueTab = screen.getByRole("tab", { name: "Clientes em atraso" });
     expect(overdueTab).toHaveFocus();
     expect(overdueTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tabpanel")).toEqual([panels[1]]);
+    expect(panels[0]).not.toBeVisible();
+    expect(panels[0]).toHaveAttribute("tabindex", "-1");
+    expect(panels[1]).toHaveAttribute("tabindex", "0");
   });
 });
 

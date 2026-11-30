@@ -14,7 +14,7 @@ import { useSalesDashboardSource } from "../sales-dashboard-source";
 /** The seller's own overdue customers; the API limits the portfolio (RN-08). */
 export function OverdueCustomersPage() {
   const source = useSalesDashboardSource();
-  const overdue = useQuery(overdueCustomersQueryOptions(source));
+  const overdue = useQuery(overdueCustomersQueryOptions(source, "own"));
 
   return (
     <div className="flex flex-col gap-6">

@@ -82,13 +82,19 @@ export function Tabs<TId extends string>({
   );
 }
 
+/**
+ * Always rendered, so every tab's `aria-controls` names an element; the
+ * panels of the other tabs are `hidden` and render no content.
+ */
 export function TabPanel({
   idPrefix,
   id,
+  selected,
   children,
 }: {
   idPrefix: string;
   id: string;
+  selected: boolean;
   children: ReactNode;
 }) {
   return (
@@ -96,10 +102,11 @@ export function TabPanel({
       role="tabpanel"
       id={panelId(idPrefix, id)}
       aria-labelledby={tabId(idPrefix, id)}
-      tabIndex={0}
+      hidden={!selected}
+      tabIndex={selected ? 0 : -1}
       className="mt-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
     >
-      {children}
+      {selected ? children : null}
     </div>
   );
 }

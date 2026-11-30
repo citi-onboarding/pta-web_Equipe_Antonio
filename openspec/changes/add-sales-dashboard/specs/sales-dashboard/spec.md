@@ -73,7 +73,7 @@ In `api` mode, when a sales-dashboard request fails (network failure, HTTP error
 
 ### Requirement: The Semana tab compares the selected week with the previous one
 
-`/painel` SHALL open on the `Semana` tab and SHALL show, for the selected week: its dates as `dd/mm/aaaa a dd/mm/aaaa`; `Faturamento da semana` with the week's total; `Semana anterior` with the previous week's total and the change; `Clientes em atraso` with the number of customers in the overdue list; and the lists `Por vendedor` and `Por estado` with each entry's total for the selected week, in the order the API returns them. Without a selection the tab SHALL show the last closed week (Monday to Sunday in Recife time). A week whose total is zero SHALL show `R$ 0,00`; empty lists SHALL show `Sem faturamento nesta semana.`
+`/painel` SHALL open on the `Semana` tab and SHALL show, for the selected week: its dates as `dd/mm/aaaa a dd/mm/aaaa`; `Faturamento da semana` with the week's total; `Semana anterior (dd/mm a dd/mm)`, dated from the response's `previousWeek` and with both years when the range crosses a year boundary, with the previous week's total and the change; `Clientes em atraso` with the number of customers in the overdue list and that list's own `Posição em dd/mm/aaaa`; and the lists `Por vendedor` and `Por estado` with each entry's total for the selected week, in the order the API returns them. Without a selection the tab SHALL show the last closed week (Monday to Sunday in Recife time). A week whose total is zero SHALL show `R$ 0,00`; empty lists SHALL show `Sem faturamento nesta semana.`
 
 #### Scenario: A manager opens the dashboard
 
@@ -84,6 +84,11 @@ In `api` mode, when a sales-dashboard request fails (network failure, HTTP error
 
 - **WHEN** a finance user opens `/painel`
 - **THEN** the same two tabs and figures appear.
+
+#### Scenario: Comparison and overdue position dates describe different periods
+
+- **WHEN** the selected week changes and the dashboard has an overdue list dated independently of that week
+- **THEN** the comparison card shows the `previousWeek` dates, including both years if its range crosses a year boundary, and the overdue count cites the list's own `asOf` date. An unsuccessful overdue request displays no overdue count or position date.
 
 #### Scenario: A week without revenue
 
@@ -131,7 +136,7 @@ The change SHALL be computed from the two totals in cents as `(week − previous
 
 ### Requirement: Arrows select another closed week within the supported range
 
-The Semana tab SHALL offer `Semana anterior` and `Próxima semana` buttons. Each SHALL select the Monday 7 calendar days before or after the selected week's Monday, request that week with `weekStart=YYYY-MM-DD`, and update the dates and figures. `Próxima semana` SHALL be disabled while the selected week is the last closed week, and `Semana anterior` SHALL be disabled while the selected week starts on 2026-10-12, the earliest week the API covers. While a newly selected week loads, the page SHALL NOT show another week's figures under the new week's dates, and a response for an earlier selection SHALL NOT replace the current one. In `example` mode the last closed week SHALL be computed from the current instant in Recife time (UTC−03:00).
+The Semana tab SHALL offer `Semana anterior` and `Próxima semana` buttons. Each SHALL select the Monday 7 calendar days before or after the selected week's Monday, request that week with `weekStart=YYYY-MM-DD`, and update the dates and figures. `Próxima semana` SHALL be disabled while the selected week is the last closed week, and `Semana anterior` SHALL be disabled while the selected week starts on 2026-10-12, the earliest week the API covers. While a newly selected week loads, the page SHALL NOT show another week's figures under the new week's dates, a response for an earlier selection SHALL NOT replace the current one, and a failed week SHALL NOT show its dates next to the error. The limit of `Próxima semana` SHALL follow the latest answer to the request without `weekStart`, so a week that closes while the page is open becomes reachable without reloading. In `example` mode the last closed week SHALL be computed from the current instant in Recife time (UTC−03:00).
 
 #### Scenario: Going back one week
 
@@ -168,6 +173,16 @@ The Semana tab SHALL offer `Semana anterior` and `Próxima semana` buttons. Each
 - **WHEN** the user selects `Semana anterior` twice quickly and the response for the first selection arrives after the response for the second
 - **THEN** the page keeps showing the second selection's dates and figures.
 
+#### Scenario: The last closed week advances while the dashboard stays open
+
+- **WHEN** a new response to the request without `weekStart` returns a newer closed week
+- **THEN** the arrow limit follows that week, so moving back and then forward reaches it again.
+
+#### Scenario: An explicitly selected week cannot load
+
+- **WHEN** its request fails
+- **THEN** the weekly error is shown without the requested range, and the navigation still lets the user return to the last closed week.
+
 ### Requirement: The manager's overdue tab lists every portfolio with a seller filter
 
 The `Clientes em atraso` tab of `/painel` SHALL show the reference date `Posição em dd/mm/aaaa` from the API and a table with the columns Cliente, Vendedor, Valor vencido, and Maior atraso, one row per customer, in the order the API returns them (longest delay first). Maior atraso SHALL read `1 dia` or `<n> dias`. A seller filter SHALL default to `Todas as carteiras` and SHALL list each seller present in the list once, in alphabetical order; choosing a seller SHALL show only that seller's customers in the same relative order. Each row SHALL expand and collapse, by pointer and keyboard, to list the customer's overdue receivables with number, amount, due date as `dd/mm/aaaa`, and days overdue, and SHALL expose whether it is expanded. An empty list SHALL show `Nenhum cliente em atraso.`. Only present sellers are offered; when a refreshed list no longer contains the chosen seller, the filter SHALL return to `Todas as carteiras` and show every customer, never an empty table.
@@ -185,7 +200,7 @@ The `Clientes em atraso` tab of `/painel` SHALL show the reference date `Posiç�
 #### Scenario: The chosen seller leaves the list on refresh
 
 - **WHEN** the manager has chosen a seller and the list is fetched again without any customer of that seller
-- **THEN** the filter shows `Todas as carteiras` and every customer of the refreshed list appears.
+- **THEN** the filter shows `Todas as carteiras` and every customer of the refreshed list appears, and a later refresh that includes that seller again does not reselect them.
 
 #### Scenario: Expanding a customer's receivables
 
@@ -199,12 +214,17 @@ The `Clientes em atraso` tab of `/painel` SHALL show the reference date `Posiç�
 
 ### Requirement: The seller sees their own overdue customers without seller controls
 
-`/clientes-em-atraso` SHALL show the heading `Clientes em atraso`, the reference date, and the same list, expansion, and empty state as the manager tab, using the list the API returns for the signed-in seller, without the Vendedor column and without the seller filter.
+`/clientes-em-atraso` SHALL show the heading `Clientes em atraso`, the reference date, and the same list, expansion, and empty state as the manager tab, using the list the API returns for the signed-in seller, without the Vendedor column and without the seller filter. In `example` mode the page SHALL show a single fictitious seller's portfolio, never customers of other sample sellers.
 
 #### Scenario: A seller opens their overdue list
 
 - **WHEN** a seller opens `/clientes-em-atraso` and the API returns two customers
 - **THEN** both rows appear with Cliente, Valor vencido, and Maior atraso, and neither a Vendedor column nor a seller filter is present.
+
+#### Scenario: The sample seller list holds one portfolio
+
+- **WHEN** a seller opens `/clientes-em-atraso` in `example` mode
+- **THEN** only the customers of one fictitious seller appear, while the manager's sample list on `/painel` keeps every sample portfolio.
 
 ### Requirement: Each area shows loading, empty, and error states
 
@@ -261,3 +281,12 @@ The two tabs, the week arrows, the seller filter, and the expandable rows SHALL 
 
 - **WHEN** an automated browser test opens `/painel` (both tabs) and `/clientes-em-atraso` in light and dark schemes at 390 and 1280 px
 - **THEN** axe reports no violations, every control is reachable by keyboard, and the page width does not exceed the viewport at 390 px.
+
+### Requirement: Both dashboard tabs control a panel
+
+Each tab SHALL identify its own panel, and each panel SHALL identify its tab. Only the active panel SHALL be exposed to assistive technology and keyboard focus.
+
+#### Scenario: Switching panels with the arrow keys
+
+- **WHEN** a manager moves focus from the week tab to the overdue tab using an arrow key
+- **THEN** focus follows the selected tab, the original panel remains hidden with a valid ID, and the overdue panel becomes available in the keyboard order.

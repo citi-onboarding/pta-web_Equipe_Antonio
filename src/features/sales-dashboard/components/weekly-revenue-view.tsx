@@ -1,3 +1,4 @@
+import { formatCivilDate } from "@/shared/lib/civil-date";
 import { formatCents } from "@/shared/lib/currency";
 import { Card } from "@/shared/ui/card";
 
@@ -5,6 +6,17 @@ import { describeWeeklyChange } from "../lib/weekly-change";
 import type { WeeklyRevenue } from "../types/sales-dashboard";
 
 const valueClass = "text-2xl font-semibold tabular-nums";
+
+/**
+ * `Semana anterior (16/11 a 22/11)`, from the dates the API sent; both years
+ * appear when the range crosses New Year (`28/12/2026 a 03/01/2027`).
+ */
+function previousWeekTitle({ start, end }: WeeklyRevenue["previousWeek"]) {
+  const sameYear = start.slice(0, 4) === end.slice(0, 4);
+  const format = (date: string) =>
+    sameYear ? formatCivilDate(date).slice(0, 5) : formatCivilDate(date);
+  return `Semana anterior (${format(start)} a ${format(end)})`;
+}
 
 export function RevenueCards({ revenue }: { revenue: WeeklyRevenue }) {
   const change = describeWeeklyChange(
@@ -16,7 +28,7 @@ export function RevenueCards({ revenue }: { revenue: WeeklyRevenue }) {
       <Card title="Faturamento da semana">
         <p className={valueClass}>{formatCents(revenue.totalCents)}</p>
       </Card>
-      <Card title="Semana anterior">
+      <Card title={previousWeekTitle(revenue.previousWeek)}>
         <p className={valueClass}>{formatCents(revenue.previousTotalCents)}</p>
         <p className="mt-1 font-medium tabular-nums">
           <span aria-hidden="true">{change.text}</span>

@@ -175,6 +175,15 @@ describe("OverdueCustomersPage", () => {
         await screen.findByText("Elétrica Exemplo Ltda"),
       ).toBeInTheDocument();
       expect(screen.getByText(notice)).toBeInTheDocument();
+      // One fictitious portfolio, as RN-08 gives a real seller (Alam, PR #8).
+      expect(
+        within(screen.getByRole("table"))
+          .getAllByRole("button", { expanded: false })
+          .map((button) => button.textContent),
+      ).toEqual(["Elétrica Exemplo Ltda", "Materiais Fictícios ME"]);
+      expect(
+        screen.queryByText("Construtora Modelo S.A."),
+      ).not.toBeInTheDocument();
       expect(requests).toEqual([]);
     } finally {
       server.events.removeListener("request:start", record);

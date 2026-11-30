@@ -17,7 +17,7 @@ import {
   overdueCustomersQueryOptions,
   weeklyRevenueQueryOptions,
 } from "@/features/sales-dashboard/queries/sales-dashboard-queries";
-import { addDays } from "@/shared/lib/civil-date";
+import { addDays, formatCivilDate } from "@/shared/lib/civil-date";
 import type { CivilDate } from "@/shared/lib/civil-date";
 import { Card } from "@/shared/ui/card";
 import { PageHeading } from "@/shared/ui/page-heading";
@@ -43,11 +43,14 @@ export function DashboardPage() {
   const weekly = useQuery(
     weeklyRevenueQueryOptions(source, selection.weekStart),
   );
-  const overdue = useQuery(overdueCustomersQueryOptions(source));
+  const overdue = useQuery(overdueCustomersQueryOptions(source, "all"));
 
   const shownWeekStart = selection.weekStart ?? weekly.data?.week.start;
-  const latest =
-    selection.latest ?? (selection.weekStart ? undefined : shownWeekStart);
+  // Without a selection, the latest answer is the authority: a week that
+  // closes while the page is open becomes the new limit of Próxima semana.
+  const latest = selection.weekStart
+    ? selection.latest
+    : (weekly.data?.week.start ?? selection.latest);
 
   function goToPreviousWeek() {
     if (!shownWeekStart) return;
@@ -72,46 +75,48 @@ export function DashboardPage() {
           selected={tab}
           onSelect={setTab}
         />
-        {tab === "week" ? (
-          <TabPanel idPrefix={idPrefix} id="week">
-            <div className="flex flex-col gap-4">
-              <WeekNavigation
-                weekStart={shownWeekStart}
-                previousDisabled={
-                  !shownWeekStart || shownWeekStart <= EARLIEST_WEEK_START
-                }
-                nextDisabled={
-                  !selection.weekStart || selection.weekStart === latest
-                }
-                onPrevious={goToPreviousWeek}
-                onNext={goToNextWeek}
-              />
-              <div className="grid gap-4 sm:grid-cols-3">
-                <QueryResult query={weekly} stateClassName="sm:col-span-2">
-                  {(revenue) => <RevenueCards revenue={revenue} />}
-                </QueryResult>
-                <Card title="Clientes em atraso">
-                  <QueryResult query={overdue}>
-                    {(list) => (
+        <TabPanel idPrefix={idPrefix} id="week" selected={tab === "week"}>
+          <div className="flex flex-col gap-4">
+            <WeekNavigation
+              weekStart={weekly.isError ? undefined : shownWeekStart}
+              previousDisabled={
+                !shownWeekStart || shownWeekStart <= EARLIEST_WEEK_START
+              }
+              nextDisabled={
+                !selection.weekStart || selection.weekStart === latest
+              }
+              onPrevious={goToPreviousWeek}
+              onNext={goToNextWeek}
+            />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <QueryResult query={weekly} stateClassName="sm:col-span-2">
+                {(revenue) => <RevenueCards revenue={revenue} />}
+              </QueryResult>
+              <Card title="Clientes em atraso">
+                <QueryResult query={overdue}>
+                  {(list) => (
+                    <>
                       <p className="text-2xl font-semibold tabular-nums">
                         {list.customers.length}
                       </p>
-                    )}
-                  </QueryResult>
-                </Card>
-              </div>
-              {weekly.data && !weekly.isError ? (
-                <RevenueBreakdowns revenue={weekly.data} />
-              ) : null}
+                      <p className="mt-1 text-sm opacity-75">
+                        Posição em {formatCivilDate(list.asOf)}
+                      </p>
+                    </>
+                  )}
+                </QueryResult>
+              </Card>
             </div>
-          </TabPanel>
-        ) : (
-          <TabPanel idPrefix={idPrefix} id="overdue">
-            <QueryResult query={overdue}>
-              {(list) => <OverdueCustomersTable overdue={list} showSeller />}
-            </QueryResult>
-          </TabPanel>
-        )}
+            {weekly.data && !weekly.isError ? (
+              <RevenueBreakdowns revenue={weekly.data} />
+            ) : null}
+          </div>
+        </TabPanel>
+        <TabPanel idPrefix={idPrefix} id="overdue" selected={tab === "overdue"}>
+          <QueryResult query={overdue}>
+            {(list) => <OverdueCustomersTable overdue={list} showSeller />}
+          </QueryResult>
+        </TabPanel>
       </div>
     </div>
   );

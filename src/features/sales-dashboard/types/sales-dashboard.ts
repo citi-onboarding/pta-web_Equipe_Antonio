@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 /**
- * Response schemas of the S1-16 routes (pta-back `sales-dashboard.schemas.ts`,
- * branch feat/s1-16-painel-comercial at fd8af94). Compare with the integrated
- * openapi.json before switching VITE_SALES_DASHBOARD_SOURCE to `api`.
+ * Response schemas of the S1-16 routes (pta-back `sales-dashboard.schemas.ts`).
+ * Checked against `openapi.json` on back `develop` at 361680f, the S1-16
+ * squash, on 2026-11-29: same fields, types, and required lists.
  */
 const civilDateSchema = z.iso.date();
 const centsSchema = z.number().int();

@@ -27,6 +27,34 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
   await page.screenshot({ path: testInfo.outputPath(name), fullPage: true });
 }
 
+async function expectLinkedTabs(page: Page, selected: string) {
+  const relationships = await page.getByRole("tab").evaluateAll((tabs) =>
+    tabs.map((tab) => {
+      const target = tab.getAttribute("aria-controls");
+      const panels = Array.from(
+        document.querySelectorAll("[role=tabpanel]"),
+      ).filter((panel) => panel.id === target);
+      const panel = panels.length === 1 ? panels[0] : null;
+      return {
+        label: tab.textContent?.trim(),
+        linked: Boolean(
+          panel && panel.getAttribute("aria-labelledby") === tab.id,
+        ),
+        hidden: panel?.hasAttribute("hidden"),
+        tabIndex: panel?.getAttribute("tabindex"),
+      };
+    }),
+  );
+  expect(relationships).toEqual(
+    ["Semana", "Clientes em atraso"].map((label) => ({
+      label,
+      linked: true,
+      hidden: label !== selected,
+      tabIndex: label === selected ? "0" : "-1",
+    })),
+  );
+}
+
 test("a manager reads the week and the overdue list with the keyboard", async ({
   page,
 }) => {
@@ -47,6 +75,13 @@ test("a manager reads the week and the overdue list with the keyboard", async ({
     page.getByRole("region", { name: "Faturamento da semana" }),
   ).toContainText("R$");
   await expect(
+    page.getByRole("region", { name: /^Semana anterior \(\d/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Clientes em atraso" }),
+  ).toContainText(/Posição em \d{2}\/\d{2}\/\d{4}/);
+  await expectLinkedTabs(page, "Semana");
+  await expect(
     page.getByRole("button", { name: "Próxima semana" }),
   ).toBeDisabled();
 
@@ -61,6 +96,7 @@ test("a manager reads the week and the overdue list with the keyboard", async ({
   const overdueTab = page.getByRole("tab", { name: "Clientes em atraso" });
   await expect(overdueTab).toBeFocused();
   await expect(overdueTab).toHaveAttribute("aria-selected", "true");
+  await expectLinkedTabs(page, "Clientes em atraso");
 
   const filter = page.getByRole("combobox", { name: "Vendedor" });
   await filter.focus();
@@ -134,6 +170,7 @@ for (const width of [390, 1280] as const) {
         page.getByRole("region", { name: "Por vendedor" }),
       ).toBeVisible();
 
+      await expectLinkedTabs(page, "Semana");
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);
       await capture(
@@ -150,6 +187,7 @@ for (const width of [390, 1280] as const) {
         }),
       ).toBeVisible();
 
+      await expectLinkedTabs(page, "Clientes em atraso");
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);
       await capture(

@@ -99,14 +99,26 @@ const overdueSamples = [
   },
 ];
 
-/** Sample overdue list in the shape of `GET .../overdue-customers`. */
+/** The fictitious seller whose portfolio the seller page shows. */
+export const EXAMPLE_OWN_SELLER = "Lívia Prado";
+
+/**
+ * Sample overdue list in the shape of `GET .../overdue-customers`: every
+ * portfolio, or with `own` only {@link EXAMPLE_OWN_SELLER}'s, as the API does
+ * for a seller (RN-08).
+ */
 export function getExampleOverdueCustomers(
   now = Date.now(),
+  portfolio: "all" | "own" = "all",
 ): Promise<OverdueCustomers> {
   const asOf = todayInRecife(now);
+  const samples =
+    portfolio === "own"
+      ? overdueSamples.filter(({ seller }) => seller === EXAMPLE_OWN_SELLER)
+      : overdueSamples;
   return Promise.resolve({
     asOf,
-    customers: overdueSamples.map(({ receivables, ...customer }) => ({
+    customers: samples.map(({ receivables, ...customer }) => ({
       ...customer,
       overdueCents: receivables.reduce((sum, r) => sum + r.amountCents, 0),
       maxDaysOverdue: Math.max(...receivables.map((r) => r.daysOverdue)),

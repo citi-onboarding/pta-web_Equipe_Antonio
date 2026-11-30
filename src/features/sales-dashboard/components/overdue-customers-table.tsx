@@ -52,8 +52,10 @@ export function OverdueCustomersTable({
   const sellers = [...new Set(overdue.customers.map((c) => c.seller))].sort(
     (a, b) => a.localeCompare(b, "pt-BR"),
   );
-  // A seller who left the list on refresh no longer filters it.
+  // A seller who left the list on refresh no longer filters it, and is
+  // forgotten, so a later refresh that brings them back keeps every portfolio.
   const active = sellers.includes(seller) ? seller : ALL_PORTFOLIOS;
+  if (active !== seller) setSeller(active);
   const visible =
     showSeller && active !== ALL_PORTFOLIOS
       ? overdue.customers.filter((customer) => customer.seller === active)

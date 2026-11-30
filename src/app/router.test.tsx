@@ -314,6 +314,11 @@ describe("application router", () => {
     expect(
       screen.getByRole("tab", { name: "Clientes em atraso" }),
     ).toBeInTheDocument();
+    expect(
+      within(
+        await screen.findByRole("region", { name: "Faturamento da semana" }),
+      ).getByText(/^R\$ /),
+    ).toBeInTheDocument();
   });
 
   describe("overdue customers address with the real API", () => {
