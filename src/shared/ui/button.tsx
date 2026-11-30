@@ -6,8 +6,9 @@ type ButtonProps = ComponentProps<"button"> & {
 };
 
 const variants = {
-  primary: "border-foreground bg-foreground text-background",
-  secondary: "border-current bg-background text-foreground",
+  primary:
+    "border-azul bg-azul text-on-azul hover:border-azul-hover hover:bg-azul-hover",
+  secondary: "border-line-forte bg-transparent text-ink hover:bg-surface-alt",
 };
 
 const sizes = {
@@ -29,7 +30,7 @@ export function Button({
       {...props}
       type={type}
       aria-disabled={disabled || undefined}
-      className={`focus-visible:outline-foreground inline-flex items-center justify-center gap-2 rounded-md border font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${variants[variant]} ${sizes[size]} ${disabled ? "opacity-50" : "hover:opacity-75"} ${className}`}
+      className={`focus-visible:outline-azul font-display inline-flex items-center justify-center gap-2 rounded-md border font-bold focus-visible:outline-2 focus-visible:outline-offset-2 ${variants[variant]} ${sizes[size]} ${disabled ? "opacity-50" : ""} ${className}`}
       onClick={(event) => {
         if (disabled) {
           event.preventDefault();
