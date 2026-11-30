@@ -2,8 +2,6 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { SignInForm } from "@/features/auth/components/sign-in-form";
-
 import { Button } from "./button";
 import { Card } from "./card";
 import { Drawer } from "./drawer";
@@ -47,6 +45,9 @@ describe("DistriLux shared visual contract", () => {
     );
     expect(screen.getByRole("heading", { name: "Resumo" })).toHaveClass(
       "font-display",
+      "text-2xl",
+      "leading-7.5",
+      "font-bold",
     );
     expect(screen.getByRole("heading", { name: "Clientes" })).toHaveClass(
       "font-display",
@@ -71,29 +72,6 @@ describe("DistriLux shared visual contract", () => {
     },
   );
 
-  it("renders the approved logo with one accessible name on sign in", () => {
-    render(<SignInForm onSubmit={() => undefined} />);
-
-    expect(
-      screen.getByRole("img", { name: "DistriLux, materiais elétricos" }),
-    ).toBeVisible();
-  });
-
-  it("uses semantic field tokens and a visible token focus outline", () => {
-    render(<SignInForm onSubmit={() => undefined} />);
-
-    for (const name of ["E-mail", "Senha"]) {
-      expect(screen.getByLabelText(name)).toHaveClass(
-        "border-line-forte",
-        "bg-surface",
-        "text-ink",
-        "focus-visible:outline-2",
-        "focus-visible:outline-offset-2",
-        "focus-visible:outline-azul",
-      );
-    }
-  });
-
   it("uses semantic surface and display tokens in the navigation drawer", () => {
     const { container } = render(
       <Drawer title="Navegação" openLabel="Abrir menu" closeLabel="Fechar menu">
@@ -103,6 +81,7 @@ describe("DistriLux shared visual contract", () => {
 
     expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveClass(
       "border-line-forte",
+      "font-display",
     );
     expect(container.querySelector("dialog")).toHaveClass(
       "bg-surface",
@@ -111,6 +90,7 @@ describe("DistriLux shared visual contract", () => {
     expect(container.querySelector("dialog h2")).toHaveClass("font-display");
     expect(container.querySelector("dialog button[type=submit]")).toHaveClass(
       "border-line-forte",
+      "font-display",
     );
   });
 

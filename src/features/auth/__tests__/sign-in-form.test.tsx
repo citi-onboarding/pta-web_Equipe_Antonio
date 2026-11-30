@@ -46,6 +46,7 @@ describe("SignInForm brand", () => {
       name: "DistriLux, materiais elétricos",
     });
     const heading = screen.getByRole("heading", { name: "Entrar no portal" });
+    expect(logo).toBeVisible();
     expect(screen.getAllByRole("img")).toEqual([logo]);
     expect(
       logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -65,6 +66,21 @@ describe("SignInForm brand", () => {
 });
 
 describe("SignInForm keyboard use", () => {
+  it("uses semantic field tokens and a visible token focus outline", () => {
+    const { email, password } = renderForm();
+
+    for (const field of [email(), password()]) {
+      expect(field).toHaveClass(
+        "border-line-forte",
+        "bg-surface",
+        "text-ink",
+        "focus-visible:outline-2",
+        "focus-visible:outline-offset-2",
+        "focus-visible:outline-azul",
+      );
+    }
+  });
+
   it("moves from E-mail to Senha to Entrar with Tab", async () => {
     const user = userEvent.setup();
     const { email, password } = renderForm();
@@ -127,6 +143,8 @@ describe("SignInForm validation", () => {
     expect(password()).toHaveAttribute("aria-invalid", "true");
     expect(email()).toHaveAccessibleDescription("Informe o e-mail.");
     expect(password()).toHaveAccessibleDescription("Informe a senha.");
+    expect(screen.getByText("Informe o e-mail.")).toHaveClass("text-bad");
+    expect(screen.getByText("Informe a senha.")).toHaveClass("text-bad");
     expect(email()).toHaveFocus();
   });
 

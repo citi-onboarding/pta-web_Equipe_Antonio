@@ -126,6 +126,90 @@ for (const { role, allowed } of roleRoutes) {
   });
 }
 
+test("every protected route redirects a signed-out visitor", async ({
+  page,
+}) => {
+  await installAuthApi(page);
+
+  for (const path of ["/", ...visualRoutes.map((route) => route.path)]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/entrar$/);
+    await expect(
+      page.getByRole("heading", { name: "Entrar no portal" }),
+    ).toBeVisible();
+  }
+});
+
+test("updates the rendered customer search when the system scheme and width change", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/clientes");
+
+  const search = page.getByRole("searchbox", { name: "Buscar cliente" });
+  const signOut = page.getByRole("button", { name: "Sair", exact: true });
+  await expect(search).toBeVisible();
+  for (const { width, colorScheme, placeholder } of [
+    { width: 1280, colorScheme: "light", placeholder: "rgb(75, 85, 99)" },
+    { width: 390, colorScheme: "dark", placeholder: "rgb(163, 173, 187)" },
+    { width: 1280, colorScheme: "light", placeholder: "rgb(75, 85, 99)" },
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme });
+    await expectVisualContract(page, colorScheme);
+    const paint = await search.evaluate((element) => {
+      const style = getComputedStyle(element, "::placeholder");
+      return { color: style.color, opacity: style.opacity };
+    });
+    expect(paint).toEqual({ color: placeholder, opacity: "1" });
+    await expect(signOut).toHaveCSS("border-top-color", "rgb(107, 117, 131)");
+    await expect(signOut).toHaveCSS("font-family", /Saira/);
+  }
+});
+
+for (const width of [390, 1280] as const) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(
+      "router error renders accessibly at " + width + " px in " + colorScheme,
+      async ({ page }, testInfo) => {
+        await startSignedIn(page);
+        // Force an unexpected browser API failure inside the protected route.
+        await page.addInitScript(() => {
+          const NativeChannel = window.BroadcastChannel;
+          window.BroadcastChannel = class extends NativeChannel {
+            constructor(name: string) {
+              if (name === "distrilux-session") {
+                throw new DOMException(
+                  "Channel unavailable",
+                  "InvalidStateError",
+                );
+              }
+              super(name);
+            }
+          };
+        });
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto("/clientes");
+        await expect(
+          page.getByRole("heading", {
+            name: "Não foi possível abrir esta página",
+          }),
+        ).toBeVisible();
+        await expectVisualContract(page, colorScheme);
+        await page.screenshot({
+          path: testInfo.outputPath(
+            "router-error-" + width + "-" + colorScheme + ".png",
+          ),
+          fullPage: true,
+        });
+      },
+    );
+  }
+}
+
 for (const { path, role, heading } of visualRoutes) {
   for (const width of [390, 1280] as const) {
     for (const colorScheme of ["light", "dark"] as const) {

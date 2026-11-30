@@ -14,9 +14,9 @@ const approvedExceptions = [
   "src/shared/assets/brand/",
 ];
 const tailwindPaletteUtility =
-  /(?:^|[\s"'`])(?:[\w-+:]*:)*(?:bg|text|border|ring|fill|stroke|outline|divide|from|via|to|decoration|placeholder)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:\d{2,3}|\[))/gi;
+  /(?:^|[\s"'`])(?:[\w-+:]*:)*!?(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|outline|divide|from|via|to|decoration|placeholder|accent|caret|shadow|inset-shadow|drop-shadow|text-shadow)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:\d{2,3}|\[))/gi;
 const literalColor =
-  /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(|\b(?:oklch|oklab)\s*\(|\bcolor\s*\(\s*(?:srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)(?=\s)/gi;
+  /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|device-cmyk)\s*\(|\bcolor\s*\(\s*(?:srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)(?=\s)/gi;
 const paintProperty =
   "(?:[a-z-]*color|background|border(?:-?(?:top|right|bottom|left|block|inline))?|outline|(?:box|text)-?shadow|fill|stroke)";
 const quotedPaint = new RegExp(
@@ -122,9 +122,14 @@ describe("DistriLux token usage guard", () => {
   it.each([
     ['className="bg-blue-700"', "bg-blue-700"],
     ['className="dark:hover:text-zinc-200"', "dark:hover:text-zinc-200"],
+    ['className="accent-blue-500"', "accent-blue-500"],
+    ['className="caret-rose-600"', "caret-rose-600"],
+    ['className="shadow-red-500"', "shadow-red-500"],
+    ['className="focus:ring-offset-indigo-400"', "ring-offset-indigo-400"],
     ['style={{ color: "#123abc" }}', "#123abc"],
     ['style={{ color: "rgb(1, 2, 3)" }}', "rgb("],
     ['style={{ color: "hsl(1 2% 3%)" }}', "hsl("],
+    ['style={{ color: "hwb(120 20% 30%)" }}', "hwb("],
     ['style={{ color: "red" }}', "red"],
     ['style={{ "backgroundColor": "LightSeaGreen" }}', "LightSeaGreen"],
     ['style={{ border: "1px solid tomato" }}', "tomato"],
