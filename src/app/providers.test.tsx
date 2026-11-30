@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
+import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
 
 import {
   readSessionToken,
@@ -404,6 +405,76 @@ describe("AppProviders", () => {
       }
     },
   );
+
+  it("isolates customer data and credentials when another user signs in", async () => {
+    sourceMode.customerLookup = "api";
+    const pendingB = holdResponse();
+    const authorizations: (string | null)[] = [];
+    const userB = {
+      ...manager,
+      id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+      email: "seller-b@example.test",
+      role: "SELLER",
+    };
+    server.use(
+      http.get(currentUserUrl, () => HttpResponse.json(manager)),
+      http.get(`${customerSearchUrl}/C9001`, async ({ request }) => {
+        const authorization = request.headers.get("authorization");
+        authorizations.push(authorization);
+        if (authorization === "Bearer token-b") {
+          await pendingB.pending;
+          return HttpResponse.json({
+            ...customerRecordFixture(),
+            companyName: "Empresa exemplo B",
+            availableCents: 123,
+          });
+        }
+        return HttpResponse.json(customerRecordFixture());
+      }),
+      http.post(
+        "http://localhost:3001/api/v1/auth/logout",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("http://localhost:3001/api/v1/auth/login", () =>
+        HttpResponse.json({ token: "token-b", user: userB }),
+      ),
+    );
+    writeSessionToken("token-a");
+    await router.navigate("/clientes/C9001");
+    render(<AppProviders />);
+    const user = userEvent.setup();
+
+    try {
+      expect(
+        await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
+      ).toBeVisible();
+      await user.click(screen.getByRole("button", { name: "Sair" }));
+      await screen.findByRole("heading", { name: "Entrar no portal" });
+      expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+      expect(document.body).not.toHaveTextContent("R$ 26.000,00");
+      await user.type(
+        screen.getByRole("textbox", { name: "E-mail" }),
+        userB.email,
+      );
+      await user.type(screen.getByLabelText("Senha"), "example-password");
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+      await screen.findByRole("heading", { name: "Clientes" });
+      expect(screen.getByRole("searchbox")).toHaveValue("");
+      await router.navigate("/clientes/C9001");
+      await waitFor(() => expect(authorizations).toHaveLength(2));
+      expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+      expect(document.body).not.toHaveTextContent("R$ 26.000,00");
+      expect(authorizations).toEqual(["Bearer token-a", "Bearer token-b"]);
+      pendingB.release();
+      expect(
+        await screen.findByRole("heading", { name: "Empresa exemplo B" }),
+      ).toBeVisible();
+      expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
+      expect(readSessionToken()).toBe("token-b");
+    } finally {
+      pendingB.release();
+    }
+  });
 
   it("does not treat a public login 401 as a rejected session", async () => {
     let loginRequests = 0;

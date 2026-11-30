@@ -706,3 +706,22 @@ Tests  88 passed (88)
 ```
 
 Post-clear cache and consecutive-rejection regressions remain green. This completes the complementary cache cycle. Customer A/B data isolation, browser checks and full verification are still pending; task 8.3 remains open until its complete traceability audit.
+
+## Execution checkpoint — customer user replacement regression (2026-11-30)
+
+The user approved the customer A/B isolation test. Added an AppProviders/MSW scenario: A loads a record, signs out, B signs in as SELLER, sees an empty search input, and opens the same record code with B's response held pending. The test verifies A's name and available figure are absent after sign-out and while B's response is pending, the request authorizations are exactly token-a then token-b, and releasing the response shows only B's customer name. No production changes were necessary; this is passing regression coverage rather than Red evidence.
+
+Executed under Node 22:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/providers.test.tsx -t "isolates customer" --reporter=dot
+```
+
+Actual output (exit 0):
+
+```text
+Test Files  1 passed (1)
+Tests  1 passed | 51 skipped (52)
+```
+
+Targeted ESLint exited 0. Browser tests, screenshots and the remaining requirement-to-test audit still remain pending. This test checks the key intermediate states, not every transient DOM mutation.
