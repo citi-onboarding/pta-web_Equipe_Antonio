@@ -1,11 +1,11 @@
 ---
 change_id: add-customer-lookup
 date: 2026-11-30
-status: in-progress
+status: shipped
 owners: [Bruno]
 tags: [customers, credit, authentication, accessibility]
 related_adrs: [ADR-0006]
-openspec_change: openspec/changes/add-customer-lookup/
+openspec_change: openspec/changes/archive/2026-11-30-add-customer-lookup/
 ---
 
 # S1-19 Customer search and customer records
@@ -30,7 +30,7 @@ Added customer search and detail pages, validated customer schemas, injected API
 
 ## Impact
 
-New read-only customer capability and protected detail route; no new menu item, dependency or auth-feature edit. Public build setting `VITE_CUSTOMER_LOOKUP_SOURCE` defaults to `example`. Existing backend contracts remain unchanged. The global 401 wiring touches providers and session hooks, raising risk to high. Antonio is the designated human reviewer/merger, with manager approval; the planning session explicitly waived his pre-code prompt review. No deployed environment was switched to API mode.
+New read-only customer capability and protected detail route; no new menu item, dependency or auth-feature edit. Public build setting `VITE_CUSTOMER_LOOKUP_SOURCE` defaults to `example`. Existing backend contracts remain unchanged. The global 401 wiring touches providers and session hooks, raising risk to high. Antonio is the designated human reviewer/merger, with manager approval; the planning session explicitly waived his pre-code prompt review. At review time no deployed environment had been switched to API mode (see Delivery).
 
 Token migration remains deferred to a separate change without an assigned owner. The new UI follows the approved semantic foreground/background/currentColor exception; existing navigation styling remains as merged.
 
@@ -92,22 +92,38 @@ The project manager reviewed pull request #17 and applied these corrections on t
 
 Red and green evidence for each behavior change is in the tasks file.
 
+## Delivery (2026-11-30)
+
+- Pull request #17 was squash-merged into `develop` (`a327b53`) with CI green. Statements above about pending CI describe the time before the pull request.
+- Release #20 published it from `main` (`82fa895`), with `VITE_CUSTOMER_LOOKUP_SOURCE=api` set in Vercel (Production and Preview) before the build.
+- Checked on the published portal: the bundle carries `api`, `/clientes` and `/clientes/:code` answer 200, and the API accepts the portal origin on the customer search preflight. The project manager then tested the accounts and reported no problem.
+- The staging database has no customers, so search results and the seller portfolio limit have not been observed with real records.
+
+The change was archived with 12 unticked tasks, left as they were:
+
+- 5.1 to 5.3, 8.3 and 9.1 to 9.4: the task record holds the output of this work, but the boxes were not ticked. The design review did not cover 320 px, 200% zoom or a screen reader.
+- 10.2: strict validation is recorded. The T01 to T30 traceability audit was the author's; later tests addressed its gaps, without an independent review of the whole table.
+- 10.5: no gate-2 PASS is recorded.
+- 10.6: the project manager reviewed and merged the pull request; the manager's approval of the task was not confirmed at archive time.
+- 10.7: the project manager confirmed the archive on 2026-11-30.
+
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-customer-lookup/proposal.md)
-- [Design](../../openspec/changes/add-customer-lookup/design.md)
-- [Tasks and per-phase evidence](../../openspec/changes/add-customer-lookup/tasks.md)
-- [Customer requirements](../../openspec/changes/add-customer-lookup/specs/customer-lookup/spec.md)
-- [Navigation delta](../../openspec/changes/add-customer-lookup/specs/portal-navigation/spec.md)
-- [Auth delta](../../openspec/changes/add-customer-lookup/specs/auth/spec.md)
+- [Proposal](../../openspec/changes/archive/2026-11-30-add-customer-lookup/proposal.md)
+- [Design](../../openspec/changes/archive/2026-11-30-add-customer-lookup/design.md)
+- [Tasks and per-phase evidence](../../openspec/changes/archive/2026-11-30-add-customer-lookup/tasks.md)
+- [Customer requirements](../../openspec/changes/archive/2026-11-30-add-customer-lookup/specs/customer-lookup/spec.md)
+- [Navigation delta](../../openspec/changes/archive/2026-11-30-add-customer-lookup/specs/portal-navigation/spec.md)
+- [Auth delta](../../openspec/changes/archive/2026-11-30-add-customer-lookup/specs/auth/spec.md)
 - [ADR-0006](../adr/0006-end-session-on-protected-unauthorized-responses.md)
+- [Current customer lookup requirements](../../openspec/specs/customer-lookup/spec.md)
 
 ADR evaluation: global handling establishes a cross-cutting session/privacy invariant for every protected request, so ADR-0006 is warranted. It extends ADR-0002/0003 without changing their accepted text. It was numbered 0005 until `develop` took that number for the Vercel hosting decision, and the project manager accepted it during the review on 2026-11-30.
 
 ## Usage
 
-Search for `pitanga` in example mode. To use real data later, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy after the customer API and authenticated session are deployed; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](../../README.md#delivery-on-vercel)). API failures remain errors; rollback is the example setting plus redeploy.
+Search for `pitanga` in example mode. The published portal reads real data through `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project; changing the variable takes effect only on a new deployment. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](../../README.md#delivery-on-vercel)). API failures remain errors; rollback is the example setting plus redeploy.
 
 ## Implementation notes
 
-Server credit and portfolio authorization remain authoritative. Example portfolio matching is only invented-data simulation. Query keys contain source kind and search/code; user transitions clear the cache, preventing role-dependent sample answers from crossing sessions. Search data is not persisted. No order assembly or token migration is included. The OpenSpec change remains active; archiving requires a separate immediate user confirmation.
+Server credit and portfolio authorization remain authoritative. Example portfolio matching is only invented-data simulation. Query keys contain source kind and search/code; user transitions clear the cache, preventing role-dependent sample answers from crossing sessions. Search data is not persisted. No order assembly or token migration is included. The OpenSpec change was archived on 2026-11-30 with the project manager's confirmation.
