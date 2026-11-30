@@ -265,6 +265,77 @@ describe("customer search page", () => {
     }
   });
 
+  it.each([
+    ["missing CNPJ", { customers: [{ ...first, cnpj: undefined }] }],
+    ["unknown status", { customers: [{ ...first, status: "ATIVADO" }] }],
+    [
+      "non-array results",
+      { customers: { privateValue: "invalid-search-body" } },
+    ],
+  ])(
+    "rejects a search with %s without partial results or logging",
+    async (_label, body) => {
+      const logging = ["log", "info", "warn", "error", "debug"] as const;
+      const spies = logging.map((method) => vi.spyOn(console, method));
+      const requests = serve(body);
+      try {
+        renderPage();
+        await userEvent.type(
+          screen.getByPlaceholderText(placeholder),
+          "pitanga",
+        );
+        expect(
+          await screen.findByText("Não foi possível carregar os dados."),
+        ).toBeVisible();
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent("invalid-search-body");
+        expect(screen.queryByText(first.companyName)).not.toBeInTheDocument();
+        expect(requests).toHaveLength(1);
+        for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+      } finally {
+        spies.forEach((spy) => spy.mockRestore());
+      }
+    },
+  );
+
+  it("hides old results when a different search fails and retries the current term", async () => {
+    const terms: string[] = [];
+    let failing = true;
+    server.use(
+      http.get(url, ({ request }) => {
+        const term = new URL(request.url).searchParams.get("search") ?? "";
+        terms.push(term);
+        if (term === "cabos" && failing)
+          return HttpResponse.json({}, { status: 500 });
+        return HttpResponse.json({
+          customers: [term === "pitanga" ? first : second],
+        });
+      }),
+    );
+    renderPage();
+    const user = userEvent.setup();
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.type(input, "pitanga");
+    await screen.findByRole("link", { name: first.companyName });
+    await user.clear(input);
+    await user.type(input, "cabos");
+    expect(
+      screen.queryByRole("link", { name: first.companyName }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(
+      await screen.findByRole("link", { name: second.companyName }),
+    ).toBeVisible();
+    expect(terms).toEqual(["pitanga", "cabos", "cabos", "cabos"]);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it("does not persist the search in the route or browser storage", async () => {
     serve({ customers: [first] });
     renderPage();

@@ -762,3 +762,22 @@ Traceability gaps found before final gates:
 - T29/T30: final docs/ADR, full validation/coverage/e2e outputs, independent gate 2, PR and CI evidence remain pending.
 
 The existing checked slice tasks describe completed implementation checkpoints, not proof that every T01–T30 subassertion is done. Leave consolidation/traceability tasks open until these gaps are closed. No new test run was required for this documentation-only review; the latest browser evidence remains six passing tests and eight screenshots.
+
+## Execution checkpoint — malformed-response and new-term failure regressions (2026-11-30)
+
+The user approved additional page coverage. Search-page tests now exercise missing CNPJ, unknown status and non-array results through MSW and assert the generic error, no partial cards, exactly one request and no console log/info/warn/error/debug calls. Record route tests exercise invalid civil date, fractional credit, missing newOrder, blocked-but-allowed, inactive reason on active status and overdue titles without reasons. They assert generic copy, no identity/figures/order action/release message, one request and no console calls. A separate successful-search/new-term-500/retry case proves the old list disappears, retry uses the current term and no storage is written.
+
+Executed under Node 22:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/router.test.tsx src/app/routes/customers-page.test.tsx --reporter=dot
+```
+
+Actual result (exit 0):
+
+```text
+Test Files  2 passed (2)
+Tests  97 passed (97)
+```
+
+All added scenarios pass existing production code; this is regression coverage, not Red evidence. T11/T13/T17 page gaps identified in the prior audit are now addressed by these cases. Typecheck and targeted ESLint exited 0. Remaining audit items and full gates remain pending. No production behavior changed.

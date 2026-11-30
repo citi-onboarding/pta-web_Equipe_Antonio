@@ -439,6 +439,77 @@ describe("application router", () => {
     expect(screen.queryByText("R$ 50.000,00")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [
+      "invalid civil date",
+      {
+        ...customerRecordFixture(),
+        overdueReceivables: [
+          {
+            number: 901,
+            amountCents: 600000,
+            daysOverdue: 12,
+            dueOn: "29/11/2026",
+          },
+        ],
+      },
+    ],
+    [
+      "fractional credit",
+      { ...customerRecordFixture(), creditLimitCents: 1.5 },
+    ],
+    ["missing order data", { ...customerRecordFixture(), newOrder: undefined }],
+    [
+      "blocked customer marked allowed",
+      {
+        ...customerRecordFixture(),
+        status: "BLOQUEADO",
+        newOrder: { allowed: true, reasons: [] },
+      },
+    ],
+    [
+      "inactive reason on active customer",
+      {
+        ...customerRecordFixture(),
+        newOrder: { allowed: false, reasons: ["CUSTOMER_INACTIVE"] },
+      },
+    ],
+    [
+      "overdue title without reason",
+      { ...customerRecordFixture(), newOrder: { allowed: true, reasons: [] } },
+    ],
+  ])("renders only a generic error for %s", async (_label, invalidRecord) => {
+    customerSource.kind = "api";
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (method) => vi.spyOn(console, method),
+    );
+    let requests = 0;
+    server.use(
+      http.get(customerRecordUrl, () => {
+        requests += 1;
+        return HttpResponse.json(invalidRecord);
+      }),
+    );
+    try {
+      renderPortal(cases[1], "/clientes/C9001");
+      expect(
+        await screen.findByText("Não foi possível carregar os dados."),
+      ).toBeVisible();
+      expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
+      expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "+ Novo pedido" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("A montagem de pedido chega na versão de 07/12"),
+      ).not.toBeInTheDocument();
+      expect(requests).toBe(1);
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+    }
+  });
+
   it("shows no overdue table when the customer has no overdue titles", async () => {
     customerSource.kind = "api";
     server.use(
