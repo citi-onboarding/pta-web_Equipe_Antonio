@@ -30,7 +30,6 @@ describe("classifySignInFailure", () => {
       new ApiContractError("contract", {
         status: 200,
         url: "http://localhost:3001/api/v1/auth/login",
-        body: "<html></html>",
         issues: [],
       }),
     ],

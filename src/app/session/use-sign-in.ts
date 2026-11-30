@@ -6,6 +6,7 @@ import { login } from "@/features/auth/api/login";
 import type { SignInValues } from "@/features/auth/components/sign-in-form";
 import { classifySignInFailure } from "@/features/auth/lib/sign-in-failure";
 import type { SignInFailure } from "@/features/auth/lib/sign-in-failure";
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import {
   clearSessionToken,
   writeSessionToken,
@@ -27,11 +28,14 @@ export function useSignIn() {
   const [message, setMessage] = useState<string | null>(null);
   const inFlight = useRef(false);
   const mutation = useMutation({
+    // In the default "online" mode an offline browser pauses the mutation:
+    // the form would hang on "Entrando…" and sign in by itself on reconnect.
+    networkMode: "always",
     mutationFn: (values: SignInValues) => login(publicClient, values),
     onSuccess: ({ token, user }) => {
       queryClient.clear();
       writeSessionToken(token);
-      queryClient.setQueryData(["auth", "session"], user);
+      queryClient.setQueryData(sessionQueryKey, user);
       navigate(landingByRole[user.role], { replace: true });
     },
     onError: (error) => {

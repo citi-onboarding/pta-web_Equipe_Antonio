@@ -177,6 +177,50 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`shows the ${colorScheme} DistriLux logo above the heading at 390 px`, async ({
+    page,
+  }, testInfo) => {
+    await installAuthApi(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/entrar");
+
+    const logo = page.getByRole("img", {
+      name: "DistriLux, materiais elétricos",
+    });
+    await expect(logo).toBeVisible();
+    await expect
+      .poll(() =>
+        logo.evaluate(
+          (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
+    const source = await logo.evaluate(
+      (image: HTMLImageElement) => image.currentSrc,
+    );
+    expect(source.includes("distrilux-logo-escuro")).toBe(
+      colorScheme === "dark",
+    );
+    const logoBox = await logo.boundingBox();
+    const headingBox = await page
+      .getByRole("heading", { name: "Entrar no portal" })
+      .boundingBox();
+    expect(logoBox?.width).toBeGreaterThanOrEqual(120);
+    expect((logoBox?.width ?? 0) / (logoBox?.height ?? 1)).toBeCloseTo(
+      291 / 64,
+      1,
+    );
+    expect(logoBox?.y ?? 0).toBeLessThan(headingBox?.y ?? 0);
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+    await page.screenshot({
+      path: testInfo.outputPath(`sign-in-logo-390-${colorScheme}.png`),
+    });
+  });
+}
+
 test("shows a distinct focused 429 error", async ({ page }) => {
   await installAuthApi(page);
   await page.route("**/api/v1/auth/login", (route) =>

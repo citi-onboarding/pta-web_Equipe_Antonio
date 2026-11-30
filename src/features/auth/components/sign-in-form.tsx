@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, Ref } from "react";
 
+import logoOnDark from "@/shared/assets/brand/distrilux-logo-escuro.svg";
+import logoOnLight from "@/shared/assets/brand/distrilux-logo.svg";
+
 import { signInFormSchema } from "../types/session";
 
 export type SignInValues = { email: string; password: string };
@@ -109,6 +112,18 @@ export function SignInForm({
       onSubmit={handleSubmit}
       className="bg-background text-foreground mx-auto flex w-full max-w-sm flex-col gap-4 p-6"
     >
+      {/* Brand guide lockup, swapped by the same media query that switches the
+          theme tokens. The v2 migration replaces it with the shared Logo. */}
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcSet={logoOnDark} />
+        <img
+          src={logoOnLight}
+          alt="DistriLux, materiais elétricos"
+          width={291}
+          height={64}
+          className="h-auto"
+        />
+      </picture>
       <h1 id={headingId} className="text-2xl font-semibold">
         Entrar no portal
       </h1>

@@ -198,7 +198,6 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         throw new ApiContractError("API response did not match its contract.", {
           status: response.status,
           url: url.toString(),
-          body: responseBody,
           issues: parsedBody.error.issues,
         });
       }

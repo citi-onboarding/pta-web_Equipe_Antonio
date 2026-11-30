@@ -163,6 +163,12 @@ Use Conventional Commits in English, with a subject that explains the outcome:
 `feat(auth): add login route`, `test(auth): cover wrong password`,
 `chore: add eas build profile`.
 
+Keep commits small, with a clear message and the DocuData task ID as
+`[task:SX-YY]` in the subject: `feat(auth): add login route [task:S1-01]`.
+The tag links the commit to its task and to the quality score the AI gives
+each commit, which weighs complexity, documentation and message, naming,
+error handling, and tests.
+
 ### Pull requests
 
 - Base branch: `develop`.
@@ -173,6 +179,10 @@ Use Conventional Commits in English, with a subject that explains the outcome:
   repository.
 - A pull request merges only with one approval from the reviewer named in the
   task and a green CI run. Prefer "Squash and merge".
+- The squash commit is the only one that reaches `develop`, so its title must
+  carry `[task:SX-YY]` too. GitHub fills it from the pull request title; add
+  the tag before confirming the merge, for example
+  `S1-04 · Tela Entrar do portal (web) [task:S1-04] (#5)`.
 
 ### Workflow for code tasks
 

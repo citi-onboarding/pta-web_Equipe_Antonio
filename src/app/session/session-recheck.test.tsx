@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -116,7 +117,7 @@ const triggers = {
     queryClient: ReturnType<typeof createQueryClient>,
   ) => {
     await queryClient.invalidateQueries({
-      queryKey: ["auth", "session"],
+      queryKey: sessionQueryKey,
       refetchType: "none",
     });
     onlineManager.setOnline(false);
@@ -157,9 +158,7 @@ describe("background session re-check", () => {
         recheck.release();
       }
       await waitFor(() =>
-        expect(queryClient.isFetching({ queryKey: ["auth", "session"] })).toBe(
-          0,
-        ),
+        expect(queryClient.isFetching({ queryKey: sessionQueryKey })).toBe(0),
       );
       expectDraftStillOnScreen();
     },
@@ -173,7 +172,7 @@ describe("background session re-check", () => {
     recheck.release();
     await waitFor(() => expect(requests()).toBe(3));
     await waitFor(() =>
-      expect(queryClient.isFetching({ queryKey: ["auth", "session"] })).toBe(0),
+      expect(queryClient.isFetching({ queryKey: sessionQueryKey })).toBe(0),
     );
     expectDraftStillOnScreen();
     expect(readSessionToken()).toBe("token-manager");
@@ -190,6 +189,6 @@ describe("background session re-check", () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(readSessionToken()).toBeNull();
-    expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
+    expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
   });
 });

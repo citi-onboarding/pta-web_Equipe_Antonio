@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { blockSessionStorage } from "@/shared/testing/blocked-session-storage";
 
 import {
   clearSessionToken,
   readSessionToken,
+  SessionStorageUnavailableError,
   sessionAuthHeaders,
   writeSessionToken,
 } from "./session-token";
@@ -43,5 +46,34 @@ describe("session auth headers", () => {
 
   it("sends no authorization header without a token", () => {
     expect(sessionAuthHeaders()).toEqual({});
+  });
+});
+
+describe("session token when the browser blocks site data", () => {
+  let restoreSessionStorage: () => void = () => undefined;
+
+  beforeEach(() => {
+    restoreSessionStorage = blockSessionStorage();
+  });
+  afterEach(() => restoreSessionStorage());
+
+  it("reads no token and sends no authorization header", () => {
+    expect(readSessionToken()).toBeNull();
+    expect(sessionAuthHeaders()).toEqual({});
+  });
+
+  it("clears without throwing", () => {
+    expect(() => clearSessionToken()).not.toThrow();
+  });
+
+  it("reports a write it cannot keep with its own error", () => {
+    let failure: unknown;
+    try {
+      writeSessionToken("token-a");
+    } catch (error) {
+      failure = error;
+    }
+
+    expect(failure).toBeInstanceOf(SessionStorageUnavailableError);
   });
 });

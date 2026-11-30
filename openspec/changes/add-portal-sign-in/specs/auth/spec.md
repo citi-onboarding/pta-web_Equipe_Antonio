@@ -6,7 +6,17 @@ Lets DistriLux staff sign in to the web portal with their e-mail and password, k
 
 ### Requirement: The sign-in page is public and outside the portal layout
 
-The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the prototype, the page SHALL show the heading `Entrar no portal` and the instruction `Use o e-mail e a senha da DistriLux.`, and SHALL contain an `E-mail` field, a `Senha` field whose value is masked, and an `Entrar` button, each with an accessible name, in that keyboard order. Pressing Enter in either field SHALL submit the form. The `Entrar` button SHALL stand out from the fields as the page's primary action, filled with the foreground color, in light and dark color schemes.
+The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the prototype, the page SHALL show the heading `Entrar no portal` and the instruction `Use o e-mail e a senha da DistriLux.`, and SHALL contain an `E-mail` field, a `Senha` field whose value is masked, and an `Entrar` button, each with an accessible name, in that keyboard order. Pressing Enter in either field SHALL submit the form. The `Entrar` button SHALL stand out from the fields as the page's primary action, filled with the foreground color, in light and dark color schemes. Above the heading, the page SHALL show the DistriLux logo with its tagline as a single image named `DistriLux, materiais elétricos`: the light-surface version in the light color scheme and the dark-surface version in the dark one, at least 120 px wide, with its proportion kept and no added effect. If the page fails to render, the portal SHALL show its own error page in Brazilian Portuguese instead of the router's default screen.
+
+#### Scenario: The sign-in page shows the DistriLux logo
+
+- **WHEN** the sign-in page is shown in the light or the dark color scheme at 390 px
+- **THEN** one image named `DistriLux, materiais elétricos` appears above `Entrar no portal`, in the version for that scheme, at least 120 px wide and in the logo's own proportion.
+
+#### Scenario: The sign-in page fails to render
+
+- **WHEN** rendering `/entrar` throws an error
+- **THEN** the portal shows the heading `Não foi possível abrir esta página`, the text `Tente novamente em instantes.` without technical details, and a `Voltar ao início` link that reloads the portal from `/`.
 
 #### Scenario: A visitor opens the sign-in page
 
@@ -127,6 +137,11 @@ The message SHALL NOT include the API's raw error text, a status code, or techni
 - **WHEN** the sign-in request fails with a 503, a network error, or a timeout
 - **THEN** the page shows `Não foi possível entrar agora. Tente novamente em instantes.` and the visitor can submit again.
 
+#### Scenario: The browser is offline
+
+- **WHEN** a visitor submits valid credentials while the browser is offline, and the connection comes back afterwards
+- **THEN** the page shows `Não foi possível entrar agora. Tente novamente em instantes.` right away instead of staying on `Entrando…`, and no sign-in request is sent by itself when the connection returns.
+
 ### Requirement: The password never leaves the form
 
 The password SHALL be sent only in the body of the sign-in request. It SHALL NOT appear in an address, in the browser console, or in the page after a failed attempt.
@@ -138,7 +153,7 @@ The password SHALL be sent only in the body of the sign-in request. It SHALL NOT
 
 ### Requirement: Protected API calls carry the session token
 
-After sign-in, every request to a protected API path SHALL carry `Authorization: Bearer <token>` for the session token of the tab. The sign-in request SHALL NOT carry an `Authorization` header. The token SHALL only be sent to the configured API origin and SHALL NOT appear in an address, page content, or the browser console.
+After sign-in, every request to a protected API path SHALL carry `Authorization: Bearer <token>` for the session token of the tab. The sign-in request SHALL NOT carry an `Authorization` header. The token SHALL only be sent to the configured API origin and SHALL NOT appear in an address, page content, the browser console, or an error object the portal creates.
 
 #### Scenario: The current user is requested with the token
 
@@ -150,9 +165,14 @@ After sign-in, every request to a protected API path SHALL carry `Authorization:
 - **WHEN** a tab that still holds a token the API has not confirmed submits the sign-in form
 - **THEN** the sign-in request carries no `Authorization` header.
 
+#### Scenario: A sign-in answer outside the contract keeps the token out of the error
+
+- **WHEN** the API answers the sign-in with 200, a token, and a user whose role is outside SELLER, MANAGER, FINANCE, and ADMIN
+- **THEN** the contract error keeps the status, the address, and the failing field paths, and no property of it contains the token.
+
 ### Requirement: The session is restored for the tab and checked with the API
 
-When a page opens in a tab that holds a session token, the portal SHALL confirm the user with `GET /api/v1/auth/me` before showing an internal page, and SHALL use the returned role for the menu, the landing page, and the no-access page. A token belongs to the browser tab: reloading keeps it, and closing the tab discards it. Once the user is confirmed in the open page, a later re-check of the same session (when the cached answer becomes stale, the connection returns, or cached data is invalidated) SHALL keep the current page and whatever the user typed on it; only a `401` from the re-check ends the session, and any other failure of the re-check keeps the page.
+When a page opens in a tab that holds a session token, the portal SHALL confirm the user with `GET /api/v1/auth/me` before showing an internal page, and SHALL use the returned role for the menu, the landing page, and the no-access page. A token belongs to the browser tab: reloading keeps it, and closing the tab discards it. Once the user is confirmed in the open page, a later re-check of the same session (when the cached answer becomes stale, the connection returns, or cached data is invalidated) SHALL keep the current page and whatever the user typed on it; only a `401` from the re-check ends the session, and any other failure of the re-check keeps the page. When the browser blocks the tab's storage, the portal SHALL treat the tab as holding no token instead of failing, and a successful sign-in whose token the tab cannot keep SHALL leave the visitor on `/entrar` with `Não foi possível entrar agora. Tente novamente em instantes.`
 
 #### Scenario: Reloading keeps the user signed in
 
@@ -189,6 +209,11 @@ When a page opens in a tab that holds a session token, the portal SHALL confirm 
 - **WHEN** the token of one user is rejected and another user signs in on the same tab
 - **THEN** the header shows the new user's e-mail and the menu of the new user's role, with nothing kept from the previous user.
 
+#### Scenario: The browser blocks site data
+
+- **WHEN** the browser refuses access to the tab's storage and a visitor opens `/` or `/entrar`
+- **THEN** the sign-in form appears at `/entrar` and no request is sent to `api/v1/auth/me`; if the visitor then signs in with correct credentials, the page stays on `/entrar`, shows `Não foi possível entrar agora. Tente novamente em instantes.`, and does not show the token.
+
 ### Requirement: Internal pages require a session and the sign-in page redirects signed-in users
 
 A visitor without a session token who opens any internal address SHALL be taken to `/entrar` without a call to a protected API path. A user whose session is confirmed and who opens `/entrar` SHALL be taken to their role's landing page. When the tab holds a token that the API rejects, `/entrar` SHALL discard it and show the form; when the API cannot confirm it, `/entrar` SHALL show the form and keep the token until the next sign-in attempt.
@@ -207,6 +232,11 @@ A visitor without a session token who opens any internal address SHALL be taken 
 
 - **WHEN** a tab holds a token, opens `/entrar`, and `GET /api/v1/auth/me` fails with a 5xx, a 429, a network error, a timeout, or a response outside the contract
 - **THEN** the portal shows the sign-in form and keeps the token until the next sign-in attempt; that attempt carries no `Authorization` header, and if it fails the earlier token is discarded too.
+
+#### Scenario: The sign-in page keeps what was typed while the session is checked again
+
+- **WHEN** `/entrar` shows the form because the API could not confirm the token, the visitor has typed an e-mail and a password, and the connection returns so that `GET /api/v1/auth/me` is requested again
+- **THEN** while that request is pending and after it fails again, the form stays on screen with the typed e-mail and password, and `Carregando…` does not appear.
 
 #### Scenario: A signed-in user opens the sign-in page
 

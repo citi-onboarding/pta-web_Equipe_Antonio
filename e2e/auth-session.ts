@@ -123,8 +123,34 @@ export async function installAuthApi(page: Page) {
       return;
     }
 
+    if (pathname === "/api/v1/auth/logout" && request.method() === "POST") {
+      await route.fulfill({ status: 204, headers: apiCorsHeaders(route) });
+      return;
+    }
+
     await fulfillApi(route, 404, { title: "Not Found" });
   });
+}
+
+// Replaces the default sign-out answer for one page and records the
+// Authorization header of every sign-out request it receives.
+export async function recordLogout(page: Page, status = 204) {
+  const authorizations: (string | null)[] = [];
+  await page.route("**/api/v1/auth/logout", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: apiCorsHeaders(route) });
+      return;
+    }
+
+    authorizations.push(request.headers()["authorization"] ?? null);
+    if (status === 204) {
+      await route.fulfill({ status, headers: apiCorsHeaders(route) });
+      return;
+    }
+    await fulfillApi(route, status, { title: "Problem", status });
+  });
+  return authorizations;
 }
 
 export async function startSignedIn(page: Page, role: AuthRole = "SELLER") {

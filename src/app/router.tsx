@@ -2,7 +2,6 @@ import type { ReactElement } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
-import { AppLayout } from "./layouts/app-layout";
 import { navigation } from "./navigation";
 import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
@@ -49,23 +48,14 @@ function createProtectedChildren(): RouteObject[] {
   ];
 }
 
-export function createPortalRoutes(user: PortalUser): RouteObject[] {
-  return [
-    {
-      path: "/",
-      element: <AppLayout user={user} />,
-      errorElement: <RouteErrorPage />,
-      children: createProtectedChildren(),
-    },
-    {
-      path: "*",
-      element: <NotFoundPage />,
-    },
-  ];
-}
-
-export const router = createBrowserRouter([
-  { path: "/entrar", element: <LoginPage /> },
+// The production route tree. Tests mount it in a memory router, so they cover
+// the same guard, layout and pages the browser router uses.
+export const portalRoutes: RouteObject[] = [
+  {
+    path: "/entrar",
+    element: <LoginPage />,
+    errorElement: <RouteErrorPage />,
+  },
   {
     path: "/",
     element: <SessionBoundary />,
@@ -73,4 +63,6 @@ export const router = createBrowserRouter([
     children: createProtectedChildren(),
   },
   { path: "*", element: <NotFoundPage /> },
-]);
+];
+
+export const router = createBrowserRouter(portalRoutes);

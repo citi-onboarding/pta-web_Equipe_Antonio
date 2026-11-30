@@ -28,7 +28,7 @@ export function usePortalSession() {
   useEffect(() => {
     if (rejected) {
       clearSessionToken();
-      queryClient.removeQueries({ queryKey: ["auth", "session"] });
+      queryClient.clear();
       void navigate("/entrar", { replace: true });
     }
   }, [navigate, queryClient, rejected]);
@@ -42,8 +42,13 @@ export function usePortalSession() {
   if (session.data !== undefined) {
     return { status: "ready" as const, user: session.data };
   }
-  if (session.isPending || session.isFetching) {
+  // A query without data goes back to "pending" on every refetch, so only a
+  // query that has never answered is still waiting for its first confirmation.
+  if (!session.isFetched) {
     return { status: "loading" as const };
+  }
+  if (session.isFetching) {
+    return { status: "rechecking" as const };
   }
   return { status: "unavailable" as const, retry: session.refetch };
 }

@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -56,9 +57,9 @@ async function seededQueryClient() {
   queryClient.setDefaultOptions({
     queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
   });
-  queryClient.setQueryData(["auth", "session"], oldUser);
+  queryClient.setQueryData(sessionQueryKey, oldUser);
   queryClient.setQueryData(["private", "orders"], { owner: oldUser.email });
-  await queryClient.invalidateQueries({ queryKey: ["auth", "session"] });
+  await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
   return queryClient;
 }
 
@@ -117,7 +118,7 @@ afterEach(() => sessionStorage.clear());
 
 describe("session cache replacement", () => {
   it.each(["/painel", "/entrar"])(
-    "keeps the confirmed cached user while re-checking from %s and removes it after 401",
+    "keeps the confirmed cached user while re-checking from %s and clears all loaded data after 401",
     async (path) => {
       const response = holdResponse();
       let currentUserRequests = 0;
@@ -129,7 +130,7 @@ describe("session cache replacement", () => {
         }),
       );
       const queryClient = await seededQueryClient();
-      expect(queryClient.getQueryData(["auth", "session"])).toEqual(oldUser);
+      expect(queryClient.getQueryData(sessionQueryKey)).toEqual(oldUser);
       writeSessionToken("old-token");
       const router = renderSessionApp(queryClient, path);
 
@@ -151,7 +152,8 @@ describe("session cache replacement", () => {
         await screen.findByRole("heading", { name: "Entrar no portal" }),
       ).toBeInTheDocument();
       expect(readSessionToken()).toBeNull();
-      expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
+      expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
+      expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
       expect(router.state.location.pathname).toBe("/entrar");
     },
   );
@@ -191,14 +193,14 @@ describe("session cache replacement", () => {
     expect(router.state.location.pathname).toBe("/clientes");
     expect(loginAuthorization).toEqual([null]);
     expect(readSessionToken()).toBe("new-token");
-    expect(queryClient.getQueryData(["auth", "session"])).toEqual(newUser);
+    expect(queryClient.getQueryData(sessionQueryKey)).toEqual(newUser);
     expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
     expect(
       queryClient
         .getQueryCache()
         .getAll()
         .map((query) => query.queryKey),
-    ).toEqual([["auth", "session"], ["erp-sync-status"]]);
+    ).toEqual([sessionQueryKey, ["erp-sync-status"]]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(
       within(screen.getByRole("banner")).getByText(newUser.email),

@@ -28,13 +28,19 @@ function PortalMenu({ role }: PortalMenuProps) {
   );
 }
 
+type AppLayoutProps = {
+  user: PortalUser;
+  onSignOut: () => void;
+  signingOut: boolean;
+  erpSyncClient?: ApiClient;
+};
+
 export function AppLayout({
   user,
+  onSignOut,
+  signingOut,
   erpSyncClient,
-}: {
-  user: PortalUser;
-  erpSyncClient?: ApiClient;
-}) {
+}: AppLayoutProps) {
   return (
     <div className="min-h-dvh">
       <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-zinc-200 px-4 py-2 sm:px-6 dark:border-zinc-800">
@@ -62,10 +68,11 @@ export function AppLayout({
           <span className="truncate font-medium">{user.email}</span>
           <button
             type="button"
-            disabled
+            aria-disabled={signingOut || undefined}
+            onClick={signingOut ? undefined : onSignOut}
             className="rounded-md border border-zinc-300 px-3 py-2 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
           >
-            Sair
+            {signingOut ? "Saindo…" : "Sair"}
           </button>
         </div>
       </header>

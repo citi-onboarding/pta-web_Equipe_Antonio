@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -28,7 +29,7 @@ describe("failed sign-in with an earlier session", () => {
       email: "old.manager@example.test",
       role: "MANAGER",
     };
-    queryClient.setQueryData(["auth", "session"], oldUser);
+    queryClient.setQueryData(sessionQueryKey, oldUser);
     queryClient.setQueryData(["private", "orders"], {
       owner: oldUser.email,
     });
@@ -51,7 +52,7 @@ describe("failed sign-in with an earlier session", () => {
     );
     const { result } = renderHook(() => useSignIn(), { wrapper });
 
-    expect(queryClient.getQueryData(["auth", "session"])).toEqual(oldUser);
+    expect(queryClient.getQueryData(sessionQueryKey)).toEqual(oldUser);
     expect(queryClient.getQueryData(["private", "orders"])).toEqual({
       owner: oldUser.email,
     });
@@ -66,7 +67,7 @@ describe("failed sign-in with an earlier session", () => {
       expect(result.current.message).toBe("E-mail ou senha incorretos"),
     );
     expect(readSessionToken()).toBeNull();
-    expect(queryClient.getQueryData(["auth", "session"])).toBeUndefined();
+    expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
     expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
   });
 });

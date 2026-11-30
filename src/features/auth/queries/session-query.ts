@@ -10,10 +10,15 @@ function retryUnlessSessionRejected(failureCount: number, error: Error) {
   return !sessionRejected && failureCount < 1;
 }
 
+export const sessionQueryKey = ["auth", "session"] as const;
+
 export function sessionQueryOptions(client: ApiClient) {
   return queryOptions({
-    queryKey: ["auth", "session"],
+    queryKey: sessionQueryKey,
     queryFn: () => getSession(client),
     retry: retryUnlessSessionRejected,
+    // Back on the tab after the one-minute stale time, ask again: another tab
+    // may have ended this session while its message did not reach this one.
+    refetchOnWindowFocus: true,
   });
 }

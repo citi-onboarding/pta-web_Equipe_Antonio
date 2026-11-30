@@ -12,7 +12,8 @@ import { server } from "@/shared/testing/msw/server";
 import { AppLayout } from "./app-layout";
 import { landingByRole } from "../navigation";
 import type { PortalUser } from "../navigation";
-import { createPortalRoutes } from "../router";
+import { portalRoutes } from "../router";
+import { PortalClientsContext } from "../session/portal-clients";
 
 const apiOrigin = "http://localhost:3001";
 const statusUrl = `${apiOrigin}/api/v1/erp-sync/status`;
@@ -70,6 +71,8 @@ function renderPortal({
 } = {}) {
   const layout = {
     user,
+    onSignOut: () => {},
+    signingOut: false,
     erpSyncClient: protectedClient(token, timeoutMs),
   };
   withoutRetryDelay(queryClient);
@@ -362,22 +365,30 @@ describe("ERP synchronization in the portal header", () => {
     expect(requestedAt[4] - requestedAt[3]).toBeGreaterThanOrEqual(interval);
   });
 
-  it("does not issue status requests without a protected client", async () => {
+  it("does not issue status requests without a session", async () => {
     vi.useFakeTimers();
     const requests = vi.fn(() => HttpResponse.json(status()));
     server.use(http.get(statusUrl, requests));
-    const router = createMemoryRouter(createPortalRoutes(seller), {
+    const router = createMemoryRouter(portalRoutes, {
       initialEntries: ["/clientes"],
     });
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <RouterProvider router={router} />
+        <PortalClientsContext.Provider
+          value={{
+            publicClient: createApiClient({ baseUrl: apiOrigin }),
+            protectedClient: protectedClient(),
+          }}
+        >
+          <RouterProvider router={router} />
+        </PortalClientsContext.Provider>
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Clientes" })).toBeVisible();
-    expect(header().queryByText(loading)).not.toBeInTheDocument();
     await advance(2 * interval);
+    // No token in the tab: the guard sends the visitor to the sign-in page.
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
     expect(requests).not.toHaveBeenCalled();
 
     await act(() => router.navigate("/pagina-inexistente"));
