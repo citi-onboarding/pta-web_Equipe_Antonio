@@ -1,10 +1,13 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { SignInForm } from "@/features/auth/components/sign-in-form";
 
 import { Button } from "./button";
 import { Card } from "./card";
+import { Drawer } from "./drawer";
+import { NavigationLink } from "./navigation-link";
 import { PageHeading } from "./page-heading";
 import { StatusChip } from "./status-chip";
 
@@ -71,5 +74,58 @@ describe("DistriLux shared visual contract", () => {
     expect(
       screen.getByRole("img", { name: "DistriLux, materiais elétricos" }),
     ).toBeVisible();
+  });
+
+  it("uses semantic field tokens and a visible token focus outline", () => {
+    render(<SignInForm onSubmit={() => undefined} />);
+
+    for (const name of ["E-mail", "Senha"]) {
+      expect(screen.getByLabelText(name)).toHaveClass(
+        "border-line-forte",
+        "bg-surface",
+        "text-ink",
+        "focus-visible:outline-2",
+        "focus-visible:outline-offset-2",
+        "focus-visible:outline-azul",
+      );
+    }
+  });
+
+  it("uses semantic surface and display tokens in the navigation drawer", () => {
+    const { container } = render(
+      <Drawer title="Navegação" openLabel="Abrir menu" closeLabel="Fechar menu">
+        <span>Conteúdo</span>
+      </Drawer>,
+    );
+
+    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveClass(
+      "border-line-forte",
+    );
+    expect(container.querySelector("dialog")).toHaveClass(
+      "bg-surface",
+      "text-ink",
+    );
+    expect(container.querySelector("dialog h2")).toHaveClass("font-display");
+    expect(container.querySelector("dialog button[type=submit]")).toHaveClass(
+      "border-line-forte",
+    );
+  });
+
+  it("styles active navigation with semantic states and display type", () => {
+    render(
+      <MemoryRouter initialEntries={["/clientes"]}>
+        <NavigationLink to="/clientes">Clientes</NavigationLink>
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole("link", { name: "Clientes" });
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(link).toHaveClass(
+      "font-display",
+      "aria-[current=page]:bg-surface-alt",
+      "aria-[current=page]:text-azul",
+      "focus-visible:outline-2",
+      "focus-visible:outline-azul",
+    );
   });
 });

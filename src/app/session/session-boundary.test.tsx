@@ -83,6 +83,7 @@ describe("session confirmation timeout", () => {
           level: 1,
           name: "Não foi possível conectar ao portal agora.",
         });
+        expect(heading).toHaveClass("font-display");
         expect(screen.getByRole("alert")).toContainElement(heading);
         expect(heading).toHaveFocus();
         expect(
