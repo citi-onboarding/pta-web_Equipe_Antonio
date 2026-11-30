@@ -725,3 +725,21 @@ Tests  1 passed | 51 skipped (52)
 ```
 
 Targeted ESLint exited 0. Browser tests, screenshots and the remaining requirement-to-test audit still remain pending. This test checks the key intermediate states, not every transient DOM mutation.
+
+## Execution checkpoint — browser regression evidence (2026-11-30)
+
+The user approved the Playwright phase. Added six browser tests: SELLER keyboard search/record flow, MANAGER seller visibility, and list/long-name-overdue record checks in light/dark at 390/1280 px. The flow checks sample notice, minimum input, exact record URL, credit figures, overdue days, focusable unavailable order description, no-op Enter, browser storage keys, foreign/unknown code messages and no customer HTTP requests in example mode. Each viewport/theme case runs axe and checks document width for both screens, then writes screenshots via testInfo.outputPath.
+
+Command under Node 22 with the scratchpad pnpm shim:
+
+```sh
+PATH="/tmp/s1-19/bin:$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" node_modules/.bin/playwright test e2e/customer-lookup.spec.ts
+```
+
+The sandbox could not start the preview; the same command ran with escalation for local preview/Chromium. Actual output (exit 0):
+
+```text
+6 passed (18.8s)
+```
+
+The configured webServer built the application before preview. All eight axe runs returned zero violations under wcag2a/wcag2aa/wcag21a/wcag21aa, and all eight no-horizontal-scroll assertions passed. The eight PNGs were copied into docs/changes/screenshots/add-customer-lookup/. Inspected the 390 dark record and 1280 light list visually; no clipping observed. Targeted e2e ESLint exited 0. All scenarios passed existing production code, so this is browser regression evidence rather than fabricated Red evidence. Full design review, final test traceability audit and full-suite verification remain pending.

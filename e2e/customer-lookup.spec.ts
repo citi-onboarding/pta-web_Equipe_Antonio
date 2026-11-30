@@ -1,0 +1,119 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+import { sessionStorageKey, startSignedIn } from "./auth-session";
+
+const sampleNotice =
+  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const restriction = "Novo pedido indisponível: o cliente tem títulos vencidos.";
+
+test("a seller searches and opens a sample record with the keyboard", async ({
+  page,
+}) => {
+  const customerRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/v1/customers")) {
+      customerRequests.push(request.url());
+    }
+  });
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  await expect(page.getByText("Mostrando só a sua carteira.")).toBeVisible();
+  await expect(page.getByRole("note")).toHaveText(sampleNotice);
+  const search = page.getByRole("searchbox", { name: "Buscar cliente" });
+  await search.fill("a");
+  await expect(
+    page.getByText("Digite ao menos 2 caracteres para buscar."),
+  ).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
+  await search.fill("pitanga");
+  const customer = page.getByRole("link", { name: "Obras Pitanga Ltda" });
+  await expect(customer).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await search.focus();
+  await page.keyboard.press("Tab");
+  await expect(customer).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/clientes\/C9001$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Obras Pitanga Ltda" }),
+  ).toBeVisible();
+  const credit = page.getByRole("region", { name: "Limite disponível" });
+  for (const amount of ["50.000,00", "18.000,00", "6.000,00", "26.000,00"]) {
+    await expect(credit).toContainText(amount);
+  }
+  await expect(page.getByText("12 dias", { exact: true })).toBeVisible();
+  const order = page.getByRole("button", { name: "+ Novo pedido" });
+  await expect(order).toHaveAttribute("aria-disabled", "true");
+  await expect(order).toHaveAccessibleDescription(restriction);
+  await page.getByRole("link", { name: "← Clientes" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(order).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/clientes\/C9001$/);
+  const storage = await page.evaluate(() => ({
+    local: Object.keys(localStorage),
+    session: Object.keys(sessionStorage),
+  }));
+  expect(storage).toEqual({ local: [], session: [sessionStorageKey] });
+  await page.goto("/clientes/C9999");
+  await expect(
+    page.getByText("Você não tem acesso a este cliente."),
+  ).toBeVisible();
+  await page.goto("/clientes/C0000");
+  await expect(page.getByText("Cliente não encontrado.")).toBeVisible();
+  expect(customerRequests).toEqual([]);
+});
+
+test("a manager sees the seller in customer results", async ({ page }) => {
+  await startSignedIn(page, "MANAGER");
+  await page.goto("/clientes");
+  await expect(page.getByText("Clientes de todas as carteiras.")).toBeVisible();
+  await page.getByRole("searchbox").fill("pitanga");
+  await expect(
+    page.getByRole("link", { name: "Obras Pitanga Ltda" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Marina Teixeira", { exact: true }),
+  ).toBeVisible();
+});
+
+for (const width of [390, 1280]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`customer pages are accessible at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "SELLER");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/clientes");
+      await page.getByRole("searchbox").fill("uirapuru");
+      await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+      for (const screenName of ["list", "record"] as const) {
+        if (screenName === "record") {
+          await page.getByRole("main").getByRole("link").click();
+          await expect(
+            page.getByRole("button", { name: "+ Novo pedido" }),
+          ).toBeVisible();
+        }
+        await expect(page.getByRole("note")).toHaveText(sampleNotice);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+        const accessibility = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(accessibility.violations).toEqual([]);
+        await page.screenshot({
+          path: testInfo.outputPath(
+            `customers-${screenName}-${width}-${colorScheme}.png`,
+          ),
+          fullPage: true,
+        });
+      }
+    });
+  }
+}
