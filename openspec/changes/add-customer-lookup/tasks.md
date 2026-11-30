@@ -1,0 +1,113 @@
+## 1. SDD and merged-base preparation
+
+- [x] 1.1 Read repository rules, contributing guide, project/business/environment context and DistriLux web references; accept the supplied S1-19 decisions without reopening them.
+- [x] 1.2 Fetch develop over HTTPS, adapt to merged PRs #7/#8 at 8ad4f8f, create feat/s1-19-busca-ficha-cliente, and install with --frozen-lockfile using Node 22/pnpm 12.5.1.
+- [x] 1.3 Confirm merged currency.ts, currency.test.ts, civil-date.ts, civil-date.test.ts and card.tsx match the S1-17 branch byte-for-byte; reuse without recreation (T24).
+- [x] 1.4 Obtain per-artifact OpenSpec instructions and write proposal, customer-lookup/navigation/auth deltas and design, including moved S1-07 D4 scope, high risk and merged ERP-query impact.
+- [x] 1.5 Validate this change strictly and all specifications; record the commands and their real output (planning portion of T29; delivery evidence remains pending).
+
+## 2. Slice 1 — shared pieces and environment: Red, Green, Refactor
+
+- [ ] 2.1 Red checkpoint: explain the first scenarios and intended tests in Portuguese and obtain a fresh user confirmation before writing tests, following citi-tdd-cycle.
+- [ ] 2.2 Red: write shared StatusChip tests (different glyph per tone, mandatory label), Button tests (enabled callback once, aria-disabled, focusable/no-op), debounce timing/cancellation tests, and environment default/accepted/rejected-value tests; extend delivery and literal-color coverage where targets exist (T24–T26). Run narrow tests, fix test defects, and retain actual assertion-failure output; import failures alone do not complete Red.
+- [ ] 2.3 Green checkpoint: explain minimal shared/UI/environment changes and obtain fresh confirmation.
+- [ ] 2.4 Green: add StatusChip, Button and use-debounced-value; add the customer source schema/import-meta mapping, .env.example, Docker ARG/ENV and README setting; leave merged helpers/Card unchanged. Run the same narrow tests and retain output.
+- [ ] 2.5 Refactor checkpoint: explain structural improvements (or justify none) and obtain fresh confirmation; keep observable behavior unchanged, rerun relevant tests and record output.
+
+## 3. Slice 2 — types and consistency: Red, Green, Refactor
+
+- [ ] 3.1 Run pnpm gen:feature customer-lookup at this slice's start; rename/remove every placeholder and its generated test before the first commit, retaining no scaffold implementation as completed product code.
+- [ ] 3.2 Red checkpoint then tests: obtain fresh confirmation; write contract rejection, eligibility equivalence/order, integer/civil-date and CNPJ/leading-zero scenarios using invented fixtures (T11, T13, T16 schema half, T28). Run and record valid assertion failures before production implementation.
+- [ ] 3.3 Green checkpoint then implementation: obtain fresh confirmation; implement customer schemas with consistency superRefine and format-cnpj, without checking/recomputing available-credit arithmetic. Run the same tests and record output.
+- [ ] 3.4 Refactor checkpoint then review: obtain fresh confirmation; improve only structure if needed and retain green test output.
+
+## 4. Slice 3 — API and example sources: Red, Green, Refactor
+
+- [ ] 4.1 Red checkpoint then tests: obtain fresh confirmation; prove encoded relative paths, schema validation, Bearer token and AbortSignal through injected transport/MSW; prove sample normalization/boundaries/order/cap, portfolio/403/404, every record state and both Recife-midnight instants (T14, T16). Retain assertion-failure evidence.
+- [ ] 4.2 Green checkpoint then implementation: obtain fresh confirmation; implement API functions, source interface/factories and invented fixtures, with fixed sample seller, Pitanga figures, dynamic civil dates, long name and enough matches to prove the 20 cap. Run tests and record output.
+- [ ] 4.3 Check every sample identity and distinctive name word against the authorized commercial XLSX sharedStrings, CSV and PDF texts using a scratchpad-only script; rename collisions and repeat until zero. Keep the script/client material outside the repo and retain aggregate counts for T29.
+- [ ] 4.4 Refactor checkpoint then review: obtain fresh confirmation; separate matching into feature lib if needed, keep all source tests green, and record output.
+
+## 5. Slice 4 — queries and debounce wiring: Red, Green, Refactor
+
+- [ ] 5.1 Red checkpoint then tests: obtain fresh confirmation; test trimmed two-character enabling/300 ms debounce/Enter/maxLength, late-answer isolation, retry counts and error precedence/new-term retry with real query orchestration (T02, T03, T17, T21; T15 cache reuse). Retain valid failing assertions.
+- [ ] 5.2 Green checkpoint then implementation: obtain fresh confirmation; add query options with source/input keys, selective retry and no prior-key placeholders; add the minimal page orchestration needed for these scenarios. Record the same tests passing.
+- [ ] 5.3 Refactor checkpoint then review: obtain fresh confirmation; keep all prior source/query tests green and record output.
+
+## 6. Slice 5 — search page: Red, Green, Refactor
+
+- [ ] 6.1 Red checkpoint then tests: obtain fresh confirmation; write API-mode MSW page tests for two result cards, roles/captions/seller visibility/no money, empty/19/20 results, no URL/storage data, sample notice/no requests, source failure/no fallback and cache reuse (T01, T04–T06, T15). Retain valid assertion failures.
+- [ ] 6.2 Green checkpoint then implementation: obtain fresh confirmation; add role-aware app source hook, search box/results/states and CustomersPage composition with transient text; wire existing /clientes createPage to user.role. Include new existing source targets in the architecture guard without duplicate Card target. Run relevant tests and record output.
+- [ ] 6.3 Refactor checkpoint then review: obtain fresh confirmation; keep rendering and orchestration separated without cross-feature imports, rerun tests and record output.
+
+## 7. Slice 6 — record and routes: Red, Green, Refactor
+
+- [ ] 7.1 Red checkpoint then tests: obtain fresh confirmation; write record identity/credit/date/tabular-number/no-recompute/empty-title, all restriction combinations, focusable no-op action/description, inconsistent response, 403/404/400/500/network/retry and long-code cases (T07–T13, T21). Retain valid assertion-failure evidence.
+- [ ] 7.2 Red: add production-tree route tests for all permitted roles, ADMIN, visitor, current Clientes link and trailing slash (T20); replace only the Clientes placeholder-content assertion, preserving all other destination cases (T27). Existing session-cache/session-sign-out tests allow only createPage={(user) => <CustomersPage role={user.role} />} changes.
+- [ ] 7.3 Green checkpoint then implementation: obtain fresh confirmation; add record header/credit/overdue/new-order pieces, detail page and protected detail route using the existing customer permission, and the exact fixed Portuguese copy. Keep the action always unavailable. Run narrow and existing router/session tests, recording output.
+- [ ] 7.4 Refactor checkpoint then review: obtain fresh confirmation; improve structure without behavior changes, run relevant tests and record output.
+
+## 8. Slice 7 — protected 401 and user replacement: Red, Green, Refactor
+
+- [ ] 8.1 Red checkpoint then tests: obtain fresh confirmation; write AppProviders regressions for user A/B replacement, search and record 401, empty token/cache, one replacement landing, no customer calls for 500 ms, public login 401 unchanged, and logout-401 single signed-out announcement (T18, T19). Also prove the merged ERP-status query ends the session on 401 and no mounted protected query survives/recreates after clearing. Preserve existing auth/session tests.
+- [ ] 8.2 Green checkpoint then implementation: obtain fresh confirmation; extract end-rejected-session and reuse it in use-portal-session, wire protected-only onUnauthorized in providers, capture user id before logout starts and use it for the announcement. Do not edit src/features/auth/.
+- [ ] 8.3 Run the narrow regressions and all existing session/provider tests; if any mounted query is recreated, halt production changes, document the observed race and minimal gate/unmount choice in the specification/design before implementing it. Preserve token-before-cache-before-navigation order and record passing output.
+- [ ] 8.4 Refactor checkpoint then review: obtain fresh confirmation; prove repeated rejection paths are safe and prior behavior unchanged, rerun tests and retain output.
+
+## 9. Slice 8 — browser behavior and visual evidence: Red, Green, Refactor
+
+- [ ] 9.1 Red checkpoint then tests: obtain fresh confirmation; write customer-lookup.spec.ts using startSignedIn and web-first assertions without sleeps. Cover SELLER pitanga flow, keyboard link/Enter, credit amounts, 12 dias, focusable order description, short input, 403/404, MANAGER seller visibility and sample notice (T23), plus URL/storage assertions (T06).
+- [ ] 9.2 Add list/long-name-overdue-record cases for both light/dark schemes at 390/1280 px, assert no horizontal overflow and run axe with wcag2a/wcag2aa/wcag21a/wcag21aa; save eight screenshots via testInfo.outputPath (T22). Record real failing behavior before fixes, or state explicitly if the browser scenarios already pass rather than inventing Red evidence.
+- [ ] 9.3 Green checkpoint then implementation: obtain fresh confirmation; make only fixes required by failing browser assertions and copy verified screenshots into docs/changes/screenshots/add-customer-lookup/. Record test output.
+- [ ] 9.4 Refactor checkpoint then review: obtain fresh confirmation; run citi-distrilux-design review in light/dark and phone/desktop, including keyboard, status glyph/text, wrapping and literal-color guards (T22, T25); rerun relevant browser tests after any change and retain output.
+
+## 10. Consolidation, documentation and delivery
+
+- [ ] 10.1 Run citi-verify-scope; run pnpm format:check, pnpm verify (typecheck, lint, unit tests, spec validation, skills), pnpm test:coverage with existing thresholds, pnpm build and pnpm test:e2e under Node 22 with limited Vitest workers; retain real commands/outputs (T30). Use a scratchpad pnpm shim for Playwright's build/preview and clean up its own preview server.
+- [ ] 10.2 Run openspec validate add-customer-lookup --strict --no-interactive and pnpm spec:validate; confirm observable WHEN/THEN scenarios map to tests for every T01–T30 row. Recheck shared-file identity (T24), placeholder removal, no forbidden auth-feature/dependency/other-repo edits and new literal-color targets (T25, T27, T29).
+- [ ] 10.3 After the applicable suite is green, run citi-close-change: write docs/changes/add-customer-lookup.md from docs/templates/change.md with actual results, zero sample-identity occurrences, all eight screenshots, API-mode deployment instructions and limitations; update docs/changes/README.md (T29).
+- [ ] 10.4 Create the global protected-401 ADR from docs/templates/adr.md (expected 0005; recheck index), link ADR-0002/0003, change and summary, and update the ADR index. Do not archive yet.
+- [ ] 10.5 Prepare signed Conventional Commit(s) with [task:S1-19], then hand the reviewed SHA to a new gate-2 session. Require PASS; a later commit invalidates the verdict. Do not claim gate 2 or CI evidence without executing/observing it.
+- [ ] 10.6 Run citi-prepare-pr for the develop PR with the required title; include both gate verdicts, real Red/Green/Refactor and gate outputs, CI status, the research plan (file scope, risk mitigations, scenario levels, debounce/hint decisions and zero-identity-check result), merged shared-file reuse, S1-17 shared-file provenance, session file changes, deliberate Pitanga replacement, deferred token migration, high risk, Antonio reviewer/merger and waived pre-code prompt review. Await Antonio's review and manager approval; do not impersonate either.
+- [ ] 10.7 Obtain explicit user confirmation immediately before any archive operation, only after required validations/docs are complete; archive through the repository workflow only if requested.
+
+## Test traceability
+
+| Prompt rows        | Spec requirements                                                     | Primary slices      |
+| ------------------ | --------------------------------------------------------------------- | ------------------- |
+| T01, T04, T05      | Search permitted customers; Results show customer identity            | 5                   |
+| T02, T03, T17, T21 | Search permitted customers; Current search and read failures          | 4, 6                |
+| T06                | Search without persistence; Customer data never survives user change  | 5, 8                |
+| T07, T08, T28      | Display server credit and civil dates exactly                         | 2, 6                |
+| T09, T10, T11      | New orders remain unavailable; Real reads preserve contract           | 2, 6                |
+| T12, T13           | Current search and read failures; Real reads preserve contract        | 2, 6                |
+| T14                | Invented examples are explicit and deterministic                      | 3                   |
+| T15                | Invented examples; Repeated reads reuse fresh data                    | 4, 5                |
+| T16                | Real reads preserve the customer contract                             | 2, 3                |
+| T18, T19           | All auth requirements; protected ERP-status regression                | 7                   |
+| T20, T27           | Customer records share authorization; preserved existing destinations | 6                   |
+| T22, T23           | Customer views remain readable; end-to-end search/record behavior     | 8                   |
+| T24, T25           | Customer views remain readable; merged shared-file reuse              | 1, 8, consolidation |
+| T26                | Invented examples source setting                                      | 1                   |
+| T29, T30           | Delivery verification and provenance evidence                         | consolidation       |
+
+Execution starts with slice 1's Red explanation/confirmation. No test or production implementation has been written by this planning workflow. The supplied task approval and general tool permissions do not replace the per-phase checkpoints required by citi-tdd-cycle.
+
+## Planning validation evidence — 2026-11-29
+
+Commands below ran with Node 22 on PATH. The installed OpenSpec binary was used directly because the npx wrapper stalled before launching it. This is planning validation only, not implementation or full-gate evidence.
+
+```text
+node_modules/.bin/openspec validate add-customer-lookup --strict --no-interactive
+Change 'add-customer-lookup' is valid
+
+node_modules/.bin/openspec validate --all --strict --no-interactive
+✓ change/add-customer-lookup
+✓ change/add-portal-navigation
+✓ change/add-portal-sign-in
+✓ change/add-portal-sign-out
+✓ change/add-sales-dashboard
+✓ change/erp-sync-status
+✓ change/railway-build-args
+Totals: 7 passed, 0 failed (7 items)
+```
