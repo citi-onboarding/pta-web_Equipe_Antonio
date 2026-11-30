@@ -204,6 +204,25 @@ describe("customer search page", () => {
     ).toBe(count === 20);
   });
 
+  it("trims a settled search and clears the result when the input is cleared", async () => {
+    const requests = serve({ customers: [{ ...first, status: "INATIVO" }] });
+    renderPage();
+    const user = userEvent.setup();
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.type(input, "  ab  ");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(screen.getByText("Inativo")).toBeVisible();
+    expect(requests[0].url).toBe(`${url}?search=ab`);
+    await user.clear(input);
+    expect(
+      screen.getByText("Digite ao menos 2 caracteres para buscar."),
+    ).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(requests).toHaveLength(1);
+  });
+
   it("shows a retryable error and replaces it after a successful retry", async () => {
     let requests = 0;
     server.use(

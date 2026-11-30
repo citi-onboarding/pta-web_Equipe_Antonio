@@ -57,7 +57,7 @@ Browser customer tests include eight axe analyses with wcag2a/wcag2aa/wcag21a/wc
 | 1280 light  | [List](screenshots/add-customer-lookup/customers-list-1280-light.png) | [Record](screenshots/add-customer-lookup/customers-record-1280-light.png) |
 | 1280 dark   | [List](screenshots/add-customer-lookup/customers-list-1280-dark.png)  | [Record](screenshots/add-customer-lookup/customers-record-1280-dark.png)  |
 
-Sample identity scan: 30 records, 106 distinct terms, two spreadsheets, one CSV, 18 PDFs, 21 text-bearing source documents, **0 occurrences**. Three PDFs had no extractable text and could not be checked by that text scan. Script and client materials remain outside the repository. The task's real example names were deliberately replaced by invented Pitanga/Marina identities.
+Sample identity scan: 30 records, 106 distinct terms, two spreadsheets, one CSV, 18 PDFs, 21 text-bearing source documents, **0 occurrences**. Three PDFs had no extractable text. All four pages of those three PDFs were subsequently rendered and visually checked against the sample identities, with no collision observed. This manual check is distinct from the automated zero-occurrence result; OCR was unavailable. Script and client materials remain outside the repository. The task's real example names were deliberately replaced by invented Pitanga/Marina identities.
 
 CI and independent gate 2 have not run for this reviewed SHA. Passing suites do not replace the pending final acceptance-subassertion audit recorded in tasks.md. No Docker image/container test applies under the approved task scope; the Dockerfile delivery unit test ran inside verify.
 

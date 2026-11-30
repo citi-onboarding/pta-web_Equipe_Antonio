@@ -863,3 +863,17 @@ vitest run --maxWorkers=2 src/app/providers.test.tsx --reporter=dot
 ```
 
 The full file passed before an observational spy was rewritten to avoid ESLint's no-this-alias rule; the focused three scenarios passed again after that rewrite. Typecheck passed, and targeted ESLint passed after the rewrite. The MutationObserver samples browser mutation delivery states; it is not a recording of arbitrary synchronous intermediate JavaScript execution. Existing rejection tests still cover one automatic landing and no customer requests after clearing. These additions close the identified loaded-data/overlap and DOM-observation gaps for T18/T19 at the stated observation level, without claiming fresh full-gate/CI evidence. Remaining record/search/cache subassertions and textless-PDF checks still need completion.
+
+## Acceptance follow-up — record/search assertions and image-only PDFs (2026-11-30)
+
+The user approved the remaining assertions and textless-PDF review. Added assertions for ordered credit labels, money tabular numerals, received identity fields, stacked title labels, both 01/12 and 30/11 dates, eligible-order activation, mounted record reuse after list navigation, generic 400 retry-to-success, inactive result presentation and a settled space-padded search followed by clearing. No production change was needed.
+
+Node 22 command:
+
+```sh
+PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" VITEST_MAX_WORKERS=2 node_modules/.bin/vitest run --maxWorkers=2 src/app/router.test.tsx src/app/routes/customers-page.test.tsx --reporter=dot
+```
+
+Actual output (exit 0): 2 files passed; 100 tests passed. Typecheck and targeted ESLint exited 0. These passing regressions address the corresponding T01/T02/T07/T08/T10/T12/T15 audit gaps. Exact full-table traceability still needs independent review; latest full-gate counts predate these additional tests.
+
+Tesseract is unavailable. Rendered all three image-only PDFs using pdftoppm into the session scratchpad: page counts 1, 1 and 2. Visually read all four pages and compared identity-bearing names/CNPJs/codes against the invented samples; no sample identity collision observed. This is a separate manual visual check, not an OCR/automated zero-occurrence result. Automated extraction remains 0 matches in readable source text with 3 image-only PDFs. No client document content or rendered source image is committed. The change summary now distinguishes these two evidence types.

@@ -273,6 +273,12 @@ describe("application router", () => {
           dueOn: "2026-12-01",
           daysOverdue: 1,
         },
+        {
+          number: 900008,
+          amountCents: 100,
+          dueOn: "2026-11-30",
+          daysOverdue: 12,
+        },
       ],
     };
     server.use(http.get(customerRecordUrl, () => HttpResponse.json(record)));
@@ -281,6 +287,7 @@ describe("application router", () => {
     const main = screen.getByRole("main");
     expect(await within(main).findByText("R$ 0,01")).toBeVisible();
     expect(main).toHaveTextContent("01/12/2026");
+    expect(main).toHaveTextContent("30/11/2026");
     expect(main).toHaveTextContent("1 dia");
     expect(main).not.toHaveTextContent("R$ 26.000,00");
     expect(within(main).getByText("C9001")).toHaveClass("tabular-nums");
@@ -288,6 +295,37 @@ describe("application router", () => {
       "tabular-nums",
     );
     expect(within(main).getByText("900007")).toHaveClass("tabular-nums");
+    const credit = within(main).getByRole("region", {
+      name: "Limite disponível",
+    });
+    expect(
+      Array.from(credit.querySelectorAll("dt"), (item) => item.textContent),
+    ).toEqual([
+      "Limite de crédito",
+      "− Em aberto",
+      "− Vencido",
+      "= Disponível",
+    ]);
+    for (const money of credit.querySelectorAll("dd"))
+      expect(money).toHaveClass("tabular-nums");
+    for (const label of [
+      "Segmento",
+      "Cidade/UF",
+      "Vendedor",
+      "Status",
+      "Título",
+      "Vencimento",
+      "Dias de atraso",
+      "Valor",
+    ]) {
+      expect(
+        within(main).getAllByText(label, { exact: true }).length,
+      ).toBeGreaterThan(0);
+    }
+    expect(main).toHaveTextContent("Construção");
+    expect(main).toHaveTextContent("Recife/PE");
+    expect(main).toHaveTextContent("Marina Teixeira");
+    expect(within(main).getByText("R$ 0,01")).toHaveClass("tabular-nums");
   });
 
   it("shows a negative available amount without recalculating it", async () => {
@@ -396,6 +434,33 @@ describe("application router", () => {
     expect(button).toHaveAccessibleDescription(
       "A montagem de pedido chega na versão de 07/12",
     );
+    await userEvent.click(button);
+    expect(
+      screen.queryByText(/Novo pedido indisponível:/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Obras Pitanga Ltda" }),
+    ).toBeVisible();
+  });
+
+  it("reuses the mounted record cache after navigating back to the list", async () => {
+    customerSource.kind = "api";
+    let requests = 0;
+    server.use(
+      http.get(customerRecordUrl, () => {
+        requests += 1;
+        return HttpResponse.json(customerRecordFixture());
+      }),
+    );
+    const router = renderPortal(cases[1], "/clientes/C9001");
+    await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
+    await userEvent.click(screen.getByRole("link", { name: "← Clientes" }));
+    await screen.findByRole("heading", { name: "Clientes" });
+    await router.navigate("/clientes/C9001");
+    expect(
+      await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
+    ).toBeVisible();
+    expect(requests).toBe(1);
   });
 
   it.each([
@@ -548,30 +613,33 @@ describe("application router", () => {
     expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
   });
 
-  it("retries a temporary record failure and then renders the record", async () => {
-    customerSource.kind = "api";
-    let requests = 0;
-    server.use(
-      http.get(customerRecordUrl, () => {
-        requests += 1;
-        return requests <= 2
-          ? HttpResponse.json({}, { status: 500 })
-          : HttpResponse.json(customerRecordFixture());
-      }),
-    );
-    renderPortal(cases[1], "/clientes/C9001");
+  it.each([400, 500])(
+    "retries a record HTTP %i failure and then renders the record",
+    async (status) => {
+      customerSource.kind = "api";
+      let requests = 0;
+      server.use(
+        http.get(customerRecordUrl, () => {
+          requests += 1;
+          return requests <= (status === 400 ? 1 : 2)
+            ? HttpResponse.json({}, { status })
+            : HttpResponse.json(customerRecordFixture());
+        }),
+      );
+      renderPortal(cases[1], "/clientes/C9001");
 
-    expect(
-      await screen.findByText("Não foi possível carregar os dados."),
-    ).toBeVisible();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Tentar novamente" }),
-    );
-    expect(
-      await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
-    ).toBeVisible();
-    expect(requests).toBe(3);
-  });
+      expect(
+        await screen.findByText("Não foi possível carregar os dados."),
+      ).toBeVisible();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Tentar novamente" }),
+      );
+      expect(
+        await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
+      ).toBeVisible();
+      expect(requests).toBe(status === 400 ? 2 : 3);
+    },
+  );
 
   it("shows a retryable error after a record network failure", async () => {
     customerSource.kind = "api";
