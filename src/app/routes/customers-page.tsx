@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
 import {
   CustomerErrorState,
@@ -18,11 +19,12 @@ import type { PortalRole } from "../navigation";
 function SettledCustomerSearch({
   role,
   search,
+  source,
 }: {
   role: PortalRole;
   search: string;
+  source: CustomerLookupSource;
 }) {
-  const source = useCustomerLookupSource(role);
   const query = useQuery(customerSearchQueryOptions(source, search));
   if (query.isError) {
     return <CustomerErrorState onRetry={() => void query.refetch()} />;
@@ -76,7 +78,11 @@ export function CustomersPage({ role = "SELLER" }: { role?: PortalRole }) {
       ) : trimmedSearch !== settledSearch || settledSearch.length < 2 ? (
         <CustomerLoadingState />
       ) : (
-        <SettledCustomerSearch role={role} search={settledSearch} />
+        <SettledCustomerSearch
+          role={role}
+          search={settledSearch}
+          source={source}
+        />
       )}
     </div>
   );
