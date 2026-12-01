@@ -50,7 +50,7 @@ export function Tabs<TId extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-2 border-b border-current/20"
+      className="border-line flex gap-2 border-b"
     >
       {tabs.map((tab, index) => {
         const isSelected = tab.id === selected;
@@ -68,10 +68,8 @@ export function Tabs<TId extends string>({
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`font-display -mb-px border-b-2 px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${
-              isSelected
-                ? "border-current"
-                : "text-ink-muted border-transparent"
+            className={`font-display -mb-px border-b-2 px-3 py-2 font-semibold ${
+              isSelected ? "border-ink" : "text-ink-muted border-transparent"
             }`}
           >
             {tab.label}
@@ -104,7 +102,7 @@ export function TabPanel({
       aria-labelledby={tabId(idPrefix, id)}
       hidden={!selected}
       tabIndex={selected ? 0 : -1}
-      className="mt-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+      className="mt-6"
     >
       {selected ? children : null}
     </div>

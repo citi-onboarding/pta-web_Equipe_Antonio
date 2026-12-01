@@ -73,7 +73,7 @@ export function OverdueCustomersTable({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm opacity-75">
+      <p className="text-ink-muted text-sm">
         Posição em {formatCivilDate(overdue.asOf)}
       </p>
       {overdue.customers.length === 0 ? (
@@ -101,7 +101,7 @@ export function OverdueCustomersTable({
           ) : null}
           <table className="w-full table-fixed border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-current/20">
+              <tr className="border-line border-b">
                 <th scope="col" className="py-2 pr-2 font-semibold">
                   Cliente
                 </th>
@@ -124,14 +124,14 @@ export function OverdueCustomersTable({
                 const detailsId = `${idPrefix}-${customer.customerCode}`;
                 return (
                   <Fragment key={customer.customerCode}>
-                    <tr className="border-b border-current/10 align-top">
+                    <tr className="border-line border-b align-top">
                       <td className="py-2 pr-2 break-words">
                         <button
                           type="button"
                           aria-expanded={isOpen}
                           aria-controls={isOpen ? detailsId : undefined}
                           onClick={() => toggle(customer.customerCode)}
-                          className="text-left font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                          className="text-azul text-left font-medium underline underline-offset-4"
                         >
                           {customer.companyName}
                         </button>
@@ -149,7 +149,7 @@ export function OverdueCustomersTable({
                       </td>
                     </tr>
                     {isOpen ? (
-                      <tr id={detailsId} className="border-b border-current/10">
+                      <tr id={detailsId} className="border-line border-b">
                         <td colSpan={columns}>
                           <ReceivablesList customer={customer} />
                         </td>

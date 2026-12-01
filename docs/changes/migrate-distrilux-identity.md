@@ -48,6 +48,8 @@ The ADR evaluation identified a cross-feature visual contract and new shared fon
 - Named color guard regression, `pnpm exec vitest run tests/architecture/distrilux-token-usage.test.ts`: 8 assertion failures and 16 passes before the detector update, then 24 passes. The guard checks CSS declarations, inline styles, SVG paint attributes, and arbitrary Tailwind color values.
 - Final focused tests: 8 unit assertions failed before the fixes and 51 tests passed afterwards. The new browser cases reproduced the search placeholder failure, and the full E2E run passed after the fix.
 - Visual review: inspected customer record screenshots at 390 px and 1280 px in both system schemes after integration. Playwright generated 106 screenshots, including 64 [route-matrix captures](screenshots/migrate-distrilux-identity/).
+- Review fixes (Windows, Node 24.12.0, pnpm 12.5.1): before the fixes, the two path-based guard tests failed on Windows, and 8 new unit assertions and 3 new browser cases failed. Afterwards `pnpm format:check`, `pnpm verify` and `pnpm test:coverage` passed with 729 tests (98.57% line coverage) and `pnpm build` passed with the same chunk size warning. `pnpm test:e2e` ran 144 cases: 143 passed and one new case failed because it did not type a search term; after correcting the case, it passed on its own together with both sign-in placement cases.
+- Favicon: rendered with the `vercel.json` response headers in Chromium, the background computed to `rgb(10, 79, 214)` and the symbol to `rgb(255, 255, 255)`. Firefox was not checked. The route-matrix captures in this directory predate the review fixes.
 
 ## Related artifacts
 

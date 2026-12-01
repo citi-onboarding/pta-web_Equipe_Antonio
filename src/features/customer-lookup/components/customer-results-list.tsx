@@ -23,12 +23,12 @@ export function CustomerResultsList({
           <section
             key={customer.code}
             aria-label={customer.companyName}
-            className="min-w-0 rounded-lg border border-current/20 p-6"
+            className="border-line bg-surface-raised min-w-0 rounded-lg border p-6"
           >
             <h2 className="font-display mb-3 text-lg font-semibold break-words">
               <Link
                 to={`/clientes/${encodeURIComponent(customer.code)}`}
-                className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                className="text-azul underline underline-offset-4"
               >
                 {customer.companyName}
               </Link>
@@ -36,24 +36,24 @@ export function CustomerResultsList({
             <div className="flex min-w-0 flex-col gap-3">
               <dl className="grid min-w-0 gap-2 text-sm sm:grid-cols-2">
                 <div className="min-w-0">
-                  <dt className="opacity-75">Código</dt>
+                  <dt className="text-ink-muted">Código</dt>
                   <dd className="break-words tabular-nums">{customer.code}</dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="opacity-75">CNPJ</dt>
+                  <dt className="text-ink-muted">CNPJ</dt>
                   <dd className="break-words tabular-nums">
                     {formatCnpj(customer.cnpj)}
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="opacity-75">Cidade/UF</dt>
+                  <dt className="text-ink-muted">Cidade/UF</dt>
                   <dd className="break-words">
                     {customer.city}/{customer.state}
                   </dd>
                 </div>
                 {showSeller ? (
                   <div className="min-w-0">
-                    <dt className="opacity-75">Vendedor</dt>
+                    <dt className="text-ink-muted">Vendedor</dt>
                     <dd className="break-words">{customer.seller}</dd>
                   </div>
                 ) : null}

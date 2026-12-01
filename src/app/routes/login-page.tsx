@@ -17,5 +17,9 @@ export function LoginPage() {
   if (session.status === "loading") {
     return <SessionLoading />;
   }
-  return <SignInForm {...signIn} />;
+  return (
+    <main className="grid min-h-dvh place-items-center px-4 py-8">
+      <SignInForm {...signIn} />
+    </main>
+  );
 }

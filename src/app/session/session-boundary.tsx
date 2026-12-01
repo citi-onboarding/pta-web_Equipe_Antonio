@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 
 import { readSessionToken } from "@/shared/lib/session-token";
+import { Button } from "@/shared/ui/button";
 
 import { AppLayout } from "../layouts/app-layout";
 import { listenForSignOut } from "./session-broadcast";
@@ -39,22 +40,13 @@ function SessionUnavailable({
         </h1>
       </div>
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onRetry}
-          className="rounded-md border border-current px-4 py-2"
-        >
+        <Button variant="secondary" onClick={onRetry}>
           Tentar de novo
-        </button>
+        </Button>
         {/* A shared computer must not keep the session while the API is down. */}
-        <button
-          type="button"
-          aria-disabled={signingOut || undefined}
-          onClick={signingOut ? undefined : onSignOut}
-          className="rounded-md border border-current px-4 py-2"
-        >
+        <Button variant="secondary" disabled={signingOut} onClick={onSignOut}>
           {signingOut ? "Saindo…" : "Sair"}
-        </button>
+        </Button>
       </div>
     </main>
   );

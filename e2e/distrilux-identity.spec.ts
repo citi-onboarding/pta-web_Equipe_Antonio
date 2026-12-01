@@ -289,6 +289,7 @@ test("paints customer results with the card surface and blue links", async ({
   await startSignedIn(page, "SELLER");
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/clientes");
+  await page.getByRole("searchbox", { name: "Buscar cliente" }).fill("Pitanga");
 
   const result = page.getByRole("region", { name: "Obras Pitanga Ltda" });
   await expect(result).toHaveCSS("background-color", "rgb(247, 249, 251)");
@@ -297,8 +298,7 @@ test("paints customer results with the card surface and blue links", async ({
   await expect(link).toHaveCSS("color", "rgb(10, 79, 214)");
 
   await link.click();
-  await expect(page.getByRole("link", { name: "Clientes" }).last()).toHaveCSS(
-    "color",
-    "rgb(10, 79, 214)",
-  );
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "← Clientes" }),
+  ).toHaveCSS("color", "rgb(10, 79, 214)");
 });

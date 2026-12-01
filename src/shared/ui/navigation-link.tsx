@@ -10,7 +10,7 @@ export function NavigationLink({ children, to }: NavigationLinkProps) {
   return (
     <NavLink
       to={to}
-      className="font-display text-ink-muted hover:bg-surface-alt aria-[current=page]:bg-surface-alt aria-[current=page]:text-azul focus-visible:outline-azul block rounded-md px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="font-display text-ink-muted hover:bg-surface-alt aria-[current=page]:bg-surface-alt aria-[current=page]:text-azul block rounded-md px-3 py-2 text-sm font-semibold"
     >
       {children}
     </NavLink>

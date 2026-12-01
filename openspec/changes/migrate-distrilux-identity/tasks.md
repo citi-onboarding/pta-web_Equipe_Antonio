@@ -30,3 +30,9 @@
 - [x] 5.2 Run `openspec validate --strict` and confirm all existing routes, role access, login, session, API, content and status behavior remain intact.
 - [x] 5.3 Prepare the change summary and evaluate the cross-feature design decision for an ADR using the repository templates and workflow.
 - [ ] 5.4 Commit the completed change on `feat/s1-i02-identidade-distrilux`; obtain gate 2 against the exact final SHA, then prepare a PR to `develop` that names the S1-19 dependency and includes both gate verdicts and verification evidence.
+
+## 6. Review fixes (PR #23)
+
+- [x] 6.1 Red: cover public SVG inline styles, sign-in card placement, leftover boilerplate border and opacity classes, outline classes with no effect, hover on an unavailable button and the unreachable-server actions.
+- [x] 6.2 Green: make the token guard pass on Windows, move favicon colors to presentation attributes, center the sign-in card, finish the token migration of the remaining surfaces and links, and drop hover styles from unavailable buttons.
+- [x] 6.3 Remove the outline utilities overridden by the global focus rule, the unused logo SVG files and the unrouted boilerplate home page.
