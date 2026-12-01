@@ -2,7 +2,7 @@ import { addDays, formatCivilDate } from "@/shared/lib/civil-date";
 import type { CivilDate } from "@/shared/lib/civil-date";
 
 const arrowButtonClass =
-  "rounded-md border border-current px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current disabled:opacity-50";
+  "rounded-md border border-line-forte px-3 py-2 font-display font-semibold text-ink hover:bg-surface-alt disabled:opacity-50";
 
 /** The selected week's dates between the previous and next week buttons. */
 export function WeekNavigation({

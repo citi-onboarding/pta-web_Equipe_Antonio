@@ -12,7 +12,7 @@ export function CustomerRecordHeader({
   return (
     <header className="grid min-w-0 gap-4">
       <div className="grid min-w-0 justify-items-start gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight break-words">
+        <h1 className="font-display text-3xl font-semibold tracking-tight break-words">
           {customer.companyName}
         </h1>
         <StatusChip tone={status.tone} label={status.label} />
@@ -26,21 +26,21 @@ export function CustomerRecordHeader({
       </p>
       <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="min-w-0">
-          <dt className="text-sm opacity-75">Segmento</dt>
+          <dt className="text-ink-muted text-sm">Segmento</dt>
           <dd className="break-words">{customer.segment}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-sm opacity-75">Cidade/UF</dt>
+          <dt className="text-ink-muted text-sm">Cidade/UF</dt>
           <dd className="break-words">
             {customer.city}/{customer.state}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-sm opacity-75">Vendedor</dt>
+          <dt className="text-ink-muted text-sm">Vendedor</dt>
           <dd className="break-words">{customer.seller}</dd>
         </div>
         <div>
-          <dt className="text-sm opacity-75">Status</dt>
+          <dt className="text-ink-muted text-sm">Status</dt>
           <dd>{status.label}</dd>
         </div>
       </dl>

@@ -83,11 +83,15 @@ describe("session confirmation timeout", () => {
           level: 1,
           name: "Não foi possível conectar ao portal agora.",
         });
+        expect(heading).toHaveClass("font-display");
         expect(screen.getByRole("alert")).toContainElement(heading);
         expect(heading).toHaveFocus();
-        expect(
-          screen.getByRole("button", { name: "Tentar de novo" }),
-        ).toBeInTheDocument();
+        for (const name of ["Tentar de novo", "Sair"]) {
+          expect(screen.getByRole("button", { name })).toHaveClass(
+            "border-line-forte",
+            "font-display",
+          );
+        }
       } else {
         expect(
           await screen.findByRole("heading", { name: "Entrar no portal" }),

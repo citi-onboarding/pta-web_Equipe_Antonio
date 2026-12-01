@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 
 import { readSessionToken } from "@/shared/lib/session-token";
+import { Button } from "@/shared/ui/button";
 
 import { AppLayout } from "../layouts/app-layout";
 import { listenForSignOut } from "./session-broadcast";
@@ -28,29 +29,24 @@ function SessionUnavailable({
   }, []);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center gap-4 px-5 py-8">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center gap-4 px-6 py-8">
       <div role="alert">
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-xl font-semibold"
+        >
           Não foi possível conectar ao portal agora.
         </h1>
       </div>
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onRetry}
-          className="rounded-md border border-current px-4 py-2"
-        >
+        <Button variant="secondary" onClick={onRetry}>
           Tentar de novo
-        </button>
+        </Button>
         {/* A shared computer must not keep the session while the API is down. */}
-        <button
-          type="button"
-          aria-disabled={signingOut || undefined}
-          onClick={signingOut ? undefined : onSignOut}
-          className="rounded-md border border-current px-4 py-2"
-        >
+        <Button variant="secondary" disabled={signingOut} onClick={onSignOut}>
           {signingOut ? "Saindo…" : "Sair"}
-        </button>
+        </Button>
       </div>
     </main>
   );

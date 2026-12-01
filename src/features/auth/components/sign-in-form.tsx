@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, Ref } from "react";
 
-import logoOnDark from "@/shared/assets/brand/distrilux-logo-escuro.svg";
-import logoOnLight from "@/shared/assets/brand/distrilux-logo.svg";
+import { Logo } from "@/shared/ui/logo";
 
 import { signInFormSchema } from "../types/session";
 
@@ -41,7 +40,10 @@ function SignInField({
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label
+        htmlFor={id}
+        className="font-display text-ink-muted text-sm font-semibold"
+      >
         {label}
       </label>
       <input
@@ -53,9 +55,13 @@ function SignInField({
         spellCheck={spellCheck}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="bg-background text-foreground rounded-md border border-current px-3 py-2"
+        className="border-line-forte bg-surface text-ink focus:border-azul h-12 rounded-md border px-4"
       />
-      {error ? <p id={errorId}>{error}</p> : null}
+      {error ? (
+        <p id={errorId} className="text-bad">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -110,21 +116,10 @@ export function SignInForm({
       aria-labelledby={headingId}
       noValidate
       onSubmit={handleSubmit}
-      className="bg-background text-foreground mx-auto flex w-full max-w-sm flex-col gap-4 p-6"
+      className="border-line bg-surface-raised text-ink mx-auto flex w-full max-w-sm flex-col gap-4 rounded-lg border p-6"
     >
-      {/* Brand guide lockup, swapped by the same media query that switches the
-          theme tokens. The v2 migration replaces it with the shared Logo. */}
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcSet={logoOnDark} />
-        <img
-          src={logoOnLight}
-          alt="DistriLux, materiais elétricos"
-          width={291}
-          height={64}
-          className="h-auto"
-        />
-      </picture>
-      <h1 id={headingId} className="text-2xl font-semibold">
+      <Logo className="h-auto w-full" />
+      <h1 id={headingId} className="font-display text-2xl font-bold">
         Entrar no portal
       </h1>
       <p>Use o e-mail e a senha da DistriLux.</p>
@@ -134,7 +129,7 @@ export function SignInForm({
           ref={alertRef}
           role="alert"
           tabIndex={-1}
-          className="flex items-start gap-2 rounded-md border border-current p-3"
+          className="bg-bad-bg text-bad flex items-start gap-2 rounded-md p-3"
         >
           <svg
             aria-hidden="true"
@@ -176,7 +171,7 @@ export function SignInForm({
       <button
         type="submit"
         aria-disabled={pending ? true : undefined}
-        className="bg-foreground text-background border-foreground focus-visible:outline-foreground rounded-md border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="border-azul bg-azul font-display text-on-azul hover:bg-azul-hover h-12 rounded-md border px-4 font-bold"
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>

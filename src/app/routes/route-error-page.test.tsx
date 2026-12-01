@@ -39,7 +39,7 @@ describe("RouteErrorPage", () => {
         level: 1,
         name: "Não foi possível abrir esta página",
       }),
-    ).toBeInTheDocument();
+    ).toHaveClass("font-display");
     expect(
       screen.getByText("Erro 503. Tente novamente em instantes."),
     ).toBeInTheDocument();

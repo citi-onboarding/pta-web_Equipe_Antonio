@@ -5,7 +5,7 @@ export function CustomerSampleNotice() {
   return (
     <p
       role="note"
-      className="rounded-md border border-dashed border-current px-3 py-2 text-sm font-medium"
+      className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
     >
       {CUSTOMER_SAMPLE_NOTICE}
     </p>
@@ -14,7 +14,7 @@ export function CustomerSampleNotice() {
 
 export function CustomerLoadingState() {
   return (
-    <p role="status" className="opacity-75">
+    <p role="status" className="text-ink-muted">
       Carregando…
     </p>
   );
@@ -26,7 +26,7 @@ export function CustomerErrorState({ onRetry }: { onRetry: () => void }) {
       <p>Não foi possível carregar os dados.</p>
       <button
         type="button"
-        className="rounded-md border border-current px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        className="border-line-forte font-display text-ink hover:bg-surface-alt rounded-md border px-3 py-2 font-semibold"
         onClick={onRetry}
       >
         Tentar novamente

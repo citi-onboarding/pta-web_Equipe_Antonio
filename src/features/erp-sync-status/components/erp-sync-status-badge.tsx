@@ -60,7 +60,7 @@ export function ErpSyncStatusBadge({
   return (
     <div
       role="status"
-      className={`inline-flex max-w-full items-center gap-x-1.5 rounded-full px-3 py-1 text-sm ${tone}`}
+      className={`inline-flex max-w-full items-center gap-x-2 rounded-full px-3 py-1 text-sm ${tone}`}
     >
       {overdue && <WarningIcon />}
       {/* One text run wraps beside the icon instead of pushing it onto its own line. */}
