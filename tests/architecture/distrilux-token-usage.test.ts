@@ -52,6 +52,11 @@ const approvedSpacingExceptions: Record<string, ReadonlySet<string>> = {
   "src/features/sales-dashboard/components/tabs.tsx": new Set(["-mb-px"]),
 };
 
+// Exceptions below are written with "/", also on Windows.
+function repositoryPath(absolutePath: string): string {
+  return path.relative(repositoryRoot, absolutePath).split(path.sep).join("/");
+}
+
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const absolutePath = path.join(directory, entry.name);
@@ -59,7 +64,7 @@ function sourceFiles(directory: string): string[] {
     if (!/\.[jt]sx?$|\.css$/.test(entry.name)) return [];
     if (/\.(?:test|spec)\.[jt]sx?$/.test(entry.name)) return [];
 
-    const relativePath = path.relative(repositoryRoot, absolutePath);
+    const relativePath = repositoryPath(absolutePath);
     return approvedExceptions.some((exception) =>
       exception.endsWith("/")
         ? relativePath.startsWith(exception)
@@ -187,7 +192,7 @@ describe("DistriLux token usage guard", () => {
     const files = sourceFiles(sourceRoot);
     const violations = files.flatMap((file) =>
       findTokenViolations(readFileSync(file, "utf8")).map((value) => ({
-        file: path.relative(repositoryRoot, file),
+        file: repositoryPath(file),
         value,
       })),
     );
@@ -198,7 +203,7 @@ describe("DistriLux token usage guard", () => {
   it("keeps production spacing utilities on the approved scale", () => {
     const files = sourceFiles(sourceRoot);
     const violations = files.flatMap((file) => {
-      const relativePath = path.relative(repositoryRoot, file);
+      const relativePath = repositoryPath(file);
       return findSpacingViolations(
         readFileSync(file, "utf8"),
         relativePath,
