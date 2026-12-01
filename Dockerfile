@@ -19,7 +19,7 @@ FROM base AS builder
 
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-ARG VITE_APP_NAME="DistriLux Portal"
+ARG VITE_APP_NAME="DistriLux"
 ARG VITE_APP_URL=http://localhost:5173
 ARG VITE_API_URL=http://localhost:3001
 ARG VITE_ERP_SYNC_INTERVAL_MINUTES=60

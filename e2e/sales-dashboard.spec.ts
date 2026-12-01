@@ -28,6 +28,10 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
 }
 
 async function expectLinkedTabs(page: Page, selected: string) {
+  for (const tab of await page.getByRole("tab").all()) {
+    await expect(tab).toHaveCSS("font-family", /Saira/);
+    await expect(tab).toHaveCSS("font-weight", "600");
+  }
   const relationships = await page.getByRole("tab").evaluateAll((tabs) =>
     tabs.map((tab) => {
       const target = tab.getAttribute("aria-controls");

@@ -99,7 +99,7 @@ export function DashboardPage() {
                       <p className="text-2xl font-semibold tabular-nums">
                         {list.customers.length}
                       </p>
-                      <p className="mt-1 text-sm opacity-75">
+                      <p className="text-ink-muted mt-1 text-sm">
                         Posição em {formatCivilDate(list.asOf)}
                       </p>
                     </>

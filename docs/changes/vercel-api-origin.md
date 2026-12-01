@@ -1,11 +1,11 @@
 ---
 change_id: vercel-api-origin
 date: 2026-11-30
-status: in-progress
+status: shipped
 owners: [AntonioNetoG]
 tags: [deployment, security, vercel]
 related_adrs: [ADR-0005]
-openspec_change: openspec/changes/vercel-api-origin/
+openspec_change: openspec/changes/archive/2026-11-30-vercel-api-origin/
 ---
 
 # Allow the DistriLux API in the portal's content security policy
@@ -46,10 +46,16 @@ Let the published portal reach the API, which is online at `https://distrilux-pr
   - one `script-src eval` violation appears on load. The current production build raises it too, and the page renders. It matches Zod's `eval` availability probe (not traced).
 - **Not run:** `pnpm test:e2e` and the Docker image, because nothing visible, routed, or served by Nginx changes. Sign-in against the published API can only be checked after the release.
 
+## Delivery (2026-11-30)
+
+- Pull request #18 was merged into `develop` and published by release #19 (`main` `12064cb`).
+- Checked on the published portal: `connect-src` carries the API origin, the API accepts the portal origin and sends no `Access-Control-Allow-Origin` to another one. The project manager then tested the accounts and reported no problem.
+- ADR evaluation: not applicable. This applies ADR-0005, which already requires the exact API origin in `connect-src`.
+
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/vercel-api-origin/proposal.md)
-- [Tasks](../../openspec/changes/vercel-api-origin/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-11-30-vercel-api-origin/proposal.md)
+- [Tasks](../../openspec/changes/archive/2026-11-30-vercel-api-origin/tasks.md)
 - [ADR-0005](../adr/0005-portal-hosting-on-vercel.md)
 
 ## Usage

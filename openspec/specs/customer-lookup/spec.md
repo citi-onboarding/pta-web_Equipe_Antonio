@@ -1,0 +1,232 @@
+# customer-lookup Specification
+
+## Purpose
+
+Let portal users search their permitted customers and inspect server-provided credit and overdue receivables, with explicit sample-data and unavailable-order notices.
+
+## Requirements
+
+### Requirement: Search permitted customers without persisting search text
+
+The portal SHALL search by name, code or CNPJ after 300 ms without another keystroke and only for trimmed text of at least two characters. The input MUST have an accessible label, accept at most 100 characters, and show `Buscar por nome, código ou CNPJ (com ou sem pontuação)` as its placeholder. Search text MUST remain transient and MUST NOT enter the URL or browser storage.
+
+#### Scenario: Search sends the trimmed final text
+
+- **WHEN** a signed-in user types `ab`, changes it to `abc` before 300 ms elapse, then waits 300 ms
+- **THEN** exactly one customer request is sent with `search=abc`
+- **AND** typing `  ab  ` sends `search=ab` after the same delay
+
+#### Scenario: Short input never searches
+
+- **WHEN** the field is empty or contains `a`, with or without surrounding spaces, including after clearing a prior search or pressing Enter
+- **THEN** no customer request is made, the page does not reload, and `Digite ao menos 2 caracteres para buscar.` appears
+
+#### Scenario: Input length is bounded
+
+- **WHEN** a user types or pastes 100 characters
+- **THEN** the input accepts them and no search request carries more than 100 characters
+
+#### Scenario: Portfolio captions
+
+- **WHEN** a SELLER opens the list
+- **THEN** `Mostrando só a sua carteira.` is visible
+- **AND** MANAGER and FINANCE instead see `Clientes de todas as carteiras.`
+
+#### Scenario: Navigation stores only the customer code
+
+- **WHEN** a user searches and opens a result
+- **THEN** the list URL has no query string and the record URL is exactly `/clientes/<code>`
+- **AND** local storage is empty and session storage holds only the existing session token, with no customer or search data
+
+### Requirement: Results show customer identity without credit
+
+The portal SHALL show each result as a card with the company name linking to `/clientes/<code>`, code, masked CNPJ, city/state and status. The seller SHALL appear for MANAGER and FINANCE and be hidden for SELLER. Real portfolio filtering MUST remain the server's responsibility. The list MUST NOT display credit amounts.
+
+#### Scenario: Matching cards
+
+- **WHEN** an authenticated search returns two customers
+- **THEN** two cards show their received identity and status, each with a company-name link to its record, without any credit limit or `R$` value
+- **AND** sellers appear only for MANAGER and FINANCE
+
+#### Scenario: Empty and capped results
+
+- **WHEN** a search returns no customers
+- **THEN** `Nenhum cliente encontrado na sua busca.` appears
+- **AND** 20 results show `Mostrando os 20 primeiros. Refine a busca.`, while 19 do not
+
+### Requirement: Current search and read failures take precedence
+
+The portal SHALL show `Carregando…` while awaiting a requested answer, except while a newer customer search is pending after a successful one: it SHALL then keep the last successful results, mark that list as busy and show the status `Atualizando…` until the new answer arrives. The 20-result notice applies to the results on screen. Text shorter than two characters MUST remove those results, and results removed by a failure MUST NOT come back. An abandoned search's late answer SHALL never be shown. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 400, 403 and 404 messages. Failures MUST NOT fall back to examples.
+
+#### Scenario: Late abandoned answer
+
+- **WHEN** `ab` is requested, `abc` is subsequently requested and answered, and the delayed `ab` answer finally arrives
+- **THEN** only the `abc` results remain visible
+
+#### Scenario: Previous results stay while the next search is pending
+
+- **WHEN** a search has succeeded and the user types another character
+- **THEN** during the delay and the request the previous results stay visible, the list is marked busy and the status `Atualizando…` appears
+- **AND** when the new answer arrives only it is shown, without `Atualizando…`
+- **AND** a first search, with no earlier result, shows `Carregando…` instead
+
+#### Scenario: A refined search fails
+
+- **WHEN** a search has succeeded, the user types more characters and that search fails with 500
+- **THEN** the earlier results disappear and only the generic error and retry action appear
+- **AND** the earlier results do not come back while retrying or typing again
+
+#### Scenario: A new search fails after a successful one
+
+- **WHEN** a first search succeeds and a different term fails with 500
+- **THEN** the old results disappear and only the generic error and retry action appear
+- **AND** activating retry requests the current term again and shows its results if successful, without writing to storage
+
+#### Scenario: Record failure messages and retry
+
+- **WHEN** a record returns 403, 404 or 400
+- **THEN** it shows respectively `Você não tem acesso a este cliente.`, `Cliente não encontrado.` or, for 400, also `Cliente não encontrado.`, with no figures, no retry action and only one request
+- **AND** 500 and network failures show the generic error with retry; a subsequent successful retry shows the record
+- **AND** every one of these failures keeps `Ficha do cliente` as the sole page heading and the `← Clientes` link, which returns to `/clientes`
+
+#### Scenario: Heading and way back while loading
+
+- **WHEN** a record is still loading and then answers successfully
+- **THEN** while loading, `Ficha do cliente` is the sole page heading and the `← Clientes` link is present
+- **AND** once shown, the company name is the sole page heading and there is still exactly one `← Clientes` link
+
+#### Scenario: Invalid responses expose no partial data
+
+- **WHEN** a response lacks CNPJ, has status `ATIVADO`, has a non-array customer list, has due date `29/11/2026`, has fractional credit cents, or lacks order eligibility
+- **THEN** the generic error is shown without partial rows or figures
+- **AND** the invalid response body is neither rendered nor logged to the console
+
+#### Scenario: Invalid long code fails safely
+
+- **WHEN** a 65-character record code receives 400 from the server
+- **THEN** `Cliente não encontrado.` is shown, with no retry action and without a crash
+
+### Requirement: Display server credit and civil dates exactly
+
+A loaded record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. The `← Clientes` link SHALL return to `/clientes` and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
+
+#### Scenario: Customer credit and overdue title
+
+- **WHEN** a record has credit 5000000, open 1800000, overdue 600000 and available 2600000 cents, and a title 12 days overdue for 600000 cents
+- **THEN** its identity and all four credit rows show the received data, respectively `R$ 50.000,00`, `R$ 18.000,00`, `R$ 6.000,00`, `R$ 26.000,00`
+- **AND** the overdue table has `Título`, `Vencimento`, `Dias de atraso`, `Valor` headers and shows the title number, formatted date, `12 dias` and `R$ 6.000,00`
+- **AND** the back link returns to the list
+
+#### Scenario: Available figure is never recalculated
+
+- **WHEN** the same record instead reports available cents of 1 or -50000
+- **THEN** the available row shows respectively `R$ 0,01` or `−R$ 500,00`, regardless of the other amounts
+
+#### Scenario: Civil dates and singular days
+
+- **WHEN** overdue titles have dates `2026-12-01` and `2026-11-30`, including one with one day overdue
+- **THEN** the dates show `01/12/2026` and `30/11/2026` without a time-zone shift, and one day shows `1 dia`
+- **AND** money, CNPJ, codes and title numbers use tabular numerals
+
+#### Scenario: No overdue titles
+
+- **WHEN** the record has no overdue receivables
+- **THEN** `Nenhum título vencido.` appears instead of an overdue table
+
+#### Scenario: CNPJ and leading zeros
+
+- **WHEN** the received CNPJ is `12345678000190` or `12.345.678/0001-90`
+- **THEN** it displays as `12.345.678/0001-90`
+- **AND** values with 13 or 15 digits, an empty string, and non-numeric text display unchanged, and code `C0007` retains its leading zeros
+
+### Requirement: New orders remain unavailable with every reason
+
+The `+ Novo pedido` action MUST always be unavailable, remain keyboard-focusable, and expose its explanation as its accessible description. Activation MUST NOT navigate or send a request. When reasons exist, every reason SHALL appear on its own line in received order: `Novo pedido indisponível: o cliente tem títulos vencidos.`, `Novo pedido indisponível: cliente Bloqueado no ERP.`, `Novo pedido indisponível: cliente Inativo no ERP.`. Without reasons it SHALL instead show `A montagem de pedido chega na versão de 07/12`.
+
+#### Scenario: Individual and combined restrictions
+
+- **WHEN** a consistent record has overdue titles, blocked status, inactive status, or both overdue titles and blocked status
+- **THEN** the action exposes `aria-disabled="true"`, stays focusable and has no effect when activated
+- **AND** all corresponding restriction messages are simultaneously visible in the received order and form its accessible description, without the release-date message
+
+#### Scenario: Eligible customer still awaits order assembly
+
+- **WHEN** an active customer has no overdue title, allowed orders and no reasons
+- **THEN** the action is still focusable and unavailable, with the release-date explanation as its accessible description, no restriction line and no effect on activation
+
+#### Scenario: Inconsistent eligibility is rejected
+
+- **WHEN** an answer allows orders for a blocked customer, marks an active customer inactive in its reasons, omits the overdue reason despite an overdue title, or allows orders despite nonempty reasons
+- **THEN** it shows only the generic error, without figures, the release-date explanation or an available order action
+
+### Requirement: Real reads preserve the customer contract
+
+Real customer reads SHALL use the protected portal API with the session Bearer token, encoded search parameters and encoded record codes. Responses MUST satisfy the supplied S1-18 contract: a search envelope of at most 20 summaries; statuses ATIVO, BLOQUEADO or INATIVO; integer cents, title numbers and days overdue; civil dates in YYYY-MM-DD; all required identity, credit, title, eligibility and as-of fields. Eligibility reasons MUST be ordered OVERDUE_RECEIVABLES, CUSTOMER_BLOCKED, CUSTOMER_INACTIVE and match the title list/status exactly, with allowed true exactly when reasons are empty. Reads MUST respect cancellation. Automatic retries SHALL be absent for 400, 401, 403, 404 and invalid contracts, and limited to one for other failures.
+
+#### Scenario: Parameters are safely encoded
+
+- **WHEN** the search is `construção 12/3` or the record code is `C 1/2`
+- **THEN** the requests use respectively `api/v1/customers?search=constru%C3%A7%C3%A3o+12%2F3` and `api/v1/customers/C%201%2F2`, with Bearer authentication and without changing the API origin
+- **AND** cancellation aborts the reads and only validated data is used
+
+#### Scenario: Repeated reads reuse fresh data
+
+- **WHEN** the same term is searched twice or the same record is opened twice within the 60-second stale period for the same source and session
+- **THEN** exactly one request is sent for that term or record
+- **AND** different terms, codes or sources do not reuse each other's answers
+
+#### Scenario: Failure retry policy
+
+- **WHEN** a read fails with 400, 401, 403, 404 or an invalid response contract
+- **THEN** it is not automatically retried
+- **AND** another failure is automatically retried at most once before the error is shown
+
+### Requirement: Invented examples are explicit and deterministic
+
+The default source SHALL be `example`; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and portfolio rules.
+
+#### Scenario: Source setting and notices
+
+- **WHEN** the setting is absent or `example` and either page opens
+- **THEN** the sample note is visible and no customer API request is made
+- **AND** `api` selects real reads without the sample note or failure fallback, while any other setting is rejected
+
+#### Scenario: Sample search normalization and boundaries
+
+- **WHEN** sample searches vary case, accents, code fragments, CNPJ digits/punctuation and surrounding spaces
+- **THEN** name/code matching ignores case and accents, digit-only CNPJ comparison applies only to text containing digits and CNPJ punctuation, and surrounding spaces are ignored
+- **AND** trimmed text shorter than two or longer than 100 characters fails with 400, matches are alphabetized by company name and limited to 20
+- **AND** invented names carry their Portuguese accents and are still found by text typed without them
+
+#### Scenario: Invented seller portfolio
+
+- **WHEN** SELLER searches `pitanga`
+- **THEN** exactly the invented `Obras Pitanga Ltda` customer from seller `Marina Teixeira` is returned, also visible to MANAGER
+- **AND** SELLER cannot find other sellers' customers, opening foreign sample `C9999` returns 403, unknown codes return 404, and MANAGER and FINANCE can view all sample portfolios
+
+#### Scenario: Samples remain current in Recife
+
+- **WHEN** samples are read at `2026-11-30T02:30:00Z` and `2026-11-30T03:30:00Z`
+- **THEN** their as-of dates follow Recife's respective days `2026-11-29` and `2026-11-30`, with Pitanga's overdue title dated twelve days earlier and marked `12 dias`
+- **AND** all samples satisfy the real contract, including blocked, inactive, blocked-with-overdue, active-without-titles and negative-available-credit cases
+
+#### Scenario: Sample identity provenance
+
+- **WHEN** every sample company name, seller name, distinctive name word, CNPJ digit sequence and code is compared against the supplied commercial spreadsheets, titles CSV, order PDFs and contract PDFs
+- **THEN** there are zero occurrences and that result is recorded with the delivered change evidence
+
+### Requirement: Customer views remain readable and operable
+
+The portal SHALL communicate Ativo, Bloqueado and Inativo with text and a distinct glyph, never color alone or blue. Customer views SHALL use the existing semantic visual vocabulary until the separate v2 migration, remain operable by keyboard, and fit 390 px and 1280 px in light and dark schemes without horizontal scrolling.
+
+#### Scenario: Status and action semantics
+
+- **WHEN** active, warning and blocked states appear
+- **THEN** each has a text label and a different glyph, with no palette-based status color
+- **AND** an unavailable action remains focusable, announces unavailability and ignores activation, while an available shared action responds once
+
+#### Scenario: Narrow and wide customer views
+
+- **WHEN** the results and a record with a long company name and overdue title open at 390 px and 1280 px in each color scheme
+- **THEN** neither view scrolls horizontally, keyboard navigation reaches the result link and order explanation, and WCAG 2 A/AA and 2.1 A/AA automated accessibility checks report no violations
+- **AND** all eight page/width/scheme combinations have screenshots

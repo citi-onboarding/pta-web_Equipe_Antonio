@@ -25,7 +25,7 @@ export function CreditLimitBox({ customer }: { customer: CustomerRecord }) {
             {formatCents(customer.overdueCents)}
           </dd>
         </div>
-        <div className="flex items-baseline justify-between gap-4 border-t border-current/20 pt-3 text-lg font-semibold">
+        <div className="border-line flex items-baseline justify-between gap-4 border-t pt-3 text-lg font-semibold">
           <dt>= Disponível</dt>
           <dd className="text-right tabular-nums">
             {formatCents(customer.availableCents)}

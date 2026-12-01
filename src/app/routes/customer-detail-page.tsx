@@ -41,7 +41,7 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
       <Link
         to={navigation.customers.path}
-        className="w-fit font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        className="text-azul w-fit font-semibold underline underline-offset-4"
       >
         ← Clientes
       </Link>

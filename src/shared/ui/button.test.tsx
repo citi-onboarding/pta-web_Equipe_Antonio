@@ -65,6 +65,19 @@ describe("Button", () => {
     },
   );
 
+  it.each(variants)(
+    "gives an unavailable %s button of size %s no hover style",
+    (variant, size) => {
+      render(
+        <Button variant={variant} size={size} disabled>
+          + Novo pedido
+        </Button>,
+      );
+
+      expect(screen.getByRole("button").className).not.toContain("hover:");
+    },
+  );
+
   it("does not submit a form when an unavailable action is activated", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());

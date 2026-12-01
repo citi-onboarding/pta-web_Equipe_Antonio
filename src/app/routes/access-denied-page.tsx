@@ -6,11 +6,11 @@ export function AccessDeniedPage({ homePath }: { homePath: string }) {
   return (
     <>
       <PageHeading title="Você não tem acesso a esta página" />
-      <p className="mt-4 text-zinc-600 dark:text-zinc-400">
+      <p className="text-ink-muted mt-4">
         O seu perfil não tem acesso a este endereço.
       </p>
       <Link
-        className="mt-8 inline-block font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
+        className="text-azul mt-8 inline-block font-medium underline underline-offset-4"
         to={homePath}
       >
         Ir para a página inicial

@@ -172,7 +172,7 @@ test("keeps the brand, the email and Sair on the first header row at 390 px", as
   await expect(badge).toHaveText(staleDate);
   const [brand, email, signOut, status] = await Promise.all(
     [
-      header.getByText("DistriLux", { exact: true }),
+      header.getByRole("img", { name: "DistriLux" }),
       header.getByText(seller.email),
       header.getByRole("button", { name: "Sair" }),
       badge,

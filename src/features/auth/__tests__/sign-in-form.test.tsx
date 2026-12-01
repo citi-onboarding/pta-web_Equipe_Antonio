@@ -46,32 +46,34 @@ describe("SignInForm brand", () => {
       name: "DistriLux, materiais elétricos",
     });
     const heading = screen.getByRole("heading", { name: "Entrar no portal" });
+    expect(logo).toBeVisible();
     expect(screen.getAllByRole("img")).toEqual([logo]);
     expect(
       logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
-  it("switches to the dark-surface logo with the system dark scheme and keeps its proportion", () => {
+  it("uses the theme-aware logo with its approved proportions", () => {
     renderForm();
 
     const logo = screen.getByRole("img", {
       name: "DistriLux, materiais elétricos",
     });
-    expect(logo.getAttribute("src")).toMatch(/distrilux-logo\.svg$/);
-    const darkSource = logo
-      .closest("picture")
-      ?.querySelector('source[media="(prefers-color-scheme: dark)"]');
-    expect(darkSource?.getAttribute("srcset")).toMatch(
-      /distrilux-logo-escuro\.svg$/,
-    );
-    // The 291 x 64 viewBox: the lockup with its tagline, above the 120 px minimum.
-    expect(logo).toHaveAttribute("width", "291");
-    expect(logo).toHaveAttribute("height", "64");
+    expect(logo).toHaveAttribute("viewBox", "0 0 291 64");
+    expect(logo.querySelector(".fill-ink")).toBeInTheDocument();
+    expect(logo.querySelector(".fill-azul")).toBeInTheDocument();
   });
 });
 
 describe("SignInForm keyboard use", () => {
+  it("uses semantic field tokens", () => {
+    const { email, password } = renderForm();
+
+    for (const field of [email(), password()]) {
+      expect(field).toHaveClass("border-line-forte", "bg-surface", "text-ink");
+    }
+  });
+
   it("moves from E-mail to Senha to Entrar with Tab", async () => {
     const user = userEvent.setup();
     const { email, password } = renderForm();
@@ -134,6 +136,8 @@ describe("SignInForm validation", () => {
     expect(password()).toHaveAttribute("aria-invalid", "true");
     expect(email()).toHaveAccessibleDescription("Informe o e-mail.");
     expect(password()).toHaveAccessibleDescription("Informe a senha.");
+    expect(screen.getByText("Informe o e-mail.")).toHaveClass("text-bad");
+    expect(screen.getByText("Informe a senha.")).toHaveClass("text-bad");
     expect(email()).toHaveFocus();
   });
 
