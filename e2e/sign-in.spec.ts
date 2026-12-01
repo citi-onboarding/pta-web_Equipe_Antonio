@@ -382,10 +382,9 @@ test("keeps controls visible with keyboard focus and a 200% zoom equivalent", as
   ]) {
     await page.keyboard.press("Tab");
     await expect(control).toBeFocused();
-    const outlineStyle = await control.evaluate(
-      (element) => getComputedStyle(element).outlineStyle,
-    );
-    expect(outlineStyle).not.toBe("none");
+    await expect(control).toHaveCSS("outline-style", "solid");
+    await expect(control).toHaveCSS("outline-width", "2px");
+    await expect(control).toHaveCSS("outline-color", "rgb(10, 79, 214)");
   }
   await expectNoHorizontalOverflow(page);
 });

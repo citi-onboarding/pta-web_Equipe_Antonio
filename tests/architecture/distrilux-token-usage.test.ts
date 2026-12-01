@@ -107,6 +107,12 @@ function findNamedColors(source: string): string[] {
   );
 }
 
+// De-emphasised text uses ink-muted and borders use line tokens.
+const boilerplateStyle =
+  /(?<![\w-])(?:border-current(?:\/\d+)?|outline-current|opacity-75)(?![\w-])/g;
+// The unlayered :focus-visible rule in globals.css beats any outline utility.
+const deadFocusUtility = /(?<![\w-])focus(?:-visible)?:outline-[\w-]+/g;
+
 function findSpacingViolations(source: string, relativePath = ""): string[] {
   const approvedExceptions =
     approvedSpacingExceptions[relativePath] ?? new Set();
@@ -192,6 +198,30 @@ describe("DistriLux token usage guard", () => {
     const files = sourceFiles(sourceRoot);
     const violations = files.flatMap((file) =>
       findTokenViolations(readFileSync(file, "utf8")).map((value) => ({
+        file: repositoryPath(file),
+        value,
+      })),
+    );
+
+    expect(violations).toEqual([]);
+  });
+
+  it.each([
+    ["border-current", boilerplateStyle],
+    ["border-current/20", boilerplateStyle],
+    ["opacity-75", boilerplateStyle],
+    ["focus-visible:outline-azul", deadFocusUtility],
+    ["focus:outline-none", deadFocusUtility],
+  ])("recognizes %s as a leftover class", (utility, pattern) => {
+    expect(`className="${utility}"`.match(pattern)).toEqual([utility]);
+  });
+
+  it.each([
+    ["boilerplate border or opacity classes", boilerplateStyle],
+    ["outline classes that the global focus rule overrides", deadFocusUtility],
+  ])("leaves no %s in production source", (_, pattern) => {
+    const violations = sourceFiles(sourceRoot).flatMap((file) =>
+      (readFileSync(file, "utf8").match(pattern) ?? []).map((value) => ({
         file: repositoryPath(file),
         value,
       })),

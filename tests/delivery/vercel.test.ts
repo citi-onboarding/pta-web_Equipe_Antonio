@@ -117,14 +117,17 @@ describe("portal delivery on Vercel", () => {
   // attribute or <style> element inside it is dropped and the shapes turn
   // black. Colors go in presentation attributes such as fill="#0A4FD6".
   it("keeps the SVG assets free of inline styles", () => {
-    const svgs = fs
-      .readdirSync(path.join(process.cwd(), "src"), { recursive: true })
-      .map(String)
-      .filter((file) => file.endsWith(".svg"));
+    const svgs = ["src", "public"].flatMap((root) =>
+      fs
+        .readdirSync(path.join(process.cwd(), root), { recursive: true })
+        .map(String)
+        .filter((file) => file.endsWith(".svg"))
+        .map((file) => path.join(root, file)),
+    );
 
     expect(svgs.length).toBeGreaterThan(0);
     for (const file of svgs) {
-      const svg = readRoot(path.join("src", file));
+      const svg = readRoot(file);
       expect(svg, `${file} style attribute`).not.toMatch(/\sstyle=/i);
       expect(svg, `${file} <style> element`).not.toMatch(/<style\b/i);
     }

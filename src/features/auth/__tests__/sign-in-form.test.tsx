@@ -66,18 +66,11 @@ describe("SignInForm brand", () => {
 });
 
 describe("SignInForm keyboard use", () => {
-  it("uses semantic field tokens and a visible token focus outline", () => {
+  it("uses semantic field tokens", () => {
     const { email, password } = renderForm();
 
     for (const field of [email(), password()]) {
-      expect(field).toHaveClass(
-        "border-line-forte",
-        "bg-surface",
-        "text-ink",
-        "focus-visible:outline-2",
-        "focus-visible:outline-offset-2",
-        "focus-visible:outline-azul",
-      );
+      expect(field).toHaveClass("border-line-forte", "bg-surface", "text-ink");
     }
   });
 

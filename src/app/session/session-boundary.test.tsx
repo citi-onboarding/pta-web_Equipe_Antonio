@@ -86,9 +86,12 @@ describe("session confirmation timeout", () => {
         expect(heading).toHaveClass("font-display");
         expect(screen.getByRole("alert")).toContainElement(heading);
         expect(heading).toHaveFocus();
-        expect(
-          screen.getByRole("button", { name: "Tentar de novo" }),
-        ).toBeInTheDocument();
+        for (const name of ["Tentar de novo", "Sair"]) {
+          expect(screen.getByRole("button", { name })).toHaveClass(
+            "border-line-forte",
+            "font-display",
+          );
+        }
       } else {
         expect(
           await screen.findByRole("heading", { name: "Entrar no portal" }),

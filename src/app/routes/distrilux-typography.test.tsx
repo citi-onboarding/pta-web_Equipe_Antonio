@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
 import type { CustomerSummary } from "@/features/customer-lookup/types/customer-lookup";
 
-import { HomePage } from "./home-page";
 import { NotFoundPage } from "./not-found-page";
 
 const customer: CustomerSummary = {
@@ -19,21 +18,6 @@ const customer: CustomerSummary = {
 };
 
 describe("DistriLux display typography", () => {
-  it("uses the display role for the portal home title", () => {
-    render(
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>,
-    );
-
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Start with enforced architecture, not accidental conventions.",
-      }),
-    ).toHaveClass("font-display");
-  });
-
   it("uses the display role for the not-found title", () => {
     render(
       <MemoryRouter>

@@ -265,3 +265,40 @@ for (const { path, role, heading } of specialVisualRoutes) {
     }
   }
 }
+
+for (const width of [390, 1280] as const) {
+  test(`centers the sign-in card at ${width} px`, async ({ page }) => {
+    await installAuthApi(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/entrar");
+
+    const card = await page
+      .getByRole("form", { name: "Entrar no portal" })
+      .boundingBox();
+    expect(card).not.toBeNull();
+    const { x, y, width: cardWidth, height } = card!;
+    expect(Math.abs(x - (width - x - cardWidth))).toBeLessThanOrEqual(1);
+    expect(Math.abs(y - (900 - y - height))).toBeLessThanOrEqual(1);
+    expect(y).toBeGreaterThan(0);
+  });
+}
+
+test("paints customer results with the card surface and blue links", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/clientes");
+
+  const result = page.getByRole("region", { name: "Obras Pitanga Ltda" });
+  await expect(result).toHaveCSS("background-color", "rgb(247, 249, 251)");
+  await expect(result).toHaveCSS("border-top-color", "rgb(205, 212, 221)");
+  const link = result.getByRole("link", { name: "Obras Pitanga Ltda" });
+  await expect(link).toHaveCSS("color", "rgb(10, 79, 214)");
+
+  await link.click();
+  await expect(page.getByRole("link", { name: "Clientes" }).last()).toHaveCSS(
+    "color",
+    "rgb(10, 79, 214)",
+  );
+});

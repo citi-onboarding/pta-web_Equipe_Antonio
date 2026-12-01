@@ -107,8 +107,6 @@ describe("DistriLux shared visual contract", () => {
       "font-display",
       "aria-[current=page]:bg-surface-alt",
       "aria-[current=page]:text-azul",
-      "focus-visible:outline-2",
-      "focus-visible:outline-azul",
     );
   });
 });
