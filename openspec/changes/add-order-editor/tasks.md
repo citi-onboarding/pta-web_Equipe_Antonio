@@ -9,11 +9,15 @@
 - [x] 2.3 Write a failing Playwright + axe route test for keyboard operation and the two color schemes.
 - [x] 2.4 Add a local automated provenance comparison for customer and product samples against the supplied client materials; resolve any collision and record zero matches.
 
+- [x] 2.5 After review, write tests for repeated creation and add while pending, an older read answering after a confirmed replacement, and sample orders with API customers.
+
 ## 3. Green
 
 - [x] 3.1 Implement API and example sources, schemas, query keys and mutation orchestration to pass the data tests.
 - [x] 3.2 Enable the eligible seller action, add the seller route and editor, and pass the interaction tests.
 - [x] 3.3 Complete the visible design using DistriLux tokens and shared components; pass the Playwright test.
+
+- [x] 3.4 Discard order reads that answer after a confirmed replacement and use sample orders only when both source settings are `example`.
 
 ## 4. Refactor
 

@@ -14,6 +14,11 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 - **THEN** one draft is created and its address opens
 - **AND** opening that address after leaving or reloading restores the server-confirmed lines and figures
 
+#### Scenario: Repeated activation while a draft is being created
+
+- **WHEN** a seller activates `+ Novo pedido` again before the first creation answers
+- **THEN** only one creation request is sent
+
 #### Scenario: Restricted route
 
 - **WHEN** a visitor, MANAGER, FINANCE or ADMIN opens `/pedidos/:id`
@@ -39,6 +44,11 @@ The portal SHALL search active products by a trimmed code or description of 2 to
 
 - **WHEN** a draft has 50 distinct products and the seller attempts to add a different product
 - **THEN** `Um pedido tem até 50 itens` appears and no replacement is sent
+
+#### Scenario: Repeated add while a replacement is saving
+
+- **WHEN** a seller activates an add action again before the previous replacement answers
+- **THEN** only one replacement request is sent
 
 #### Scenario: Change or remove a line
 
@@ -68,6 +78,11 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 - **WHEN** a draft read returns 403, 404, 500 or a successful response outside the contract
 - **THEN** no private order fields appear; 403 and 404 have specific messages, while 500 and malformed responses have a retry action
 
+#### Scenario: Older read answers after a confirmed replacement
+
+- **WHEN** a draft read sent before a replacement answers after that replacement was confirmed
+- **THEN** the confirmed replacement stays visible and the next replacement list still contains its lines
+
 #### Scenario: Failed replacement
 
 - **WHEN** a replacement returns 409, 422 or a network error
@@ -75,12 +90,17 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 
 ### Requirement: Explicit sample and API sources
 
-`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab.
+`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab.
 
 #### Scenario: Source selection
 
 - **WHEN** the build setting is absent, `api`, `example` or another value
 - **THEN** absent and `api` use real reads, `example` shows the sample notice with no order or product HTTP requests, and another value prevents the portal from loading
+
+#### Scenario: Sample orders require sample customers
+
+- **WHEN** `VITE_ORDERS_SOURCE` is `example` and `VITE_CUSTOMER_LOOKUP_SOURCE` is `api`
+- **THEN** the seller's customer reads and order drafts both use the API, and no sample order is created for a real customer
 
 #### Scenario: API failure does not become a sample
 

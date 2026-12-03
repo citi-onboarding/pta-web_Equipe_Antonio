@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -163,6 +163,32 @@ describe("order flow", () => {
     expect(posts).toEqual([{ customerCode: "C0007" }]);
   });
 
+  it("sends one creation request when New order is activated twice", async () => {
+    let posts = 0;
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () =>
+        HttpResponse.json(customer),
+      ),
+      http.post(`${origin}/api/v1/orders`, async () => {
+        posts += 1;
+        await held;
+        return HttpResponse.json(order(), { status: 201 });
+      }),
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
+    );
+    renderPortal("SELLER", "/clientes/C0007");
+    const create = await screen.findByRole("button", { name: "+ Novo pedido" });
+    await userEvent.click(create);
+    await userEvent.click(create);
+    answer();
+    expect(
+      await screen.findByRole("heading", { name: "Pedido em montagem" }),
+    ).toBeVisible();
+    expect(posts).toBe(1);
+  });
+
   it("restores a server draft on a direct visit and shows credit next to its total", async () => {
     const reads: string[] = [];
     server.use(
@@ -253,6 +279,116 @@ describe("order flow", () => {
     );
     expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
     expect(writes.at(-1)).toEqual({ items: [] });
+  });
+
+  it("sends one replacement when Add is activated twice while saving", async () => {
+    const writes: unknown[] = [];
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [product] }),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        writes.push(await request.json());
+        await held;
+        return HttpResponse.json(order([item(40)]));
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    await screen.findByText("Cabo de teste");
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      "40",
+    );
+    const add = screen.getByRole("button", { name: "Adicionar Cabo de teste" });
+    await userEvent.click(add);
+    await userEvent.click(add);
+    answer();
+    expect(await screen.findAllByText("R$ 756,00")).toHaveLength(2);
+    expect(writes).toEqual([
+      { items: [{ productCode: "P00012", quantity: 40 }] },
+    ]);
+  });
+
+  it("keeps a confirmed replacement when an older read answers later", async () => {
+    let current = order();
+    const writes: unknown[] = [];
+    let reads = 0;
+    let answerFirstRead!: () => void;
+    const firstRead = new Promise<void>(
+      (resolve) => (answerFirstRead = resolve),
+    );
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () =>
+        HttpResponse.json(customer),
+      ),
+      http.post(`${origin}/api/v1/orders`, () =>
+        HttpResponse.json(order(), { status: 201 }),
+      ),
+      http.get(`${origin}/api/v1/orders/:id`, async () => {
+        reads += 1;
+        const snapshot = current;
+        if (reads === 1) await firstRead;
+        return HttpResponse.json(snapshot);
+      }),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [product, other] }),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        const body = (await request.json()) as {
+          items: { productCode: string; quantity: number }[];
+        };
+        writes.push(body);
+        current = order(
+          body.items.map((entry) =>
+            item(
+              entry.quantity,
+              entry.productCode === other.code ? other : product,
+            ),
+          ),
+        );
+        return HttpResponse.json(current);
+      }),
+    );
+    renderPortal("SELLER", "/clientes/C0007");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "+ Novo pedido" }),
+    );
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    await screen.findByText("Cabo de teste");
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      "40",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+    const summary = screen.getByRole("region", { name: "Resumo do pedido" });
+    await waitFor(() => expect(summary).toHaveTextContent("R$ 756,00"));
+    answerFirstRead();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(summary).toHaveTextContent("R$ 756,00");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Disjuntor de teste" }),
+    );
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1]).toEqual({
+      items: [
+        { productCode: "P00012", quantity: 40 },
+        { productCode: "P00031", quantity: 40 },
+      ],
+    });
   });
 
   it("rejects invalid input and the 51st distinct line without writing", async () => {

@@ -50,10 +50,15 @@ export function OrderDetailPage() {
   const products = useQuery(productsQueryOptions(source, settledSearch));
   const [inputError, setInputError] = useState<string | null>(null);
   const saving = useRef(false);
+  const orderKey = orderQueryOptions(source, id).queryKey;
   const mutation = useMutation({
+    // A read sent before this replacement may answer after it and would put
+    // the older draft back; cancel reads around the write so it cannot.
+    onMutate: () => cache.cancelQueries({ queryKey: orderKey }),
     mutationFn: (items: OrderItemInput[]) => source.replaceItems(id, items),
-    onSuccess: (confirmed) => {
-      cache.setQueryData(orderQueryOptions(source, id).queryKey, confirmed);
+    onSuccess: async (confirmed) => {
+      await cache.cancelQueries({ queryKey: orderKey });
+      cache.setQueryData(orderKey, confirmed);
       setInputError(null);
     },
     onSettled: () => {

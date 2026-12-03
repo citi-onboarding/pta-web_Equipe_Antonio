@@ -24,7 +24,8 @@ Added an API-backed order source and a labelled, tab-lifetime example source; ru
 - Search returns active products from the selected source. The seller adds, edits, combines, or removes lines with integer quantities of 1–9,999 and at most 50 distinct products. Requests send product codes and quantities, never prices.
 - Confirmed line subtotals, order total, available credit, and any over-limit amount are displayed in reais. Metre lines are marked for review without conversion.
 - A direct API draft visit reads the saved order again. Failed writes keep the last confirmed draft; failed or forbidden reads reveal no order details. Other roles and visitors cannot read the order through this route.
-- When both settings select examples, the demonstration uses invented identifiers, labels the data and does not make order HTTP requests. A sample draft disappears when its tab cache ends.
+- When both settings select examples, the demonstration uses invented identifiers, labels the data and does not make order HTTP requests. Any other combination uses API orders, so a real customer never gets a sample draft. A sample draft disappears when its tab cache ends.
+- Repeated activation of New order or Add while a request is pending sends one request. A draft read that answers after a confirmed replacement is discarded, so the next replacement keeps the confirmed lines.
 
 ## Impact
 
@@ -51,6 +52,7 @@ Commands used Node 22.23.5 and pnpm 12.5.1. The local Windows pnpm launcher was 
 | `pnpm exec playwright test e2e/order-editor.spec.ts`     | After Gate 2's keyboard-test correction, all 5 editor tests passed in 34.1 s at 390/1280 px in light/dark                                              |
 | `tasks/S2-03/check-example-provenance.ps1`               | 77 names/codes/words and 30 CNPJs derived from examples, compared with 24 text files and 2 spreadsheets; 0 matches                                     |
 | `git diff --check`                                       | Exit 0, no whitespace errors                                                                                                                           |
+| Review corrections (2026-12-03)                          | Red: older read and source-combination tests failed on their assertions; Green: 781 tests passed; each new test fails when its guard is removed        |
 
 The new editor screenshots were inspected at [390 light](screenshots/add-order-editor/order-editor-390-light.png), [390 dark](screenshots/add-order-editor/order-editor-390-dark.png), [1280 light](screenshots/add-order-editor/order-editor-1280-light.png), and [1280 dark](screenshots/add-order-editor/order-editor-1280-dark.png). The API contract and UI states also have MSW route tests. The Playwright test was added after the initial Green; its first run exposed an ambiguous locator and an invalid ARIA attribute. Gate 2 initially returned NÃO PASSA because provenance omitted CNPJs/distinctive words and keyboard coverage omitted update/remove. Both were corrected, affected checks reran, and the same independent reviewer returned PASSA in a limited recheck. The reviewer did not rerun the E2E tests or give human approval.
 
