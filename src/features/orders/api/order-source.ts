@@ -69,6 +69,8 @@ function normalize(text: string) {
 
 export function createExampleOrderSource(cache: QueryClient): OrderSource {
   const key = (id: string) => ["orders", "example", id];
+  // Sample drafts live only in this cache: keep them for the whole tab.
+  cache.setQueryDefaults(["orders", "example"], { gcTime: Infinity });
   const read = (id: string) => {
     const order = cache.getQueryData<Order>(key(id));
     if (!order) throw notFound(id);

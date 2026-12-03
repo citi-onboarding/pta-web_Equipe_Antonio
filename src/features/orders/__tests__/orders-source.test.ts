@@ -66,4 +66,16 @@ describe("order sources", () => {
     ).rejects.toMatchObject({ status: 404 });
     expect(requests).toEqual([]);
   });
+
+  it("keeps a sample draft while the tab cache would otherwise discard it", async () => {
+    const cache = new QueryClient({
+      defaultOptions: { queries: { gcTime: 0 } },
+    });
+    const source = createExampleOrderSource(cache);
+    const draft = await source.createDraft("EX-C-9001");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(source.getOrder(draft.id)).resolves.toMatchObject({
+      id: draft.id,
+    });
+  });
 });

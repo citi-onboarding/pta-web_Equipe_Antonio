@@ -26,6 +26,8 @@ Added an API-backed order source and a labelled, tab-lifetime example source; ru
 - A direct API draft visit reads the saved order again. Failed writes keep the last confirmed draft; failed or forbidden reads reveal no order details. Other roles and visitors cannot read the order through this route.
 - When both settings select examples, the demonstration uses invented identifiers, labels the data and does not make order HTTP requests. Any other combination uses API orders, so a real customer never gets a sample draft. A sample draft disappears when its tab cache ends.
 - Repeated activation of New order or Add while a request is pending sends one request. A draft read that answers after a confirmed replacement is discarded, so the next replacement keeps the confirmed lines.
+- A revisit shows a draft only after a new read answers. Refused creation or changes name the server's cause and products; after 403, 404 or 409 the order, or the customer record for an ineligible customer, is read again.
+- The over-limit warning follows `credit.exceedsCents`. Sample drafts stay for the whole tab. Keyboard focus stays on a line's update control and moves to the item list after a removal.
 
 ## Impact
 

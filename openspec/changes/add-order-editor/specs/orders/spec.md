@@ -19,6 +19,16 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 - **WHEN** a seller activates `+ Novo pedido` again before the first creation answers
 - **THEN** only one creation request is sent
 
+#### Scenario: Server refuses a new draft
+
+- **WHEN** creation answers 409 with type `customer-not-eligible`
+- **THEN** the seller sees that the customer cannot get an order now, with no invitation to retry, and the customer record is read again to show its reasons
+
+#### Scenario: Revisit shows only a fresh read
+
+- **WHEN** a seller returns to a draft that is still in the browser cache
+- **THEN** its details appear only after a new read answers, so a 403 or 404 never shows the cached order
+
 #### Scenario: Restricted route
 
 - **WHEN** a visitor, MANAGER, FINANCE or ADMIN opens `/pedidos/:id`
@@ -50,6 +60,11 @@ The portal SHALL search active products by a trimmed code or description of 2 to
 - **WHEN** a seller activates an add action again before the previous replacement answers
 - **THEN** only one replacement request is sent
 
+#### Scenario: Server refuses a change
+
+- **WHEN** a replacement answers 409 with type `order-not-draft`, or 422 with type `product-not-available` or `quantity-too-large`
+- **THEN** the message names the cause and every product code the server lists, and after 403, 404 or 409 the order is read again
+
 #### Scenario: Change or remove a line
 
 - **WHEN** a seller changes a valid quantity or removes a line
@@ -68,6 +83,11 @@ The portal SHALL show the confirmed total and current available credit together 
 
 - **WHEN** the server returns a line with `needsReview` true
 - **THEN** that line shows `Para revisão` and the received quantity and price stay unchanged
+
+#### Scenario: Server decides the over-limit warning
+
+- **WHEN** a confirmed order reports `credit.exceedsCents` above zero
+- **THEN** the warning shows that amount, and no warning appears when it is zero
 
 ### Requirement: Errors do not expose or invent an order
 
@@ -107,6 +127,11 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 - **WHEN** an API read or mutation fails
 - **THEN** its error appears without any invented order replacing it
 
+#### Scenario: Sample draft stays within the tab
+
+- **WHEN** a seller leaves a sample draft and returns to it later in the same tab
+- **THEN** the same sample draft is shown
+
 ### Requirement: Order editor remains usable across themes and widths
 
 The editor SHALL have labelled controls, text alongside status colors, keyboard access and no horizontal scrolling at phone and desktop widths in light and dark color schemes.
@@ -115,3 +140,8 @@ The editor SHALL have labelled controls, text alongside status colors, keyboard 
 
 - **WHEN** a seller uses the editor with a keyboard at 390 px or 1280 px in light or dark mode
 - **THEN** search, quantity, add, change and remove remain operable, warnings have text, the page has no horizontal overflow and automated WCAG 2 A/AA and 2.1 A/AA checks find no violations
+
+#### Scenario: Focus after a change or removal
+
+- **WHEN** a seller updates a line's quantity or removes a line with the keyboard
+- **THEN** focus stays on that line's update control after an update, and moves to the item list after a removal

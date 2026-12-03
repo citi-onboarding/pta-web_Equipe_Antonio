@@ -14,6 +14,7 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
 import { orderQueryKey } from "@/features/orders/queries/order-queries";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
@@ -51,6 +52,14 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
       cache.setQueryData(orderQueryKey(orderSource, order.id), order);
       void navigate(`/pedidos/${order.id}`);
     },
+    onError: (error) => {
+      // The record on screen is older than the server's decision: read it
+      // again so its reasons appear.
+      if (isCustomerNotEligible(error))
+        void cache.invalidateQueries({
+          queryKey: customerRecordQueryOptions(source, code ?? "").queryKey,
+        });
+    },
     onSettled: () => {
       creating.current = false;
     },
@@ -79,7 +88,13 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
             customer={record}
             canCreate={role === "SELLER"}
             creating={createDraft.isPending}
-            createError={createDraft.isError}
+            createError={
+              createDraft.error
+                ? isCustomerNotEligible(createDraft.error)
+                  ? "Este cliente não pode receber um pedido agora. Confira o motivo na ficha."
+                  : "Não foi possível criar o pedido. Tente novamente."
+                : null
+            }
             onCreate={() => {
               if (
                 creating.current ||

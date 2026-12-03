@@ -5,7 +5,8 @@ import { StatusChip } from "@/shared/ui/status-chip";
 import type { Order } from "../types/order";
 
 export function CreditSummary({ order }: { order: Order }) {
-  const overLimit = order.totalCents > order.credit.availableCents;
+  // The server decides credit; the warning follows its figure.
+  const overLimit = order.credit.exceedsCents > 0;
   return (
     <Card title="Resumo do pedido">
       <div className="flex flex-wrap items-end justify-between gap-4">

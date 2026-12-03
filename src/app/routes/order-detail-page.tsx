@@ -11,6 +11,10 @@ import {
   setLineQuantity,
 } from "@/features/orders/lib/order-lines";
 import {
+  needsOrderRead,
+  saveErrorMessage,
+} from "@/features/orders/lib/order-problems";
+import {
   orderQueryOptions,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
@@ -61,12 +65,19 @@ export function OrderDetailPage() {
       cache.setQueryData(orderKey, confirmed);
       setInputError(null);
     },
+    onError: (error) => {
+      if (needsOrderRead(error))
+        void cache.invalidateQueries({ queryKey: orderKey });
+    },
     onSettled: () => {
       saving.current = false;
     },
   });
 
-  const order = query.isError ? undefined : query.data;
+  // Only a read made since this page opened is shown, so a cached draft never
+  // appears before the server answers (for instance with 403 or 404).
+  const order =
+    query.isError || !query.isFetchedAfterMount ? undefined : query.data;
   function save(items: OrderItemInput[]) {
     if (saving.current || !order || order.status !== "DRAFT") return;
     saving.current = true;
@@ -152,10 +163,7 @@ export function OrderDetailPage() {
       onRemove={(code) => save(removeLine(currentItems(), code))}
       saving={mutation.isPending}
       error={
-        inputError ??
-        (mutation.isError
-          ? "Não foi possível salvar o pedido. Confira os itens e tente novamente."
-          : null)
+        inputError ?? (mutation.error ? saveErrorMessage(mutation.error) : null)
       }
     />
   );

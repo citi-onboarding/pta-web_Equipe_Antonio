@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -321,21 +321,13 @@ describe("order flow", () => {
     let current = order();
     const writes: unknown[] = [];
     let reads = 0;
-    let answerFirstRead!: () => void;
-    const firstRead = new Promise<void>(
-      (resolve) => (answerFirstRead = resolve),
-    );
+    let answerLateRead!: () => void;
+    const lateRead = new Promise<void>((resolve) => (answerLateRead = resolve));
     server.use(
-      http.get(`${origin}/api/v1/customers/C0007`, () =>
-        HttpResponse.json(customer),
-      ),
-      http.post(`${origin}/api/v1/orders`, () =>
-        HttpResponse.json(order(), { status: 201 }),
-      ),
       http.get(`${origin}/api/v1/orders/:id`, async () => {
         reads += 1;
         const snapshot = current;
-        if (reads === 1) await firstRead;
+        if (reads === 2) await lateRead;
         return HttpResponse.json(snapshot);
       }),
       http.get(`${origin}/api/v1/products`, () =>
@@ -357,11 +349,12 @@ describe("order flow", () => {
         return HttpResponse.json(current);
       }),
     );
-    renderPortal("SELLER", "/clientes/C0007");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "+ Novo pedido" }),
-    );
+    renderPortal("SELLER", `/pedidos/${id}`);
     await screen.findByRole("heading", { name: "Pedido em montagem" });
+    // A reconnection reads the draft again in the background.
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+    await waitFor(() => expect(reads).toBe(2));
     await userEvent.type(
       screen.getByRole("searchbox", { name: "Buscar produto" }),
       "cabo",
@@ -376,7 +369,7 @@ describe("order flow", () => {
     );
     const summary = screen.getByRole("region", { name: "Resumo do pedido" });
     await waitFor(() => expect(summary).toHaveTextContent("R$ 756,00"));
-    answerFirstRead();
+    answerLateRead();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(summary).toHaveTextContent("R$ 756,00");
     await userEvent.click(
@@ -651,5 +644,197 @@ describe("order flow", () => {
       await screen.findByRole("heading", { name: "Entrar no portal" }),
     ).toBeVisible();
     expect(reads).toBe(0);
+  });
+});
+
+describe("order flow after review", () => {
+  async function addCable(quantity = "40") {
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    await screen.findByText("Cabo de teste");
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      quantity,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+  }
+
+  it("explains a refused new draft and reads the customer record again", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () => {
+        reads += 1;
+        return HttpResponse.json(
+          reads === 1
+            ? customer
+            : {
+                ...customer,
+                status: "BLOQUEADO",
+                newOrder: { allowed: false, reasons: ["CUSTOMER_BLOCKED"] },
+              },
+        );
+      }),
+      http.post(`${origin}/api/v1/orders`, () =>
+        HttpResponse.json(
+          {
+            type: "https://node-boilerplate.dev/problems/customer-not-eligible",
+            title: "Customer not eligible",
+            status: 409,
+            reasons: ["CUSTOMER_BLOCKED"],
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPortal("SELLER", "/clientes/C0007");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "+ Novo pedido" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Este cliente não pode receber um pedido agora. Confira o motivo na ficha.",
+    );
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Tente novamente");
+    await waitFor(() => expect(reads).toBe(2));
+    expect(
+      await screen.findByRole("button", { name: "+ Novo pedido" }),
+    ).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("names the cause and products when the server refuses a change", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [product] }),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, () =>
+        HttpResponse.json(
+          {
+            type: "https://node-boilerplate.dev/problems/product-not-available",
+            title: "Product not available",
+            status: 422,
+            productCodes: ["P00012"],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await addCable();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Produto indisponível para pedido: P00012.",
+    );
+  });
+
+  it("reads the order again when it is no longer a draft", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => {
+        reads += 1;
+        return HttpResponse.json(
+          reads === 1 ? order() : { ...order(), status: "SENDING" },
+        );
+      }),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [product] }),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, () =>
+        HttpResponse.json(
+          {
+            type: "https://node-boilerplate.dev/problems/order-not-draft",
+            title: "Order not draft",
+            status: 409,
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await addCable();
+    expect(
+      await screen.findByText("Este pedido não está mais em montagem."),
+    ).toBeVisible();
+    await waitFor(() => expect(reads).toBe(2));
+  });
+
+  it("never shows a cached draft before a revisit read answers", async () => {
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    let reads = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, async () => {
+        reads += 1;
+        if (reads === 1) return HttpResponse.json(order());
+        await held;
+        return HttpResponse.json({}, { status: 403 });
+      }),
+    );
+    const { router } = renderPortal("SELLER", `/pedidos/${id}`);
+    expect(await screen.findByText(/Customer Seven/)).toBeVisible();
+    await router.navigate("/clientes");
+    await waitFor(() =>
+      expect(screen.queryByText(/Customer Seven/)).toBeNull(),
+    );
+    await router.navigate(`/pedidos/${id}`);
+    await waitFor(() => expect(reads).toBe(2));
+    expect(screen.queryByText(/Customer Seven/)).toBeNull();
+    answer();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Você não tem acesso a este pedido.",
+    );
+    expect(screen.queryByText(/Customer Seven/)).toBeNull();
+  });
+
+  it("follows the server's over-limit figure", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({
+          ...order([item(40)], 100_000),
+          credit: { availableCents: 100_000, exceedsCents: 5_000 },
+        }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    expect(await screen.findByText("Acima do limite disponível")).toBeVisible();
+    expect(screen.getByText(/excede o limite em R\$ 50,00/)).toBeVisible();
+  });
+
+  it("keeps focus on update and moves it to the list after removal", async () => {
+    let current = order([item(40)]);
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(current)),
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        const body = (await request.json()) as {
+          items: { productCode: string; quantity: number }[];
+        };
+        current = order(body.items.map((entry) => item(entry.quantity)));
+        return HttpResponse.json(current);
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "41");
+    const update = screen.getByRole("button", { name: "Atualizar P00012" });
+    await userEvent.click(update);
+    expect(await screen.findAllByText("R$ 774,90")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Atualizar P00012" }),
+    ).toHaveFocus();
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantidade de P00012" }),
+    ).toHaveValue(41);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remover P00012" }),
+    );
+    expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
+    expect(document.activeElement).toHaveTextContent("Nenhum item no pedido.");
   });
 });

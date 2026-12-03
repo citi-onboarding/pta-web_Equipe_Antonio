@@ -8,13 +8,13 @@ export function NewOrderBlock({
   customer,
   canCreate,
   creating = false,
-  createError = false,
+  createError = null,
   onCreate,
 }: {
   customer: CustomerRecord;
   canCreate: boolean;
   creating?: boolean;
-  createError?: boolean;
+  createError?: string | null;
   onCreate: () => void;
 }) {
   const descriptionId = useId();
@@ -47,9 +47,7 @@ export function NewOrderBlock({
           <p key={message}>{message}</p>
         ))}
       </div>
-      {createError ? (
-        <p role="alert">Não foi possível criar o pedido. Tente novamente.</p>
-      ) : null}
+      {createError ? <p role="alert">{createError}</p> : null}
     </div>
   );
 }

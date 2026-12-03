@@ -19,6 +19,8 @@
 
 - [x] 3.4 Discard order reads that answer after a confirmed replacement and use sample orders only when both source settings are `example`.
 
+- [x] 3.5 Name server refusals, read the order or record again when the server says so, show only reads made since the page opened, follow the server's over-limit figure, keep sample drafts for the tab and keep keyboard focus after a change or removal.
+
 ## 4. Refactor
 
 - [x] 4.1 Simplify duplicated line handling and state messages without changing behavior; rerun affected tests.
