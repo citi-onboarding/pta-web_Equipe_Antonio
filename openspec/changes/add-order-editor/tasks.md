@@ -1,0 +1,28 @@
+## 1. SDD
+
+- [ ] 1.1 Validate proposal, order and customer-lookup delta specs, design, and the S2-02 OpenAPI; record Gate 1.
+
+## 2. Red
+
+- [ ] 2.1 Write failing API/schema and source-selection tests for authenticated calls, no price in the request, invalid responses, and example behavior.
+- [ ] 2.2 Write failing interaction tests for creation, seller route guard, product search, quantity and 50-line limits, confirmed totals/credit, failed requests and revisit.
+- [ ] 2.3 Write a failing Playwright + axe route test for keyboard operation and the two color schemes.
+- [ ] 2.4 Add a local automated provenance comparison for unchanged customer samples and new product samples against the supplied client materials; record zero matches.
+
+## 3. Green
+
+- [ ] 3.1 Implement API and example sources, schemas, query keys and mutation orchestration to pass the data tests.
+- [ ] 3.2 Enable the eligible seller action, add the seller route and editor, and pass the interaction tests.
+- [ ] 3.3 Complete the visible design using DistriLux tokens and shared components; pass the Playwright test.
+
+## 4. Refactor
+
+- [ ] 4.1 Simplify duplicated line handling and state messages without changing behavior; rerun affected tests.
+- [ ] 4.2 Review phone and desktop layouts in light and dark themes using citi-distrilux-design and axe.
+
+## 5. Consolidation
+
+- [ ] 5.1 Run format:check, verify, test:coverage, build, test:e2e and strict OpenSpec validation; record real output.
+- [ ] 5.2 Write the change summary and evaluate an ADR; record Gate 2 independent review and fixes.
+- [ ] 5.3 Update `.env.example` and README with `VITE_ORDERS_SOURCE` and coordinated seller customer-source behavior; verify the examples and docs against the env tests.
+- [ ] 5.4 Prepare the PR body and research plan without opening or sending it; leave archive for separate authorization.
