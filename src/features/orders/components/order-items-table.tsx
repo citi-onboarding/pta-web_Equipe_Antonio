@@ -12,18 +12,21 @@ function OrderItemRow({
   onQuantity,
   onRemove,
   busy,
+  failedSaves,
 }: {
   item: OrderItem;
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
   busy: boolean;
+  failedSaves: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
   // The row stays mounted so keyboard focus survives a confirmed change; only
-  // the field follows the quantity the server confirmed.
+  // the field follows the quantity the server confirmed, also after the
+  // server refuses or cannot confirm a replacement.
   useEffect(() => {
     if (input.current) input.current.value = String(item.quantity);
-  }, [item.quantity]);
+  }, [item.quantity, failedSaves]);
 
   return (
     <li className="border-line grid min-w-0 gap-3 border-b pb-4 last:border-0 last:pb-0">
@@ -83,11 +86,13 @@ export function OrderItemsTable({
   onQuantity,
   onRemove,
   busy,
+  failedSaves,
 }: {
   items: OrderItem[];
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
   busy: boolean;
+  failedSaves: number;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const removing = useRef<string | null>(null);
@@ -112,6 +117,7 @@ export function OrderItemsTable({
                 key={item.productCode}
                 item={item}
                 busy={busy}
+                failedSaves={failedSaves}
                 onQuantity={onQuantity}
                 onRemove={(code) => {
                   removing.current = code;

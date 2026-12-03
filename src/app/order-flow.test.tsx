@@ -1029,4 +1029,53 @@ describe("order flow after the manager review", () => {
     expect(screen.getAllByText("R$ 756,00")).toHaveLength(2);
     expect(reads).toBe(1);
   });
+
+  it("returns a refused quantity to the confirmed one and keeps an invalid entry", async () => {
+    const writes: unknown[] = [];
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json(order([item(40)])),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        writes.push(await request.json());
+        return HttpResponse.json(
+          {
+            type: "https://node-boilerplate.dev/problems/product-not-available",
+            title: "Product not available",
+            status: 422,
+            productCodes: ["P00012"],
+          },
+          { status: 422 },
+        );
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "60");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Atualizar P00012" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Produto indisponível para pedido: P00012.",
+    );
+    expect(writes).toEqual([
+      { items: [{ productCode: "P00012", quantity: 60 }] },
+    ]);
+    await waitFor(() => expect(quantity).toHaveValue(40));
+    expect(screen.getByText("Subtotal:")).toHaveTextContent("R$ 756,00");
+
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "0");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Atualizar P00012" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Informe uma quantidade inteira de 1 a 9.999.",
+    );
+    expect(quantity).toHaveValue(0);
+    expect(writes).toHaveLength(1);
+  });
 });

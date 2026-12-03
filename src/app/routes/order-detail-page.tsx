@@ -84,6 +84,9 @@ function OrderDraft({ id }: { id: string }) {
     accessError: ApiError | null;
     dataUpdateCount: number | undefined;
   } | null>(null);
+  // Counts refused or unconfirmed replacements so the quantity fields return
+  // to the confirmed draft even when the confirmed quantity did not change.
+  const [failedSaves, setFailedSaves] = useState(0);
   const saving = useRef(false);
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
@@ -97,6 +100,7 @@ function OrderDraft({ id }: { id: string }) {
       setInputError(null);
     },
     onError: (error) => {
+      setFailedSaves((count) => count + 1);
       const accessError = isOrderAccessError(error) ? error : null;
       if (accessError || isUnconfirmedReplacement(error)) {
         setRecovery({
@@ -206,6 +210,7 @@ function OrderDraft({ id }: { id: string }) {
       onRemove={(code) => save(removeLine(currentItems(), code))}
       saving={mutation.isPending}
       recovering={recovering}
+      failedSaves={failedSaves}
       error={
         inputError ?? (mutation.error ? saveErrorMessage(mutation.error) : null)
       }

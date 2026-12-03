@@ -21,6 +21,7 @@ export function OrderEditor({
   onRemove,
   saving,
   recovering,
+  failedSaves,
   error,
 }: {
   order: Order;
@@ -36,6 +37,7 @@ export function OrderEditor({
   onRemove: (code: string) => void;
   saving: boolean;
   recovering: boolean;
+  failedSaves: number;
   error: string | null;
 }) {
   const busy = saving || recovering || order.status !== "DRAFT";
@@ -84,6 +86,7 @@ export function OrderEditor({
         onQuantity={onQuantity}
         onRemove={onRemove}
         busy={busy}
+        failedSaves={failedSaves}
       />
       <CreditSummary order={order} />
     </div>
