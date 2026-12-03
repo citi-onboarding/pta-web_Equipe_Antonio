@@ -1078,4 +1078,20 @@ describe("order flow after the manager review", () => {
     expect(quantity).toHaveValue(0);
     expect(writes).toHaveLength(1);
   });
+
+  it("titles an order that is no longer a draft as Pedido", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({ ...order([item(2)]), status: "SENT" }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    expect(
+      await screen.findByText("Este pedido não está mais em montagem."),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Pedido" })).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Pedido em montagem" }),
+    ).not.toBeInTheDocument();
+  });
 });

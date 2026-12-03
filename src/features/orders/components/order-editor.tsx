@@ -49,7 +49,9 @@ export function OrderEditor({
       >
         ← Ficha do cliente
       </Link>
-      <PageHeading title="Pedido em montagem" />
+      <PageHeading
+        title={order.status === "DRAFT" ? "Pedido em montagem" : "Pedido"}
+      />
       <p className="text-ink-muted">
         {order.customer.companyName} ·{" "}
         <span className="tabular-nums">{order.customer.code}</span>
