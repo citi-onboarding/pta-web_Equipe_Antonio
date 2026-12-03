@@ -24,9 +24,27 @@ export function isCustomerNotEligible(error: Error): boolean {
   return orderProblem(error)?.type === "customer-not-eligible";
 }
 
+export function isOrderAccessError(
+  error: Error,
+): error is ApiError & { status: 403 | 404 } {
+  return (
+    error instanceof ApiError && (error.status === 403 || error.status === 404)
+  );
+}
+
+export function isUnconfirmedReplacement(error: Error): boolean {
+  return (
+    !(error instanceof ApiError) || error.status === 408 || error.status >= 500
+  );
+}
+
 /** Whether the order must be read again to show what the server now holds. */
 export function needsOrderRead(error: Error): boolean {
-  return error instanceof ApiError && [403, 404, 409].includes(error.status);
+  return (
+    isOrderAccessError(error) ||
+    isUnconfirmedReplacement(error) ||
+    (error instanceof ApiError && error.status === 409)
+  );
 }
 
 export function saveErrorMessage(error: Error): string {
@@ -34,6 +52,8 @@ export function saveErrorMessage(error: Error): string {
     return "Você não tem acesso a este pedido.";
   if (error instanceof ApiError && error.status === 404)
     return "Pedido não encontrado.";
+  if (isUnconfirmedReplacement(error))
+    return "Não foi possível confirmar se o pedido foi salvo.";
   const problem = orderProblem(error);
   const codes = problem?.productCodes.join(", ");
   if (problem?.type === "order-not-draft")

@@ -68,6 +68,14 @@ for (const width of [390, 1280]) {
       await expect(add).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page.getByText("Para revisão")).toBeVisible();
+      await addQuantity.fill("0");
+      await addQuantity.focus();
+      await page.keyboard.press("Tab");
+      await expect(add).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("alert")).toHaveText(
+        "Informe uma quantidade inteira de 1 a 9.999.",
+      );
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,

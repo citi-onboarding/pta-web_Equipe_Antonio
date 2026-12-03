@@ -11,6 +11,8 @@ import {
   setLineQuantity,
 } from "@/features/orders/lib/order-lines";
 import {
+  isOrderAccessError,
+  isUnconfirmedReplacement,
   needsOrderRead,
   saveErrorMessage,
 } from "@/features/orders/lib/order-problems";
@@ -45,16 +47,25 @@ function lineError(
 
 export function OrderDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
+  return <OrderDraft key={id} id={id} />;
+}
+
+function OrderDraft({ id }: { id: string }) {
   const source = useOrdersSource();
   const cache = useQueryClient();
-  const query = useQuery(orderQueryOptions(source, id));
+  const orderOptions = orderQueryOptions(source, id);
+  const orderKey = orderOptions.queryKey;
+  const query = useQuery(orderOptions);
   const [search, setSearch] = useState("");
   const settledSearch = useDebouncedValue(search, 300).trim();
   const searchReady = search.trim() === settledSearch;
   const products = useQuery(productsQueryOptions(source, settledSearch));
   const [inputError, setInputError] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState<{
+    accessError: ApiError | null;
+    dataUpdateCount: number | undefined;
+  } | null>(null);
   const saving = useRef(false);
-  const orderKey = orderQueryOptions(source, id).queryKey;
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
@@ -63,9 +74,17 @@ export function OrderDetailPage() {
     onSuccess: async (confirmed) => {
       await cache.cancelQueries({ queryKey: orderKey });
       cache.setQueryData(orderKey, confirmed);
+      setRecovery(null);
       setInputError(null);
     },
     onError: (error) => {
+      const accessError = isOrderAccessError(error) ? error : null;
+      if (accessError || isUnconfirmedReplacement(error)) {
+        setRecovery({
+          accessError,
+          dataUpdateCount: cache.getQueryState(orderKey)?.dataUpdateCount,
+        });
+      }
       if (needsOrderRead(error))
         void cache.invalidateQueries({ queryKey: orderKey });
     },
@@ -74,12 +93,19 @@ export function OrderDetailPage() {
     },
   });
 
+  // A successful read advances the count even when the server returns the
+  // same draft. An in-flight or failed read cannot unlock further edits.
+  const recovering =
+    recovery !== null &&
+    recovery.dataUpdateCount === cache.getQueryState(orderKey)?.dataUpdateCount;
+  const readFailure = query.error ?? (recovering ? recovery.accessError : null);
   // Only a read made since this page opened is shown, so a cached draft never
   // appears before the server answers (for instance with 403 or 404).
   const order =
-    query.isError || !query.isFetchedAfterMount ? undefined : query.data;
+    readFailure || !query.isFetchedAfterMount ? undefined : query.data;
   function save(items: OrderItemInput[]) {
-    if (saving.current || !order || order.status !== "DRAFT") return;
+    if (saving.current || recovering || !order || order.status !== "DRAFT")
+      return;
     saving.current = true;
     setInputError(null);
     mutation.mutate(items);
@@ -123,13 +149,10 @@ export function OrderDetailPage() {
     return (
       <div className="grid justify-items-start gap-4">
         <PageHeading title="Pedido" />
-        {query.isError ? (
+        {readFailure ? (
           <div role="alert" className="grid justify-items-start gap-3">
-            <p>{readError(query.error)}</p>
-            {!(
-              query.error instanceof ApiError &&
-              [403, 404].includes(query.error.status)
-            ) ? (
+            <p>{readError(readFailure)}</p>
+            {!isOrderAccessError(readFailure) ? (
               <Button variant="secondary" onClick={() => void query.refetch()}>
                 Tentar novamente
               </Button>
@@ -162,6 +185,7 @@ export function OrderDetailPage() {
       onQuantity={changeQuantity}
       onRemove={(code) => save(removeLine(currentItems(), code))}
       saving={mutation.isPending}
+      recovering={recovering}
       error={
         inputError ?? (mutation.error ? saveErrorMessage(mutation.error) : null)
       }
