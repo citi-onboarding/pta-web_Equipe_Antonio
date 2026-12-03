@@ -59,7 +59,7 @@ The new editor screenshots were inspected at [390 light](screenshots/add-order-e
 - [Proposal](../../openspec/changes/add-order-editor/proposal.md), [order spec](../../openspec/changes/add-order-editor/specs/orders/spec.md), [customer delta](../../openspec/changes/add-order-editor/specs/customer-lookup/spec.md), [design](../../openspec/changes/add-order-editor/design.md), and [tasks](../../openspec/changes/add-order-editor/tasks.md).
 - Task, prompt, gate records, and provenance script remain in the workspace `tasks/S2-03/` outside this repository.
 - ADR: Not applicable. The source coordination is a local, reversible build selection using the existing source pattern; it does not establish a new durable boundary, data contract, provider, or security invariant.
-- OpenSpec archive: pending separate authorization. Human review, CI, and release: pending.
+- OpenSpec archive: pending separate authorization. PR [#26](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/26) has green CI; human review, merge, and release remain pending.
 
 ## Usage
 
@@ -67,4 +67,4 @@ With `VITE_ORDERS_SOURCE=api` (default), sign in as a seller, open an eligible c
 
 ## Implementation notes
 
-API persistence depends on the S2-02 backend and a valid seller session; browser storage is not used for draft data. The sample source keeps drafts only in TanStack Query memory. The build emits a non-blocking chunk-size warning. The CI suite, human approval, and deployment were not run from this local branch.
+API persistence depends on the S2-02 backend and a valid seller session; browser storage is not used for draft data. The sample source keeps drafts only in TanStack Query memory. The build emits a non-blocking chunk-size warning. CI ran on the published PR; no live backend verification, human approval, or deployment was performed in this session.
