@@ -23,6 +23,6 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run format:check, verify, test:coverage, build, test:e2e and strict OpenSpec validation; record real output.
-- [ ] 5.2 Write the change summary and evaluate an ADR; record Gate 2 independent review and fixes.
+- [x] 5.2 Write the change summary and evaluate an ADR; record Gate 2 independent review and fixes.
 - [x] 5.3 Update `.env.example` and README with `VITE_ORDERS_SOURCE` and coordinated seller customer-source behavior; verify the examples and docs against the env tests.
-- [ ] 5.4 Prepare the PR body and research plan without opening or sending it; leave archive for separate authorization.
+- [x] 5.4 Prepare the PR body and research plan without opening or sending it; leave archive for separate authorization.

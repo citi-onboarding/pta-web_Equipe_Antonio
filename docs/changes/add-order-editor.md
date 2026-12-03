@@ -28,7 +28,7 @@ Added an API-backed order source and a labelled, tab-lifetime example source; ru
 
 ## Impact
 
-The new seller route and customer-record action are user-visible. The protected order API contract from S2-02 is consumed without backend changes. `VITE_ORDERS_SOURCE=api|example` is a public build setting with `api` as default; production builds must provide the intended value before deployment. Existing customer samples have new URL codes, affecting only example-mode links. No migration, secret, new dependency, or native runtime change. The code follows the app → features → shared boundary. Review risk is high because the screen shows credit and enforces role access in the portal; server authorization remains authoritative.
+The new seller route and customer-record action are user-visible. The protected order API contract from S2-02 is consumed without backend changes. `VITE_ORDERS_SOURCE=api|example` is a public build setting with `api` as default; production builds must provide the intended value before deployment. Existing customer samples have new URL codes, affecting only example-mode links. No migration, secret, new dependency, or native runtime change. The code follows the app → features → shared boundary. Review risk is medium as specified in S2-03: the screen displays commercial data, while server authorization and credit decisions remain authoritative.
 
 ## Validations executed
 
@@ -52,7 +52,7 @@ Commands used Node 22.23.5 and pnpm 12.5.1. The local Windows pnpm launcher was 
 | `tasks/S2-03/check-example-provenance.ps1`               | 77 names/codes/words and 30 CNPJs derived from examples, compared with 24 text files and 2 spreadsheets; 0 matches                                     |
 | `git diff --check`                                       | Exit 0, no whitespace errors                                                                                                                           |
 
-The new editor screenshots were inspected at [390 light](screenshots/add-order-editor/order-editor-390-light.png), [390 dark](screenshots/add-order-editor/order-editor-390-dark.png), [1280 light](screenshots/add-order-editor/order-editor-1280-light.png), and [1280 dark](screenshots/add-order-editor/order-editor-1280-dark.png). The API contract and UI states also have MSW route tests. The Playwright test was added after the initial Green; its first run exposed an ambiguous locator and an invalid ARIA attribute. Gate 2 then required keyboard update/remove coverage in all four visual configurations; the focused five-test rerun passed.
+The new editor screenshots were inspected at [390 light](screenshots/add-order-editor/order-editor-390-light.png), [390 dark](screenshots/add-order-editor/order-editor-390-dark.png), [1280 light](screenshots/add-order-editor/order-editor-1280-light.png), and [1280 dark](screenshots/add-order-editor/order-editor-1280-dark.png). The API contract and UI states also have MSW route tests. The Playwright test was added after the initial Green; its first run exposed an ambiguous locator and an invalid ARIA attribute. Gate 2 initially returned NÃO PASSA because provenance omitted CNPJs/distinctive words and keyboard coverage omitted update/remove. Both were corrected, affected checks reran, and the same independent reviewer returned PASSA in a limited recheck. The reviewer did not rerun the E2E tests or give human approval.
 
 ## Related artifacts
 
