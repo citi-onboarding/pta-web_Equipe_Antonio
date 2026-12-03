@@ -32,7 +32,7 @@ The new seller route and customer-record action are user-visible. The protected 
 
 ## Validations executed
 
-Commands used Node 22.23.5 and pnpm 12.5.1. The local Windows pnpm launcher was broken, so commands invoked the pinned pnpm script through Node 22. The final E2E run used a prebuilt example bundle and a direct Vite preview command in a temporary local Playwright configuration; the tracked command was restored afterward.
+Commands used Node 22.23.5 and pnpm 12.5.1. The local Windows pnpm launcher was broken, so commands invoked the pinned pnpm script through Node 22. The E2E runs used a prebuilt example bundle and a direct Vite preview command in a temporary local Playwright configuration; the tracked command was restored afterward.
 
 | Gate                                                     | Actual result                                                                                                                                          |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -48,10 +48,11 @@ Commands used Node 22.23.5 and pnpm 12.5.1. The local Windows pnpm launcher was 
 | Example build and `pnpm exec playwright test`            | 149 Chromium tests passed in 3.7 min, including the five new editor scenarios and four axe/layout combinations; exit 0 after ending the preview server |
 | `docker build -t distrilux-web:s2-03-check .`            | Built successfully, exit 0                                                                                                                             |
 | Temporary image HTTP check                               | `/health.json` returned 200 with `Cache-Control: no-store`; `/pedidos/qualquer-id` returned 200 HTML through SPA fallback; container stopped           |
-| `tasks/S2-03/check-example-provenance.ps1`               | 65 example identifiers compared with 24 text files and 2 spreadsheets; 0 matches                                                                       |
+| `pnpm exec playwright test e2e/order-editor.spec.ts`     | After Gate 2's keyboard-test correction, all 5 editor tests passed in 34.1 s at 390/1280 px in light/dark                                              |
+| `tasks/S2-03/check-example-provenance.ps1`               | 77 names/codes/words and 30 CNPJs derived from examples, compared with 24 text files and 2 spreadsheets; 0 matches                                     |
 | `git diff --check`                                       | Exit 0, no whitespace errors                                                                                                                           |
 
-The new editor screenshots were inspected at [390 light](screenshots/add-order-editor/order-editor-390-light.png), [390 dark](screenshots/add-order-editor/order-editor-390-dark.png), [1280 light](screenshots/add-order-editor/order-editor-1280-light.png), and [1280 dark](screenshots/add-order-editor/order-editor-1280-dark.png). The API contract and UI states also have MSW route tests. The Playwright test was added after the initial Green; its first run exposed an ambiguous locator and an invalid ARIA attribute, both corrected before the passing run.
+The new editor screenshots were inspected at [390 light](screenshots/add-order-editor/order-editor-390-light.png), [390 dark](screenshots/add-order-editor/order-editor-390-dark.png), [1280 light](screenshots/add-order-editor/order-editor-1280-light.png), and [1280 dark](screenshots/add-order-editor/order-editor-1280-dark.png). The API contract and UI states also have MSW route tests. The Playwright test was added after the initial Green; its first run exposed an ambiguous locator and an invalid ARIA attribute. Gate 2 then required keyboard update/remove coverage in all four visual configurations; the focused five-test rerun passed.
 
 ## Related artifacts
 

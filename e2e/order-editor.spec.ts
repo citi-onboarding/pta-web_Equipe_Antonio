@@ -55,12 +55,18 @@ for (const width of [390, 1280]) {
       await page
         .getByRole("searchbox", { name: "Buscar produto" })
         .fill("cabo");
-      await page
-        .getByRole("spinbutton", { name: "Quantidade para adicionar" })
-        .fill("2");
-      await page
-        .getByRole("button", { name: "Adicionar Cabo de demonstração" })
-        .click();
+      const add = page.getByRole("button", {
+        name: "Adicionar Cabo de demonstração",
+      });
+      await expect(add).toBeVisible();
+      const addQuantity = page.getByRole("spinbutton", {
+        name: "Quantidade para adicionar",
+      });
+      await addQuantity.fill("2");
+      await addQuantity.focus();
+      await page.keyboard.press("Tab");
+      await expect(add).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(page.getByText("Para revisão")).toBeVisible();
       expect(
         await page.evaluate(
@@ -75,6 +81,29 @@ for (const width of [390, 1280]) {
         path: testInfo.outputPath(`order-editor-${width}-${colorScheme}.png`),
         fullPage: true,
       });
+
+      const editQuantity = page.getByRole("spinbutton", {
+        name: "Quantidade de EX-P-001",
+      });
+      await editQuantity.fill("3");
+      await editQuantity.focus();
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name: "Atualizar EX-P-001" }),
+      ).toBeFocused();
+      await page.keyboard.press("Enter");
+      const summary = page.getByRole("region", { name: "Resumo do pedido" });
+      await expect(summary).toContainText("R$ 30,00");
+
+      await editQuantity.focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name: "Remover EX-P-001" }),
+      ).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Nenhum item no pedido.")).toBeVisible();
+      await expect(summary).toContainText("R$ 0,00");
     });
   }
 }
