@@ -74,7 +74,7 @@ All frontend environment values are public and embedded during `vite build`:
 
 `VITE_CUSTOMER_LOOKUP_SOURCE` accepts only `example` and `api`. To enable real customer data after the API is deployed and session authentication is ready, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](#delivery-on-vercel)).
 
-`VITE_ORDERS_SOURCE` accepts only `api` and `example` and defaults to `api`. In the seller's order flow, customer reads use the API whenever orders use the API, even if `VITE_CUSTOMER_LOOKUP_SOURCE` is `example`. Sample customers and sample orders appear together only when both settings are `example`; sample drafts are for demonstration and do not survive closing the tab. The API mode uses the server draft and does not fall back to samples after an error.
+`VITE_ORDERS_SOURCE` accepts only `api` and `example` and defaults to `api`. In the seller's order flow, customer reads use the API whenever orders use the API, even if `VITE_CUSTOMER_LOOKUP_SOURCE` is `example`. Sample customers and sample orders appear together only when both settings are `example`; with any other combination, orders use the API; sample drafts are for demonstration and do not survive closing the tab. The API mode uses the server draft and does not fall back to samples after an error.
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 

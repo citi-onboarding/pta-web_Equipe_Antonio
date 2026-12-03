@@ -12,7 +12,13 @@ import { PortalClientsContext } from "./session/portal-clients";
 export function useOrdersSource() {
   const cache = useQueryClient();
   const clients = useContext(PortalClientsContext);
-  const kind = env.VITE_ORDERS_SOURCE;
+  // Sample orders only go with sample customers, so a real customer code is
+  // never turned into a demonstration draft.
+  const kind =
+    env.VITE_ORDERS_SOURCE === "example" &&
+    env.VITE_CUSTOMER_LOOKUP_SOURCE === "example"
+      ? "example"
+      : "api";
   return useMemo(() => {
     if (kind === "example") return createExampleOrderSource(cache);
     if (!clients) throw new Error("Portal API clients are missing.");

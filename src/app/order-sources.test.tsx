@@ -74,6 +74,20 @@ describe("seller order source coordination", () => {
     expect(result.current.orders.kind).toBe("example");
   });
 
+  it("never builds sample orders for API customers", () => {
+    modes.orders = "example";
+    modes.customers = "api";
+    const { result } = renderHook(
+      () => ({
+        customers: useCustomerLookupSource("SELLER"),
+        orders: useOrdersSource(),
+      }),
+      { wrapper },
+    );
+    expect(result.current.customers.kind).toBe("api");
+    expect(result.current.orders.kind).toBe("api");
+  });
+
   it("keeps manager customer samples independent of the seller order flow", () => {
     const { result } = renderHook(() => useCustomerLookupSource("MANAGER"), {
       wrapper,
