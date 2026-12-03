@@ -35,7 +35,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await page.keyboard.press("Tab");
   await expect(customer).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/clientes\/C9001$/);
+  await expect(page).toHaveURL(/\/clientes\/EX-C-9001$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Obras Pitanga Ltda" }),
   ).toBeVisible();
@@ -51,13 +51,13 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await page.keyboard.press("Tab");
   await expect(order).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/clientes\/C9001$/);
+  await expect(page).toHaveURL(/\/clientes\/EX-C-9001$/);
   const storage = await page.evaluate(() => ({
     local: Object.keys(localStorage),
     session: Object.keys(sessionStorage),
   }));
   expect(storage).toEqual({ local: [], session: [sessionStorageKey] });
-  await page.goto("/clientes/C9999");
+  await page.goto("/clientes/EX-C-9999");
   await expect(
     page.getByText("Você não tem acesso a este cliente."),
   ).toBeVisible();

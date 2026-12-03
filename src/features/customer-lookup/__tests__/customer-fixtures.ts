@@ -1,6 +1,6 @@
 export function customerSummaryFixture() {
   return {
-    code: "C9001",
+    code: "EX-C-9001",
     companyName: "Obras Pitanga Ltda",
     cnpj: "12345678000190",
     city: "Recife",

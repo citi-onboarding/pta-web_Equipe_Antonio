@@ -25,7 +25,7 @@ describe("order sources", () => {
         getAuthHeaders: () => ({ Authorization: "Bearer test-seller" }),
       }),
     );
-    await expect(source.createDraft("C9005")).rejects.toMatchObject({
+    await expect(source.createDraft("EX-C-9005")).rejects.toMatchObject({
       status: 503,
     });
     expect(requests).toEqual(["Bearer test-seller"]);
@@ -47,10 +47,10 @@ describe("order sources", () => {
         expect.objectContaining({ unit: "M", listPriceCents: 1000 }),
       ]),
     );
-    const created = await source.createDraft("C9005");
+    const created = await source.createDraft("EX-C-9005");
     expect(created).toMatchObject({
       status: "DRAFT",
-      customer: { code: "C9005" },
+      customer: { code: "EX-C-9005" },
       items: [],
     });
     const updated = await source.replaceItems(created.id, [

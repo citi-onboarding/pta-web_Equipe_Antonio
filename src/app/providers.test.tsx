@@ -342,7 +342,7 @@ describe("AppProviders", () => {
 
   it.each([
     ["search", "/clientes"],
-    ["record", "/clientes/C9001"],
+    ["record", "/clientes/EX-C-9001"],
   ] as const)(
     "ends the session after a protected customer %s request returns 401",
     async (requestKind, path) => {
@@ -427,7 +427,7 @@ describe("AppProviders", () => {
           ? HttpResponse.json({
               customers: [
                 {
-                  code: "C9001",
+                  code: "EX-C-9001",
                   companyName: "Empresa mantida durante a busca",
                   cnpj: "12345678000190",
                   city: "Recife",
@@ -483,7 +483,7 @@ describe("AppProviders", () => {
           ? HttpResponse.json({
               customers: [
                 {
-                  code: "C9001",
+                  code: "EX-C-9001",
                   companyName: "Empresa carregada antes do 401",
                   cnpj: "12345678000190",
                   city: "Recife",
@@ -553,7 +553,7 @@ describe("AppProviders", () => {
     };
     server.use(
       http.get(currentUserUrl, () => HttpResponse.json(manager)),
-      http.get(`${customerSearchUrl}/C9001`, async ({ request }) => {
+      http.get(`${customerSearchUrl}/EX-C-9001`, async ({ request }) => {
         const authorization = request.headers.get("authorization");
         authorizations.push(authorization);
         if (authorization === "Bearer token-b") {
@@ -575,7 +575,7 @@ describe("AppProviders", () => {
       ),
     );
     writeSessionToken("token-a");
-    await router.navigate("/clientes/C9001");
+    await router.navigate("/clientes/EX-C-9001");
     render(<AppProviders />);
     const user = userEvent.setup();
     const leakedStates: string[] = [];
@@ -607,7 +607,7 @@ describe("AppProviders", () => {
       await user.click(screen.getByRole("button", { name: "Entrar" }));
       await screen.findByRole("heading", { name: "Clientes" });
       expect(screen.getByRole("searchbox")).toHaveValue("");
-      await router.navigate("/clientes/C9001");
+      await router.navigate("/clientes/EX-C-9001");
       await waitFor(() => expect(authorizations).toHaveLength(2));
       expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
       expect(document.body).not.toHaveTextContent("R$ 26.000,00");
@@ -638,7 +638,7 @@ describe("AppProviders", () => {
     let requests = 0;
     server.use(
       http.get(currentUserUrl, () => HttpResponse.json(manager)),
-      http.get(`${customerSearchUrl}/C9001`, () => {
+      http.get(`${customerSearchUrl}/EX-C-9001`, () => {
         requests += 1;
         return requests === 1
           ? HttpResponse.json(customerRecordFixture())
@@ -646,7 +646,7 @@ describe("AppProviders", () => {
       }),
     );
     writeSessionToken("refresh-token");
-    await router.navigate("/clientes/C9001");
+    await router.navigate("/clientes/EX-C-9001");
     render(<AppProviders />);
     await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
     expect(mountedClients).toHaveLength(1);
@@ -670,7 +670,7 @@ describe("AppProviders", () => {
     const started: string[] = [];
     server.use(
       http.get(currentUserUrl, () => HttpResponse.json(manager)),
-      http.get(`${customerSearchUrl}/C9001`, async () => {
+      http.get(`${customerSearchUrl}/EX-C-9001`, async () => {
         started.push("customer");
         await response.pending;
         return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
@@ -688,7 +688,7 @@ describe("AppProviders", () => {
       if (location.pathname === "/entrar") landings.push(location.pathname);
     });
     writeSessionToken("overlapping-token");
-    await router.navigate("/clientes/C9001");
+    await router.navigate("/clientes/EX-C-9001");
     render(<AppProviders />);
     try {
       await waitFor(() => expect(started).toHaveLength(2));

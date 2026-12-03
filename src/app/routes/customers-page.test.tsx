@@ -39,7 +39,7 @@ const placeholder = "Buscar por nome, código ou CNPJ (com ou sem pontuação)";
 const first = customerSummaryFixture();
 const second = {
   ...first,
-  code: "C9002",
+  code: "EX-C-9002",
   companyName: "Cabos Jatobá Ltda",
   status: "BLOQUEADO",
   seller: "Nilo Serafim",
@@ -127,11 +127,11 @@ describe("customer search page", () => {
       renderPage(role);
       await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
       const link = await screen.findByRole("link", { name: first.companyName });
-      expect(link).toHaveAttribute("href", "/clientes/C9001");
+      expect(link).toHaveAttribute("href", "/clientes/EX-C-9001");
       expect(
         screen.getByRole("link", { name: second.companyName }),
-      ).toHaveAttribute("href", "/clientes/C9002");
-      expect(screen.getByText("C9001")).toHaveClass("tabular-nums");
+      ).toHaveAttribute("href", "/clientes/EX-C-9002");
+      expect(screen.getByText("EX-C-9001")).toHaveClass("tabular-nums");
       expect(screen.getAllByText("12.345.678/0001-90")).toHaveLength(2);
       expect(screen.getAllByText(/Recife.*PE/)).toHaveLength(2);
       expect(screen.getByText("Ativo")).toBeVisible();
@@ -627,13 +627,13 @@ describe("customer search page", () => {
           await oldResponse;
           return HttpResponse.json({
             customers: [
-              { ...first, code: "C9003", companyName: "Resposta antiga" },
+              { ...first, code: "EX-C-9003", companyName: "Resposta antiga" },
             ],
           });
         }
         return HttpResponse.json({
           customers: [
-            { ...first, code: "C9004", companyName: "Resposta atual" },
+            { ...first, code: "EX-C-9004", companyName: "Resposta atual" },
           ],
         });
       }),

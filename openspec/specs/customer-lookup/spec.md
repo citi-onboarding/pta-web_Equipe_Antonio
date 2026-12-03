@@ -202,7 +202,7 @@ The default source SHALL be `example`; only `example` and `api` SHALL be accepte
 
 - **WHEN** SELLER searches `pitanga`
 - **THEN** exactly the invented `Obras Pitanga Ltda` customer from seller `Marina Teixeira` is returned, also visible to MANAGER
-- **AND** SELLER cannot find other sellers' customers, opening foreign sample `C9999` returns 403, unknown codes return 404, and MANAGER and FINANCE can view all sample portfolios
+- **AND** SELLER cannot find other sellers' customers, opening foreign sample `EX-C-9999` returns 403, unknown codes return 404, and MANAGER and FINANCE can view all sample portfolios
 
 #### Scenario: Samples remain current in Recife
 

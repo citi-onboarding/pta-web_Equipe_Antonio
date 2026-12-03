@@ -26,7 +26,7 @@ describe("example customer source", () => {
       expect(
         customerSearchResultSchema.safeParse({ customers: [record] }).success,
       ).toBe(true);
-      expect(record.code).toMatch(/^C9\d{3}$/);
+      expect(record.code).toMatch(/^EX-C-9\d{3}$/);
       expect(record.cnpj.replace(/\D/g, "")).toHaveLength(14);
     }
     expect(new Set(records.map((record) => record.code)).size).toBe(
@@ -42,11 +42,11 @@ describe("example customer source", () => {
     try {
       const source = sellerSource();
       await expect(source.searchCustomers("pitanga")).resolves.toMatchObject({
-        customers: [expect.objectContaining({ code: "C9001" })],
+        customers: [expect.objectContaining({ code: "EX-C-9001" })],
       });
-      await expect(source.getCustomer("C9001")).resolves.toHaveProperty(
+      await expect(source.getCustomer("EX-C-9001")).resolves.toHaveProperty(
         "code",
-        "C9001",
+        "EX-C-9001",
       );
       expect(requests).toEqual([]);
     } finally {
@@ -62,7 +62,7 @@ describe("example customer source", () => {
       await expect(source.searchCustomers("pitanga")).resolves.toEqual({
         customers: [
           expect.objectContaining({
-            code: "C9001",
+            code: "EX-C-9001",
             companyName: "Obras Pitanga Ltda",
             seller: "Marina Teixeira",
           }),
@@ -77,7 +77,7 @@ describe("example customer source", () => {
       await expect(
         sellerSource().searchCustomers(search),
       ).resolves.toMatchObject({
-        customers: [expect.objectContaining({ code: "C9001" })],
+        customers: [expect.objectContaining({ code: "EX-C-9001" })],
       });
     },
   );
@@ -104,11 +104,16 @@ describe("example customer source", () => {
     });
   });
 
-  it.each(["c9001", "9001"])("matches code fragments %s", async (search) => {
-    await expect(sellerSource().searchCustomers(search)).resolves.toMatchObject(
-      { customers: [expect.objectContaining({ code: "C9001" })] },
-    );
-  });
+  it.each(["ex-c-9001", "9001"])(
+    "matches code fragments %s",
+    async (search) => {
+      await expect(
+        sellerSource().searchCustomers(search),
+      ).resolves.toMatchObject({
+        customers: [expect.objectContaining({ code: "EX-C-9001" })],
+      });
+    },
+  );
 
   it("matches CNPJ digits with and without punctuation but never strips letters", async () => {
     const source = sellerSource();
@@ -119,7 +124,7 @@ describe("example customer source", () => {
         const formatted = `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
         for (const search of [digits, formatted, `  ${formatted}  `]) {
           expect(await source.searchCustomers(search)).toMatchObject({
-            customers: [expect.objectContaining({ code: "C9001" })],
+            customers: [expect.objectContaining({ code: "EX-C-9001" })],
           });
         }
         expect(await source.searchCustomers(`x${digits}`)).toEqual({
@@ -151,7 +156,7 @@ describe("example customer source", () => {
   it("sorts results by company name and caps them at 20", async () => {
     await expect(
       managerSource()
-        .searchCustomers("C9")
+        .searchCustomers("EX-C-9")
         .then(({ customers }) => {
           expect(customers).toHaveLength(20);
           const names = customers.map((customer) => customer.companyName);
@@ -171,7 +176,7 @@ describe("example customer source", () => {
   it("limits SELLER results to the fixed invented portfolio", async () => {
     await expect(
       sellerSource()
-        .searchCustomers("C9")
+        .searchCustomers("EX-C-9")
         .then(({ customers }) => {
           expect(customers).toHaveLength(20);
           expect(
@@ -182,13 +187,13 @@ describe("example customer source", () => {
           return true;
         }),
     ).resolves.toBe(true);
-    await expect(sellerSource().searchCustomers("C9999")).resolves.toEqual({
+    await expect(sellerSource().searchCustomers("EX-C-9999")).resolves.toEqual({
       customers: [],
     });
   });
 
   it("rejects a foreign portfolio with 403 and an unknown code with 404", async () => {
-    const foreign = sellerSource().getCustomer("C9999");
+    const foreign = sellerSource().getCustomer("EX-C-9999");
     await expect(foreign).rejects.toBeInstanceOf(ApiError);
     await expect(foreign).rejects.toHaveProperty("status", 403);
     const unknown = sellerSource().getCustomer("C9888");
@@ -200,11 +205,11 @@ describe("example customer source", () => {
     "allows %s to search and open other portfolios",
     async (role) => {
       const source = createExampleCustomerLookupSource(role, () => now);
-      await expect(source.searchCustomers("C9999")).resolves.toMatchObject({
-        customers: [expect.objectContaining({ code: "C9999" })],
+      await expect(source.searchCustomers("EX-C-9999")).resolves.toMatchObject({
+        customers: [expect.objectContaining({ code: "EX-C-9999" })],
       });
-      await expect(source.getCustomer("C9999")).resolves.toMatchObject({
-        code: "C9999",
+      await expect(source.getCustomer("EX-C-9999")).resolves.toMatchObject({
+        code: "EX-C-9999",
         seller: expect.not.stringMatching(/^Marina Teixeira$/),
       });
     },
@@ -218,8 +223,8 @@ describe("example customer source", () => {
         "SELLER",
         () => timestamp,
       );
-      await expect(source.getCustomer("C9001")).resolves.toMatchObject({
-        code: "C9001",
+      await expect(source.getCustomer("EX-C-9001")).resolves.toMatchObject({
+        code: "EX-C-9001",
         creditLimitCents: 5_000_000,
         openCents: 1_800_000,
         overdueCents: 600_000,
@@ -238,7 +243,7 @@ describe("example customer source", () => {
 
   it.each([
     [
-      "C9002",
+      "EX-C-9002",
       {
         status: "BLOQUEADO",
         overdueReceivables: [],
@@ -246,7 +251,7 @@ describe("example customer source", () => {
       },
     ],
     [
-      "C9003",
+      "EX-C-9003",
       {
         status: "INATIVO",
         overdueReceivables: [],
@@ -254,7 +259,7 @@ describe("example customer source", () => {
       },
     ],
     [
-      "C9004",
+      "EX-C-9004",
       {
         status: "BLOQUEADO",
         newOrder: {
@@ -264,14 +269,14 @@ describe("example customer source", () => {
       },
     ],
     [
-      "C9005",
+      "EX-C-9005",
       {
         status: "ATIVO",
         overdueReceivables: [],
         newOrder: { allowed: true, reasons: [] },
       },
     ],
-    ["C9006", { availableCents: expect.any(Number) }],
+    ["EX-C-9006", { availableCents: expect.any(Number) }],
   ] as const)(
     "provides a contract-valid sample state for %s",
     async (code, expected) => {
@@ -281,9 +286,10 @@ describe("example customer source", () => {
           .then((record) => {
             expect(customerRecordSchema.safeParse(record).success).toBe(true);
             expect(record).toMatchObject(expected);
-            if (code === "C9004")
+            if (code === "EX-C-9004")
               expect(record.overdueReceivables.length).toBeGreaterThan(0);
-            if (code === "C9006") expect(record.availableCents).toBeLessThan(0);
+            if (code === "EX-C-9006")
+              expect(record.availableCents).toBeLessThan(0);
             return true;
           }),
       ).resolves.toBe(true);
@@ -293,11 +299,11 @@ describe("example customer source", () => {
   it("validates every sample summary and the corresponding records", async () => {
     const source = managerSource();
     await expect(
-      source.searchCustomers("C9").then(async (result) => {
+      source.searchCustomers("EX-C-9").then(async (result) => {
         expect(result.customers).toHaveLength(20);
         expect(customerSearchResultSchema.safeParse(result).success).toBe(true);
         for (const summary of result.customers) {
-          expect(summary.code).toMatch(/^C9\d{3}$/);
+          expect(summary.code).toMatch(/^EX-C-9\d{3}$/);
           expect(summary.cnpj.replace(/\D/g, "")).toHaveLength(14);
           const record = await source.getCustomer(summary.code);
           expect(customerRecordSchema.safeParse(record).success).toBe(true);

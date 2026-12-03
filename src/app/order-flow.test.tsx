@@ -1,0 +1,519 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { sessionQueryKey } from "@/features/auth/queries/session-query";
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import {
+  sessionAuthHeaders,
+  writeSessionToken,
+} from "@/shared/lib/session-token";
+import { server } from "@/shared/testing/msw/server";
+
+import { portalRoutes } from "./router";
+import { PortalClientsContext } from "./session/portal-clients";
+
+const modes = vi.hoisted(() => ({
+  orders: "api" as "api" | "example",
+  customers: "api" as "api" | "example",
+}));
+vi.mock("@/shared/lib/env/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
+  return {
+    env: {
+      ...actual.env,
+      get VITE_ORDERS_SOURCE() {
+        return modes.orders;
+      },
+      get VITE_CUSTOMER_LOOKUP_SOURCE() {
+        return modes.customers;
+      },
+    },
+  };
+});
+
+const origin = "http://localhost:3001";
+const id = "0f104afd-213b-4d73-a857-d24f8c047f7a";
+const customer = {
+  code: "C0007",
+  companyName: "Customer Seven",
+  cnpj: "12345678000190",
+  city: "Recife",
+  state: "PE",
+  seller: "Seller One",
+  status: "ATIVO",
+  segment: "Construção",
+  creditLimitCents: 5_000_000,
+  openCents: 3_000_000,
+  overdueCents: 0,
+  availableCents: 2_000_000,
+  overdueReceivables: [],
+  newOrder: { allowed: true, reasons: [] },
+  asOf: "2026-12-02",
+};
+const product = {
+  code: "P00012",
+  description: "Cabo de teste",
+  unit: "M",
+  listPriceCents: 1890,
+};
+const other = {
+  code: "P00031",
+  description: "Disjuntor de teste",
+  unit: "UN",
+  listPriceCents: 5000,
+};
+type Item = {
+  productCode: string;
+  description: string;
+  unit: string;
+  quantity: number;
+  unitPriceCents: number;
+  subtotalCents: number;
+  needsReview: boolean;
+};
+function order(items: Item[] = [], availableCents = 2_000_000) {
+  const totalCents = items.reduce((sum, item) => sum + item.subtotalCents, 0);
+  return {
+    id,
+    status: "DRAFT",
+    customer: { code: customer.code, companyName: customer.companyName },
+    items,
+    totalCents,
+    credit: {
+      availableCents,
+      exceedsCents: Math.max(0, totalCents - availableCents),
+    },
+  };
+}
+function item(quantity: number, selected = product): Item {
+  return {
+    productCode: selected.code,
+    description: selected.description,
+    unit: selected.unit,
+    quantity,
+    unitPriceCents: selected.listPriceCents,
+    subtotalCents: quantity * selected.listPriceCents,
+    needsReview: selected.unit === "M",
+  };
+}
+
+function renderPortal(
+  role: "SELLER" | "MANAGER" | "FINANCE" | "ADMIN" | null,
+  path: string,
+) {
+  const cache = createQueryClient();
+  if (role) {
+    cache.setQueryData(sessionQueryKey, {
+      id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
+      email: "seller@example.test",
+      role,
+    });
+    writeSessionToken("seller-token");
+  }
+  const clients = {
+    publicClient: createApiClient({ baseUrl: origin }),
+    protectedClient: createApiClient({
+      baseUrl: origin,
+      getAuthHeaders: sessionAuthHeaders,
+    }),
+  };
+  const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={cache}>
+      <PortalClientsContext.Provider value={clients}>
+        <RouterProvider router={router} />
+      </PortalClientsContext.Provider>
+    </QueryClientProvider>,
+  );
+  return { router, cache };
+}
+
+afterEach(() => {
+  sessionStorage.clear();
+  modes.orders = "api";
+  modes.customers = "api";
+});
+
+describe("order flow", () => {
+  it("creates one draft from an eligible seller record and opens its address", async () => {
+    const posts: unknown[] = [];
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () =>
+        HttpResponse.json(customer),
+      ),
+      http.post(`${origin}/api/v1/orders`, async ({ request }) => {
+        posts.push(await request.json());
+        return HttpResponse.json(order(), { status: 201 });
+      }),
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
+    );
+    const { router } = renderPortal("SELLER", "/clientes/C0007");
+    const create = await screen.findByRole("button", { name: "+ Novo pedido" });
+    expect(create).not.toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(create);
+    expect(
+      await screen.findByRole("heading", { name: "Pedido em montagem" }),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/pedidos/${id}`);
+    expect(posts).toEqual([{ customerCode: "C0007" }]);
+  });
+
+  it("restores a server draft on a direct visit and shows credit next to its total", async () => {
+    const reads: string[] = [];
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, ({ request }) => {
+        reads.push(request.url);
+        return HttpResponse.json(order([item(40)]));
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const main = screen.getByRole("main");
+    expect(
+      await within(main).findByRole("heading", { name: "Pedido em montagem" }),
+    ).toBeVisible();
+    expect(main).toHaveTextContent("R$ 756,00");
+    expect(main).toHaveTextContent("Disponível: R$ 20.000,00");
+    expect(main).toHaveTextContent("Para revisão");
+    expect(reads).toHaveLength(1);
+  });
+
+  it("searches, adds, sums and changes a product with code and quantity only", async () => {
+    let current = order();
+    const writes: unknown[] = [];
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(current)),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [product, other] }),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        const body = (await request.json()) as {
+          items: { productCode: string; quantity: number }[];
+        };
+        writes.push(body);
+        current = order(
+          body.items.map((entry) =>
+            item(
+              entry.quantity,
+              entry.productCode === other.code ? other : product,
+            ),
+          ),
+        );
+        return HttpResponse.json(current);
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    expect(await screen.findByText("Cabo de teste")).toBeVisible();
+    expect(screen.getByText("R$ 18,90")).toBeVisible();
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      "40",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+    expect(await screen.findAllByText("R$ 756,00")).toHaveLength(2);
+    expect(writes).toEqual([
+      { items: [{ productCode: "P00012", quantity: 40 }] },
+    ]);
+    expect(screen.getByText("Para revisão")).toBeVisible();
+    const addQuantity = screen.getByRole("spinbutton", {
+      name: "Quantidade para adicionar",
+    });
+    await userEvent.clear(addQuantity);
+    await userEvent.type(addQuantity, "2");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+    expect(await screen.findAllByText("R$ 793,80")).toHaveLength(2);
+    expect(writes).toEqual([
+      { items: [{ productCode: "P00012", quantity: 40 }] },
+      { items: [{ productCode: "P00012", quantity: 42 }] },
+    ]);
+    const editQuantity = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(editQuantity);
+    await userEvent.type(editQuantity, "1");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Atualizar P00012" }),
+    );
+    expect(await screen.findAllByText("R$ 18,90")).toHaveLength(3);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remover P00012" }),
+    );
+    expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
+    expect(writes.at(-1)).toEqual({ items: [] });
+  });
+
+  it("rejects invalid input and the 51st distinct line without writing", async () => {
+    const fifty = Array.from({ length: 50 }, (_, index) => ({
+      productCode: `PX${index}`,
+      description: `Test item ${index}`,
+      unit: "UN",
+      quantity: 1,
+      unitPriceCents: 100,
+      subtotalCents: 100,
+      needsReview: false,
+    }));
+    let writes = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json(order(fifty)),
+      ),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [product] }),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, () => {
+        writes += 1;
+        return HttpResponse.json(order(fifty));
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    await screen.findByText("Cabo de teste");
+    const quantity = screen.getByRole("spinbutton", {
+      name: "Quantidade para adicionar",
+    });
+    await userEvent.type(quantity, "0");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("quantidade inteira");
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "1");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Um pedido tem até 50 itens",
+    );
+    expect(writes).toBe(0);
+  });
+
+  it("updates the over-limit warning when the confirmed total crosses credit", async () => {
+    let current = order([item(40)], 75_600);
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(current)),
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        const body = (await request.json()) as {
+          items: { quantity: number }[];
+        };
+        current = order([item(body.items[0].quantity)], 75_600);
+        return HttpResponse.json(current);
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    expect(
+      screen.queryByText("Acima do limite disponível"),
+    ).not.toBeInTheDocument();
+    const quantity = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "41");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Atualizar P00012" }),
+    );
+    expect(await screen.findByText("Acima do limite disponível")).toBeVisible();
+    expect(screen.getByText("Disponível:").parentElement).toHaveTextContent(
+      "R$ 756,00",
+    );
+    const updatedQuantity = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(updatedQuantity);
+    await userEvent.type(updatedQuantity, "40");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Atualizar P00012" }),
+    );
+    expect(await screen.findAllByText("R$ 756,00")).toHaveLength(3);
+    expect(
+      screen.queryByText("Acima do limite disponível"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows a labelled example and keeps its draft only while the tab cache lives", async () => {
+    modes.orders = "example";
+    modes.customers = "example";
+    let orderRequests = 0;
+    server.use(
+      http.all(`${origin}/api/v1/orders*`, () => {
+        orderRequests += 1;
+        return HttpResponse.error();
+      }),
+    );
+    const { router } = renderPortal("SELLER", "/clientes/EX-C-9005");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "+ Novo pedido" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Pedido em montagem" }),
+    ).toBeVisible();
+    expect(screen.getByRole("note")).toHaveTextContent("Dados de exemplo");
+    const savedPath = router.state.location.pathname;
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    await screen.findByText("Cabo de demonstração");
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      "2",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar Cabo de demonstração" }),
+    );
+    expect(await screen.findAllByText("R$ 20,00")).toHaveLength(2);
+    await router.navigate("/clientes/EX-C-9005");
+    await router.navigate(savedPath);
+    expect(await screen.findAllByText("R$ 20,00")).toHaveLength(2);
+    expect(orderRequests).toBe(0);
+  });
+
+  it.each([409, 422, 503])(
+    "keeps the confirmed draft after a %i PUT and never retries it",
+    async (status) => {
+      let writes = 0;
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, () =>
+          HttpResponse.json(order()),
+        ),
+        http.get(`${origin}/api/v1/products`, () =>
+          HttpResponse.json({ products: [product] }),
+        ),
+        http.put(`${origin}/api/v1/orders/:id/items`, () => {
+          writes += 1;
+          return HttpResponse.json({}, { status });
+        }),
+      );
+      renderPortal("SELLER", `/pedidos/${id}`);
+      await screen.findByRole("heading", { name: "Pedido em montagem" });
+      await userEvent.type(
+        screen.getByRole("searchbox", { name: "Buscar produto" }),
+        "cabo",
+      );
+      await screen.findByText("Cabo de teste");
+      await userEvent.type(
+        screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+        "40",
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível salvar",
+      );
+      expect(screen.getByText("R$ 0,00")).toBeVisible();
+      expect(screen.queryByText("R$ 756,00")).not.toBeInTheDocument();
+      expect(writes).toBe(1);
+    },
+  );
+
+  it("rejects an invalid line edit with a message before writing", async () => {
+    let writes = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json(order([item(2)])),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, () => {
+        writes += 1;
+        return HttpResponse.json(order());
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: `Quantidade de ${product.code}`,
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "0");
+    await userEvent.click(
+      screen.getByRole("button", { name: `Atualizar ${product.code}` }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Informe uma quantidade inteira",
+    );
+    expect(writes).toBe(0);
+  });
+
+  it.each([403, 404])("hides order details after a %i read", async (status) => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({ private: "secret-order" }, { status }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.queryByText("secret-order")).not.toBeInTheDocument();
+    expect(screen.queryByText(customer.companyName)).not.toBeInTheDocument();
+  });
+
+  it.each([500, 200])("offers retry after a %i failed read", async (status) => {
+    let reads = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => {
+        reads += 1;
+        return reads === 1
+          ? HttpResponse.json(status === 500 ? {} : { id }, { status })
+          : HttpResponse.json(order());
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Tentar novamente" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Pedido em montagem" }),
+    ).toBeVisible();
+    expect(reads).toBe(2);
+  });
+
+  it.each(["MANAGER", "FINANCE", "ADMIN"] as const)(
+    "denies %s before requesting an order",
+    async (role) => {
+      let reads = 0;
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, () => {
+          reads += 1;
+          return HttpResponse.json(order());
+        }),
+      );
+      renderPortal(role, `/pedidos/${id}`);
+      expect(
+        await screen.findByRole("heading", {
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeVisible();
+      expect(reads).toBe(0);
+    },
+  );
+
+  it("redirects a visitor before requesting an order", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => {
+        reads += 1;
+        return HttpResponse.json(order());
+      }),
+    );
+    renderPortal(null, `/pedidos/${id}`);
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeVisible();
+    expect(reads).toBe(0);
+  });
+});
