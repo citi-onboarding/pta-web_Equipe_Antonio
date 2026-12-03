@@ -29,6 +29,9 @@ Added an API-backed order source and a labelled, tab-lifetime example source; ru
 - Repeated activation of New order or Add while a request is pending sends one request. A draft read that answers after a confirmed replacement is discarded, so the next replacement keeps the confirmed lines.
 - A revisit shows a draft only after a new read answers. Refused creation or changes name the server's cause and products; after 403, 404 or 409 the order, or the customer record for an ineligible customer, is read again.
 - The over-limit warning follows `credit.exceedsCents`. Sample drafts stay for the whole tab. Keyboard focus stays on a line's update control and moves to the item list after a removal.
+- An address whose id is not a UUID, such as `/pedidos/abc`, shows `Pedido não encontrado.` without a retry action and sends no order request. A 400 read shows the same message without retry. A 400 replacement still keeps the confirmed draft visible.
+- After any failed replacement, each quantity field returns to the confirmed quantity, so it matches the subtotal. A quantity the editor rejects before writing, such as 0, stays in the field for correction. A failure also resets unsaved entries in other lines.
+- The title reads `Pedido em montagem` only for a draft; any other status shows `Pedido` with the notice that the order is no longer being assembled.
 
 ## Impact
 
@@ -72,12 +75,26 @@ The review patch was verified with Node 22.23.5 and pnpm 12.5.1.
 | `pnpm build`                                                                                                                | Production bundle built, with Vite's chunk-size warning.                                                                         |
 | `pnpm test:e2e` with a local config for an isolated build directory                                                         | 149 Chromium tests passed. Inspected the four editor captures at 390 and 1280 px in light and dark, with no horizontal overflow. |
 
+### Manager review corrections
+
+The manager's review of PR #26 on 2026-12-03 found three low-severity issues: an id that is not a UUID offered a retry that could never work, a refused quantity stayed in its field next to the old subtotal, and an order outside draft kept the `Pedido em montagem` title. The checks below ran with Node 22 and pnpm 12.5.1.
+
+| Check                                                                       | Result                                                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Red: `vitest run src/app/order-flow.test.tsx -t 'after the manager review'` | Five assertion failures: invalid ids and the 400 read showed `Não foi possível carregar o pedido.` with `Tentar novamente`, the refused field kept 60 instead of 40, and no `Pedido` heading appeared for a `SENT` order. The 400 replacement guard passed. |
+| Green: `vitest run src/app/order-flow.test.tsx`                             | 38 tests passed, including the unconfirmed-replacement tests from PR #27.                                                                                                                                                                                   |
+| `pnpm format:check` and `pnpm verify`                                       | Formatting, typecheck, lint, 802 tests across 66 files, 11 strict OpenSpec checks, and skill checks passed.                                                                                                                                                 |
+| `pnpm test:coverage`                                                        | 802 tests passed. Coverage reached 97.41% statements, 94.2% branches, 97.65% functions, and 98.09% lines.                                                                                                                                                   |
+| `pnpm build`                                                                | Production bundle built, with Vite's chunk-size warning.                                                                                                                                                                                                    |
+| `pnpm test:e2e`                                                             | First run: 148 passed and the 1280 px dark editor test failed once while waiting for an empty list after removal. `e2e/order-editor.spec.ts --repeat-each 4` then passed 20 of 20, and a second full run passed all 149.                                    |
+| `pnpm exec openspec validate add-order-editor --strict`                     | The change is valid.                                                                                                                                                                                                                                        |
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/add-order-editor/proposal.md), [order spec](../../openspec/changes/add-order-editor/specs/orders/spec.md), [customer delta](../../openspec/changes/add-order-editor/specs/customer-lookup/spec.md), [design](../../openspec/changes/add-order-editor/design.md), and [tasks](../../openspec/changes/add-order-editor/tasks.md).
 - Task, prompt, gate records, and provenance script remain in the workspace `tasks/S2-03/` outside this repository.
 - ADR: Not applicable. Source coordination uses the existing build selection pattern. Replacement recovery enforces the existing access and persistence rules inside the editor and uses the existing API contract.
-- OpenSpec archive: pending separate authorization. PR [#26](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/26) has green CI; human review, merge, and release remain pending.
+- OpenSpec archive: pending separate authorization. PR [#26](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/26) was reviewed and corrected by the manager on 2026-12-03. Release to `main` waits for the backend release with S2-02 and its order migration.
 
 ## Usage
 

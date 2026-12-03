@@ -2,6 +2,7 @@
 
 - [x] 1.1 Validate proposal, order and customer-lookup delta specs, design, and the S2-02 OpenAPI; record Gate 1.
 - [x] 1.2 Specify visibility after a refused replacement and recovery after an unconfirmed replacement.
+- [x] 1.3 After the manager review, specify invalid order ids and 400 reads as missing orders without retry, quantity fields returning to the confirmed quantity after a failed replacement, and the `Pedido` title outside draft.
 
 ## 2. Red
 
@@ -12,6 +13,7 @@
 
 - [x] 2.5 After review, write tests for repeated creation and add while pending, an older read answering after a confirmed replacement, and sample orders with API customers.
 - [x] 2.6 Prove that a denied replacement leaves details visible during a pending read and that an unconfirmed replacement allows another edit before the server confirms the draft.
+- [x] 2.7 Write failing tests for an invalid order id and a 400 read, a refused quantity left in its field, and the title of an order outside draft; keep a 400 replacement showing the draft.
 
 ## 3. Green
 
@@ -23,6 +25,7 @@
 
 - [x] 3.5 Name server refusals, read the order or record again when the server says so, show only reads made since the page opened, follow the server's over-limit figure, keep sample drafts for the tab and keep keyboard focus after a change or removal.
 - [x] 3.6 Hide denied drafts immediately and require a confirmed read after an unconfirmed replacement.
+- [x] 3.7 Show `Pedido não encontrado.` without retry for invalid ids and 400 reads, return quantity fields to the confirmed draft after a failed replacement, and title non-draft orders `Pedido`.
 
 ## 4. Refactor
 
@@ -37,3 +40,4 @@
 - [x] 5.3 Update `.env.example` and README with `VITE_ORDERS_SOURCE` and coordinated seller customer-source behavior; verify the examples and docs against the env tests.
 - [x] 5.4 Prepare the PR body and research plan without opening or sending it; leave archive for separate authorization.
 - [x] 5.5 Rerun the verification gates for replacement recovery and record the review evidence.
+- [x] 5.6 Rerun the verification gates for the manager review corrections and record the evidence.

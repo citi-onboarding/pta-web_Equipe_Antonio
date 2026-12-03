@@ -6,7 +6,7 @@ Lets a seller assemble and revisit an order draft with the server's products, pr
 
 ### Requirement: A seller starts and revisits a draft
 
-The portal SHALL let a seller start one draft from an eligible customer record and open it at `/pedidos/:id`. It MUST read the saved draft from the server on a later visit. The route SHALL be unavailable to visitors and roles other than SELLER without requesting order data.
+The portal SHALL let a seller start one draft from an eligible customer record and open it at `/pedidos/:id`. It MUST read the saved draft from the server on a later visit. The route SHALL be unavailable to visitors and roles other than SELLER without requesting order data. The editor SHALL be titled `Pedido em montagem` only while the order is a draft; an order in any other status SHALL be titled `Pedido` and keep the notice that it is no longer being assembled.
 
 #### Scenario: Start and revisit a draft
 
@@ -28,6 +28,11 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 
 - **WHEN** a seller returns to a draft that is still in the browser cache
 - **THEN** its details appear only after a new read answers, so a 403 or 404 never shows the cached order
+
+#### Scenario: Order outside draft
+
+- **WHEN** a seller opens an order whose status is not `DRAFT`, for instance `SENT`
+- **THEN** the title is `Pedido`, `Este pedido não está mais em montagem.` appears, and `Pedido em montagem` does not appear
 
 #### Scenario: Restricted route
 
@@ -91,12 +96,17 @@ The portal SHALL show the confirmed total and current available credit together 
 
 ### Requirement: Errors do not expose or invent an order
 
-Failed or malformed order reads MUST show no order details. Forbidden and missing drafts SHALL have distinct messages; other read failures SHALL have a retry action. A failed replacement MUST NOT claim unsaved changes were saved or retry the mutation automatically. A refused replacement SHALL preserve the last confirmed draft where access still allows it. When a replacement has an uncertain outcome, another edit MUST wait for a confirmed read.
+Failed or malformed order reads MUST show no order details. Forbidden and missing drafts SHALL have distinct messages. An address whose id is not a valid order id, and a read the server refuses as invalid (400), SHALL show the missing-draft message without a retry action; an invalid id MUST NOT be requested. Other read failures SHALL have a retry action. A failed replacement MUST NOT claim unsaved changes were saved or retry the mutation automatically. A refused replacement SHALL preserve the last confirmed draft where access still allows it. After any failed replacement, every line quantity field SHALL show the confirmed quantity again; a quantity the editor rejects before writing SHALL stay in its field for correction. When a replacement has an uncertain outcome, another edit MUST wait for a confirmed read.
 
 #### Scenario: Forbidden, missing and malformed reads
 
-- **WHEN** a draft read returns 403, 404, 500 or a successful response outside the contract
-- **THEN** no private order fields appear; 403 and 404 have specific messages, while 500 and malformed responses have a retry action
+- **WHEN** a draft read returns 400, 403, 404, 500 or a successful response outside the contract
+- **THEN** no private order fields appear; 403 shows the forbidden message, 400 and 404 show `Pedido não encontrado.` without a retry action, while 500 and malformed responses have a retry action
+
+#### Scenario: Address with an invalid order id
+
+- **WHEN** a seller opens `/pedidos/:id` with an id that is not a valid order id, such as `abc` or `products`
+- **THEN** the title `Pedido` and `Pedido não encontrado.` appear without a retry action, and no order request is sent
 
 #### Scenario: Older read answers after a confirmed replacement
 
@@ -105,8 +115,14 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 
 #### Scenario: Failed replacement
 
-- **WHEN** a replacement returns 409 or 422
+- **WHEN** a replacement returns 400, 409 or 422
 - **THEN** the seller sees an error, the last confirmed draft remains and no automatic replacement retry occurs
+
+#### Scenario: Quantity field after a refused replacement
+
+- **WHEN** a seller changes a line from 40 to 60 and the server refuses the replacement, for instance with `product-not-available`
+- **THEN** the error appears, the line's quantity field shows 40 again and its subtotal stays the one for 40
+- **AND** when the seller then enters 0, the field keeps 0, `Informe uma quantidade inteira de 1 a 9.999.` appears and no replacement is sent
 
 #### Scenario: Forbidden or missing draft during replacement
 
