@@ -27,6 +27,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CUSTOMER_LOOKUP_SOURCE() {
         return mode.source;
       },
+      VITE_ORDERS_SOURCE: "example",
     },
   };
 });
