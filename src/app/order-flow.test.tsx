@@ -957,3 +957,76 @@ describe("order flow after review", () => {
     expect(document.activeElement).toHaveTextContent("Nenhum item no pedido.");
   });
 });
+
+describe("order flow after the manager review", () => {
+  it.each(["abc", "products"])(
+    "shows a missing order without retry or request for the id %s",
+    async (invalidId) => {
+      const reads: string[] = [];
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, ({ request }) => {
+          reads.push(request.url);
+          return HttpResponse.json({}, { status: 400 });
+        }),
+      );
+      renderPortal("SELLER", `/pedidos/${invalidId}`);
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Pedido não encontrado.",
+      );
+      expect(screen.getByRole("heading", { name: "Pedido" })).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Tentar novamente" }),
+      ).not.toBeInTheDocument();
+      expect(reads).toEqual([]);
+    },
+  );
+
+  it("shows a missing order without retry after a 400 read", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => {
+        reads += 1;
+        return HttpResponse.json({}, { status: 400 });
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Pedido não encontrado.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Tentar novamente" }),
+    ).not.toBeInTheDocument();
+    expect(reads).toBe(1);
+  });
+
+  it("keeps the confirmed draft after a 400 replacement", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => {
+        reads += 1;
+        return HttpResponse.json(order([item(40)]));
+      }),
+      http.put(`${origin}/api/v1/orders/:id/items`, () =>
+        HttpResponse.json({}, { status: 400 }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "41");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Atualizar P00012" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível salvar o pedido.",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Pedido em montagem" }),
+    ).toBeVisible();
+    expect(screen.getByText(/Customer Seven/)).toBeVisible();
+    expect(screen.getAllByText("R$ 756,00")).toHaveLength(2);
+    expect(reads).toBe(1);
+  });
+});

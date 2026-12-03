@@ -20,7 +20,7 @@ import {
   orderQueryOptions,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
-import type { Product } from "@/features/orders/types/order";
+import { orderSchema, type Product } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { Button } from "@/shared/ui/button";
@@ -28,10 +28,18 @@ import { PageHeading } from "@/shared/ui/page-heading";
 
 import { useOrdersSource } from "../orders-source";
 
+/** The server answers 400 to an id that is not a UUID; no read can fix it. */
+function isInvalidOrderId(error: Error): boolean {
+  return error instanceof ApiError && error.status === 400;
+}
+
 function readError(error: Error): string {
   if (error instanceof ApiError && error.status === 403)
     return "Você não tem acesso a este pedido.";
-  if (error instanceof ApiError && error.status === 404)
+  if (
+    (error instanceof ApiError && error.status === 404) ||
+    isInvalidOrderId(error)
+  )
     return "Pedido não encontrado.";
   return "Não foi possível carregar o pedido.";
 }
@@ -47,6 +55,17 @@ function lineError(
 
 export function OrderDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
+  // An address whose id is not a UUID cannot hold a draft, so it is not read.
+  if (!orderSchema.shape.id.safeParse(id).success) {
+    return (
+      <div className="grid justify-items-start gap-4">
+        <PageHeading title="Pedido" />
+        <div role="alert">
+          <p>Pedido não encontrado.</p>
+        </div>
+      </div>
+    );
+  }
   return <OrderDraft key={id} id={id} />;
 }
 
@@ -152,7 +171,8 @@ function OrderDraft({ id }: { id: string }) {
         {readFailure ? (
           <div role="alert" className="grid justify-items-start gap-3">
             <p>{readError(readFailure)}</p>
-            {!isOrderAccessError(readFailure) ? (
+            {!isOrderAccessError(readFailure) &&
+            !isInvalidOrderId(readFailure) ? (
               <Button variant="secondary" onClick={() => void query.refetch()}>
                 Tentar novamente
               </Button>
