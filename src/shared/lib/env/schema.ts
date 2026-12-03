@@ -19,6 +19,7 @@ export const envSchema = z.object({
   VITE_ERP_SYNC_INTERVAL_MINUTES: syncIntervalMinutes,
   VITE_SALES_DASHBOARD_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_CUSTOMER_LOOKUP_SOURCE: z.enum(["example", "api"]).default("example"),
+  VITE_ORDERS_SOURCE: z.enum(["example", "api"]).default("api"),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -8,6 +8,7 @@ describe("environment", () => {
     expect(env.VITE_API_URL).toBe("http://localhost:3001");
     expect(env.VITE_ERP_SYNC_INTERVAL_MINUTES).toBe(60);
     expect(env.VITE_SALES_DASHBOARD_SOURCE).toBe("example");
+    expect(env.VITE_ORDERS_SOURCE).toBe("api");
     expect(parseEnvironment({})).toEqual({
       VITE_APP_NAME: "DistriLux",
       VITE_APP_URL: "http://localhost:5173",
@@ -15,6 +16,7 @@ describe("environment", () => {
       VITE_ERP_SYNC_INTERVAL_MINUTES: 60,
       VITE_SALES_DASHBOARD_SOURCE: "example",
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
+      VITE_ORDERS_SOURCE: "api",
     });
   });
 
@@ -27,6 +29,7 @@ describe("environment", () => {
         VITE_ERP_SYNC_INTERVAL_MINUTES: "30",
         VITE_SALES_DASHBOARD_SOURCE: "api",
         VITE_CUSTOMER_LOOKUP_SOURCE: "api",
+        VITE_ORDERS_SOURCE: "example",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -35,6 +38,7 @@ describe("environment", () => {
       VITE_ERP_SYNC_INTERVAL_MINUTES: 30,
       VITE_SALES_DASHBOARD_SOURCE: "api",
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
+      VITE_ORDERS_SOURCE: "example",
     });
   });
 
@@ -104,4 +108,17 @@ describe("environment", () => {
       ).toThrow("VITE_CUSTOMER_LOOKUP_SOURCE");
     },
   );
+
+  it.each(["example", "api"])("accepts orders source %s", (source) => {
+    expect(parseEnvironment({ VITE_ORDERS_SOURCE: source })).toHaveProperty(
+      "VITE_ORDERS_SOURCE",
+      source,
+    );
+  });
+
+  it.each(["real", "", "API"])("rejects orders source %j", (source) => {
+    expect(() => parseEnvironment({ VITE_ORDERS_SOURCE: source })).toThrow(
+      "VITE_ORDERS_SOURCE",
+    );
+  });
 });
