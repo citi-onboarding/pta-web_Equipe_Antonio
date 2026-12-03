@@ -50,7 +50,9 @@ describe("order problems", () => {
     expect(
       saveErrorMessage(problem(422, { type: `${base}product-not-available` })),
     ).toBe(general);
-    expect(saveErrorMessage(new Error("offline"))).toBe(general);
+    expect(saveErrorMessage(new Error("offline"))).toBe(
+      "Não foi possível confirmar se o pedido foi salvo.",
+    );
   });
 
   it("recognizes an ineligible customer and the statuses that need a new read", () => {
@@ -61,9 +63,11 @@ describe("order problems", () => {
     ).toBe(true);
     expect(isCustomerNotEligible(problem(503, {}))).toBe(false);
     expect(
-      [403, 404, 409].map((status) => needsOrderRead(problem(status, {}))),
-    ).toEqual([true, true, true]);
+      [403, 404, 408, 409, 503].map((status) =>
+        needsOrderRead(problem(status, {})),
+      ),
+    ).toEqual([true, true, true, true, true]);
     expect(needsOrderRead(problem(422, {}))).toBe(false);
-    expect(needsOrderRead(new Error("offline"))).toBe(false);
+    expect(needsOrderRead(new Error("offline"))).toBe(true);
   });
 });

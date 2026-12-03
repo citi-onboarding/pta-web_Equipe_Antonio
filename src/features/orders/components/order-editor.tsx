@@ -20,6 +20,7 @@ export function OrderEditor({
   onQuantity,
   onRemove,
   saving,
+  recovering,
   error,
 }: {
   order: Order;
@@ -34,8 +35,10 @@ export function OrderEditor({
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
   saving: boolean;
+  recovering: boolean;
   error: string | null;
 }) {
+  const busy = saving || recovering || order.status !== "DRAFT";
   return (
     <div className="grid min-w-0 gap-6">
       <Link
@@ -68,15 +71,19 @@ export function OrderEditor({
         failed={searchError}
         onRetry={onRetrySearch}
         onAdd={onAdd}
-        busy={saving || order.status !== "DRAFT"}
+        busy={busy}
       />
       {error ? <p role="alert">{error}</p> : null}
-      {saving ? <p role="status">Salvando pedido…</p> : null}
+      {recovering ? (
+        <p role="status">Conferindo o rascunho salvo…</p>
+      ) : saving ? (
+        <p role="status">Salvando pedido…</p>
+      ) : null}
       <OrderItemsTable
         items={order.items}
         onQuantity={onQuantity}
         onRemove={onRemove}
-        busy={saving || order.status !== "DRAFT"}
+        busy={busy}
       />
       <CreditSummary order={order} />
     </div>

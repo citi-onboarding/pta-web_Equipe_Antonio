@@ -1,6 +1,7 @@
 ## 1. SDD
 
 - [x] 1.1 Validate proposal, order and customer-lookup delta specs, design, and the S2-02 OpenAPI; record Gate 1.
+- [x] 1.2 Specify visibility after a refused replacement and recovery after an unconfirmed replacement.
 
 ## 2. Red
 
@@ -10,6 +11,7 @@
 - [x] 2.4 Add a local automated provenance comparison for customer and product samples against the supplied client materials; resolve any collision and record zero matches.
 
 - [x] 2.5 After review, write tests for repeated creation and add while pending, an older read answering after a confirmed replacement, and sample orders with API customers.
+- [x] 2.6 Prove that a denied replacement leaves details visible during a pending read and that an unconfirmed replacement allows another edit before the server confirms the draft.
 
 ## 3. Green
 
@@ -20,11 +22,13 @@
 - [x] 3.4 Discard order reads that answer after a confirmed replacement and use sample orders only when both source settings are `example`.
 
 - [x] 3.5 Name server refusals, read the order or record again when the server says so, show only reads made since the page opened, follow the server's over-limit figure, keep sample drafts for the tab and keep keyboard focus after a change or removal.
+- [x] 3.6 Hide denied drafts immediately and require a confirmed read after an unconfirmed replacement.
 
 ## 4. Refactor
 
 - [x] 4.1 Simplify duplicated line handling and state messages without changing behavior; rerun affected tests.
 - [x] 4.2 Review phone and desktop layouts in light and dark themes using citi-distrilux-design and axe.
+- [x] 4.3 Reuse the 403/404 classification and rerun the order-flow and error tests.
 
 ## 5. Consolidation
 
@@ -32,3 +36,4 @@
 - [x] 5.2 Write the change summary and evaluate an ADR; record Gate 2 independent review and fixes.
 - [x] 5.3 Update `.env.example` and README with `VITE_ORDERS_SOURCE` and coordinated seller customer-source behavior; verify the examples and docs against the env tests.
 - [x] 5.4 Prepare the PR body and research plan without opening or sending it; leave archive for separate authorization.
+- [x] 5.5 Rerun the verification gates for replacement recovery and record the review evidence.

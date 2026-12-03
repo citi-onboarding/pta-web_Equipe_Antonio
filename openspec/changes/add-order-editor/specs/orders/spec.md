@@ -91,7 +91,7 @@ The portal SHALL show the confirmed total and current available credit together 
 
 ### Requirement: Errors do not expose or invent an order
 
-Failed or malformed order reads MUST show no order details. Forbidden and missing drafts SHALL have distinct messages; other failures SHALL have a retry action. A failed replacement MUST leave the last confirmed order visible, MUST NOT claim unsaved changes were saved, and MUST NOT retry the mutation automatically.
+Failed or malformed order reads MUST show no order details. Forbidden and missing drafts SHALL have distinct messages; other read failures SHALL have a retry action. A failed replacement MUST NOT claim unsaved changes were saved or retry the mutation automatically. A refused replacement SHALL preserve the last confirmed draft where access still allows it. When a replacement has an uncertain outcome, another edit MUST wait for a confirmed read.
 
 #### Scenario: Forbidden, missing and malformed reads
 
@@ -105,8 +105,20 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 
 #### Scenario: Failed replacement
 
-- **WHEN** a replacement returns 409, 422 or a network error
+- **WHEN** a replacement returns 409 or 422
 - **THEN** the seller sees an error, the last confirmed draft remains and no automatic replacement retry occurs
+
+#### Scenario: Forbidden or missing draft during replacement
+
+- **WHEN** a replacement returns 403 or 404
+- **THEN** the editor immediately shows the corresponding message without any order details
+- **AND** the details stay hidden while it reads the draft again
+
+#### Scenario: Unconfirmed replacement
+
+- **WHEN** a replacement fails without confirming whether the server saved it
+- **THEN** the editor warns the seller, keeps the last confirmed draft visible while requesting the current draft, and rejects further edits until a read succeeds
+- **AND** the next replacement uses the items returned by that read, preserving any change that the server saved
 
 ### Requirement: Explicit sample and API sources
 

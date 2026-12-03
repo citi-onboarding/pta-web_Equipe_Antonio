@@ -23,7 +23,8 @@ Added an API-backed order source and a labelled, tab-lifetime example source; ru
 - An eligible seller creates one draft from a customer record and opens `/pedidos/:id`; restriction reasons still keep ineligible actions unavailable.
 - Search returns active products from the selected source. The seller adds, edits, combines, or removes lines with integer quantities of 1–9,999 and at most 50 distinct products. Requests send product codes and quantities, never prices.
 - Confirmed line subtotals, order total, available credit, and any over-limit amount are displayed in reais. Metre lines are marked for review without conversion.
-- A direct API draft visit reads the saved order again. Failed writes keep the last confirmed draft; failed or forbidden reads reveal no order details. Other roles and visitors cannot read the order through this route.
+- A direct API draft visit reads the saved order again. Failed or forbidden reads reveal no order details. The route restricts order access to sellers.
+- A 403 or 404 during replacement hides order details immediately. When a write outcome is uncertain, editing pauses until a successful read confirms the current draft. The next replacement starts from those confirmed items.
 - When both settings select examples, the demonstration uses invented identifiers, labels the data and does not make order HTTP requests. Any other combination uses API orders, so a real customer never gets a sample draft. A sample draft disappears when its tab cache ends.
 - Repeated activation of New order or Add while a request is pending sends one request. A draft read that answers after a confirmed replacement is discarded, so the next replacement keeps the confirmed lines.
 - A revisit shows a draft only after a new read answers. Refused creation or changes name the server's cause and products; after 403, 404 or 409 the order, or the customer record for an ineligible customer, is read again.
@@ -58,11 +59,24 @@ Commands used Node 22.23.5 and pnpm 12.5.1. The local Windows pnpm launcher was 
 
 The new editor screenshots were inspected at [390 light](screenshots/add-order-editor/order-editor-390-light.png), [390 dark](screenshots/add-order-editor/order-editor-390-dark.png), [1280 light](screenshots/add-order-editor/order-editor-1280-light.png), and [1280 dark](screenshots/add-order-editor/order-editor-1280-dark.png). The API contract and UI states also have MSW route tests. The Playwright test was added after the initial Green; its first run exposed an ambiguous locator and an invalid ARIA attribute. Gate 2 initially returned NÃO PASSA because provenance omitted CNPJs/distinctive words and keyboard coverage omitted update/remove. Both were corrected, affected checks reran, and the same independent reviewer returned PASSA in a limited recheck. The reviewer did not rerun the E2E tests or give human approval.
 
+### Replacement recovery review
+
+The review patch was verified with Node 22.23.5 and pnpm 12.5.1.
+
+| Check                                                                                                                       | Result                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Red: `vitest run src/app/order-flow.test.tsx -t 'hides a draft immediately\|blocks edits after an unconfirmed replacement'` | Five expected failures. The item stayed visible after both denials and Add stayed enabled after all three unconfirmed writes.    |
+| Green and Refactor: `vitest run src/app/order-flow.test.tsx src/features/orders/__tests__/order-problems.test.ts`           | 35 tests passed in each phase.                                                                                                   |
+| `pnpm format:check` and `pnpm verify`                                                                                       | Formatting, typecheck, lint, 796 tests across 66 files, 11 strict OpenSpec checks, and skill checks passed.                      |
+| `pnpm test:coverage --maxWorkers=4 --testTimeout=15000 --reporter=dot`                                                      | 796 tests passed. Coverage reached 97.39% statements, 94.13% branches, 97.64% functions, and 98.08% lines.                       |
+| `pnpm build`                                                                                                                | Production bundle built, with Vite's chunk-size warning.                                                                         |
+| `pnpm test:e2e` with a local config for an isolated build directory                                                         | 149 Chromium tests passed. Inspected the four editor captures at 390 and 1280 px in light and dark, with no horizontal overflow. |
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/add-order-editor/proposal.md), [order spec](../../openspec/changes/add-order-editor/specs/orders/spec.md), [customer delta](../../openspec/changes/add-order-editor/specs/customer-lookup/spec.md), [design](../../openspec/changes/add-order-editor/design.md), and [tasks](../../openspec/changes/add-order-editor/tasks.md).
 - Task, prompt, gate records, and provenance script remain in the workspace `tasks/S2-03/` outside this repository.
-- ADR: Not applicable. The source coordination is a local, reversible build selection using the existing source pattern; it does not establish a new durable boundary, data contract, provider, or security invariant.
+- ADR: Not applicable. Source coordination uses the existing build selection pattern. Replacement recovery enforces the existing access and persistence rules inside the editor and uses the existing API contract.
 - OpenSpec archive: pending separate authorization. PR [#26](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/26) has green CI; human review, merge, and release remain pending.
 
 ## Usage

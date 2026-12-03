@@ -545,7 +545,9 @@ describe("order flow", () => {
         screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
       );
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Não foi possível salvar",
+        status === 503
+          ? "Não foi possível confirmar se o pedido foi salvo."
+          : "Não foi possível salvar",
       );
       expect(screen.getByText("R$ 0,00")).toBeVisible();
       expect(screen.queryByText("R$ 756,00")).not.toBeInTheDocument();
@@ -761,6 +763,123 @@ describe("order flow after review", () => {
     ).toBeVisible();
     await waitFor(() => expect(reads).toBe(2));
   });
+
+  it.each([
+    [403, "Você não tem acesso a este pedido."],
+    [404, "Pedido não encontrado."],
+  ] as const)(
+    "hides a draft immediately after a %i replacement",
+    async (status, message) => {
+      let answer!: () => void;
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      let reads = 0;
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, async () => {
+          reads += 1;
+          if (reads === 1) return HttpResponse.json(order([item(2, other)]));
+          await held;
+          return HttpResponse.json({}, { status });
+        }),
+        http.put(`${origin}/api/v1/orders/:id/items`, () =>
+          HttpResponse.json({}, { status }),
+        ),
+      );
+
+      try {
+        renderPortal("SELLER", `/pedidos/${id}`);
+        await screen.findByText(other.description);
+        await userEvent.click(
+          screen.getByRole("button", { name: `Remover ${other.code}` }),
+        );
+        expect(await screen.findByRole("alert")).toHaveTextContent(message);
+        await waitFor(() => expect(reads).toBe(2));
+        expect(screen.queryByText(/Customer Seven/)).not.toBeInTheDocument();
+        expect(screen.queryByText(other.description)).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("region", { name: "Resumo do pedido" }),
+        ).not.toBeInTheDocument();
+      } finally {
+        answer();
+      }
+    },
+  );
+
+  it.each(["network", "server", "invalid response"] as const)(
+    "blocks edits after an unconfirmed replacement due to %s",
+    async (failure) => {
+      let answer!: () => void;
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      let reads = 0;
+      const writes: unknown[] = [];
+      const existingLine = item(1, other);
+      const savedLine = item(2);
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, async () => {
+          reads += 1;
+          if (reads === 1) return HttpResponse.json(order([existingLine]));
+          await held;
+          return HttpResponse.json(order([existingLine, savedLine]));
+        }),
+        http.get(`${origin}/api/v1/products`, () =>
+          HttpResponse.json({ products: [product] }),
+        ),
+        http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+          writes.push(await request.json());
+          if (writes.length > 1)
+            return HttpResponse.json(order([existingLine, item(4)]));
+          if (failure === "network") return HttpResponse.error();
+          if (failure === "server")
+            return HttpResponse.json({}, { status: 503 });
+          return HttpResponse.json({ id });
+        }),
+      );
+
+      try {
+        renderPortal("SELLER", `/pedidos/${id}`);
+        await screen.findByText(other.description);
+        await addCable("2");
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Não foi possível confirmar se o pedido foi salvo.",
+        );
+        expect(screen.getByText("Conferindo o rascunho salvo…")).toBeVisible();
+        const add = screen.getByRole("button", {
+          name: "Adicionar Cabo de teste",
+        });
+        expect(add).toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByText(other.description)).toBeVisible();
+        await waitFor(() => expect(reads).toBe(2));
+        await userEvent.click(add);
+        expect(writes).toHaveLength(1);
+
+        answer();
+        expect(
+          await screen.findByRole("spinbutton", {
+            name: `Quantidade de ${product.code}`,
+          }),
+        ).toHaveValue(2);
+        await waitFor(() => expect(add).not.toHaveAttribute("aria-disabled"));
+        await userEvent.click(add);
+        await waitFor(() =>
+          expect(writes).toEqual([
+            {
+              items: [
+                { productCode: other.code, quantity: 1 },
+                { productCode: product.code, quantity: 2 },
+              ],
+            },
+            {
+              items: [
+                { productCode: other.code, quantity: 1 },
+                { productCode: product.code, quantity: 4 },
+              ],
+            },
+          ]),
+        );
+      } finally {
+        answer();
+      }
+    },
+  );
 
   it("never shows a cached draft before a revisit read answers", async () => {
     let answer!: () => void;
