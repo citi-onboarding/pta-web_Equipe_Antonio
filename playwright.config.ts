@@ -28,6 +28,7 @@ export default defineConfig({
       VITE_ERP_SYNC_INTERVAL_MINUTES: "60",
       VITE_ORDERS_SOURCE: "example",
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
+      VITE_HISTORY_LOAD_SOURCE: "example",
     },
     url: `${previewURL}/health.json`,
     reuseExistingServer: !process.env.CI,
