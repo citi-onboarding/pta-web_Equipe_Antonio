@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+import { parseAbsolute } from "@/shared/lib/datetime";
+
+const orderTimestampSchema = z.iso
+  .datetime({ offset: true })
+  .transform((value, context) => {
+    // The shared parser uses millisecond precision.
+    const timestamp = value.replace(/(\.\d{3})\d+(?=Z|[+-])/, "$1");
+    try {
+      parseAbsolute(timestamp);
+      return timestamp;
+    } catch {
+      context.addIssue({
+        code: "custom",
+        message: "Expected a valid order timestamp.",
+      });
+      return z.NEVER;
+    }
+  });
+
 const cents = z.number().int().safe();
 
 export const orderItemSchema = z.object({
@@ -44,7 +63,7 @@ export const orderSummarySchema = orderSchema
   })
   .extend({
     seller: z.string(),
-    createdAt: z.iso.datetime({ offset: true }),
+    createdAt: orderTimestampSchema,
     erpOrderNumber: z.number().int().nullable(),
   });
 
@@ -61,7 +80,7 @@ export const orderStatusChangeSchema = z.object({
     name: z.string().nullable(),
     role: z.enum(["SELLER", "MANAGER", "FINANCE", "ADMIN"]),
   }),
-  changedAt: z.iso.datetime({ offset: true }),
+  changedAt: orderTimestampSchema,
   note: z.string().nullable(),
 });
 

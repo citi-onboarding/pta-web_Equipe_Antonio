@@ -69,6 +69,13 @@ The portal SHALL represent pending, empty, out-of-range, forbidden, and failed r
 - **WHEN** the response is invalid or the read fails
 - **THEN** the portal hides rows and offers retry except for forbidden reads, which display the access message
 
+#### Scenario: T08 and T11 ISO timestamp precision
+
+- **WHEN** a valid offset ISO timestamp in the list or history supplies more than three fractional digits
+- **THEN** the portal can display the timestamp at the normal Recife minute precision
+- **WHEN** the timestamp cannot be interpreted as an instant
+- **THEN** the portal handles it as an invalid response and offers retry
+
 ### Requirement: Read order detail with appropriate access
 
 The portal SHALL show items, totals, status, and ordered history. Credit is shown only when provided. A seller with credit on a draft SHALL see the existing editor.
@@ -113,4 +120,5 @@ The portal SHALL show items, totals, status, and ordered history. Credit is show
 #### Scenario: T14 Keyboard and accessibility
 
 - **WHEN** a seller or manager uses the example list, filters, and detail at phone and desktop widths in either theme
-- **THEN** keyboard navigation works, the page does not scroll horizontally, and axe reports no WCAG 2.0 or 2.1 A/AA violations
+- **THEN** the user can tab from the filter form to the results and back from the detail, applying filters retains focus, and selecting a customer or changing pages moves focus to the next relevant control or region
+- **AND** the page does not scroll horizontally, and axe reports no WCAG 2.0 or 2.1 A/AA violations

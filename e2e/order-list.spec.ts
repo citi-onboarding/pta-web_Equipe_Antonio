@@ -1,7 +1,25 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 import { startSignedIn } from "./auth-session";
+
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  for (let step = 0; step < 20; step += 1) {
+    const focused = await target.evaluate(
+      (element) => element === document.activeElement,
+    );
+    if (focused) return;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
+}
 
 async function checkPage(page: Page, testInfo: TestInfo, file: string) {
   expect(
@@ -41,7 +59,7 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         const suggestion = page.getByRole("button", {
           name: /Oficina Cambará.*EX-C-9005/,
         });
-        await search.focus();
+        await tabTo(page, search);
         await page.keyboard.type("Cambará");
         await expect(suggestion).toBeVisible();
         await page.keyboard.press("Tab");
@@ -55,11 +73,11 @@ for (const role of ["SELLER", "MANAGER"] as const) {
           name: "Status",
           exact: true,
         });
-        await status.focus();
-        await status.press("Home");
-        await status.press("ArrowDown");
-        await status.press("ArrowDown");
-        await status.press("ArrowDown");
+        await expect(status).toBeFocused();
+        await page.keyboard.press("Home");
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("ArrowDown");
         await expect(status).toHaveValue("SENT");
 
         const seller = page.getByLabel("Vendedor", { exact: true });
@@ -76,13 +94,14 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         await expect(apply).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(/customer=EX-C-9005&status=SENT/);
-        await expect(apply).not.toBeFocused();
+        await expect(apply).toBeFocused();
 
         const open = page.getByRole("link", {
           name: /Abrir pedido de Oficina Cambará/,
         });
         await expect(open).toBeVisible();
-        await open.press("Enter");
+        await tabTo(page, open);
+        await page.keyboard.press("Enter");
         await expect(
           page.getByRole("heading", { name: "Pedido", exact: true }),
         ).toBeVisible();
@@ -96,7 +115,8 @@ for (const role of ["SELLER", "MANAGER"] as const) {
           name: `← ${heading}`,
           exact: true,
         });
-        await back.press("Enter");
+        await tabTo(page, back);
+        await page.keyboard.press("Enter");
         await expect(page).toHaveURL(/customer=EX-C-9005.*status=SENT/);
         await expect(open).toBeVisible();
       });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import { parseAbsolute } from "@/shared/lib/datetime";
 import { server } from "@/shared/testing/msw/server";
 
 import { createOrder } from "../api/create-order";
@@ -123,6 +124,25 @@ describe("orders API", () => {
     await expect(getOrder(client(), orderId)).rejects.toBeInstanceOf(
       ApiContractError,
     );
+  });
+
+  it("returns detail timestamps compatible with the Recife date helper", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({
+          ...order,
+          history: [
+            { ...history[0], changedAt: "2026-12-01T14:10:00.12345-03:00" },
+            { ...history[1], changedAt: "2026-12-01T17:10:00.123456Z" },
+          ],
+        }),
+      ),
+    );
+
+    const detail = await getOrder(client(), orderId);
+    expect(() =>
+      detail.history.map((entry) => parseAbsolute(entry.changedAt)),
+    ).not.toThrow();
   });
 
   it("replaces all lines without sending price, subtotal, total or discount", async () => {

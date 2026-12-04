@@ -596,18 +596,23 @@ describe("order flow", () => {
     expect(writes).toBe(0);
   });
 
-  it.each([403, 404])("hides order details after a %i read", async (status) => {
+  it.each([
+    [403, "Você não tem acesso a este pedido."],
+    [404, "Pedido não encontrado."],
+  ])("hides order details after a %i read", async (status, message) => {
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, () =>
         HttpResponse.json({ private: "secret-order" }, { status }),
       ),
     );
     renderPortal("SELLER", `/pedidos/${id}`);
-    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("secret-order")).not.toBeInTheDocument();
     expect(screen.queryByText(customer.companyName)).not.toBeInTheDocument();
   });
-
   it.each([500, 200])("offers retry after a %i failed read", async (status) => {
     let reads = 0;
     server.use(

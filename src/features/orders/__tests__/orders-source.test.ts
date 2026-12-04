@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { ApiContractError } from "@/shared/lib/api/errors";
+import { parseAbsolute } from "@/shared/lib/datetime";
 import { server } from "@/shared/testing/msw/server";
 
 import {
@@ -175,6 +176,19 @@ describe("order list sources", () => {
     ]);
   });
 
+  it("returns list timestamps compatible with the Recife date helper", async () => {
+    server.use(
+      http.get(endpoint, () =>
+        HttpResponse.json({
+          orders: [{ ...summary, createdAt: "2026-12-01T17:10:00.123456Z" }],
+          page: 1,
+          totalPages: 1,
+        }),
+      ),
+    );
+    const result = await apiSource().listOrders({ page: 1 });
+    expect(() => parseAbsolute(result.orders[0].createdAt)).not.toThrow();
+  });
   it.each([
     [
       "invalid order status",

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type Ref } from "react";
 
 import { Button } from "@/shared/ui/button";
 
@@ -9,6 +9,8 @@ import { orderStatusSchema } from "../types/order";
 type CustomerChoice = { code: string; companyName: string };
 type OrdersFiltersProps = {
   filters: OrderListFilters;
+  appliedSearch: string;
+  statusRef: Ref<HTMLSelectElement>;
   customerName?: string;
   canFilterSeller: boolean;
   sellers: readonly string[];
@@ -28,6 +30,8 @@ const labelClass = "font-display text-ink-muted text-sm font-semibold";
 
 export function OrdersFilters({
   filters,
+  appliedSearch,
+  statusRef,
   customerName,
   canFilterSeller,
   sellers,
@@ -41,16 +45,22 @@ export function OrdersFilters({
   onClear,
 }: OrdersFiltersProps) {
   const sellerListId = useId();
-  const [status, setStatus] = useState(filters.status ?? "");
-  const [seller, setSeller] = useState(filters.seller ?? "");
+  const applied = {
+    appliedSearch,
+    status: filters.status ?? "",
+    seller: filters.seller ?? "",
+  };
+  const [draft, setDraft] = useState(applied);
+  // Synchronize browser navigation while keeping the focused control mounted.
+  if (draft.appliedSearch !== appliedSearch) setDraft(applied);
 
   return (
     <form
       className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        const nextStatus = orderStatusSchema.safeParse(status).data;
-        const sellerCode = seller.trim();
+        const nextStatus = orderStatusSchema.safeParse(draft.status).data;
+        const sellerCode = draft.seller.trim();
         onApply({
           ...(filters.customer ? { customer: filters.customer } : {}),
           ...(nextStatus ? { status: nextStatus } : {}),
@@ -112,8 +122,11 @@ export function OrdersFilters({
           <span className={labelClass}>Status</span>
           <select
             className={fieldClass}
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
+            ref={statusRef}
+            value={draft.status}
+            onChange={(event) =>
+              setDraft({ ...draft, status: event.target.value })
+            }
           >
             <option value="">Todos os status</option>
             {orderStatusSchema.options.map((value) => (
@@ -131,8 +144,10 @@ export function OrdersFilters({
               className={fieldClass}
               list={sellerListId}
               maxLength={100}
-              value={seller}
-              onChange={(event) => setSeller(event.target.value)}
+              value={draft.seller}
+              onChange={(event) =>
+                setDraft({ ...draft, seller: event.target.value })
+              }
             />
             <datalist id={sellerListId}>
               {sellers.map((name) => (
@@ -150,8 +165,7 @@ export function OrdersFilters({
           variant="secondary"
           size="sm"
           onClick={() => {
-            setStatus("");
-            setSeller("");
+            setDraft({ ...draft, status: "", seller: "" });
             onClear();
           }}
         >

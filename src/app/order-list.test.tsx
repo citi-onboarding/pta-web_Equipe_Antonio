@@ -219,6 +219,31 @@ describe("orders routes", () => {
     expect(requests).toEqual([{ page: "1" }]);
   });
 
+  it("keeps apply focused while the list refreshes and lets Tab reach the results", async () => {
+    const requests = mockList();
+    renderPortal("SELLER", "/pedidos");
+    const user = userEvent.setup();
+
+    await screen.findByRole("table");
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    const apply = screen.getByRole("button", { name: "Aplicar filtros" });
+    await user.click(apply);
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ status: "SENT", page: "1" }),
+    );
+    const table = await screen.findByRole("table");
+    expect(
+      screen.getByRole("button", { name: "Aplicar filtros" }),
+    ).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Limpar filtros" }),
+    ).toHaveFocus();
+    await user.tab();
+    expect(
+      within(table).getByRole("button", { name: first.customer.companyName }),
+    ).toHaveFocus();
+  });
   it("paginates at the edges and returns from detail to the same URL", async () => {
     const requests = mockList((params) =>
       HttpResponse.json({
@@ -237,6 +262,9 @@ describe("orders routes", () => {
     const next = screen.getByRole("button", { name: "Próxima" });
     await user.click(next);
     expect(await screen.findByText("Página 2 de 3")).toBeVisible();
+    expect(
+      screen.getByRole("region", { name: "Resultados de pedidos" }),
+    ).toHaveFocus();
     expect(router.state.location.search).toBe("?page=2");
     expect(
       screen.getByRole("button", { name: "Anterior" }),

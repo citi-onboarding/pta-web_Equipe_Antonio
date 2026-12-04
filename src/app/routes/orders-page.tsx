@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
@@ -26,6 +26,8 @@ export function OrdersPage({ role }: { role: PortalRole }) {
   const customerSource = useCustomerLookupSource(role, source.kind);
   const location = useLocation();
   const [params, setParams] = useSearchParams();
+  const statusRef = useRef<HTMLSelectElement>(null);
+  const resultsRef = useRef<HTMLElement>(null);
   const canFilterSeller = role === "MANAGER" || role === "FINANCE";
   const filters = parseOrderListFilters(params, canFilterSeller);
   const query = useQuery(ordersListQueryOptions(source, filters));
@@ -74,7 +76,13 @@ export function OrdersPage({ role }: { role: PortalRole }) {
     const next = { ...filters, page: 1 };
     if (customer) next.customer = customer.code;
     else delete next.customer;
+    statusRef.current?.focus();
     apply(next);
+  }
+
+  function goToPage(page: number) {
+    resultsRef.current?.focus();
+    apply({ ...filters, page });
   }
 
   const forbidden =
@@ -90,7 +98,8 @@ export function OrdersPage({ role }: { role: PortalRole }) {
         <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
       ) : null}
       <OrdersFilters
-        key={location.search}
+        appliedSearch={location.search}
+        statusRef={statusRef}
         filters={filters}
         customerName={customerName}
         canFilterSeller={canFilterSeller}
@@ -110,73 +119,83 @@ export function OrdersPage({ role }: { role: PortalRole }) {
         onClear={clear}
       />
 
-      {query.isError ? (
-        <div role="alert" className="grid justify-items-start gap-3">
-          <p>
-            {forbidden
-              ? "Você não tem acesso aos pedidos."
-              : "Não foi possível carregar os pedidos."}
-          </p>
-          {forbidden ? null : (
-            <Button variant="secondary" onClick={() => void query.refetch()}>
-              Tentar de novo
-            </Button>
-          )}
-        </div>
-      ) : !list ? (
-        <p role="status">Carregando pedidos…</p>
-      ) : list.orders.length > 0 ? (
-        <>
-          <OrdersTable
-            orders={list.orders}
-            listSearch={location.search}
-            onCustomer={selectCustomer}
-          />
-          <nav
-            aria-label="Paginação de pedidos"
-            className="flex flex-wrap items-center gap-3"
-          >
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={list.page <= 1}
-              onClick={() => apply({ ...filters, page: list.page - 1 })}
-            >
-              Anterior
-            </Button>
-            <p className="tabular-nums">
-              Página {list.page} de {list.totalPages}
+      <section
+        aria-label="Resultados de pedidos"
+        tabIndex={-1}
+        ref={resultsRef}
+        className="grid min-w-0 gap-4"
+      >
+        {query.isError ? (
+          <div role="alert" className="grid justify-items-start gap-3">
+            <p>
+              {forbidden
+                ? "Você não tem acesso aos pedidos."
+                : "Não foi possível carregar os pedidos."}
             </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={list.page >= list.totalPages || list.page >= 100000}
-              onClick={() => apply({ ...filters, page: list.page + 1 })}
+            {forbidden ? null : (
+              <Button variant="secondary" onClick={() => void query.refetch()}>
+                Tentar de novo
+              </Button>
+            )}
+          </div>
+        ) : !list ? (
+          <p role="status">Carregando pedidos…</p>
+        ) : list.orders.length > 0 ? (
+          <>
+            <OrdersTable
+              orders={list.orders}
+              listSearch={location.search}
+              onCustomer={selectCustomer}
+            />
+            <nav
+              aria-label="Paginação de pedidos"
+              className="flex flex-wrap items-center gap-3"
             >
-              Próxima
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={list.page <= 1}
+                onClick={() => goToPage(list.page - 1)}
+              >
+                Anterior
+              </Button>
+              <p className="tabular-nums">
+                Página {list.page} de {list.totalPages}
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={list.page >= list.totalPages || list.page >= 100000}
+                onClick={() => goToPage(list.page + 1)}
+              >
+                Próxima
+              </Button>
+            </nav>
+          </>
+        ) : list.totalPages > 0 ? (
+          <div className="grid justify-items-start gap-3">
+            <p>Nenhum pedido nesta página.</p>
+            <Button variant="secondary" onClick={() => goToPage(1)}>
+              Ir para a primeira página
             </Button>
-          </nav>
-        </>
-      ) : list.totalPages > 0 ? (
-        <div className="grid justify-items-start gap-3">
-          <p>Nenhum pedido nesta página.</p>
-          <Button
-            variant="secondary"
-            onClick={() => apply({ ...filters, page: 1 })}
-          >
-            Ir para a primeira página
-          </Button>
-        </div>
-      ) : (
-        <div className="grid justify-items-start gap-3">
-          <p>Nenhum pedido ainda</p>
-          {hasFilters ? (
-            <Button variant="secondary" onClick={clear}>
-              Limpar filtros
-            </Button>
-          ) : null}
-        </div>
-      )}
+          </div>
+        ) : (
+          <div className="grid justify-items-start gap-3">
+            <p>Nenhum pedido ainda</p>
+            {hasFilters ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  clear();
+                  statusRef.current?.focus();
+                }}
+              >
+                Limpar filtros
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

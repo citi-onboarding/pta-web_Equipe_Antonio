@@ -1,10 +1,12 @@
+import { render, screen } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import {
   parseOrderListFilters,
   orderListSearchParams,
 } from "../lib/order-list-filters";
-import { orderStatusPresentation } from "../lib/order-status";
+import { OrderStatusChip } from "../components/order-status-chip";
 
 function parse(query: string | URLSearchParams, canFilterSeller = true) {
   return parseOrderListFilters(new URLSearchParams(query), canFilterSeller);
@@ -64,6 +66,13 @@ describe("order list URL filters", () => {
 });
 
 describe("order status presentation", () => {
+  const appearances = {
+    neutral: ["bg-surface-alt", "text-ink", "•"],
+    ok: ["bg-ok-bg", "text-ok", "✓"],
+    warn: ["bg-warn-bg", "text-warn", "!"],
+    bad: ["bg-bad-bg", "text-bad", "×"],
+  } as const;
+
   it.each([
     ["DRAFT", "Rascunho", "neutral"],
     ["SENDING", "Enviando", "neutral"],
@@ -76,7 +85,14 @@ describe("order status presentation", () => {
   ] as const)(
     "presents %s with its Portuguese label and semantic tone",
     (status, label, tone) => {
-      expect(orderStatusPresentation[status]).toEqual({ label, tone });
+      const [background, foreground, glyph] = appearances[tone];
+      const { container } = render(createElement(OrderStatusChip, { status }));
+      const visibleLabel = screen.getByText(label);
+      expect(visibleLabel).toBeVisible();
+      expect(visibleLabel.parentElement).toHaveClass(background, foreground);
+      expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+        glyph,
+      );
     },
   );
 });

@@ -45,6 +45,10 @@ Executed with Node `v22.23.5` against Web base `7f69e6f`.
 | `pnpm test:e2e` with `CI=true`                                                                                                                                                                                                  | `157 passed (2.2m)`. A previous run without CI settings showed one intermittent failure in the existing editor test at 390 px in dark mode                            |
 | `vitest run src/app/order-list.test.tsx src/shared/ui/status-chip.test.tsx --reporter=dot --pool=threads --maxWorkers=1`                                                                                                        | `Tests 26 passed (26)` after strengthening the line value and glyph assertions                                                                                        |
 
+Gate 2 initially identified keyboard focus loss, a mismatch between ISO timestamp validation and rendering, and two gaps in test assertions. The filter form now stays mounted through URL updates. Selecting a customer focuses Status and changing pages focuses the results region. The list and history timestamps accept additional fractional precision and normalize to milliseconds before display. The tests check the 404 message and all eight rendered status chips.
+
+The three focused regression tests failed before these fixes and passed afterward. The updated Playwright matrix passed all eight scenarios using Tab and Enter without directly focusing controls from the test.
+
 Playwright saves separate list and detail screenshots under the scenario directories in `test-results/`. Visual inspection covered both themes and widths. Status token pairs achieved at least 5.91:1 contrast across both themes. No visual token values were rounded.
 
 ## Related artifacts
