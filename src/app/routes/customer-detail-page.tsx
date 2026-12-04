@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
@@ -13,8 +14,11 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
+import { orderQueryKey } from "@/features/orders/queries/order-queries";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
+import { useOrdersSource } from "../orders-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
 
@@ -30,6 +34,36 @@ function recordErrorMessage(error: Error): string | undefined {
 export function CustomerDetailPage({ role }: { role: PortalRole }) {
   const { code } = useParams<{ code: string }>();
   const source = useCustomerLookupSource(role);
+  const orderSource = useOrdersSource();
+  const cache = useQueryClient();
+  const navigate = useNavigate();
+  const creating = useRef(false);
+  const createDraft = useMutation({
+    mutationFn: ({
+      code,
+      companyName,
+      availableCents,
+    }: {
+      code: string;
+      companyName: string;
+      availableCents: number;
+    }) => orderSource.createDraft(code, { companyName, availableCents }),
+    onSuccess: (order) => {
+      cache.setQueryData(orderQueryKey(orderSource, order.id), order);
+      void navigate(`/pedidos/${order.id}`);
+    },
+    onError: (error) => {
+      // The record on screen is older than the server's decision: read it
+      // again so its reasons appear.
+      if (isCustomerNotEligible(error))
+        void cache.invalidateQueries({
+          queryKey: customerRecordQueryOptions(source, code ?? "").queryKey,
+        });
+    },
+    onSettled: () => {
+      creating.current = false;
+    },
+  });
   const query = useQuery(customerRecordQueryOptions(source, code ?? ""));
   const specificError = query.error
     ? recordErrorMessage(query.error)
@@ -50,7 +84,32 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
           <CustomerRecordHeader customer={record} />
           <CreditLimitBox customer={record} />
           <OverdueReceivables customer={record} />
-          <NewOrderBlock customer={record} />
+          <NewOrderBlock
+            customer={record}
+            canCreate={role === "SELLER"}
+            creating={createDraft.isPending}
+            createError={
+              createDraft.error
+                ? isCustomerNotEligible(createDraft.error)
+                  ? "Este cliente não pode receber um pedido agora. Confira o motivo na ficha."
+                  : "Não foi possível criar o pedido. Tente novamente."
+                : null
+            }
+            onCreate={() => {
+              if (
+                creating.current ||
+                !record.newOrder.allowed ||
+                role !== "SELLER"
+              )
+                return;
+              creating.current = true;
+              createDraft.mutate({
+                code: record.code,
+                companyName: record.companyName,
+                availableCents: record.availableCents,
+              });
+            }}
+          />
         </>
       ) : (
         <>

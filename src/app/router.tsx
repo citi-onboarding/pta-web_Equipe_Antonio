@@ -2,9 +2,10 @@ import type { ReactElement } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
-import { navigation } from "./navigation";
+import { landingByRole, navigation } from "./navigation";
 import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
+import { AccessDeniedPage } from "./routes/access-denied-page";
 import { ContractsPage } from "./routes/contracts-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
@@ -16,6 +17,7 @@ import { HistoryImportPage } from "./routes/history-import-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrdersPage } from "./routes/orders-page";
+import { OrderDetailPage } from "./routes/order-detail-page";
 import { OverdueCustomersPage } from "./routes/overdue-customers-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SynchronizationPage } from "./routes/synchronization-page";
@@ -66,6 +68,21 @@ function createProtectedChildren(): RouteObject[] {
         <SessionPage
           path={navigation.customers.path}
           createPage={(user) => <CustomerDetailPage role={user.role} />}
+        />
+      ),
+    },
+    {
+      path: "pedidos/:id",
+      element: (
+        <SessionPage
+          path={navigation.orders.path}
+          createPage={(user) =>
+            user.role === "SELLER" ? (
+              <OrderDetailPage />
+            ) : (
+              <AccessDeniedPage homePath={landingByRole[user.role]} />
+            )
+          }
         />
       ),
     },

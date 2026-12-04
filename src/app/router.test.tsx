@@ -37,6 +37,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CUSTOMER_LOOKUP_SOURCE() {
         return customerSource.kind;
       },
+      VITE_ORDERS_SOURCE: "example",
     },
   };
 });
@@ -48,7 +49,7 @@ afterEach(() => {
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
-const customerRecordUrl = `${apiOrigin}/api/v1/customers/C9001`;
+const customerRecordUrl = `${apiOrigin}/api/v1/customers/EX-C-9001`;
 
 const cases = [
   {
@@ -199,7 +200,7 @@ describe("application router", () => {
   it.each([cases[0], cases[1], cases[2]])(
     "opens the customer record for $role with its server-provided credit and order restriction",
     async (user) => {
-      renderPortal(user, "/clientes/C9001");
+      renderPortal(user, "/clientes/EX-C-9001");
 
       const main = screen.getByRole("main");
       expect(
@@ -234,7 +235,7 @@ describe("application router", () => {
     },
   );
 
-  it.each(["/clientes", "/clientes/C9001"])(
+  it.each(["/clientes", "/clientes/EX-C-9001"])(
     "denies ADMIN access to %s without requesting customers in API mode",
     async (path) => {
       customerSource.kind = "api";
@@ -261,7 +262,7 @@ describe("application router", () => {
   );
 
   it("redirects a visitor from the customer record to sign-in", async () => {
-    const router = renderVisitor("/clientes/C9001");
+    const router = renderVisitor("/clientes/EX-C-9001");
 
     expect(
       await screen.findByRole("heading", { name: "Entrar no portal" }),
@@ -298,7 +299,7 @@ describe("application router", () => {
       ],
     };
     server.use(http.get(customerRecordUrl, () => HttpResponse.json(record)));
-    renderPortal(cases[1], "/clientes/C9001");
+    renderPortal(cases[1], "/clientes/EX-C-9001");
 
     const main = screen.getByRole("main");
     expect(await within(main).findByText("R$ 0,01")).toBeVisible();
@@ -306,7 +307,7 @@ describe("application router", () => {
     expect(main).toHaveTextContent("30/11/2026");
     expect(main).toHaveTextContent("1 dia");
     expect(main).not.toHaveTextContent("R$ 26.000,00");
-    expect(within(main).getByText("C9001")).toHaveClass("tabular-nums");
+    expect(within(main).getByText("EX-C-9001")).toHaveClass("tabular-nums");
     expect(within(main).getByText("12.345.678/0001-90")).toHaveClass(
       "tabular-nums",
     );
@@ -354,7 +355,7 @@ describe("application router", () => {
         }),
       ),
     );
-    renderPortal(cases[1], "/clientes/C9001");
+    renderPortal(cases[1], "/clientes/EX-C-9001");
 
     expect(
       await within(screen.getByRole("main")).findByText("−R$ 500,00"),
@@ -413,7 +414,7 @@ describe("application router", () => {
         return HttpResponse.json(record);
       }),
     );
-    const router = renderPortal(cases[1], "/clientes/C9001");
+    const router = renderPortal(cases[1], "/clientes/EX-C-9001");
 
     const main = screen.getByRole("main");
     const button = await within(main).findByRole("button", {
@@ -427,11 +428,11 @@ describe("application router", () => {
       "A montagem de pedido chega na versão de 07/12",
     );
     await userEvent.click(button);
-    expect(router.state.location.pathname).toBe("/clientes/C9001");
+    expect(router.state.location.pathname).toBe("/clientes/EX-C-9001");
     expect(requests).toBe(1);
   });
 
-  it("keeps an otherwise eligible customer's order button unavailable", async () => {
+  it("keeps an eligible customer's order button unavailable to managers", async () => {
     customerSource.kind = "api";
     const record = {
       ...customerRecordFixture(),
@@ -441,14 +442,14 @@ describe("application router", () => {
       newOrder: { allowed: true, reasons: [] },
     };
     server.use(http.get(customerRecordUrl, () => HttpResponse.json(record)));
-    renderPortal(cases[1], "/clientes/C9001");
+    renderPortal(cases[1], "/clientes/EX-C-9001");
 
     const button = await within(screen.getByRole("main")).findByRole("button", {
       name: "+ Novo pedido",
     });
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleDescription(
-      "A montagem de pedido chega na versão de 07/12",
+      "Somente vendedores podem iniciar pedidos.",
     );
     await userEvent.click(button);
     expect(
@@ -468,11 +469,11 @@ describe("application router", () => {
         return HttpResponse.json(customerRecordFixture());
       }),
     );
-    const router = renderPortal(cases[1], "/clientes/C9001");
+    const router = renderPortal(cases[1], "/clientes/EX-C-9001");
     await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
     await userEvent.click(screen.getByRole("link", { name: "← Clientes" }));
     await screen.findByRole("heading", { name: "Clientes" });
-    await router.navigate("/clientes/C9001");
+    await router.navigate("/clientes/EX-C-9001");
     expect(
       await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
     ).toBeVisible();
@@ -494,7 +495,7 @@ describe("application router", () => {
           return HttpResponse.json({}, { status });
         }),
       );
-      renderPortal(cases[1], "/clientes/C9001");
+      renderPortal(cases[1], "/clientes/EX-C-9001");
 
       expect(await screen.findByText(copy)).toBeVisible();
       expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
@@ -516,7 +517,7 @@ describe("application router", () => {
       server.use(
         http.get(customerRecordUrl, () => HttpResponse.json({}, { status })),
       );
-      const router = renderPortal(cases[1], "/clientes/C9001");
+      const router = renderPortal(cases[1], "/clientes/EX-C-9001");
 
       const main = screen.getByRole("main");
       expect(await within(main).findByText(copy)).toBeVisible();
@@ -545,7 +546,7 @@ describe("application router", () => {
       }),
     );
     try {
-      renderPortal(cases[1], "/clientes/C9001");
+      renderPortal(cases[1], "/clientes/EX-C-9001");
       const main = screen.getByRole("main");
       const headings = () =>
         within(main)
@@ -582,7 +583,7 @@ describe("application router", () => {
         }),
       ),
     );
-    renderPortal(cases[1], "/clientes/C9001");
+    renderPortal(cases[1], "/clientes/EX-C-9001");
 
     expect(
       await screen.findByText("Não foi possível carregar os dados."),
@@ -643,7 +644,7 @@ describe("application router", () => {
       }),
     );
     try {
-      renderPortal(cases[1], "/clientes/C9001");
+      renderPortal(cases[1], "/clientes/EX-C-9001");
       expect(
         await screen.findByText("Não foi possível carregar os dados."),
       ).toBeVisible();
@@ -675,7 +676,7 @@ describe("application router", () => {
         }),
       ),
     );
-    renderPortal(cases[1], "/clientes/C9001");
+    renderPortal(cases[1], "/clientes/EX-C-9001");
 
     expect(await screen.findByText("Nenhum título vencido.")).toBeVisible();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -712,7 +713,7 @@ describe("application router", () => {
           : HttpResponse.json(customerRecordFixture());
       }),
     );
-    renderPortal(cases[1], "/clientes/C9001");
+    renderPortal(cases[1], "/clientes/EX-C-9001");
 
     expect(
       await screen.findByText("Não foi possível carregar os dados."),
@@ -737,7 +738,7 @@ describe("application router", () => {
           : HttpResponse.json(customerRecordFixture());
       }),
     );
-    renderPortal(cases[1], "/clientes/C9001");
+    renderPortal(cases[1], "/clientes/EX-C-9001");
 
     expect(
       await screen.findByText("Não foi possível carregar os dados."),

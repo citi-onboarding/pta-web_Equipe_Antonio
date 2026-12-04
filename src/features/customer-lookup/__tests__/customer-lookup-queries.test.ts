@@ -96,11 +96,11 @@ describe("customer query identity and freshness", () => {
       "record",
       "C0007",
     ]);
-    expect(customerRecordQueryOptions(example, "C9001").queryKey).toEqual([
+    expect(customerRecordQueryOptions(example, "EX-C-9001").queryKey).toEqual([
       "customer-lookup",
       "example",
       "record",
-      "C9001",
+      "EX-C-9001",
     ]);
   });
 
@@ -122,16 +122,19 @@ describe("customer query identity and freshness", () => {
     const client = queryClient();
     const source = apiSource();
     await expect(
-      client.fetchQuery(customerRecordQueryOptions(source, "C9001")),
-    ).resolves.toHaveProperty("code", "C9001");
+      client.fetchQuery(customerRecordQueryOptions(source, "EX-C-9001")),
+    ).resolves.toHaveProperty("code", "EX-C-9001");
     await expect(
-      client.fetchQuery(customerRecordQueryOptions(source, "C9001")),
-    ).resolves.toHaveProperty("code", "C9001");
-    expect(requests).toEqual([`${searchUrl}/C9001`]);
+      client.fetchQuery(customerRecordQueryOptions(source, "EX-C-9001")),
+    ).resolves.toHaveProperty("code", "EX-C-9001");
+    expect(requests).toEqual([`${searchUrl}/EX-C-9001`]);
     await expect(
-      client.fetchQuery(customerRecordQueryOptions(source, "C9002")),
-    ).resolves.toHaveProperty("code", "C9002");
-    expect(requests).toEqual([`${searchUrl}/C9001`, `${searchUrl}/C9002`]);
+      client.fetchQuery(customerRecordQueryOptions(source, "EX-C-9002")),
+    ).resolves.toHaveProperty("code", "EX-C-9002");
+    expect(requests).toEqual([
+      `${searchUrl}/EX-C-9001`,
+      `${searchUrl}/EX-C-9002`,
+    ]);
   });
 
   it("does not reuse an API answer for the example source", async () => {
@@ -195,7 +198,7 @@ describe("customer query identity and freshness", () => {
           customers: [
             {
               ...customerSummaryFixture(),
-              code: text === "ab" ? "C9001" : "C9002",
+              code: text === "ab" ? "EX-C-9001" : "EX-C-9002",
             },
           ],
         });
@@ -212,7 +215,7 @@ describe("customer query identity and freshness", () => {
       observer.setOptions(customerSearchQueryOptions(source, "abc"));
       await waitFor(() =>
         expect(observer.getCurrentResult().data).toMatchObject({
-          customers: [{ code: "C9002" }],
+          customers: [{ code: "EX-C-9002" }],
         }),
       );
       firstAnswer.release();
@@ -220,7 +223,7 @@ describe("customer query identity and freshness", () => {
         expect(observer.getCurrentResult().fetchStatus).toBe("idle"),
       );
       expect(observer.getCurrentResult().data).toMatchObject({
-        customers: [{ code: "C9002" }],
+        customers: [{ code: "EX-C-9002" }],
       });
     } finally {
       firstAnswer.release();
@@ -268,7 +271,7 @@ describe("customer query retry policy", () => {
       );
       await expect(
         queryClient().fetchQuery(
-          customerRecordQueryOptions(apiSource(), "C9001"),
+          customerRecordQueryOptions(apiSource(), "EX-C-9001"),
         ),
       ).rejects.toBeInstanceOf(
         failure === "contract" ? ApiContractError : ApiError,
@@ -300,8 +303,10 @@ describe("customer query retry policy", () => {
         ).resolves.toHaveProperty("customers");
       } else {
         await expect(
-          client.fetchQuery(customerRecordQueryOptions(apiSource(), "C9001")),
-        ).resolves.toHaveProperty("code", "C9001");
+          client.fetchQuery(
+            customerRecordQueryOptions(apiSource(), "EX-C-9001"),
+          ),
+        ).resolves.toHaveProperty("code", "EX-C-9001");
       }
       expect(count).toBe(2);
     },
@@ -324,7 +329,9 @@ describe("customer query retry policy", () => {
         ).rejects.toBeInstanceOf(Error);
       } else {
         await expect(
-          client.fetchQuery(customerRecordQueryOptions(apiSource(), "C9001")),
+          client.fetchQuery(
+            customerRecordQueryOptions(apiSource(), "EX-C-9001"),
+          ),
         ).rejects.toBeInstanceOf(Error);
       }
       expect(count).toBe(2);
@@ -365,7 +372,7 @@ describe("customer query cancellation", () => {
           await client.cancelQueries({ queryKey: options.queryKey });
           await rejected;
         } else {
-          const options = customerRecordQueryOptions(apiSource(), "C9001");
+          const options = customerRecordQueryOptions(apiSource(), "EX-C-9001");
           const rejected = expect(
             client.fetchQuery(options),
           ).rejects.toBeInstanceOf(CancelledError);

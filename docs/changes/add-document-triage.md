@@ -40,22 +40,22 @@ Let a seller or the sales manager send a PDF for AI triage, read the provisional
 - **Environment and release:** real data needs `VITE_TRIAGE_SOURCE=api` in Vercel Production and a redeploy; nothing was set or deployed here. The image declares the build argument with default `example`.
 - **Content security policy:** `vercel.json` is unchanged. The `blob:` download works under it; the browser test adds only the preview API origin to `connect-src`.
 - **Whole portal:** every API call goes through the changed client, and every Zod validation is now interpreted.
-- **Compatibility:** `playwright.config.ts` pins `VITE_API_URL` and `VITE_TRIAGE_SOURCE` for browser tests. Pull request #26 (S2-03) edits some of the same files.
+- **Compatibility:** `playwright.config.ts` pins `VITE_API_URL` and `VITE_TRIAGE_SOURCE` for browser tests. S2-03 (#26) reached `develop` during this change and was merged in, keeping both sides of every conflict; its order screens now run on the changed client and on interpreted Zod validation.
 
 ## Validations executed
 
-Node 22.23.5, pnpm 12.5.1, on 2026-12-04.
+Node 22.23.5, pnpm 12.5.1, on 2026-12-04, after merging `develop` at `7f69e6f` (S2-03).
 
-| Command                                                                              | Result                                                                   |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `pnpm install --frozen-lockfile`                                                     | passed                                                                   |
-| `pnpm format:check`                                                                  | passed                                                                   |
-| `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, spec validation, skills) | passed; 75 files, 894 tests; OpenSpec 11 passed, 0 failed                |
-| `VITEST_MAX_WORKERS=2 pnpm test:coverage`                                            | passed; statements 98.3%, branches 95.37%, functions 98.22%, lines 98.8% |
-| `pnpm build`                                                                         | passed, with Vite's warning for a chunk above 500 kB (519.67 kB)         |
-| `pnpm test:e2e`                                                                      | 153 passed                                                               |
-| `playwright test document-triage -g "triages and downloads" --repeat-each=15`        | 60 passed                                                                |
-| `openspec validate add-document-triage --strict`                                     | valid                                                                    |
+| Command                                                                                          | Result                                                                    |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`                                                                 | passed                                                                    |
+| `pnpm format:check`                                                                              | passed                                                                    |
+| `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, spec validation, skills)             | passed; 81 files, 967 tests; OpenSpec 12 passed, 0 failed                 |
+| `VITEST_MAX_WORKERS=2 pnpm test:coverage`                                                        | passed; statements 97.69%, branches 94.6%, functions 98.12%, lines 98.37% |
+| `pnpm build`                                                                                     | passed, with Vite's warning for a chunk above 500 kB (534.86 kB)          |
+| `pnpm test:e2e`                                                                                  | 158 passed                                                                |
+| `playwright test document-triage -g "triages and downloads" --repeat-each=15` (before the merge) | 60 passed                                                                 |
+| `openspec validate add-document-triage --strict`                                                 | valid                                                                     |
 
 Screens were checked in light and dark at 390 px and 1280 px: [screenshots](screenshots/add-document-triage/).
 

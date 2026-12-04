@@ -1,0 +1,140 @@
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import { server } from "@/shared/testing/msw/server";
+
+import { createOrder } from "../api/create-order";
+import { getOrder } from "../api/get-order";
+import { searchProducts } from "../api/search-products";
+import { updateOrderItems } from "../api/update-order-items";
+
+const origin = "http://localhost:3001";
+const orderId = "0f104afd-213b-4d73-a857-d24f8c047f7a";
+const order = {
+  id: orderId,
+  status: "DRAFT",
+  customer: { code: "C0007", companyName: "Customer Seven" },
+  items: [
+    {
+      productCode: "P00012",
+      description: "Conduit",
+      unit: "UN",
+      quantity: 40,
+      unitPriceCents: 1890,
+      subtotalCents: 75600,
+      needsReview: false,
+    },
+  ],
+  totalCents: 75600,
+  credit: { availableCents: 2_000_000, exceedsCents: 0 },
+};
+
+function client() {
+  return createApiClient({
+    baseUrl: origin,
+    getAuthHeaders: () => ({ Authorization: "Bearer seller-session" }),
+  });
+}
+
+describe("orders API", () => {
+  it("creates one draft using only the customer code and validates its response", async () => {
+    const requests: unknown[] = [];
+    server.use(
+      http.post(`${origin}/api/v1/orders`, async ({ request }) => {
+        expect(request.headers.get("Authorization")).toBe(
+          "Bearer seller-session",
+        );
+        requests.push(await request.json());
+        return HttpResponse.json(order, { status: 201 });
+      }),
+    );
+
+    await expect(createOrder(client(), "C0007")).resolves.toEqual(order);
+    expect(requests).toEqual([{ customerCode: "C0007" }]);
+  });
+
+  it("reads a draft using an encoded relative path", async () => {
+    const paths: string[] = [];
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, ({ request }) => {
+        paths.push(new URL(request.url).pathname);
+        return HttpResponse.json(order);
+      }),
+    );
+    await expect(getOrder(client(), orderId)).resolves.toEqual(order);
+    expect(paths).toEqual([`/api/v1/orders/${orderId}`]);
+  });
+
+  it("replaces all lines without sending price, subtotal, total or discount", async () => {
+    const requests: unknown[] = [];
+    server.use(
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        requests.push(await request.json());
+        return HttpResponse.json(order);
+      }),
+    );
+
+    await expect(
+      updateOrderItems(client(), orderId, [
+        { productCode: "P00012", quantity: 40 },
+      ]),
+    ).resolves.toEqual(order);
+    expect(requests).toEqual([
+      { items: [{ productCode: "P00012", quantity: 40 }] },
+    ]);
+  });
+
+  it("searches products by trimmed code or description and validates fields", async () => {
+    const searches: string[] = [];
+    const result = {
+      products: [
+        {
+          code: "P00012",
+          description: "Conduit",
+          unit: "UN",
+          listPriceCents: 1890,
+        },
+      ],
+    };
+    server.use(
+      http.get(`${origin}/api/v1/products`, ({ request }) => {
+        searches.push(new URL(request.url).searchParams.get("search") ?? "");
+        return HttpResponse.json(result);
+      }),
+    );
+    await expect(searchProducts(client(), "  conduit  ")).resolves.toEqual(
+      result,
+    );
+    expect(searches).toEqual(["conduit"]);
+  });
+
+  it("rejects malformed order and product responses", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({ ...order, totalCents: "75600" }),
+      ),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [{ code: "P00012" }] }),
+      ),
+    );
+    await expect(getOrder(client(), orderId)).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+    await expect(searchProducts(client(), "co")).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+  });
+
+  it("preserves 403 and 404 without leaking the response body to the view", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({ detail: "private-order-secret" }, { status: 403 }),
+      ),
+    );
+    await expect(getOrder(client(), orderId)).rejects.toMatchObject({
+      status: 403,
+    } satisfies Partial<ApiError>);
+  });
+});

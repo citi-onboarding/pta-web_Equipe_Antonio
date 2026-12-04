@@ -124,7 +124,7 @@ describe("customer API calls", () => {
       const response =
         operation === "search"
           ? searchCustomers(client(), "pitanga")
-          : getCustomer(client(), "C9001");
+          : getCustomer(client(), "EX-C-9001");
       const failure: unknown = await response.catch((error: unknown) => error);
 
       expect(failure).toBeInstanceOf(ApiContractError);
@@ -150,7 +150,7 @@ describe("customer API calls", () => {
       await Promise.all(
         [
           searchCustomers(client(), "pitanga"),
-          getCustomer(client(), "C9001"),
+          getCustomer(client(), "EX-C-9001"),
         ].map(async (response) => {
           await expect(response).rejects.toBeInstanceOf(ApiError);
           await expect(response).rejects.toHaveProperty("status", status);
@@ -168,7 +168,7 @@ describe("customer API calls", () => {
       const response =
         operation === "search"
           ? searchCustomers(client(), "pitanga", controller.signal)
-          : getCustomer(client(), "C9001", controller.signal);
+          : getCustomer(client(), "EX-C-9001", controller.signal);
       await expect(response).rejects.toMatchObject({ name: "AbortError" });
     },
   );
@@ -184,7 +184,7 @@ describe("API customer source", () => {
     await expect(source.searchCustomers("pitanga", signal)).resolves.toEqual({
       customers: [customerSummaryFixture()],
     });
-    await expect(source.getCustomer("C9001", signal)).resolves.toEqual(
+    await expect(source.getCustomer("EX-C-9001", signal)).resolves.toEqual(
       customerRecordFixture(),
     );
     expect(received).toHaveLength(2);
@@ -204,6 +204,8 @@ describe("API customer source", () => {
     await expect(source.searchCustomers("pitanga")).rejects.toBeInstanceOf(
       ApiError,
     );
-    await expect(source.getCustomer("C9001")).rejects.toBeInstanceOf(ApiError);
+    await expect(source.getCustomer("EX-C-9001")).rejects.toBeInstanceOf(
+      ApiError,
+    );
   });
 });
