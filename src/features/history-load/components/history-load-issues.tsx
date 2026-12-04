@@ -86,6 +86,18 @@ export function HistoryLoadFilters({
   );
 }
 
+/** A later page without lines, as when the total shrank while browsing. */
+function PageBeyondEnd({ onFirstPage }: { onFirstPage: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p>Esta página não tem mais linhas.</p>
+      <Button variant="secondary" size="sm" onClick={onFirstPage}>
+        Voltar à primeira página
+      </Button>
+    </div>
+  );
+}
+
 /** One page of lines, in the order the API returns, with its pagination. */
 export function HistoryLoadIssueTable({
   issues,
@@ -95,6 +107,9 @@ export function HistoryLoadIssueTable({
   onPage: (page: number) => void;
 }) {
   if (issues.items.length === 0) {
+    if (issues.page > 1) {
+      return <PageBeyondEnd onFirstPage={() => onPage(1)} />;
+    }
     return <p>Nenhuma linha com esses filtros.</p>;
   }
   const pages = Math.max(1, Math.ceil(issues.total / issues.pageSize));
@@ -121,9 +136,10 @@ export function HistoryLoadIssueTable({
           </tr>
         </thead>
         <tbody>
-          {issues.items.map((line) => (
+          {issues.items.map((line, index) => (
             <tr
-              key={`${line.sourceFile}:${String(line.sourceLine)}:${line.action}:${line.reason}`}
+              // The API gives no identifier and two entries may be identical.
+              key={`${line.sourceFile}:${String(line.sourceLine)}:${line.action}:${line.reason}:${String(index)}`}
               className="border-line border-b align-top"
             >
               <td className="py-2 pr-2 break-words">{line.sourceFile}</td>

@@ -47,6 +47,21 @@ The page SHALL list the corrected, discarded and pending lines of the latest loa
 - **WHEN** the list for the chosen filters is empty
 - **THEN** the page shows "Nenhuma linha com esses filtros" instead of an empty table
 
+#### Scenario: Focus after changing page
+
+- **WHEN** the administrator activates the next or previous page control with the keyboard
+- **THEN** focus moves to the heading of the lines section and stays there when the new page arrives
+
+#### Scenario: Page beyond the end
+
+- **WHEN** a page after the first one comes back without lines
+- **THEN** the page shows "Esta página não tem mais linhas" with a "Voltar à primeira página" control, which requests the first page with the same filters
+
+#### Scenario: Repeated entries
+
+- **WHEN** the list holds two entries with the same file, line, action and problem type
+- **THEN** the page shows both
+
 ### Requirement: Loading, failure and sample data
 
 The page SHALL show a loading state while the report or list loads, and an error state with "Tentar novamente" when a request fails or a response does not match the expected format, without showing figures from a previous successful response for another filter, zeros or sample data. With `VITE_HISTORY_LOAD_SOURCE=example` (the default) the page SHALL show fictitious figures and the sample-data notice and SHALL send no history load request; with `api` it SHALL read the portal API with the session token.

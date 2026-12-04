@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
@@ -321,6 +321,84 @@ describe("HistoryImportPage list", () => {
     ).toBeInTheDocument();
   });
 
+  it.each(["{Enter}", " "])(
+    "keeps focus on the lines heading when the page changes with %j",
+    async (key) => {
+      serve((query) =>
+        HttpResponse.json(
+          issuesFixture(
+            [{ ...pendingLine, sourceLine: Number(query.page) * 100 }],
+            { page: Number(query.page), total: 120 },
+          ),
+        ),
+      );
+      renderPage();
+      await linesTable();
+      const heading = screen.getByRole("heading", {
+        level: 2,
+        name: "Linhas corrigidas, descartadas e pendentes",
+      });
+
+      screen.getByRole("button", { name: "Próxima" }).focus();
+      await userEvent.keyboard(key);
+
+      expect(await screen.findByText("Página 2 de 3")).toBeInTheDocument();
+      expect(heading).toHaveFocus();
+      screen.getByRole("button", { name: "Anterior" }).focus();
+      await userEvent.keyboard(key);
+      expect(await screen.findByText("Página 1 de 3")).toBeInTheDocument();
+      expect(heading).toHaveFocus();
+    },
+  );
+
+  it("offers the first page when a later page comes back empty", async () => {
+    const { queries } = serve((query) =>
+      HttpResponse.json(
+        query.page === "2"
+          ? issuesFixture([], { page: 2, total: 40 })
+          : issuesFixture([pendingLine], { total: 120 }),
+      ),
+    );
+    renderPage();
+    await linesTable();
+    await userEvent.selectOptions(fileFilter(), ORDERS_FILE);
+    await screen.findByText("Página 1 de 3");
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+
+    expect(
+      await screen.findByText("Esta página não tem mais linhas."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Nenhuma linha com esses filtros."),
+    ).not.toBeInTheDocument();
+    const requested = queries.length;
+    await userEvent.click(
+      screen.getByRole("button", { name: "Voltar à primeira página" }),
+    );
+
+    expect(await screen.findByText("Página 1 de 3")).toBeInTheDocument();
+    await waitFor(() => expect(queries.length).toBeGreaterThan(requested));
+    expect(queries.at(-1)).toEqual({ file: ORDERS_FILE, page: "1" });
+  });
+
+  it("shows both of two identical entries", async () => {
+    const errors = vi.spyOn(console, "error");
+    serve(() =>
+      HttpResponse.json(issuesFixture([pendingLine, { ...pendingLine }])),
+    );
+    renderPage();
+
+    const table = await linesTable();
+
+    expect(within(table).getAllByRole("row", { name: /8\.231/ })).toHaveLength(
+      2,
+    );
+    expect(errors.mock.calls.map((call) => String(call[0]))).not.toContainEqual(
+      expect.stringContaining("same key"),
+    );
+    errors.mockRestore();
+  });
+
   it("says when the filters match no line", async () => {
     serve((query) =>
       HttpResponse.json(
@@ -373,29 +451,33 @@ describe("HistoryImportPage failures and sample data", () => {
     },
   );
 
-  it("shows the list error without lines and recovers on retry", async () => {
-    let failing = true;
-    serve(() =>
-      failing
-        ? HttpResponse.json({}, { status: 500 })
-        : HttpResponse.json(issuesFixture([pendingLine])),
-    );
-    renderPage();
+  it.each([
+    ["a server error", () => HttpResponse.json({}, { status: 500 })],
+    ["an invalid body", () => HttpResponse.json({ items: "none" })],
+  ])(
+    "shows the list error for %s without lines and recovers on retry",
+    async (_name, fail) => {
+      let failing = true;
+      serve(() =>
+        failing ? fail() : HttpResponse.json(issuesFixture([pendingLine])),
+      );
+      renderPage();
 
-    const alert = await screen.findByRole("alert");
-    expect(
-      screen.getByRole("region", { name: ORDERS_FILE }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    failing = false;
-    await userEvent.click(
-      within(alert).getByRole("button", { name: "Tentar novamente" }),
-    );
+      const alert = await screen.findByRole("alert");
+      expect(
+        screen.getByRole("region", { name: ORDERS_FILE }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      failing = false;
+      await userEvent.click(
+        within(alert).getByRole("button", { name: "Tentar novamente" }),
+      );
 
-    expect(
-      await screen.findByRole("row", { name: /8\.231/ }),
-    ).toBeInTheDocument();
-  });
+      expect(
+        await screen.findByRole("row", { name: /8\.231/ }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("shows labelled sample data without calling the API", async () => {
     mode.source = "example";

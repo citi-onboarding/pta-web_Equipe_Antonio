@@ -36,6 +36,9 @@ Replace the title-only "Carga do histórico" page with the administrator's repor
   - the problem types with action and number of lines.
 - The list shows file, line, action ("Corrigida", "Descartada", "Pendente") and type. It has file and type filters ("Todos os arquivos", "Todos os tipos"), "Anterior"/"Próxima" with "Página X de Y" and the line total.
 - Changing a filter returns to page 1 and shows "Carregando…" without the previous lines.
+- Changing the page moves focus to the heading of the lines section, because the pagination leaves the screen while the new page loads.
+- A page after the first one that comes back empty shows "Esta página não tem mais linhas." with "Voltar à primeira página", keeping the filters.
+- Two identical entries are both shown.
 - Without a load: "A carga ainda não rodou." When the filters match nothing: "Nenhuma linha com esses filtros."
 - When a request fails or the body is invalid, the page shows "Não foi possível carregar os dados." with "Tentar novamente", never sample figures or zeros. The summary and the list fail separately.
 - With `example`, the page shows the sample-data notice and sends no request.
@@ -59,6 +62,16 @@ On 2026-12-04, Node 22.23.2, pnpm 12.5.1:
 - `pnpm build`: built.
 - `pnpm test:e2e`: `155 passed (3.3m)`, including `e2e/history-load.spec.ts` (6: axe, 390 px without horizontal scroll, light and dark, keyboard filter, seller denied).
 - `openspec validate add-history-load-report --strict`: valid.
+
+After the review fixes of pull request 31, same day, Node 22.23.5:
+
+- `pnpm format:check`: all files formatted.
+- `pnpm verify`: `Test Files 70 passed`, `Tests 853 passed (853)`, OpenSpec `12 passed`.
+- `pnpm test:coverage` (`VITEST_MAX_WORKERS=2`): `Tests 853 passed`, 98.28% lines.
+- `pnpm build`: built.
+- `pnpm test:e2e`: `155 passed (4.2m)`.
+- A temporary browser spec, not committed, confirmed that Enter on "Próxima" leaves focus on the lines heading with a visible ring.
+- Red, Green and Refactor output: [tdd-evidence](../../openspec/changes/add-history-load-report/tdd-evidence.md).
 
 ## Related artifacts
 

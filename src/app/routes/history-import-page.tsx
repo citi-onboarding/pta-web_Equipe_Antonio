@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -26,11 +26,18 @@ export function HistoryImportPage() {
   const report = useQuery(historyLoadReportQueryOptions(source));
   const [filters, setFilters] = useState<HistoryLoadIssueFilters>({ page: 1 });
   const linesTitleId = useId();
+  const linesTitleRef = useRef<HTMLHeadingElement>(null);
   const hasRun = Boolean(report.data?.run);
   const issues = useQuery({
     ...historyLoadIssuesQueryOptions(source, filters),
     enabled: hasRun,
   });
+  // The pagination leaves the screen while the new page loads, so focus moves
+  // to the heading that stays.
+  const goToPage = (page: number) => {
+    linesTitleRef.current?.focus();
+    setFilters({ ...filters, page });
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -47,6 +54,8 @@ export function HistoryImportPage() {
               >
                 <h2
                   id={linesTitleId}
+                  ref={linesTitleRef}
+                  tabIndex={-1}
                   className="font-display text-ink text-2xl font-bold"
                 >
                   Linhas corrigidas, descartadas e pendentes
@@ -58,10 +67,7 @@ export function HistoryImportPage() {
                 />
                 <QueryResult query={issues}>
                   {(page) => (
-                    <HistoryLoadIssueTable
-                      issues={page}
-                      onPage={(next) => setFilters({ ...filters, page: next })}
-                    />
+                    <HistoryLoadIssueTable issues={page} onPage={goToPage} />
                   )}
                 </QueryResult>
               </section>

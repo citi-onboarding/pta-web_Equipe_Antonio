@@ -32,3 +32,11 @@ Each Red run must fail on an assertion, not on an import or the environment. Whe
 - [x] 5.2 Run `openspec validate add-history-load-report --strict`.
 - [x] 5.3 Write `docs/changes/add-history-load-report.md` from `docs/templates/change.md` and record the ADR evaluation.
 - [ ] 5.4 Pass gate 2 (independent diff review) before the pull request.
+
+## 6. Review fixes (pull request 31)
+
+- [x] 6.1 Add the focus, page-beyond-end and repeated-entries scenarios to the spec.
+- [x] 6.2 Red: page tests for the three new scenarios; add the missing invalid-body case of the failed list request (coverage of existing behavior, expected to pass).
+- [x] 6.3 Green: minimum page and list changes.
+- [x] 6.4 Refactor with all tests green.
+- [x] 6.5 Record the evidence of these fixes in `tdd-evidence.md`, rerun the gates, check light and dark at 390 px and desktop, and update the change document.
