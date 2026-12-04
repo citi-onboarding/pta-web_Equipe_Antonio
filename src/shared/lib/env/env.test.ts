@@ -15,6 +15,7 @@ describe("environment", () => {
       VITE_ERP_SYNC_INTERVAL_MINUTES: 60,
       VITE_SALES_DASHBOARD_SOURCE: "example",
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
+      VITE_TRIAGE_SOURCE: "example",
     });
   });
 
@@ -27,6 +28,7 @@ describe("environment", () => {
         VITE_ERP_SYNC_INTERVAL_MINUTES: "30",
         VITE_SALES_DASHBOARD_SOURCE: "api",
         VITE_CUSTOMER_LOOKUP_SOURCE: "api",
+        VITE_TRIAGE_SOURCE: "api",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -35,6 +37,7 @@ describe("environment", () => {
       VITE_ERP_SYNC_INTERVAL_MINUTES: 30,
       VITE_SALES_DASHBOARD_SOURCE: "api",
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
+      VITE_TRIAGE_SOURCE: "api",
     });
   });
 
@@ -102,6 +105,33 @@ describe("environment", () => {
       expect(() =>
         parseEnvironment({ VITE_CUSTOMER_LOOKUP_SOURCE: source }),
       ).toThrow("VITE_CUSTOMER_LOOKUP_SOURCE");
+    },
+  );
+
+  it("defaults document triage to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_TRIAGE_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_TRIAGE_SOURCE", "example");
+  });
+
+  it.each(["example", "api"])(
+    "accepts the document triage source %s",
+    (source) => {
+      expect(parseEnvironment({ VITE_TRIAGE_SOURCE: source })).toHaveProperty(
+        "VITE_TRIAGE_SOURCE",
+        source,
+      );
+    },
+  );
+
+  it.each(["real", "", "API"])(
+    "rejects the document triage source %j, naming the setting",
+    (source) => {
+      expect(() => parseEnvironment({ VITE_TRIAGE_SOURCE: source })).toThrow(
+        "VITE_TRIAGE_SOURCE",
+      );
     },
   );
 });

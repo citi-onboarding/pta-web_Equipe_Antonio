@@ -68,10 +68,13 @@ All frontend environment values are public and embedded during `vite build`:
 | `VITE_ERP_SYNC_INTERVAL_MINUTES` | `60`                    | Minutes between ERP sync rounds, 1-1440                                                       |
 | `VITE_SALES_DASHBOARD_SOURCE`    | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes    |
 | `VITE_CUSTOMER_LOOKUP_SOURCE`    | `example`               | Customer lookup data: `example` shows labelled samples, `api` selects protected pta-api reads |
+| `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls |
 
 `VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value, like an invalid URL, stops the portal at page load with `Invalid environment variables`.
 
 `VITE_CUSTOMER_LOOKUP_SOURCE` accepts only `example` and `api`. To enable real customer data after the API is deployed and session authentication is ready, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](#delivery-on-vercel)).
+
+`VITE_TRIAGE_SOURCE` accepts only `example` and `api`. Real document triage in Production needs `VITE_TRIAGE_SOURCE=api` in the Vercel project and a redeploy, with the API origin listed in `connect-src` as above.
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 
