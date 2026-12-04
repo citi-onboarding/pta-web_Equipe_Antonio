@@ -2,10 +2,9 @@ import type { ReactElement } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
-import { landingByRole, navigation } from "./navigation";
+import { navigation } from "./navigation";
 import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
-import { AccessDeniedPage } from "./routes/access-denied-page";
 import { ContractsPage } from "./routes/contracts-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
@@ -66,13 +65,7 @@ function createProtectedChildren(): RouteObject[] {
       element: (
         <SessionPage
           path={navigation.orders.path}
-          createPage={(user) =>
-            user.role === "SELLER" ? (
-              <OrderDetailPage />
-            ) : (
-              <AccessDeniedPage homePath={landingByRole[user.role]} />
-            )
-          }
+          createPage={(user) => <OrderDetailPage role={user.role} />}
         />
       ),
     },

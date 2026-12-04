@@ -1,0 +1,163 @@
+import { useId, useState } from "react";
+
+import { Button } from "@/shared/ui/button";
+
+import type { OrderListFilters } from "../lib/order-list-filters";
+import { orderStatusPresentation } from "../lib/order-status";
+import { orderStatusSchema } from "../types/order";
+
+type CustomerChoice = { code: string; companyName: string };
+type OrdersFiltersProps = {
+  filters: OrderListFilters;
+  customerName?: string;
+  canFilterSeller: boolean;
+  sellers: readonly string[];
+  customers: readonly CustomerChoice[];
+  customerSearch: string;
+  customerSearchPending: boolean;
+  customerSearchError: boolean;
+  onSearch: (text: string) => void;
+  onCustomer: (customer?: CustomerChoice) => void;
+  onApply: (filters: OrderListFilters) => void;
+  onClear: () => void;
+};
+
+const fieldClass =
+  "border-line-forte bg-surface text-ink min-w-0 rounded-md border px-3 py-2";
+const labelClass = "font-display text-ink-muted text-sm font-semibold";
+
+export function OrdersFilters({
+  filters,
+  customerName,
+  canFilterSeller,
+  sellers,
+  customers,
+  customerSearch,
+  customerSearchPending,
+  customerSearchError,
+  onSearch,
+  onCustomer,
+  onApply,
+  onClear,
+}: OrdersFiltersProps) {
+  const sellerListId = useId();
+  const [status, setStatus] = useState(filters.status ?? "");
+  const [seller, setSeller] = useState(filters.seller ?? "");
+
+  return (
+    <form
+      className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const nextStatus = orderStatusSchema.safeParse(status).data;
+        const sellerCode = seller.trim();
+        onApply({
+          ...(filters.customer ? { customer: filters.customer } : {}),
+          ...(nextStatus ? { status: nextStatus } : {}),
+          ...(canFilterSeller && sellerCode ? { seller: sellerCode } : {}),
+          page: 1,
+        });
+      }}
+    >
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 content-start gap-2">
+          <label className="grid min-w-0 gap-1">
+            <span className={labelClass}>Buscar cliente</span>
+            <input
+              type="search"
+              maxLength={100}
+              className={fieldClass}
+              value={customerSearch}
+              onChange={(event) => onSearch(event.target.value)}
+            />
+          </label>
+          {customerSearchPending ? (
+            <p role="status">Buscando clientes…</p>
+          ) : null}
+          {customerSearchError ? (
+            <p role="alert">Não foi possível buscar clientes.</p>
+          ) : null}
+          {customers.length > 0 ? (
+            <ul className="grid gap-1">
+              {customers.map((customer) => (
+                <li key={customer.code}>
+                  <button
+                    type="button"
+                    className="text-azul min-h-9 text-left break-words underline underline-offset-4"
+                    onClick={() => onCustomer(customer)}
+                  >
+                    {customer.companyName} ·{" "}
+                    <span className="tabular-nums">{customer.code}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {filters.customer ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="break-all tabular-nums">
+                Cliente: {customerName ?? filters.customer}
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onCustomer()}
+              >
+                Remover cliente
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        <label className="grid min-w-0 content-start gap-1">
+          <span className={labelClass}>Status</span>
+          <select
+            className={fieldClass}
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="">Todos os status</option>
+            {orderStatusSchema.options.map((value) => (
+              <option key={value} value={value}>
+                {orderStatusPresentation[value].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {canFilterSeller ? (
+          <label className="grid min-w-0 content-start gap-1">
+            <span className={labelClass}>Vendedor</span>
+            <input
+              type="text"
+              className={fieldClass}
+              list={sellerListId}
+              maxLength={100}
+              value={seller}
+              onChange={(event) => setSeller(event.target.value)}
+            />
+            <datalist id={sellerListId}>
+              {sellers.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </label>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="secondary" size="sm">
+          Aplicar filtros
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setStatus("");
+            setSeller("");
+            onClear();
+          }}
+        >
+          Limpar filtros
+        </Button>
+      </div>
+    </form>
+  );
+}

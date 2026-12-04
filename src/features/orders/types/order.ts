@@ -12,18 +12,20 @@ export const orderItemSchema = z.object({
   needsReview: z.boolean(),
 });
 
+export const orderStatusSchema = z.enum([
+  "DRAFT",
+  "SENDING",
+  "SENT",
+  "SEND_ERROR",
+  "CREDIT_BLOCKED",
+  "AWAITING_FINANCE",
+  "APPROVED",
+  "REJECTED",
+]);
+
 export const orderSchema = z.object({
   id: z.uuid(),
-  status: z.enum([
-    "DRAFT",
-    "SENDING",
-    "SENT",
-    "SEND_ERROR",
-    "CREDIT_BLOCKED",
-    "AWAITING_FINANCE",
-    "APPROVED",
-    "REJECTED",
-  ]),
+  status: orderStatusSchema,
   customer: z.object({ code: z.string(), companyName: z.string() }),
   items: z.array(orderItemSchema),
   totalCents: cents,
@@ -32,6 +34,47 @@ export const orderSchema = z.object({
     exceedsCents: cents.min(0),
   }),
 });
+
+export const orderSummarySchema = orderSchema
+  .pick({
+    id: true,
+    customer: true,
+    totalCents: true,
+    status: true,
+  })
+  .extend({
+    seller: z.string(),
+    createdAt: z.iso.datetime({ offset: true }),
+    erpOrderNumber: z.number().int().nullable(),
+  });
+
+export const orderListSchema = z.object({
+  orders: z.array(orderSummarySchema),
+  page: z.number().int().min(1),
+  totalPages: z.number().int().min(0),
+});
+
+export const orderStatusChangeSchema = z.object({
+  fromStatus: orderStatusSchema.nullable(),
+  toStatus: orderStatusSchema,
+  changedBy: z.object({
+    name: z.string().nullable(),
+    role: z.enum(["SELLER", "MANAGER", "FINANCE", "ADMIN"]),
+  }),
+  changedAt: z.iso.datetime({ offset: true }),
+  note: z.string().nullable(),
+});
+
+export const orderDetailSchema = orderSchema.extend({
+  credit: orderSchema.shape.credit.nullable(),
+  history: z.array(orderStatusChangeSchema),
+});
+
+export type OrderStatus = z.infer<typeof orderStatusSchema>;
+export type OrderSummary = z.infer<typeof orderSummarySchema>;
+export type OrderList = z.infer<typeof orderListSchema>;
+export type OrderStatusChange = z.infer<typeof orderStatusChangeSchema>;
+export type OrderDetail = z.infer<typeof orderDetailSchema>;
 
 export const productSearchSchema = z.object({
   products: z.array(

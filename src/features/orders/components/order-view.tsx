@@ -1,0 +1,86 @@
+import { formatCents } from "@/shared/lib/currency";
+import { Card } from "@/shared/ui/card";
+import { PageHeading } from "@/shared/ui/page-heading";
+
+import type { OrderDetail } from "../types/order";
+import { OrderHistory } from "./order-history";
+import { OrderStatusChip } from "./order-status-chip";
+
+export function OrderView({
+  order,
+  sample,
+}: {
+  order: OrderDetail;
+  sample: boolean;
+}) {
+  const { customer, status, items, totalCents, credit, history } = order;
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <PageHeading title="Pedido" />
+      {sample ? (
+        <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="min-w-0 break-words">
+          {customer.companyName} ·{" "}
+          <span className="tabular-nums">{customer.code}</span>
+        </p>
+        <OrderStatusChip status={status} />
+      </div>
+      <Card title="Itens do pedido">
+        {items.length === 0 ? (
+          <p>Nenhum item no pedido.</p>
+        ) : (
+          <ul className="divide-line divide-y">
+            {items.map((item) => (
+              <li
+                key={item.productCode}
+                className="grid min-w-0 gap-2 py-3 break-words"
+              >
+                <p className="font-semibold">{item.description}</p>
+                <p className="tabular-nums">
+                  <span>{item.productCode}</span> · {item.unit}
+                </p>
+                <dl className="flex flex-wrap gap-4 tabular-nums">
+                  <div>
+                    <dt>Quantidade</dt>
+                    <dd>{item.quantity}</dd>
+                  </div>
+                  <div>
+                    <dt>Preço unitário</dt>
+                    <dd>{formatCents(item.unitPriceCents)}</dd>
+                  </div>
+                  <div>
+                    <dt>Subtotal</dt>
+                    <dd>{formatCents(item.subtotalCents)}</dd>
+                  </div>
+                </dl>
+                {item.needsReview ? (
+                  <p className="text-warn">Para revisão</p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 font-semibold tabular-nums">
+          Total: {formatCents(totalCents)}
+        </p>
+      </Card>
+      {credit ? (
+        <Card title="Crédito do cliente hoje">
+          <p className="tabular-nums">
+            Disponível: {formatCents(credit.availableCents)}
+          </p>
+          {credit.exceedsCents > 0 ? (
+            <p className="text-bad tabular-nums">
+              O pedido excede o disponível em {formatCents(credit.exceedsCents)}
+              .
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
+      <OrderHistory history={history} />
+    </div>
+  );
+}
