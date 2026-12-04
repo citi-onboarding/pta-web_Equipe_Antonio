@@ -15,35 +15,35 @@ type ExampleIdentity = {
 };
 
 const identities: ExampleIdentity[] = [
-  { code: "C9001", companyName: "Obras Pitanga Ltda", overdue: true },
-  { code: "C9002", companyName: "Cabos Jatobá Ltda", status: "BLOQUEADO" },
-  { code: "C9003", companyName: "Ferragens Tiziu Ltda", status: "INATIVO" },
+  { code: "EX-C-9001", companyName: "Obras Pitanga Ltda", overdue: true },
+  { code: "EX-C-9002", companyName: "Cabos Jatobá Ltda", status: "BLOQUEADO" },
+  { code: "EX-C-9003", companyName: "Ferragens Tiziu Ltda", status: "INATIVO" },
   {
-    code: "C9004",
+    code: "EX-C-9004",
     companyName: "Instalações Murici Ltda",
     status: "BLOQUEADO",
     overdue: true,
   },
-  { code: "C9005", companyName: "Oficina Cambará Ltda" },
+  { code: "EX-C-9005", companyName: "Oficina Cambará Ltda" },
   {
-    code: "C9006",
+    code: "EX-C-9006",
     companyName: "Materiais Sapucaia Ltda",
     negativeAvailable: true,
   },
-  { code: "C9007", companyName: "Elétrica Zimbro Ltda" },
+  { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda" },
   {
-    code: "C9008",
+    code: "EX-C-9008",
     companyName:
       "Soluções Uirapuru para Instalações Industriais e Redes de Iluminação de Grande Extensão Ltda",
     overdue: true,
   },
   {
-    code: "C9999",
+    code: "EX-C-9999",
     companyName: "Comércio Bacurau Ltda",
     seller: "Nilo Serafim",
   },
   ...Array.from({ length: 21 }, (_, index) => ({
-    code: `C${9100 + index}`,
+    code: `EX-C-${9100 + index}`,
     companyName: `Ateliê Quila ${String(index + 1).padStart(2, "0")} Ltda`,
   })),
 ];

@@ -6,7 +6,11 @@ import { installAuthApi, startSignedIn } from "./auth-session";
 
 const visualRoutes = [
   { path: "/clientes", role: "SELLER", heading: "Clientes" },
-  { path: "/clientes/C9001", role: "SELLER", heading: "Obras Pitanga Ltda" },
+  {
+    path: "/clientes/EX-C-9001",
+    role: "SELLER",
+    heading: "Obras Pitanga Ltda",
+  },
   { path: "/pedidos", role: "SELLER", heading: "Meus pedidos" },
   { path: "/triagem", role: "SELLER", heading: "Triagem" },
   { path: "/clientes-em-risco", role: "SELLER", heading: "Clientes em risco" },
