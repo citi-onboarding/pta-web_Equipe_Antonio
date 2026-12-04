@@ -666,6 +666,37 @@ describe("orders routes", () => {
     },
   );
 
+  it("shows a seller's draft editor with the status history of the draft", async () => {
+    server.use(
+      http.get(`${endpoint}/:id`, () =>
+        HttpResponse.json({
+          ...detail,
+          status: "DRAFT",
+          history: [
+            {
+              fromStatus: null,
+              toStatus: "DRAFT",
+              changedBy: { name: "Patrícia Lins", role: "SELLER" },
+              changedAt: "2026-12-01T16:00:00.000Z",
+              note: null,
+            },
+          ],
+        }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${detail.id}`);
+
+    expect(
+      await screen.findByRole("heading", { name: "Pedido em montagem" }),
+    ).toBeVisible();
+    const history = screen.getByRole("heading", { name: "Histórico" });
+    const entries = within(history.parentElement!).getAllByRole("listitem");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toHaveTextContent(
+      "Rascunho · Patrícia Lins · 01/12 às 13h00",
+    );
+  });
+
   it.each(["ADMIN", null] as const)(
     "does not request the order list as %s",
     async (role) => {

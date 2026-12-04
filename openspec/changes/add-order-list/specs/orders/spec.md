@@ -78,7 +78,7 @@ The portal SHALL represent pending, empty, out-of-range, forbidden, and failed r
 
 ### Requirement: Read order detail with appropriate access
 
-The portal SHALL show items, totals, status, and ordered history. Credit is shown only when provided. A seller with credit on a draft SHALL see the existing editor.
+The portal SHALL show items, totals, status, and ordered history. Credit is shown only when provided. A seller with credit on a draft SHALL see the existing editor followed by the draft's status history.
 
 #### Scenario: T09 Status history
 
@@ -105,6 +105,8 @@ The portal SHALL show items, totals, status, and ordered history. Credit is show
 
 #### Scenario: T12 Draft access and history on write
 
+- **WHEN** a seller with credit opens a draft
+- **THEN** the editor appears with the draft's status history, including who created it and when
 - **WHEN** a seller with credit opens a draft and replaces its items
 - **THEN** the editor keeps working and the confirmed order retains its history
 - **WHEN** a manager, finance user, or seller with null credit opens a draft
