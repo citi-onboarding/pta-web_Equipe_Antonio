@@ -78,7 +78,7 @@ Node v22.23.2. The outputs were observed in this branch on 2026-12-04; logs are 
   - second run: exit 0. The container answered `/health.json` 200 and `/contratos` 200.
 - TDD evidence is in the task evidence. It includes three reverted mutations, each caught by the tests: sorting by date, recomputing the situation, and fetching contracts from the no-access page.
 
-The last gate run before the final head is listed in the pull request.
+After the Gate 2 fix (head `8510951`, one test added): `pnpm format:check` exit 0 and `pnpm verify` `Tests 860 passed (860)`. `pnpm test:coverage` did not close green there. A 5-second timeout hit `src/app/order-flow.test.tsx` (twice) and `tests/generators/check-agent-skills.test.ts` (once). Both are outside this diff and pass alone. The same `order-flow` timeout happens on the base `7f69e6f` in two coverage runs (`1 failed | 801 passed`), so it was there before this change. The last fully green coverage run is the one above.
 
 ## Related artifacts
 
