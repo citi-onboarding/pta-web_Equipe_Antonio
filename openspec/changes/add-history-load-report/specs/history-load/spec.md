@@ -13,6 +13,11 @@ The history load page SHALL show the date and time of the latest completed load 
 - **WHEN** the administrator opens the page and the report has the orders file with 15359 read, 412 corrected, 30 discarded and 18 pending lines
 - **THEN** the page shows "Pedidos 2025-2026 - Comercial.xlsx" with 15.359 lidas, 412 corrigidas, 30 descartadas and 18 pendentes, and the load's date and time
 
+#### Scenario: Load time with more than three fractional digits
+
+- **WHEN** the report's run time is a valid offset instant with microseconds, such as `2026-12-03T13:02:30.123456Z`
+- **THEN** the page shows the load's date and time at the minute, as for a time with milliseconds
+
 #### Scenario: Problem types in Portuguese
 
 - **WHEN** a file has the problem `pending` / `customer_unmatched` with 18 lines and an unknown problem `discarded` / `new_reason` with 2 lines

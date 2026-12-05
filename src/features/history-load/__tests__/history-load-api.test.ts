@@ -93,6 +93,28 @@ describe("getHistoryLoadReport", () => {
     );
   });
 
+  it("keeps run times with more than three fractional digits, to the millisecond", async () => {
+    server.use(
+      http.get(reportUrl, () =>
+        HttpResponse.json({
+          ...reportFixture,
+          run: {
+            ...reportFixture.run,
+            startedAt: "2026-12-03T13:00:00.123456Z",
+            endedAt: "2026-12-03T10:02:30.654321-03:00",
+          },
+        }),
+      ),
+    );
+
+    const report = await getHistoryLoadReport(client());
+
+    expect(report.run).toMatchObject({
+      startedAt: "2026-12-03T13:00:00.123Z",
+      endedAt: "2026-12-03T10:02:30.654-03:00",
+    });
+  });
+
   it("rejects a run time that is not an absolute instant", async () => {
     server.use(
       http.get(reportUrl, () =>

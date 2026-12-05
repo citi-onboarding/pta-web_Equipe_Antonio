@@ -129,6 +129,18 @@ describe("HistoryImportPage summary", () => {
     expect(reports).toEqual(["Bearer admin-token"]);
   });
 
+  it("shows a load time sent with microseconds", async () => {
+    serve(() => HttpResponse.json(issuesFixture([pendingLine])), {
+      ...reportFixture,
+      run: { ...reportFixture.run, endedAt: "2026-12-03T13:02:30.123456Z" },
+    });
+    renderPage();
+
+    expect(
+      await screen.findByText("Última carga concluída em 03/12 às 10h02"),
+    ).toBeInTheDocument();
+  });
+
   it("shows an unknown problem type as received, with its action in words", async () => {
     serve(() => HttpResponse.json(issuesFixture([titleLine])));
     renderPage();

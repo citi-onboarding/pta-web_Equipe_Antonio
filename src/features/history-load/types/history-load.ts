@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { parseAbsolute } from "@/shared/lib/datetime";
+
 /**
  * Response schemas of the S2-11 routes (pta-back `history-load.schemas.ts`).
  * Checked against `openapi.json` on the back branch `feat/s2-11-relatorio-carga`
@@ -9,7 +11,23 @@ const count = z.number().int().min(0);
 const action = z.enum(["corrected", "discarded", "pending"]);
 const reason = z.string().regex(/^[a-z][a-z0-9_]*$/);
 const generation = z.string().regex(/^[0-9a-f]{64}$/);
-const absoluteInstant = z.iso.datetime({ offset: true });
+const absoluteInstant = z.iso
+  .datetime({ offset: true })
+  .transform((value, context) => {
+    // The shared parser reads at most three fractional digits; the ISO check
+    // allows more, which would pass here and throw while rendering.
+    const instant = value.replace(/(\.\d{3})\d+(?=Z|[+-])/, "$1");
+    try {
+      parseAbsolute(instant);
+      return instant;
+    } catch {
+      context.addIssue({
+        code: "custom",
+        message: "Expected an absolute instant.",
+      });
+      return z.NEVER;
+    }
+  });
 
 export const historyLoadReportSchema = z.object({
   run: z
