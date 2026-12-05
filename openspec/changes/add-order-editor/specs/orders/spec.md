@@ -6,7 +6,7 @@ Lets a seller assemble and revisit an order draft with the server's products, pr
 
 ### Requirement: A seller starts and revisits a draft
 
-The portal SHALL let a seller start one draft from an eligible customer record and open it at `/pedidos/:id`. It MUST read the saved draft from the server on a later visit. The route SHALL be unavailable to visitors and roles other than SELLER without requesting order data. The editor SHALL be titled `Pedido em montagem` only while the order is a draft; an order in any other status SHALL be titled `Pedido` and keep the notice that it is no longer being assembled.
+The portal SHALL let a seller start one draft from an eligible customer record and open it at `/pedidos/:id`. It MUST read the saved draft from the server on a later visit. The route SHALL be unavailable to visitors and ADMIN without requesting order data. MANAGER and FINANCE SHALL be allowed to read visible orders. The editor SHALL be titled `Pedido em montagem` only while the order is a draft; an order in any other status SHALL be titled `Pedido`. An editor already open when the order leaves `DRAFT` SHALL show the notice that assembly has ended. A direct visit SHALL show the read-only detail.
 
 #### Scenario: Start and revisit a draft
 
@@ -32,12 +32,16 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 #### Scenario: Order outside draft
 
 - **WHEN** a seller opens an order whose status is not `DRAFT`, for instance `SENT`
-- **THEN** the title is `Pedido`, `Este pedido não está mais em montagem.` appears, and `Pedido em montagem` does not appear
+- **THEN** the read-only detail is titled `Pedido` and the assembly notice is absent
+- **WHEN** an open editor learns that the order has left `DRAFT`
+- **THEN** the title is `Pedido` and `Este pedido não está mais em montagem.` appears
 
 #### Scenario: Restricted route
 
-- **WHEN** a visitor, MANAGER, FINANCE or ADMIN opens `/pedidos/:id`
+- **WHEN** a visitor or ADMIN opens `/pedidos/:id`
 - **THEN** no order request is sent and the existing sign-in or no-access view appears
+- **WHEN** MANAGER or FINANCE opens a visible order at `/pedidos/:id`
+- **THEN** the order is read and the read-only detail appears
 
 ### Requirement: Search products and edit quantities without sending prices
 

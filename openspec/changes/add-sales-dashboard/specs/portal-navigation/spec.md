@@ -70,25 +70,26 @@ For a known destination outside the active role's menu, the portal SHALL retain 
 ### Requirement: Ten destinations display placeholder titles
 
 **Reason**: `/painel` now shows the sales dashboard (capability `sales-dashboard`) and `/clientes-em-atraso` is a new destination, so the list of title-only pages no longer has ten entries.
-**Migration**: Replaced by the requirement "Destinations without content yet display placeholder titles" below, which keeps the nine remaining title-only addresses and the role-dependent orders title unchanged.
+**Migration**: Replaced by the requirement "Destinations without content yet display placeholder titles" below, which lists the eight remaining title-only addresses. The orders address keeps its role-dependent menu label and title.
 
 ## ADDED Requirements
 
 ### Requirement: Destinations without content yet display placeholder titles
 
-The portal SHALL provide the following addresses whose page content consists of a title. The menu label and destination title for the orders address SHALL reflect the active role.
+The portal SHALL provide the following addresses whose page content consists of a title.
 
-| Address               | Page title                                               |
-| --------------------- | -------------------------------------------------------- |
-| `/clientes`           | Clientes                                                 |
-| `/pedidos`            | Meus pedidos for SELLER, Pedidos for MANAGER and FINANCE |
-| `/triagem`            | Triagem                                                  |
-| `/clientes-em-risco`  | Clientes em risco                                        |
-| `/contratos`          | Contratos                                                |
-| `/fila-do-financeiro` | Fila do financeiro                                       |
-| `/usuarios`           | Usuários                                                 |
-| `/carga-do-historico` | Carga do histórico                                       |
-| `/sincronizacao`      | Sincronização                                            |
+| Address               | Page title         |
+| --------------------- | ------------------ |
+| `/clientes`           | Clientes           |
+| `/triagem`            | Triagem            |
+| `/clientes-em-risco`  | Clientes em risco  |
+| `/contratos`          | Contratos          |
+| `/fila-do-financeiro` | Fila do financeiro |
+| `/usuarios`           | Usuários           |
+| `/carga-do-historico` | Carga do histórico |
+| `/sincronizacao`      | Sincronização      |
+
+The orders address SHALL keep its role-dependent menu label and title.
 
 #### Scenario: A user selects a menu destination
 

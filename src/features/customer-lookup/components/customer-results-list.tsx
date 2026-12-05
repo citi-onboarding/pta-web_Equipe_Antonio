@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import type { CustomerSummary } from "../types/customer-lookup";
-import { formatCnpj } from "../lib/format-cnpj";
+import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import { StatusChip } from "@/shared/ui/status-chip";
 

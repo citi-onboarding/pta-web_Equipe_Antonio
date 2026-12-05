@@ -1,0 +1,51 @@
+import { formatRecifeDateTime, parseAbsolute } from "@/shared/lib/datetime";
+import { Card } from "@/shared/ui/card";
+
+import {
+  orderHistoryRoleLabels,
+  orderStatusPresentation,
+} from "../lib/order-status";
+import type { OrderStatusChange } from "../types/order";
+
+export function OrderHistory({
+  history,
+}: {
+  history: readonly OrderStatusChange[];
+}) {
+  return (
+    <Card title="Histórico">
+      {history.length === 0 ? (
+        <p>Sem histórico.</p>
+      ) : (
+        <ol className="grid gap-3">
+          {history.map(
+            ({ fromStatus, toStatus, changedBy, changedAt, note }, index) => {
+              const from = fromStatus
+                ? `${orderStatusPresentation[fromStatus].label} → `
+                : "";
+              const who =
+                changedBy.name ?? orderHistoryRoleLabels[changedBy.role];
+              return (
+                <li
+                  key={`${changedAt}-${index}`}
+                  className="border-line border-b pb-2 break-words"
+                >
+                  <p>
+                    {from}
+                    {orderStatusPresentation[toStatus].label} · {who} ·{" "}
+                    <time className="tabular-nums" dateTime={changedAt}>
+                      {formatRecifeDateTime(parseAbsolute(changedAt))}
+                    </time>
+                  </p>
+                  {note?.trim() ? (
+                    <p className="text-ink-muted">Observação: {note}</p>
+                  ) : null}
+                </li>
+              );
+            },
+          )}
+        </ol>
+      )}
+    </Card>
+  );
+}

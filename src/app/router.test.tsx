@@ -112,11 +112,14 @@ const cases = [
 ] as const;
 
 // Destinations with content of their own; every other destination is still
-// a title-only placeholder (portal-navigation, add-sales-dashboard).
+// a title-only placeholder (portal-navigation, add-sales-dashboard,
+// add-document-triage).
 const pagesWithContent = new Set([
+  "/pedidos",
   "/painel",
   "/clientes",
   "/clientes-em-atraso",
+  "/triagem",
   "/carga-do-historico",
 ]);
 

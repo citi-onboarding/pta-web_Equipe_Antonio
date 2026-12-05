@@ -13,6 +13,11 @@ const visualRoutes = [
   },
   { path: "/pedidos", role: "SELLER", heading: "Meus pedidos" },
   { path: "/triagem", role: "SELLER", heading: "Triagem" },
+  {
+    path: "/triagem/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d001",
+    role: "SELLER",
+    heading: "Resultado da triagem",
+  },
   { path: "/clientes-em-risco", role: "SELLER", heading: "Clientes em risco" },
   {
     path: "/clientes-em-atraso",
