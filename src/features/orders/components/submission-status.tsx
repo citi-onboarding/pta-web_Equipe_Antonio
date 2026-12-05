@@ -10,6 +10,7 @@ import { OrderAlert, OrderNotice } from "./order-notice";
 export function SubmissionStatus({
   order,
   busy,
+  describedBy,
   sentNumber,
   valuesChanged,
   onSend,
@@ -17,6 +18,8 @@ export function SubmissionStatus({
 }: {
   order: OrderDetail;
   busy: boolean;
+  /** The text that explains why sending is locked, if one is shown. */
+  describedBy?: string;
   sentNumber: number | undefined;
   valuesChanged: boolean;
   onSend: () => void;
@@ -31,7 +34,7 @@ export function SubmissionStatus({
         <div className="grid justify-items-start gap-2">
           <Button
             disabled={busy || empty}
-            aria-describedby={empty ? emptyId : undefined}
+            aria-describedby={empty ? emptyId : describedBy}
             onClick={onSend}
           >
             Enviar ao ERP
@@ -44,6 +47,15 @@ export function SubmissionStatus({
       return (
         <div className="grid justify-items-start gap-3">
           <OrderAlert>Erro de envio</OrderAlert>
+          <Button disabled={busy} onClick={onRetry}>
+            Tentar de novo
+          </Button>
+        </div>
+      );
+    // Reached only once the wait has been too long; the server decides again.
+    case "SENDING":
+      return (
+        <div className="grid justify-items-start">
           <Button disabled={busy} onClick={onRetry}>
             Tentar de novo
           </Button>

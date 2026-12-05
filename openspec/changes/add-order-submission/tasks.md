@@ -25,7 +25,7 @@
 ## 5. Cycle D: follow-up and unsaved quantities (T04, T11, T13)
 
 - [x] 5.1 Red: the developer writes tests for polling, the being-sent follow-up, poll failures and the quantity lock
-- [ ] 5.2 Green: implement them
+- [x] 5.2 Green: implement them
 - [ ] 5.3 Refactor with tests green
 
 ## 6. Cycle E: end to end (T16)

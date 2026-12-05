@@ -11,12 +11,14 @@ export function PriceChangeReview({
   items,
   newTotalCents,
   busy,
+  describedBy,
   onConfirm,
 }: {
   changes: readonly PriceChange[];
   items: readonly OrderItem[];
   newTotalCents: number;
   busy: boolean;
+  describedBy?: string;
   onConfirm: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -62,7 +64,11 @@ export function PriceChangeReview({
       <p className="font-semibold tabular-nums">
         {`Novo total: ${formatCents(newTotalCents)}`}
       </p>
-      <Button disabled={busy} onClick={onConfirm}>
+      <Button
+        disabled={busy}
+        aria-describedby={describedBy}
+        onClick={onConfirm}
+      >
         Confirmar preços e enviar
       </Button>
     </section>

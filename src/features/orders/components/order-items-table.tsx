@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
 
+import { parseQuantity } from "../lib/order-lines";
 import type { OrderItem } from "../types/order";
 
 function OrderItemRow({
@@ -13,12 +14,14 @@ function OrderItemRow({
   onRemove,
   busy,
   failedSaves,
+  onUnsaved,
 }: {
   item: OrderItem;
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
   busy: boolean;
   failedSaves: number;
+  onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   // The row stays mounted so keyboard focus survives a confirmed change; only
@@ -26,7 +29,13 @@ function OrderItemRow({
   // server refuses or cannot confirm a replacement.
   useEffect(() => {
     if (input.current) input.current.value = String(item.quantity);
-  }, [item.quantity, failedSaves]);
+    onUnsaved(item.productCode, false);
+  }, [item.productCode, item.quantity, failedSaves, onUnsaved]);
+  // A removed line takes its unsaved field with it.
+  useEffect(
+    () => () => onUnsaved(item.productCode, false),
+    [item.productCode, onUnsaved],
+  );
 
   return (
     <li className="border-line grid min-w-0 gap-3 border-b pb-4 last:border-0 last:pb-0">
@@ -63,6 +72,12 @@ function OrderItemRow({
             max={9999}
             step={1}
             defaultValue={item.quantity}
+            onInput={(event) =>
+              onUnsaved(
+                item.productCode,
+                parseQuantity(event.currentTarget.value) !== item.quantity,
+              )
+            }
             className="border-line-forte bg-surface text-ink min-h-12 w-28 rounded-md border px-3 tabular-nums"
           />
         </label>
@@ -87,12 +102,14 @@ export function OrderItemsTable({
   onRemove,
   busy,
   failedSaves,
+  onUnsaved,
 }: {
   items: OrderItem[];
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
   busy: boolean;
   failedSaves: number;
+  onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const removing = useRef<string | null>(null);
@@ -118,6 +135,7 @@ export function OrderItemsTable({
                 item={item}
                 busy={busy}
                 failedSaves={failedSaves}
+                onUnsaved={onUnsaved}
                 onQuantity={onQuantity}
                 onRemove={(code) => {
                   removing.current = code;

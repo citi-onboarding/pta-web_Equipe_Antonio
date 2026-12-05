@@ -24,6 +24,7 @@ export function OrderEditor({
   failedSaves,
   error,
   locked = false,
+  onUnsaved,
 }: {
   order: Order;
   sample: boolean;
@@ -42,6 +43,7 @@ export function OrderEditor({
   error: string | null;
   /** No item changes while the order is being sent. */
   locked?: boolean;
+  onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   const busy = saving || recovering || locked || order.status !== "DRAFT";
   return (
@@ -92,6 +94,7 @@ export function OrderEditor({
         onRemove={onRemove}
         busy={busy}
         failedSaves={failedSaves}
+        onUnsaved={onUnsaved}
       />
       <CreditSummary order={order} />
     </div>

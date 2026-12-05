@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
+import { lastRefusalNote } from "../lib/order-refusals";
 import type { OrderSubmission } from "../queries/use-order-submission";
 import type { OrderDetail } from "../types/order";
 import { OrderAlert } from "./order-notice";
@@ -7,28 +8,33 @@ import { PriceChangeReview } from "./price-change-review";
 import { SubmissionAnswer } from "./submission-answer";
 import { SubmissionStatus } from "./submission-status";
 
-function lastRefusal({ history }: OrderDetail) {
-  const last = history.at(-1);
-  return last?.fromStatus === "SENDING" && last.toStatus === "DRAFT"
-    ? last.note?.trim()
-    : undefined;
-}
-
 export function SubmitPanel({
   order,
   submission,
   itemsBusy = false,
+  unsaved = false,
+  following = false,
+  tooLong = false,
+  awaitingRead = false,
 }: {
   order: OrderDetail;
   submission: OrderSubmission;
   itemsBusy?: boolean;
+  /** A quantity field differs from the saved quantity. */
+  unsaved?: boolean;
+  following?: boolean;
+  tooLong?: boolean;
+  awaitingRead?: boolean;
 }) {
   const { outcome, sending, locked, send, focusPending, focusSettled } =
     submission;
   const region = useRef<HTMLDivElement>(null);
   const problem = outcome?.kind === "failed" ? outcome.problem : null;
-  const busy = locked || itemsBusy;
-  const inProgress = sending || order.status === "SENDING";
+  const unsavedId = useId();
+  const draft = order.status === "DRAFT";
+  const busy = locked || itemsBusy || awaitingRead || (draft && unsaved);
+  const inProgress =
+    sending || following || (order.status === "SENDING" && !tooLong);
 
   // The activated button leaves the page; the result takes the focus it held.
   useEffect(() => {
@@ -43,7 +49,7 @@ export function SubmitPanel({
       : null;
   const refusal =
     order.status === "DRAFT" && problem?.kind !== "erp-refused"
-      ? lastRefusal(order)
+      ? lastRefusalNote(order)
       : undefined;
   // A credit block takes the order out of draft; until a read says so, or says
   // otherwise, the block on screen stands in for the status.
@@ -70,6 +76,7 @@ export function SubmitPanel({
         <SubmissionStatus
           order={order}
           busy={busy}
+          describedBy={draft && unsaved ? unsavedId : undefined}
           sentNumber={order.erpOrderNumber ?? submission.sentNumber}
           valuesChanged={outcome?.kind === "sent" && outcome.valuesChanged}
           onSend={() => send({ action: "submit" })}
@@ -82,8 +89,14 @@ export function SubmitPanel({
           items={order.items}
           newTotalCents={review.newTotalCents}
           busy={busy}
+          describedBy={unsaved ? unsavedId : undefined}
           onConfirm={() => send({ action: "submit", quote: review.quote })}
         />
+      ) : null}
+      {draft && unsaved && !inProgress ? (
+        <p id={unsavedId} className="text-ink-muted">
+          Atualize ou desfaça as quantidades alteradas antes de enviar.
+        </p>
       ) : null}
     </div>
   );
