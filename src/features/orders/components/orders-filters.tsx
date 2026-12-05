@@ -46,13 +46,27 @@ export function OrdersFilters({
 }: OrdersFiltersProps) {
   const sellerListId = useId();
   const applied = {
-    appliedSearch,
     status: filters.status ?? "",
     seller: filters.seller ?? "",
   };
-  const [draft, setDraft] = useState(applied);
-  // Synchronize browser navigation while keeping the focused control mounted.
-  if (draft.appliedSearch !== appliedSearch) setDraft(applied);
+  const [draft, setDraft] = useState({
+    appliedSearch,
+    base: applied,
+    ...applied,
+  });
+  // Follow the URL while keeping the focused control mounted. A field the
+  // user changed and has not applied keeps its value when another control
+  // (customer, page) changes the URL; untouched fields follow the URL, so
+  // back and forward still restore it.
+  if (draft.appliedSearch !== appliedSearch)
+    setDraft({
+      appliedSearch,
+      base: applied,
+      status:
+        draft.status === draft.base.status ? applied.status : draft.status,
+      seller:
+        draft.seller === draft.base.seller ? applied.seller : draft.seller,
+    });
 
   return (
     <form

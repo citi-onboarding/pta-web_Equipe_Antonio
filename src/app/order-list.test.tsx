@@ -816,3 +816,64 @@ describe("seller column", () => {
     expect(within(table).queryByText(first.seller)).not.toBeInTheDocument();
   });
 });
+
+describe("unapplied filters", () => {
+  async function typeFilters(user: ReturnType<typeof userEvent.setup>) {
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    await user.type(screen.getByLabelText("Vendedor"), "Nilo");
+  }
+
+  function expectTypedFilters() {
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
+    expect(screen.getByLabelText("Vendedor")).toHaveValue("Nilo");
+  }
+
+  it("keeps typed status and seller when a customer is chosen by search", async () => {
+    const requests = mockList();
+    mockCustomerSearch();
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await typeFilters(user);
+    await user.type(screen.getByLabelText("Buscar cliente"), "Suape");
+    await user.click(await findCustomerSuggestion(/Elétrica Suape/));
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ customer: "C0008", page: "1" }),
+    );
+    expectTypedFilters();
+  });
+
+  it("keeps typed status and seller when a customer name in the table is chosen", async () => {
+    const requests = mockList();
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    const table = await screen.findByRole("table");
+    await typeFilters(user);
+    await user.click(
+      within(table).getByRole("button", {
+        name: new RegExp(first.customer.companyName),
+      }),
+    );
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ customer: "C0007", page: "1" }),
+    );
+    expectTypedFilters();
+  });
+
+  it("keeps typed status and seller when the page changes", async () => {
+    const requests = mockList((params) =>
+      HttpResponse.json({
+        orders: [first],
+        page: Number(params.page),
+        totalPages: 3,
+      }),
+    );
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await typeFilters(user);
+    await user.click(screen.getByRole("button", { name: "Próxima" }));
+    await waitFor(() => expect(requests.at(-1)).toEqual({ page: "2" }));
+    expectTypedFilters();
+  });
+});

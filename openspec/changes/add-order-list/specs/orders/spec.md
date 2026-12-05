@@ -139,6 +139,8 @@ The portal SHALL show items, totals, status, and ordered history. Credit is show
 
 - **WHEN** URL filters change or a route is reopened
 - **THEN** the fields and results track the URL, obsolete responses cannot replace current rows, and cached content waits for the fresh read
+- **WHEN** a user changes status or seller without applying them and then chooses a customer by search or from a row, or changes page
+- **THEN** the unapplied status and seller keep their values while the fields the user did not change follow the URL
 - **WHEN** an open editor receives an order-not-draft conflict
 - **THEN** the conflict message and the order history are visible
 
