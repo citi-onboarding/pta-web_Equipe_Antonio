@@ -9,14 +9,12 @@ export function NewOrderBlock({
   canCreate,
   creating = false,
   createError = null,
-  notice = null,
   onCreate,
 }: {
   customer: CustomerRecord;
   canCreate: boolean;
   creating?: boolean;
   createError?: string | null;
-  notice?: string | null;
   onCreate: () => void;
 }) {
   const descriptionId = useId();
@@ -49,7 +47,6 @@ export function NewOrderBlock({
           <p key={message}>{message}</p>
         ))}
       </div>
-      {notice ? <p>{notice}</p> : null}
       {createError ? <p role="alert">{createError}</p> : null}
     </div>
   );
