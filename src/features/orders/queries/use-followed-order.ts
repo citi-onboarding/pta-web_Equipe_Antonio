@@ -4,37 +4,12 @@ import { useEffect, useState } from "react";
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
 import type { OrderSource } from "../api/order-source";
-import { countRefusals } from "../lib/order-refusals";
-import type { OrderDetail } from "../types/order";
 import { orderQueryOptions } from "./order-queries";
+import { useBeingSentWatch } from "./use-being-sent-watch";
 import type { OrderSubmission } from "./use-order-submission";
 
 export const orderPollIntervalMs = 5_000;
 export const orderWatchLimitMs = 125_000;
-
-type BeingSentWatch = {
-  /** The answer that opened it; a new answer is a new watch. */
-  of: NonNullable<OrderSubmission["outcome"]>;
-  sawSending: boolean;
-  /** `reads` is the count when the time ran out. */
-  over: null | "settled" | { reads: number | undefined };
-};
-
-/** What a watch learns from a read made after the server said it is sending. */
-function afterRead(
-  watch: BeingSentWatch,
-  order: OrderDetail,
-  refusalsBefore: number,
-): BeingSentWatch {
-  if (order.status === "SENDING")
-    return watch.sawSending ? watch : { ...watch, sawSending: true };
-  const fellBack =
-    order.status === "DRAFT" &&
-    !watch.sawSending &&
-    countRefusals(order) <= refusalsBefore;
-  // A draft that has not moved yet may still be the send the server holds.
-  return fellBack ? watch : { ...watch, over: "settled" };
-}
 
 function isTransient(error: Error) {
   if (error instanceof ApiContractError) return false;
@@ -51,7 +26,7 @@ export function useFollowedOrder(
   id: string,
   submission: OrderSubmission,
 ) {
-  const { outcome, readCount, startedHere } = submission;
+  const { readCount, startedHere } = submission;
   const [polling, setPolling] = useState(false);
   const query = useQuery({
     ...orderQueryOptions(source, id),
@@ -62,37 +37,11 @@ export function useFollowedOrder(
   const order = query.isFetchedAfterMount ? query.data : undefined;
   const isSending = order?.status === "SENDING";
 
-  const beingSent =
-    outcome?.kind === "failed" && outcome.problem.kind === "being-sent"
-      ? outcome
-      : null;
-  const [watch, setWatch] = useState<BeingSentWatch | null>(null);
-  const current = beingSent && watch?.of === beingSent ? watch : null;
-  if (beingSent && !current)
-    setWatch({ of: beingSent, sawSending: false, over: null });
-  const following = beingSent !== null && (current?.over ?? null) === null;
-  if (current && current.over === null && order) {
-    if (readCount !== beingSent?.reads) {
-      const next = afterRead(current, order, beingSent?.refusalsBefore ?? 0);
-      if (next !== current) setWatch(next);
-    }
-  }
-
-  useEffect(() => {
-    if (!beingSent) return;
-    const timer = setTimeout(
-      () =>
-        setWatch((open) =>
-          open?.of === beingSent && open.over === null
-            ? { ...open, over: { reads: submission.countReads() } }
-            : open,
-        ),
-      orderWatchLimitMs,
-    );
-    return () => clearTimeout(timer);
-    // The window belongs to the answer; nothing else restarts it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [beingSent]);
+  const { following, expired } = useBeingSentWatch(
+    submission,
+    order,
+    orderWatchLimitMs,
+  );
 
   const [sendingExpired, setSendingExpired] = useState(false);
   if (!isSending && sendingExpired) setSendingExpired(false);
@@ -102,8 +51,6 @@ export function useFollowedOrder(
     return () => clearTimeout(timer);
   }, [isSending]);
 
-  const expired =
-    current && typeof current.over === "object" ? current.over : null;
   const stuckSending =
     !following && isSending && (sendingExpired || expired !== null);
   // The time ran out on a draft: only a later read says it may be sent.
@@ -126,8 +73,9 @@ export function useFollowedOrder(
     query,
     failure: stale ? null : query.error,
     stale,
-    following,
-    tooLong: stuckSending || awaitingRead,
-    awaitingRead,
+    send: { following, tooLong: stuckSending || awaitingRead, awaitingRead },
   };
 }
+
+/** What following the order means for the send controls. */
+export type SendFollowUp = ReturnType<typeof useFollowedOrder>["send"];

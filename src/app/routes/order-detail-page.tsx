@@ -118,8 +118,8 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   const sendBusy =
     submission.sending ||
     submission.locked ||
-    followUp.following ||
-    followUp.awaitingRead;
+    followUp.send.following ||
+    followUp.send.awaitingRead;
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
@@ -244,26 +244,26 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     );
   }
 
-  const followUpNotice = (
-    <FollowUpNotice
-      tooLong={followUp.tooLong}
-      stale={followUp.stale}
-      onRefresh={() => void query.refetch()}
-    />
-  );
-  // Only the seller who owns the order may send it; the server decides again.
-  const panel =
-    role === "SELLER" && order.credit !== null && order.isOwner !== false ? (
-      <SubmitPanel
-        order={order}
-        submission={submission}
-        itemsBusy={mutation.isPending || recovering}
-        unsaved={quantities.unsaved}
-        following={followUp.following}
-        tooLong={followUp.tooLong}
-        awaitingRead={followUp.awaitingRead}
+  // Anyone may read a slow send again; only the seller who owns the order
+  // gets the controls, and the server decides once more.
+  const sendArea = (
+    <>
+      <FollowUpNotice
+        tooLong={followUp.send.tooLong}
+        stale={followUp.stale}
+        onRefresh={() => void query.refetch()}
       />
-    ) : null;
+      {role === "SELLER" && order.credit !== null && order.isOwner !== false ? (
+        <SubmitPanel
+          order={order}
+          submission={submission}
+          itemsBusy={mutation.isPending || recovering}
+          unsaved={quantities.unsaved}
+          followUp={followUp.send}
+        />
+      ) : null}
+    </>
+  );
   // Once a send from this page takes the order out of draft, the editor gives
   // way to the detail; a refusal brings the order, and the editor, back.
   const leftBySending = submission.startedHere && order.status !== "DRAFT";
@@ -273,12 +273,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       <OrderView
         order={order}
         sample={source.kind === "example"}
-        actions={
-          <>
-            {followUpNotice}
-            {panel}
-          </>
-        }
+        actions={sendArea}
       />
     );
   }
@@ -313,8 +308,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
           (mutation.error ? saveErrorMessage(mutation.error) : null)
         }
       />
-      {followUpNotice}
-      {panel}
+      {sendArea}
       <OrderHistory history={order.history} />
     </>
   );

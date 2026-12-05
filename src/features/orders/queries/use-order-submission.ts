@@ -55,7 +55,10 @@ export function useOrderSubmission(source: OrderSource, id: string) {
   const inFlight = useRef(false);
   const wantsFocus = useRef(false);
   const refusalsAtClick = useRef(0);
-  const reads = () => cache.getQueryState(orderKey)?.dataUpdateCount;
+  const countReads = useCallback(
+    () => cache.getQueryState(orderQueryKey(source, id))?.dataUpdateCount,
+    [cache, source, id],
+  );
   // A read that returns the same order changes no data, so the page is told
   // about the count itself; otherwise it would stay locked.
   const readCount = useSyncExternalStore(
@@ -63,7 +66,7 @@ export function useOrderSubmission(source: OrderSource, id: string) {
       (onChange) => cache.getQueryCache().subscribe(onChange),
       [cache],
     ),
-    reads,
+    countReads,
   );
 
   const mutation = useMutation({
@@ -101,10 +104,10 @@ export function useOrderSubmission(source: OrderSource, id: string) {
         kind: "failed",
         action,
         problem,
-        reads: reads(),
+        reads: countReads(),
         refusalsBefore: refusalsAtClick.current,
       });
-      if (waitsForRead.has(problem.kind)) setLockedAt({ reads: reads() });
+      if (waitsForRead.has(problem.kind)) setLockedAt({ reads: countReads() });
       if (problem.kind !== "refused" || problem.reread)
         void cache.invalidateQueries({ queryKey: orderKey });
     },
@@ -135,7 +138,7 @@ export function useOrderSubmission(source: OrderSource, id: string) {
     locked,
     /** Reads of the order that succeeded, as of this render and as of now. */
     readCount,
-    countReads: reads,
+    countReads,
     outcome,
     startedHere,
     sentNumber: cache.getQueryData<number>(numberKey),

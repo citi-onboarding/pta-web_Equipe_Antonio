@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 
 import { lastRefusalNote } from "../lib/order-refusals";
+import type { SendFollowUp } from "../queries/use-followed-order";
 import type { OrderSubmission } from "../queries/use-order-submission";
 import type { OrderDetail } from "../types/order";
 import { OrderAlert } from "./order-notice";
@@ -13,18 +14,14 @@ export function SubmitPanel({
   submission,
   itemsBusy = false,
   unsaved = false,
-  following = false,
-  tooLong = false,
-  awaitingRead = false,
+  followUp: { following, tooLong, awaitingRead },
 }: {
   order: OrderDetail;
   submission: OrderSubmission;
   itemsBusy?: boolean;
   /** A quantity field differs from the saved quantity. */
   unsaved?: boolean;
-  following?: boolean;
-  tooLong?: boolean;
-  awaitingRead?: boolean;
+  followUp: SendFollowUp;
 }) {
   const { outcome, sending, locked, send, focusPending, focusSettled } =
     submission;
