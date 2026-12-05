@@ -28,110 +28,114 @@ export function OrdersTable({
     ? ["Cliente", "Vendedor", ...trailingHeaders]
     : ["Cliente", ...trailingHeaders];
   return (
-    <table
-      role="table"
-      aria-label="Pedidos"
-      className="block w-full text-left text-sm lg:table lg:table-fixed lg:border-collapse"
-    >
-      <thead
-        role="rowgroup"
-        className="sr-only lg:not-sr-only lg:table-header-group"
+    <>
+      <p>Escolha o nome de um cliente para ver só os pedidos dele.</p>
+      <table
+        role="table"
+        aria-label="Pedidos"
+        className="block w-full text-left text-sm lg:table lg:table-fixed lg:border-collapse"
       >
-        <tr role="row" className="border-line border-b">
-          {headers.map((label) => (
-            <th
-              key={label}
-              role="columnheader"
-              scope="col"
-              className="p-2 font-semibold"
-            >
-              {label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody role="rowgroup" className="grid gap-3 lg:table-row-group">
-        {orders.map((order) => {
-          const date = formatRecifeDateTime(parseAbsolute(order.createdAt));
-          return (
-            <tr
-              key={order.id}
-              role="row"
-              className="border-line grid grid-cols-2 gap-3 rounded-md border p-3 align-top lg:table-row lg:rounded-none lg:border-0 lg:border-b lg:p-0"
-            >
-              <td role="cell" className={`col-span-2 ${cellClass}`}>
-                <button
-                  type="button"
-                  onClick={() => onCustomer(order.customer)}
-                  className={linkClass}
-                >
-                  {order.customer.companyName}
-                </button>
-              </td>
-              {showSeller ? (
+        <thead
+          role="rowgroup"
+          className="sr-only lg:not-sr-only lg:table-header-group"
+        >
+          <tr role="row" className="border-line border-b">
+            {headers.map((label) => (
+              <th
+                key={label}
+                role="columnheader"
+                scope="col"
+                className="p-2 font-semibold"
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody role="rowgroup" className="grid gap-3 lg:table-row-group">
+          {orders.map((order) => {
+            const date = formatRecifeDateTime(parseAbsolute(order.createdAt));
+            return (
+              <tr
+                key={order.id}
+                role="row"
+                className="border-line grid grid-cols-2 gap-3 rounded-md border p-3 align-top lg:table-row lg:rounded-none lg:border-0 lg:border-b lg:p-0"
+              >
                 <td role="cell" className={`col-span-2 ${cellClass}`}>
+                  <button
+                    type="button"
+                    onClick={() => onCustomer(order.customer)}
+                    className={linkClass}
+                    aria-label={`Filtrar pedidos de ${order.customer.companyName}`}
+                  >
+                    {order.customer.companyName}
+                  </button>
+                </td>
+                {showSeller ? (
+                  <td role="cell" className={`col-span-2 ${cellClass}`}>
+                    <span
+                      aria-hidden="true"
+                      className="text-ink-muted block lg:hidden"
+                    >
+                      Vendedor
+                    </span>
+                    {order.seller}
+                  </td>
+                ) : null}
+                <td role="cell" className={`${cellClass} tabular-nums`}>
                   <span
                     aria-hidden="true"
                     className="text-ink-muted block lg:hidden"
                   >
-                    Vendedor
+                    Data
                   </span>
-                  {order.seller}
+                  <time dateTime={order.createdAt}>{date}</time>
                 </td>
-              ) : null}
-              <td role="cell" className={`${cellClass} tabular-nums`}>
-                <span
-                  aria-hidden="true"
-                  className="text-ink-muted block lg:hidden"
-                >
-                  Data
-                </span>
-                <time dateTime={order.createdAt}>{date}</time>
-              </td>
-              <td role="cell" className={`${cellClass} tabular-nums`}>
-                <span
-                  aria-hidden="true"
-                  className="text-ink-muted block lg:hidden"
-                >
-                  Total
-                </span>
-                <span className="font-semibold">
-                  {formatCents(order.totalCents)}
-                </span>
-              </td>
-              <td role="cell" className={`col-span-2 ${cellClass}`}>
-                <OrderStatusChip status={order.status} />
-              </td>
-              <td role="cell" className={`${cellClass} tabular-nums`}>
-                <span
-                  aria-hidden="true"
-                  className="text-ink-muted block lg:hidden"
-                >
-                  Nº ERP
-                </span>
-                {order.erpOrderNumber === null ? (
-                  <>
-                    <span aria-hidden="true">—</span>
-                    <span className="sr-only">Sem número do ERP</span>
-                  </>
-                ) : (
-                  order.erpOrderNumber
-                )}
-              </td>
-              <td role="cell" className={cellClass}>
-                <Link
-                  to={`/pedidos/${order.id}`}
-                  state={{ listSearch }}
-                  className={linkClass}
-                  aria-label={`Abrir pedido de ${order.customer.companyName} de ${date}`}
-                >
-                  Abrir
-                </Link>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+                <td role="cell" className={`${cellClass} tabular-nums`}>
+                  <span
+                    aria-hidden="true"
+                    className="text-ink-muted block lg:hidden"
+                  >
+                    Total
+                  </span>
+                  <span className="font-semibold">
+                    {formatCents(order.totalCents)}
+                  </span>
+                </td>
+                <td role="cell" className={`col-span-2 ${cellClass}`}>
+                  <OrderStatusChip status={order.status} />
+                </td>
+                <td role="cell" className={`${cellClass} tabular-nums`}>
+                  <span
+                    aria-hidden="true"
+                    className="text-ink-muted block lg:hidden"
+                  >
+                    Nº ERP
+                  </span>
+                  {order.erpOrderNumber === null ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">Sem número do ERP</span>
+                    </>
+                  ) : (
+                    order.erpOrderNumber
+                  )}
+                </td>
+                <td role="cell" className={cellClass}>
+                  <Link
+                    to={`/pedidos/${order.id}`}
+                    state={{ listSearch }}
+                    className={linkClass}
+                    aria-label={`Abrir pedido de ${order.customer.companyName} de ${date}`}
+                  >
+                    Abrir
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
   );
 }

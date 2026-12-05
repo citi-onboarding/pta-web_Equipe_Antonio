@@ -241,7 +241,9 @@ describe("orders routes", () => {
     ).toHaveFocus();
     await user.tab();
     expect(
-      within(table).getByRole("button", { name: first.customer.companyName }),
+      within(table).getByRole("button", {
+        name: `Filtrar pedidos de ${first.customer.companyName}`,
+      }),
     ).toHaveFocus();
   });
   it("paginates at the edges and returns from detail to the same URL", async () => {
@@ -328,7 +330,7 @@ describe("orders routes", () => {
       );
       await user.click(
         await screen.findByRole("button", {
-          name: second.customer.companyName,
+          name: `Filtrar pedidos de ${second.customer.companyName}`,
         }),
       );
       await waitFor(() =>
@@ -372,7 +374,7 @@ describe("orders routes", () => {
       } else {
         await user.click(
           within(screen.getByRole("table")).getByRole("button", {
-            name: second.customer.companyName,
+            name: `Filtrar pedidos de ${second.customer.companyName}`,
           }),
         );
       }
@@ -875,5 +877,35 @@ describe("unapplied filters", () => {
     await user.click(screen.getByRole("button", { name: "Próxima" }));
     await waitFor(() => expect(requests.at(-1)).toEqual({ page: "2" }));
     expectTypedFilters();
+  });
+});
+
+describe("customer names filter the list", () => {
+  const hint = "Escolha o nome de um cliente para ver só os pedidos dele.";
+
+  it("says that a customer name filters and names the action", async () => {
+    mockList();
+    renderPortal("SELLER", "/pedidos");
+    const table = await screen.findByRole("table");
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(
+      within(table).getByRole("button", {
+        name: `Filtrar pedidos de ${first.customer.companyName}`,
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("does not explain customer names when there are no rows", async () => {
+    mockList((params) =>
+      HttpResponse.json({
+        orders: [],
+        page: Number(params.page),
+        totalPages: 0,
+      }),
+    );
+    renderPortal("SELLER", "/pedidos");
+    await screen.findByText("Nenhum pedido ainda");
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
 });

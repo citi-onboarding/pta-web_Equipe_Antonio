@@ -6,7 +6,7 @@ Give authenticated portal users access to the orders they can track, including s
 
 ### Requirement: List and filter visible orders
 
-The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. It SHALL preserve the list URL when returning from detail. With API orders, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel; MANAGER, FINANCE and example orders SHALL NOT show it.
+The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. Each customer name SHALL be a button named `Filtrar pedidos de {cliente}`, and a plain-text line above the rows SHALL read `Escolha o nome de um cliente para ver só os pedidos dele.` only while rows are shown. It SHALL preserve the list URL when returning from detail. With API orders, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel; MANAGER, FINANCE and example orders SHALL NOT show it.
 
 #### Scenario: T01 Seller opens the list
 
@@ -26,6 +26,13 @@ The portal SHALL show orders in server order with customer, Recife date and time
 - **THEN** each row shows its seller code under a `Vendedor` column
 - **WHEN** a seller opens Meus pedidos
 - **THEN** there is no `Vendedor` column
+
+#### Scenario: T01 Customer names filter
+
+- **WHEN** the list shows rows
+- **THEN** each customer name is announced as `Filtrar pedidos de {cliente}` and the line explaining that choosing a name filters the list appears above the rows
+- **WHEN** the list has no rows
+- **THEN** that line is absent
 
 #### Scenario: T02 All order statuses
 
