@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
 
-import { parseEnvironment } from "./src/shared/lib/env/schema";
+import { parseEnvironment } from "./src/shared/lib/env/schema.ts";
 
 /**
  * Stops `vite build` when a public variable fails the portal's environment
