@@ -47,4 +47,26 @@ describe("portal image delivery", () => {
       expect(line, `ARG ${name} before pnpm build`).toBeLessThan(build);
     }
   });
+
+  it("passes every public variable on through one well-formed ENV instruction", () => {
+    const stage = builderStage(dockerfile);
+    const start = stage.findIndex((line) => line.startsWith("ENV "));
+    expect(start, "ENV in the builder stage").toBeGreaterThan(-1);
+
+    // The instruction runs until the first line without a trailing backslash.
+    const lines: string[] = [];
+    for (let index = start; index < stage.length; index += 1) {
+      lines.push(stage[index]);
+      if (!stage[index].endsWith("\\")) break;
+    }
+    const assignments = lines
+      .map((line) => line.replace(/\\$/, "").trim())
+      .join(" ")
+      .replace(/^ENV\s+/, "")
+      .split(/\s+/);
+
+    expect(assignments).toEqual(
+      Object.keys(envSchema.parse({})).map((name) => `${name}=$${name}`),
+    );
+  });
 });
