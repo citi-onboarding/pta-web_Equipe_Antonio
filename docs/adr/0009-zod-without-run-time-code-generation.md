@@ -1,14 +1,16 @@
 ---
 title: ADR-0009
-status: proposed
+status: accepted
 date: 2026-12-04
-owners: [Bruno]
+owners: [Bruno, Antonio]
 tags: [security, content-security-policy, validation]
 supersedes: null
 superseded_by: null
 ---
 
 # 0009: Run Zod without run-time code generation
+
+Accepted on 2026-12-04, approved by Antonio.
 
 ## Context
 

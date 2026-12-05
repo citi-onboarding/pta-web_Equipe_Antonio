@@ -20,7 +20,7 @@ Let a seller or the sales manager send a PDF for AI triage, read the provisional
 - `/triagem` replaces its title-only page; new route `/triagem/:id`; `src/app/document-triage-source.ts` reads the new public setting `VITE_TRIAGE_SOURCE` (`example` | `api`, default `example`).
 - Shared API client: multipart bodies and `requestBlob` (ADR-0008). The JSON path is unchanged and its earlier tests pass without edits.
 - `formatCnpj` moved from the customer feature to `src/shared/lib/`.
-- Zod runs without run-time code generation in the whole portal (ADR-0009). This was not in the original scope; it was chosen on 2026-12-03 when the browser test found the policy violation.
+- Zod runs without run-time code generation in the whole portal (ADR-0009). This was not in the original scope; it was chosen on 2026-12-03 when the browser test found the policy violation, and Antonio approved it on 2026-12-04.
 - The shared test setup now guards `window`, so a test can run in the node environment.
 
 ## Resulting behavior

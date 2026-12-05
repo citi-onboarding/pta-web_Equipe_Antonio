@@ -23,7 +23,7 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                                                          | Title                                                           | Status   | Superseded by |
 | --------------------------------------------------------------- | --------------------------------------------------------------- | -------- | ------------- |
-| [0009](0009-zod-without-run-time-code-generation.md)            | Run Zod without run-time code generation                        | Proposed | —             |
+| [0009](0009-zod-without-run-time-code-generation.md)            | Run Zod without run-time code generation                        | Accepted | —             |
 | [0008](0008-file-transfer-through-the-shared-api-client.md)     | Transfer files through the shared API client                    | Proposed | —             |
 | [0007](0007-distrilux-web-identity-and-system-theme.md)         | DistriLux web identity and system theme                         | Proposed | —             |
 | [0006](0006-end-session-on-protected-unauthorized-responses.md) | End the portal session on protected unauthorized responses      | Accepted | —             |
