@@ -9,4 +9,5 @@ export const env = parseEnvironment({
   VITE_SALES_DASHBOARD_SOURCE: import.meta.env.VITE_SALES_DASHBOARD_SOURCE,
   VITE_CUSTOMER_LOOKUP_SOURCE: import.meta.env.VITE_CUSTOMER_LOOKUP_SOURCE,
   VITE_ORDERS_SOURCE: import.meta.env.VITE_ORDERS_SOURCE,
+  VITE_TRIAGE_SOURCE: import.meta.env.VITE_TRIAGE_SOURCE,
 });
