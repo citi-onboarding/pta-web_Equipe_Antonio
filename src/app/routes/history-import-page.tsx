@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -27,11 +27,31 @@ export function HistoryImportPage() {
   const [filters, setFilters] = useState<HistoryLoadIssueFilters>({ page: 1 });
   const linesTitleId = useId();
   const linesTitleRef = useRef<HTMLHeadingElement>(null);
-  const hasRun = Boolean(report.data?.run);
+  const reportRun = report.data?.run?.id ?? null;
   const issues = useQuery({
-    ...historyLoadIssuesQueryOptions(source, filters),
-    enabled: hasRun,
+    ...historyLoadIssuesQueryOptions(source, filters, reportRun),
+    enabled: reportRun !== null,
   });
+  // A load can finish between the two reads, so the list may belong to
+  // another load than the summary. Read the summary again once per pair of
+  // loads; a server that keeps disagreeing never causes a loop.
+  const issuesRun = issues.data ? (issues.data.run?.id ?? null) : undefined;
+  const settled =
+    report.isSuccess &&
+    issues.isSuccess &&
+    !report.isFetching &&
+    !issues.isFetching;
+  const mismatch =
+    reportRun !== null && issuesRun !== undefined && issuesRun !== reportRun;
+  const refreshedPair = useRef<string | null>(null);
+  const refetchReport = report.refetch;
+  useEffect(() => {
+    if (!settled || !mismatch) return;
+    const pair = `${reportRun}:${issuesRun}`;
+    if (refreshedPair.current === pair) return;
+    refreshedPair.current = pair;
+    void refetchReport();
+  }, [settled, mismatch, reportRun, issuesRun, refetchReport]);
   // The pagination leaves the screen while the new page loads, so focus moves
   // to the heading that stays.
   const goToPage = (page: number) => {
@@ -43,6 +63,9 @@ export function HistoryImportPage() {
     <div className="flex flex-col gap-6">
       <PageHeading title={navigation.historyImport.label} />
       {source.kind === "example" ? <SampleDataNotice /> : null}
+      {mismatch && report.isFetching ? (
+        <p role="status">Uma carga nova terminou. Atualizando…</p>
+      ) : null}
       <QueryResult query={report}>
         {(data) =>
           data.run ? (

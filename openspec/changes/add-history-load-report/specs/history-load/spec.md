@@ -30,7 +30,16 @@ The history load page SHALL show the date and time of the latest completed load 
 
 ### Requirement: Filterable list of affected lines
 
-The page SHALL list the corrected, discarded and pending lines of the latest load with file, line number, action and problem type, in the order the API returns them. It SHALL offer a file filter and a problem-type filter built from the report, each with an "all" option, and pagination with previous and next controls and the page position. Changing a filter SHALL return to the first page. When the filters match no line, the page SHALL say so with its own message.
+The page SHALL list the corrected, discarded and pending lines of the latest load with file, line number, action and problem type, in the order the API returns them. It SHALL offer a file filter and a problem-type filter built from the report, each with an "all" option, and pagination with previous and next controls and the page position. Changing a filter SHALL return to the first page. When the filters match no line, the page SHALL say so with its own message. The list SHALL be read for the summary's load; when both reads have settled and the list reports a different load (a newer one, or none while the summary has one), the page SHALL show `Uma carga nova terminou. Atualizando…` as a status and read the summary again at most once for that pair of loads.
+
+#### Scenario: Summary and list from different loads
+
+- **WHEN** a load finishes between the summary and the list reads, so the list's run differs from the summary's
+- **THEN** the page shows `Uma carga nova terminou. Atualizando…` and reads the summary once more, and a summary for the newer load reads that load's list
+- **WHEN** the server keeps answering with different loads
+- **THEN** the page reads the summary again only once for that pair
+- **WHEN** both reads name the same load
+- **THEN** no extra read happens
 
 #### Scenario: Filter by problem type
 

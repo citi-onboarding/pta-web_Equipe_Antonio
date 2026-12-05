@@ -512,3 +512,77 @@ describe("HistoryImportPage failures and sample data", () => {
     }
   });
 });
+
+describe("HistoryImportPage summary and list from the same load", () => {
+  const refreshing = "Uma carga nova terminou. Atualizando…";
+
+  /** Serves report runs in turn (the last one repeats) and list runs alike. */
+  function serveRuns(
+    reportRuns: number[],
+    listRuns: (number | null)[],
+    holdSecondReport?: Promise<void>,
+  ) {
+    const reads = { reports: 0, lists: 0 };
+    server.use(
+      http.get(reportUrl, async () => {
+        const id = reportRuns[Math.min(reads.reports, reportRuns.length - 1)];
+        reads.reports += 1;
+        if (reads.reports === 2 && holdSecondReport) await holdSecondReport;
+        return HttpResponse.json({
+          ...reportFixture,
+          run: { ...reportFixture.run!, id },
+        });
+      }),
+      http.get(issuesUrl, () => {
+        const id = listRuns[Math.min(reads.lists, listRuns.length - 1)];
+        reads.lists += 1;
+        return HttpResponse.json(
+          issuesFixture([pendingLine], {
+            run: id === null ? null : { id, generation: "b".repeat(64) },
+          }),
+        );
+      }),
+    );
+    return reads;
+  }
+
+  it("reads nothing extra when the list belongs to the summary's load", async () => {
+    const reads = serveRuns([7], [7]);
+    renderPage();
+    await linesTable();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(reads).toEqual({ reports: 1, lists: 1 });
+    expect(screen.queryByText(refreshing)).not.toBeInTheDocument();
+  });
+
+  it.each([8, null])(
+    "reads the summary again at most once when the list says run %s",
+    async (listRun) => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const reads = serveRuns([7], [listRun], held);
+      renderPage();
+      expect(await screen.findByText(refreshing)).toHaveAttribute(
+        "role",
+        "status",
+      );
+      release();
+      await waitFor(() =>
+        expect(screen.queryByText(refreshing)).not.toBeInTheDocument(),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(reads.reports).toBe(2);
+      expect(reads.lists).toBe(1);
+    },
+  );
+
+  it("reads the list again for the newer load the summary now shows", async () => {
+    const reads = serveRuns([7, 8], [8]);
+    renderPage();
+    await waitFor(() => expect(reads).toEqual({ reports: 2, lists: 2 }));
+    await linesTable();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(reads).toEqual({ reports: 2, lists: 2 });
+    expect(screen.queryByText(refreshing)).not.toBeInTheDocument();
+  });
+});

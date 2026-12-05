@@ -263,7 +263,9 @@ describe("history load cancellation", () => {
     const cache = new QueryClient();
 
     await cache.fetchQuery(historyLoadReportQueryOptions(source));
-    await cache.fetchQuery(historyLoadIssuesQueryOptions(source, { page: 1 }));
+    await cache.fetchQuery(
+      historyLoadIssuesQueryOptions(source, { page: 1 }, 1),
+    );
 
     expect(signals).toHaveLength(2);
     for (const signal of signals) expect(signal).toBeInstanceOf(AbortSignal);
