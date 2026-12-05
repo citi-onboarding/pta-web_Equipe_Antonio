@@ -11,22 +11,22 @@ const configFile = fileURLToPath(
   new URL("../../vite.config.ts", import.meta.url),
 );
 
-// A valid value for every public variable. Variables already set in the
-// process win over .env files in Vite, so a local .env or the CI environment
-// cannot change what these tests see.
-const validValues = {
-  VITE_APP_NAME: "DistriLux",
-  VITE_APP_URL: "http://localhost:5173",
-  VITE_API_URL: "http://localhost:3001",
-  VITE_ERP_SYNC_INTERVAL_MINUTES: "60",
-  VITE_SALES_DASHBOARD_SOURCE: "example",
-  VITE_CUSTOMER_LOOKUP_SOURCE: "example",
-  VITE_ORDERS_SOURCE: "api",
-  VITE_TRIAGE_SOURCE: "example",
-  VITE_HISTORY_LOAD_SOURCE: "example",
-} satisfies Record<keyof typeof envSchema.shape, string>;
+type PublicVariable = keyof typeof envSchema.shape;
 
-function stubPublicVariables(overrides: Partial<typeof validValues> = {}) {
+// A valid value for every public variable: the schema's own defaults, so a
+// variable added to the schema is covered here too. Variables already set in
+// the process win over .env files in Vite, so a local .env or the CI
+// environment cannot change what these tests see.
+const validValues = Object.fromEntries(
+  Object.entries(envSchema.parse({})).map(([name, value]) => [
+    name,
+    String(value),
+  ]),
+) as Record<PublicVariable, string>;
+
+function stubPublicVariables(
+  overrides: Partial<Record<PublicVariable, string>> = {},
+) {
   for (const [name, value] of Object.entries({
     ...validValues,
     ...overrides,
