@@ -10,6 +10,7 @@ import { ContractsPage } from "./routes/contracts-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
 import { DashboardPage } from "./routes/dashboard-page";
+import { DocumentTriageDetailPage } from "./routes/document-triage-detail-page";
 import { DocumentTriagePage } from "./routes/document-triage-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
 import { HistoryImportPage } from "./routes/history-import-page";
@@ -52,6 +53,15 @@ function createProtectedChildren(): RouteObject[] {
       path,
       element: <SessionPage path={path} createPage={createPage} />,
     })),
+    {
+      path: "triagem/:id",
+      element: (
+        <SessionPage
+          path={navigation.triage.path}
+          createPage={() => <DocumentTriageDetailPage />}
+        />
+      ),
+    },
     {
       path: "clientes/:code",
       element: (

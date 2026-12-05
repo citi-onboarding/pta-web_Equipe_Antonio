@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCnpj } from "../lib/format-cnpj";
+import { formatCnpj } from "./format-cnpj";
 
 describe("formatCnpj", () => {
   it.each(["12345678000190", "12.345.678/0001-90", "12 345 678 0001 90"])(
