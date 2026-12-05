@@ -261,9 +261,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
           (mutation.error ? saveErrorMessage(mutation.error) : null)
         }
       />
-      {order.status !== "DRAFT" ? (
-        <OrderHistory history={order.history} />
-      ) : null}
+      <OrderHistory history={order.history} />
     </>
   );
 }
