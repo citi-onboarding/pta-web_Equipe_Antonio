@@ -92,7 +92,7 @@ The portal SHALL represent pending, empty, out-of-range, forbidden, and failed r
 
 ### Requirement: Read order detail with appropriate access
 
-The portal SHALL show items, totals, status, and ordered history. Credit is shown only when provided. A seller with credit on a draft SHALL see the existing editor followed by the draft's status history.
+The portal SHALL show items, totals, status, and ordered history. Credit is shown only when provided and only while the order is `DRAFT`, `CREDIT_BLOCKED` or `AWAITING_FINANCE`. A seller with credit on a draft SHALL see the existing editor followed by the draft's status history.
 
 #### Scenario: T09 Status history
 
@@ -105,6 +105,8 @@ The portal SHALL show items, totals, status, and ordered history. Credit is show
 - **THEN** available credit and positive excess appear in reais under Crédito do cliente hoje
 - **WHEN** credit is null
 - **THEN** the credit block is absent
+- **WHEN** an order with credit is in any of the eight statuses
+- **THEN** the credit block appears only for `DRAFT`, `CREDIT_BLOCKED` and `AWAITING_FINANCE`
 
 #### Scenario: T11 Access and schema errors
 

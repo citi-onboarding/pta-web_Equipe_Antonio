@@ -6,6 +6,14 @@ import type { OrderDetail } from "../types/order";
 import { OrderHistory } from "./order-history";
 import { OrderStatusChip } from "./order-status-chip";
 
+// Today's credit only helps while the order can still be blocked or released
+// for credit; after that it would read as the credit the order was judged by.
+const statusesWithCredit: ReadonlySet<OrderDetail["status"]> = new Set([
+  "DRAFT",
+  "CREDIT_BLOCKED",
+  "AWAITING_FINANCE",
+]);
+
 export function OrderView({
   order,
   sample,
@@ -67,7 +75,7 @@ export function OrderView({
           Total: {formatCents(totalCents)}
         </p>
       </Card>
-      {credit ? (
+      {credit && statusesWithCredit.has(status) ? (
         <Card title="Crédito do cliente hoje">
           <p className="tabular-nums">
             Disponível: {formatCents(credit.availableCents)}

@@ -649,6 +649,34 @@ describe("orders routes", () => {
   });
 
   it.each([
+    ["DRAFT", true],
+    ["SENDING", false],
+    ["SENT", false],
+    ["SEND_ERROR", false],
+    ["CREDIT_BLOCKED", true],
+    ["AWAITING_FINANCE", true],
+    ["APPROVED", false],
+    ["REJECTED", false],
+  ] as const)(
+    "shows today's credit on a %s order only while credit still matters (%s)",
+    async (status, shown) => {
+      server.use(
+        http.get(`${endpoint}/:id`, () =>
+          HttpResponse.json({ ...detail, status }),
+        ),
+      );
+      renderPortal("MANAGER", `/pedidos/${detail.id}`);
+      expect(await screen.findByText("Cabo de teste")).toBeVisible();
+      if (shown)
+        expect(screen.getByText("Crédito do cliente hoje")).toBeVisible();
+      else
+        expect(
+          screen.queryByText("Crédito do cliente hoje"),
+        ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
     ["MANAGER", credit],
     ["FINANCE", credit],
     ["SELLER", null],
