@@ -28,7 +28,7 @@ Measured on 2026-12-05 on a 16-logical-core Windows machine with 7.4 GB of RAM, 
 - **Overload.** With 32 load processes (twice the cores), workers failed to start (`Failed to start forks worker`). That is overload, not a busy CPU, so it is not the target.
 - **What the proof runs must show.** The rows use two protocols, so the final choice is proved again with the protocol of the last row: three runs in a row, recording load, free memory and test durations.
 - **The first proof series, with a 20 s limit.** It was not complete:
-  - run 1 took 950 s, against 414 s before, with 443 to 569 MB free, and had 2 failures:
+  - run 1 took 950 s, against 414 s before, with 391 to 965 MB free during the run, and had 2 failures:
     - the 51-line order editor test took 21.4 s and hit the 20 s limit; the next slowest test passed in 9.6 s;
     - a race in `providers.test.tsx` (Decision 4);
   - run 2 was stopped after the machine suspended and memory ran low, and run 3 did not run.
@@ -40,7 +40,7 @@ Measured on 2026-12-05 on a 16-logical-core Windows machine with 7.4 GB of RAM, 
 1. **Validate the public variables in a Vite plugin, at `configResolved`, only for `build`.**
    - The plugin passes `config.env`, the exact values Vite embeds, to the existing `parseEnvironment`. Unknown keys such as `MODE` are stripped by the schema.
    - When a value is invalid, the hook throws the schema's error (`Invalid environment variables`, the message, and `→ at <VARIABLE>`), so `vite build` stops before writing a bundle.
-   - The plugin lives in `vite.config.ts` and imports `./src/shared/lib/env/schema`, which depends only on Zod.
+   - The plugin lives in `vite.config.ts` and imports `./src/shared/lib/env/schema.ts`, which depends only on Zod. The `.ts` extension is what Vite's native config loader needs, so `tsconfig.json` allows it (`allowImportingTsExtensions`, with `noEmit` already set).
    - With `command: "serve"` (dev server, preview, Vitest) the plugin does nothing; the page-load check stays as it is.
    - _Rejected:_
      - calling `loadEnv` again inside the config: a second reading could drift from what Vite embeds;
@@ -50,9 +50,9 @@ Measured on 2026-12-05 on a 16-logical-core Windows machine with 7.4 GB of RAM, 
 3. **Stability uses both levers, fixed workers and longer limits.**
    - `maxWorkers: 4`. Under load, fewer workers left far fewer failures than today's 15 (6 against 86 and 60), because the workers also compete with each other for the CPU. Four workers also bound the memory the suite can take on a 7.4 GB machine. That is an expectation, not a measurement: memory was only measured with four workers. The CI runner (4 vCPU, public repository) moves from 3 to 4 workers, and its duration is reported after the change.
    - `testTimeout: 30_000`, the task owner's decision after the first proof series. On a loaded machine, correct tests take several times longer. The heaviest test, the 51-line order editor case, shows it:
-     - it already hit the 5 s limit on an idle machine;
-     - it hit a 20 s limit under load with 15 workers (reported at 6.3 s and 20.7 s, cleanup included);
-     - with 4 workers under load, it passed within 20 s in one run and took 21.4 s in another, when the machine was short of memory.
+     - it already hit the 5 s limit on an idle machine (reported at 6.3 s, cleanup included);
+     - it hit a 20 s limit under load with 15 workers (reported at 20.7 s);
+     - with 4 workers under load, it passed within 20 s in one run and took 21.4 s in another, a run more than twice as slow overall, with as little as 391 MB free.
 
      The proof runs record each test duration to show the margin.
 

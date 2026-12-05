@@ -51,7 +51,7 @@ describe("public variables in the portal build", () => {
 
     await expect(build).rejects.toThrow("VITE_ERP_SYNC_INTERVAL_MINUTES");
     await expect(build).rejects.toThrow(
-      "Use a positive whole number of minutes",
+      "Use a positive whole number of minutes, up to 1440 (one day).",
     );
   }, 30_000);
 
