@@ -7,6 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
+import { createApiHistoryLoadSource } from "@/features/history-load/api/history-load-source";
+import { historyLoadReportQueryOptions } from "@/features/history-load/queries/history-load-queries";
+import { createApiSalesDashboardSource } from "@/features/sales-dashboard/api/sales-dashboard-source";
+import { overdueCustomersQueryOptions } from "@/features/sales-dashboard/queries/sales-dashboard-queries";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -56,6 +60,15 @@ afterEach(() => {
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
+// The keys the denied pages would create in API mode, from the features'
+// own query options. Building them sends no request.
+const sellerOverdueQueryKey = overdueCustomersQueryOptions(
+  createApiSalesDashboardSource(createApiClient({ baseUrl: apiOrigin })),
+  "own",
+).queryKey;
+const historyLoadReportQueryKey = historyLoadReportQueryOptions(
+  createApiHistoryLoadSource(createApiClient({ baseUrl: apiOrigin })),
+).queryKey;
 const customerRecordUrl = `${apiOrigin}/api/v1/customers/EX-C-9001`;
 
 const cases = [
@@ -131,8 +144,11 @@ function tokenFor(user: TestUser) {
 
 // Mounts the production route tree with a session the API already confirmed,
 // so the guard renders the layout without a new GET /api/v1/auth/me.
-function renderPortal(user: TestUser, path = "/") {
-  const queryClient = createQueryClient();
+function renderPortal(
+  user: TestUser,
+  path = "/",
+  queryClient = createQueryClient(),
+) {
   queryClient.setDefaultOptions({
     queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
   });
@@ -960,7 +976,8 @@ describe("application router", () => {
       async (user) => {
         dashboardSource.kind = "api";
         const requests = countOverdueRequests();
-        renderPortal(user, "/clientes-em-atraso");
+        const queryClient = createQueryClient();
+        renderPortal(user, "/clientes-em-atraso", queryClient);
 
         expect(
           await screen.findByRole("heading", {
@@ -968,7 +985,11 @@ describe("application router", () => {
             name: "Você não tem acesso a esta página",
           }),
         ).toBeInTheDocument();
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        // The denial is committed once its heading is found, and the page
+        // creates its query when it mounts: no query means it never asked.
+        expect(
+          queryClient.getQueryCache().find({ queryKey: sellerOverdueQueryKey }),
+        ).toBeUndefined();
         expect(requests).toEqual([]);
       },
     );
@@ -987,7 +1008,8 @@ describe("history load address with the real API", () => {
           return new HttpResponse(null, { status: 403 });
         }),
       );
-      renderPortal(user, "/carga-do-historico");
+      const queryClient = createQueryClient();
+      renderPortal(user, "/carga-do-historico", queryClient);
 
       expect(
         await screen.findByRole("heading", {
@@ -995,7 +1017,12 @@ describe("history load address with the real API", () => {
           name: "Você não tem acesso a esta página",
         }),
       ).toBeInTheDocument();
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      // As above: no report query means the page never asked for it.
+      expect(
+        queryClient
+          .getQueryCache()
+          .find({ queryKey: historyLoadReportQueryKey }),
+      ).toBeUndefined();
       expect(requests).toEqual([]);
     },
   );
