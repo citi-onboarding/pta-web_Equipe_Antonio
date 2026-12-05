@@ -42,6 +42,6 @@
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, and record each result. Also report the idle duration of `pnpm test:coverage` before and after.
 - [x] 5.2 Write `docs/changes/stabilize-portal-build-and-tests.md` from `docs/templates/change.md` and add its row to `docs/changes/README.md`.
-- [ ] 5.3 Pass Gate 2, an independent review of the diff, and prepare the pull request with the research plan.
+- [x] 5.3 Pass Gate 2, an independent review of the diff, and prepare the pull request with the research plan.
 
 No interface review in light and dark schemes: the change has no user-visible part.
