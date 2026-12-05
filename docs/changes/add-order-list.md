@@ -5,7 +5,7 @@ status: in-progress
 owners: []
 tags: [orders, web, S2-09]
 related_adrs: []
-openspec_change: openspec/changes/add-order-list/
+openspec_change: openspec/changes/archive/2026-12-05-add-order-list/
 ---
 
 # Order list and detail in the web portal
@@ -53,10 +53,10 @@ Playwright saves separate list and detail screenshots under the scenario directo
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-order-list/proposal.md)
-- [Design](../../openspec/changes/add-order-list/design.md)
-- [Orders specification](../../openspec/changes/add-order-list/specs/orders/spec.md)
-- [Tasks](../../openspec/changes/add-order-list/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-05-add-order-list/proposal.md)
+- [Design](../../openspec/changes/archive/2026-12-05-add-order-list/design.md)
+- [Orders specification](../../openspec/changes/archive/2026-12-05-add-order-list/specs/orders/spec.md)
+- [Tasks](../../openspec/changes/archive/2026-12-05-add-order-list/tasks.md)
 - ADR: Not applicable. The change consumes an existing contract and follows the established preferences for route composition, server authorization, and query caching. It can be reverted within Web.
 
 ## Usage

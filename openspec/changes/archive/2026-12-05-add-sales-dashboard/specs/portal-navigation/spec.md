@@ -70,7 +70,7 @@ For a known destination outside the active role's menu, the portal SHALL retain 
 ### Requirement: Ten destinations display placeholder titles
 
 **Reason**: `/painel` now shows the sales dashboard (capability `sales-dashboard`) and `/clientes-em-atraso` is a new destination, so the list of title-only pages no longer has ten entries.
-**Migration**: Replaced by the requirement "Destinations without content yet display placeholder titles" below, which lists the six remaining title-only addresses (`/triagem` and `/carga-do-historico` now have content: capabilities `document-triage` and `history-load`). The orders address keeps its role-dependent menu label and title.
+**Migration**: Replaced by the requirement "Destinations without content yet display placeholder titles" below, which lists the five remaining title-only addresses (`/clientes`, `/triagem` and `/carga-do-historico` now have content: capabilities `customer-lookup`, `document-triage` and `history-load`). The orders address keeps its role-dependent menu label and title.
 
 ## ADDED Requirements
 
@@ -80,7 +80,6 @@ The portal SHALL provide the following addresses whose page content consists of 
 
 | Address               | Page title         |
 | --------------------- | ------------------ |
-| `/clientes`           | Clientes           |
 | `/clientes-em-risco`  | Clientes em risco  |
 | `/contratos`          | Contratos          |
 | `/fila-do-financeiro` | Fila do financeiro |

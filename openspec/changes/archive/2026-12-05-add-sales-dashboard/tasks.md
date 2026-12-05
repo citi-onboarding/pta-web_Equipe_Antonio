@@ -33,7 +33,7 @@
 - [x] 5.2 Check that sample names and codes do not appear in the DistriLux spreadsheets, with a script run outside the repository, and record the result in the task evidence (T13).
 - [x] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `pnpm exec openspec validate add-sales-dashboard --strict --no-interactive`.
 - [x] 5.4 Write `docs/changes/add-sales-dashboard.md` from `docs/templates/change.md` and record that no ADR is needed (D1–D9 are local and reversible), or create one if review finds a cross-cutting decision.
-- [ ] 5.5 Obtain the Gate 2 verdict from an independent reviewer, then, only on Kaio's request, open the pull request against `develop` declaring its dependency on PRs #5 and #6 and including the research plan; archive only after the user's explicit confirmation.
+- [x] 5.5 Obtain the Gate 2 verdict from an independent reviewer, then, only on Kaio's request, open the pull request against `develop` declaring its dependency on PRs #5 and #6 and including the research plan; archive only after the user's explicit confirmation. Done: Gate 2 PASS after the `7920320` fixes and at `aff58a5` (Bruno, 2026-11-29); PR #8 merged into `develop` as `8ad4f8f` (2026-11-30). Archived on Antonio's decision of 2026-12-05 (release readiness PR).
 
 ## 6. Review fixes (PR #8, `citi-review-change`)
 

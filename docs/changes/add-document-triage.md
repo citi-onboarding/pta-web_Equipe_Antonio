@@ -5,7 +5,7 @@ status: in-progress
 owners: [Bruno]
 tags: [document-triage, portal, security, accessibility]
 related_adrs: [ADR-0008, ADR-0009]
-openspec_change: openspec/changes/add-document-triage/
+openspec_change: openspec/changes/archive/2026-12-05-add-document-triage/
 ---
 
 # S2-26 Document triage in the portal
@@ -63,8 +63,8 @@ The browser test was intermittent during development for two reasons in the test
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-document-triage/proposal.md), [design](../../openspec/changes/add-document-triage/design.md), [tasks](../../openspec/changes/add-document-triage/tasks.md)
-- [Specifications](../../openspec/changes/add-document-triage/specs/)
+- [Proposal](../../openspec/changes/archive/2026-12-05-add-document-triage/proposal.md), [design](../../openspec/changes/archive/2026-12-05-add-document-triage/design.md), [tasks](../../openspec/changes/archive/2026-12-05-add-document-triage/tasks.md)
+- [Specifications](../../openspec/changes/archive/2026-12-05-add-document-triage/specs/)
 - [ADR-0008](../adr/0008-file-transfer-through-the-shared-api-client.md), [ADR-0009](../adr/0009-zod-without-run-time-code-generation.md)
 
 ## Usage

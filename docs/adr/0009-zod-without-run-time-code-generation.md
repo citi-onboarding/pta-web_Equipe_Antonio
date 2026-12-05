@@ -45,5 +45,5 @@ Production would keep recording it, and a real `eval` could hide behind the exce
 ## References
 
 - [ADR-0005](0005-portal-hosting-on-vercel.md)
-- `openspec/changes/add-document-triage/` (decision D11)
+- `openspec/changes/archive/2026-12-05-add-document-triage/` (decision D11)
 - `docs/changes/add-document-triage.md`

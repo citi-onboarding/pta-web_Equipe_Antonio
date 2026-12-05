@@ -29,7 +29,7 @@
 - [x] 5.1 Run the narrow relevant tests, then `format:check`, `verify`, `test:coverage`, `build`, and `test:e2e`; retain actual outputs and mark unavailable evidence `Não verificado`.
 - [x] 5.2 Run `openspec validate --strict` and confirm all existing routes, role access, login, session, API, content and status behavior remain intact.
 - [x] 5.3 Prepare the change summary and evaluate the cross-feature design decision for an ADR using the repository templates and workflow.
-- [ ] 5.4 Commit the completed change on `feat/s1-i02-identidade-distrilux`; obtain gate 2 against the exact final SHA, then prepare a PR to `develop` that names the S1-19 dependency and includes both gate verdicts and verification evidence.
+- [x] 5.4 Commit the completed change on `feat/s1-i02-identidade-distrilux`; obtain gate 2 against the exact final SHA, then prepare a PR to `develop` that names the S1-19 dependency and includes both gate verdicts and verification evidence. Done: gate 2 `approved-by-user` on the pre-integration SHA `9e37851` (2026-11-30), verification on the integration commit `f3c0e33`; PR #23 merged into `develop` as `a18ab9e` (2026-12-01). Archived on Antonio's decision of 2026-12-05 (release readiness PR).
 
 ## 6. Review fixes (PR #23)
 

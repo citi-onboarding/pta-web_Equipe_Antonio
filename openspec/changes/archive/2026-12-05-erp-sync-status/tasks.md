@@ -71,9 +71,9 @@ The Playwright report attaches screenshots at 390 px and 1280 px in both schemes
 ## 5. Consolidation
 
 - [x] 5.1 Run format, typecheck, lint, tests, strict OpenSpec validation, coverage, build, timezone checks, and Playwright as specified in the execution prompt.
-- [ ] 5.2 Verify real-environment readiness with integrated S1-04 and a test API serving S1-05. Record authenticated HTTP 200 and unauthenticated HTTP 401 evidence before real-environment delivery.
+- [ ] 5.2 Verify real-environment readiness with integrated S1-04 and a test API serving S1-05. Record authenticated HTTP 200 and unauthenticated HTTP 401 evidence before real-environment delivery. Still open (2026-12-05): no real-environment 200/401 evidence was recorded; PR #7 lists this check as pending.
 - [x] 5.3 Write the change summary, record the ADR decision, and obtain independent Gate 2 approval.
-- [ ] 5.4 Prepare the PR evidence for `develop`. Record Bruno's approval and green CI before merge (item 7 of the task checklist).
+- [ ] 5.4 Prepare the PR evidence for `develop`. Record Bruno's approval and green CI before merge (item 7 of the task checklist). Still open (2026-12-05): PR #7 was merged into `develop` as `6fde183` (2026-11-30) after Antonio's review, but Bruno's approval was not recorded.
 
 Partial verification output (`pnpm format:check`, `pnpm verify`):
 

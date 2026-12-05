@@ -29,4 +29,4 @@
 - [x] 5.1 Run targeted tests, format checks, lint, typecheck, coverage, build, Playwright, and strict OpenSpec validation.
 - [x] 5.2 Review light and dark themes at 390 px and 1280 px using citi-distrilux-design and save screenshots.
 - [x] 5.3 Write the change summary and evaluate ADR need.
-- [ ] 5.4 Record independent Gate 2 review and PR verification.
+- [x] 5.4 Record independent Gate 2 review and PR verification. Done: Gate 2 PASS from a fresh reviewer on `1a0b02a` after a FAIL on `4b4d66e`; PR #29 merged into `develop` as `fee7e63` (2026-12-05). Archived on Antonio's decision of 2026-12-05 (release readiness PR).

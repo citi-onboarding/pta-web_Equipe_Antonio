@@ -33,4 +33,4 @@
 - [x] 5.1 Review both pages with `citi-distrilux-design web` in light and dark at 390 px and 1280 px; save screenshots under `docs/changes/screenshots/add-document-triage/`.
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and strict OpenSpec validation of this change.
 - [x] 5.3 Write `docs/changes/add-document-triage.md` and `docs/adr/0008-file-transfer-through-the-shared-api-client.md`, and ADR-0009 for Zod without code generation.
-- [ ] 5.4 Gate 2 PASS, then the pull request to `develop`; archive only after explicit confirmation.
+- [x] 5.4 Gate 2 PASS, then the pull request to `develop`; archive only after explicit confirmation. Done: Gate 2 PASS in round 2 on `3017eab` (2026-12-04); PR #28 merged into `develop` as `413d771` (2026-12-05). Archived on Antonio's decision of 2026-12-05 (release readiness PR).

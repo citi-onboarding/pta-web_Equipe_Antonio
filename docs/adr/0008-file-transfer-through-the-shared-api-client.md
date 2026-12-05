@@ -49,5 +49,5 @@ It needs an API change and puts a credential in the browser history and server l
 
 ## References
 
-- `openspec/changes/add-document-triage/`
+- `openspec/changes/archive/2026-12-05-add-document-triage/`
 - `docs/changes/add-document-triage.md`
