@@ -1,15 +1,18 @@
 type StatusChipProps = {
-  tone: "ok" | "warn" | "bad";
+  tone: "ok" | "warn" | "bad" | "neutral";
   label: string;
 };
 
+// `neutral` marks a state that needs no action any more, such as an expired
+// contract; it is still told apart by its glyph, never by color alone.
 const tones = {
   ok: "bg-ok-bg text-ok",
   warn: "bg-warn-bg text-warn",
   bad: "bg-bad-bg text-bad",
+  neutral: "bg-surface-alt text-ink-muted",
 } as const;
 
-const glyphs = { ok: "✓", warn: "!", bad: "×" } as const;
+const glyphs = { ok: "✓", warn: "!", bad: "×", neutral: "■" } as const;
 
 export function StatusChip({ tone, label }: StatusChipProps) {
   return (
