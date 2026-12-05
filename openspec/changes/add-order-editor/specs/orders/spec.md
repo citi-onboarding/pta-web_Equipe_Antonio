@@ -142,7 +142,14 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 
 ### Requirement: Explicit sample and API sources
 
-`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab.
+`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab. Until the portal submits orders, API mode SHALL tell the seller, as plain text and not as a note, `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` in the editor while the order is a draft and next to `+ Novo pedido` on the customer record; example mode, orders outside `DRAFT`, and MANAGER or FINANCE users SHALL NOT see it.
+
+#### Scenario: Drafts are not sent yet
+
+- **WHEN** a seller opens a customer record or a draft in API mode
+- **THEN** the not-sent notice appears next to `+ Novo pedido` and in the draft editor
+- **WHEN** the order is outside `DRAFT`, the source is `example`, or a manager or finance user opens the customer record
+- **THEN** the not-sent notice is absent
 
 #### Scenario: Source selection
 

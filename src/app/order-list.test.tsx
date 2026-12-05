@@ -730,3 +730,34 @@ describe("orders routes", () => {
     },
   );
 });
+
+describe("draft not sent notice on the list", () => {
+  const notice =
+    "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
+
+  it("tells a seller at the top of Meus pedidos that drafts are not sent yet", async () => {
+    mockList();
+    renderPortal("SELLER", "/pedidos");
+    await screen.findByRole("table");
+    expect(screen.getByText(notice)).toBeVisible();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "does not show the notice to %s",
+    async (role) => {
+      mockList();
+      renderPortal(role, "/pedidos");
+      await screen.findByRole("table");
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not show the notice with sample orders", async () => {
+    modes.orders = "example";
+    modes.customers = "example";
+    renderPortal("SELLER", "/pedidos");
+    await screen.findByRole("table");
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+});
