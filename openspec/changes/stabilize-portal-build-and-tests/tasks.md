@@ -28,7 +28,7 @@
 
 - [x] 3.1 Add the `configResolved` build check to `vite.config.ts`, reusing `parseEnvironment`, and run the build tests.
 - [x] 3.2 Give `.max(1440)` its message in `src/shared/lib/env/schema.ts` and run the environment tests.
-- [ ] 3.3 Set `maxWorkers: 4` and `testTimeout: 30_000` (the task owner's decision after the first proof series) in the Vitest configuration and `asyncUtilTimeout: 5_000` in `src/shared/testing/setup.ts`. Then run `pnpm test:coverage` three times in a row under the CPU load protocol, recording:
+- [x] 3.3 Set `maxWorkers: 4` and `testTimeout: 30_000` (the task owner's decision after the first proof series) in the Vitest configuration and `asyncUtilTimeout: 5_000` in `src/shared/testing/setup.ts`. Then run `pnpm test:coverage` three times in a row under the CPU load protocol, recording:
   - load alive in each run;
   - the slowest test durations;
   - memory free.
@@ -40,8 +40,8 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, and record each result. Also report the idle duration of `pnpm test:coverage` before and after.
-- [ ] 5.2 Write `docs/changes/stabilize-portal-build-and-tests.md` from `docs/templates/change.md` and add its row to `docs/changes/README.md`.
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, and record each result. Also report the idle duration of `pnpm test:coverage` before and after.
+- [x] 5.2 Write `docs/changes/stabilize-portal-build-and-tests.md` from `docs/templates/change.md` and add its row to `docs/changes/README.md`.
 - [ ] 5.3 Pass Gate 2, an independent review of the diff, and prepare the pull request with the research plan.
 
 No interface review in light and dark schemes: the change has no user-visible part.
