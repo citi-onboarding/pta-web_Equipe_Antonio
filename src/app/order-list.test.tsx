@@ -369,8 +369,10 @@ describe("orders routes", () => {
       await screen.findByRole("table");
       if (method === "search") {
         await user.type(screen.getByLabelText("Buscar cliente"), "Suape");
+        // Choose only after the full term was searched: on a busy machine a
+        // suggestion from a partial search could be clicked first.
+        await waitFor(() => expect(searches).toContain("Suape"));
         await user.click(await findCustomerSuggestion(/Elétrica Suape/));
-        expect(searches).toContain("Suape");
       } else {
         await user.click(
           within(screen.getByRole("table")).getByRole("button", {
