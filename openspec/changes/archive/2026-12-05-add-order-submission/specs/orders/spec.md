@@ -170,101 +170,6 @@ Sending, price review, blocks and retry SHALL work by keyboard at 390 px and 128
 - **WHEN** a seller sends, confirms a changed price, reaches a credit block and retries a send error with the keyboard at both widths and themes
 - **THEN** focus lands on each result, nothing overflows, no browser dialog opens and no violation is found
 
-### Requirement: Order sources are explicit
-
-`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab. No source SHALL tell the seller that drafts are not sent to DistriLux.
-
-#### Scenario: T17 No notice about unsent drafts
-
-- **WHEN** a seller in API mode opens Meus pedidos, an eligible customer record or a draft
-- **THEN** no text says that the draft is not yet sent to DistriLux
-- **AND** `+ Novo pedido` and the sample notices keep working
-
-#### Scenario: Source selection
-
-- **WHEN** the build setting is absent, `api`, `example` or another value
-- **THEN** absent and `api` use real reads, `example` shows the sample notice with no order or product HTTP requests, and another value prevents the portal from loading
-
-#### Scenario: Sample orders require sample customers
-
-- **WHEN** `VITE_ORDERS_SOURCE` is `example` and `VITE_CUSTOMER_LOOKUP_SOURCE` is `api`
-- **THEN** the seller's customer reads and order drafts both use the API, and no sample order is created for a real customer
-
-#### Scenario: API failure does not become a sample
-
-- **WHEN** an API read or mutation fails
-- **THEN** its error appears without any invented order replacing it
-
-#### Scenario: Sample draft stays within the tab
-
-- **WHEN** a seller leaves a sample draft and returns to it later in the same tab
-- **THEN** the same sample draft is shown
-
-### Requirement: Visible orders can be listed and filtered
-
-The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. Each customer name SHALL be a button named `Filtrar pedidos de {cliente}`, and a plain-text line above the rows SHALL read `Escolha o nome de um cliente para ver só os pedidos dele.` only while rows are shown. It SHALL preserve the list URL when returning from detail.
-
-#### Scenario: T01 Seller opens the list
-
-- **WHEN** a seller opens the list with a sent order followed by an order awaiting finance
-- **THEN** Meus pedidos shows both in that order with their date, total, status and ERP number availability
-
-#### Scenario: T01 Seller column for teams
-
-- **WHEN** a manager or finance user opens Pedidos
-- **THEN** each row shows its seller code under a `Vendedor` column
-- **WHEN** a seller opens Meus pedidos
-- **THEN** there is no `Vendedor` column
-
-#### Scenario: T01 Customer names filter
-
-- **WHEN** the list shows rows
-- **THEN** each customer name is announced as `Filtrar pedidos de {cliente}` and the line explaining that choosing a name filters the list appears above the rows
-- **WHEN** the list has no rows
-- **THEN** that line is absent
-
-#### Scenario: T02 All order statuses
-
-- **WHEN** an order status is displayed
-- **THEN** its Portuguese label and semantic glyph and tone match the eight S2-09 statuses
-
-#### Scenario: T03 Page navigation and return
-
-- **WHEN** a user navigates among three pages and opens an order
-- **THEN** the request and URL follow the selected page, edge controls are disabled, and the detail back link restores the list URL
-
-#### Scenario: T04 Team filters
-
-- **WHEN** a manager or finance user applies seller and status, then selects a customer by search or from a row
-- **THEN** Pedidos sends the exact filters with page one, and clearing filters removes them
-
-#### Scenario: T05 Customer source
-
-- **WHEN** orders use the API even though the customer setting is example
-- **THEN** order customer search uses the API
-- **WHEN** orders use examples
-- **THEN** search and order filtering use examples with zero HTTP requests
-
-#### Scenario: T06 Invalid seller URL
-
-- **WHEN** a seller opens a URL with seller, invalid status, or invalid page
-- **THEN** no seller control or seller parameter exists, invalid filters are omitted, and invalid pages become one
-
-#### Scenario: T15 Seller suggestions
-
-- **WHEN** a manager views results for multiple sellers and narrows the list
-- **THEN** distinct suggestions from loaded pages remain available and exact free text outside the suggestions is accepted
-
-#### Scenario: T16 Customer search failure
-
-- **WHEN** search has one character or fails after a valid search
-- **THEN** one character sends no request and failure displays the customer error while rows and status filtering remain usable
-
-#### Scenario: T17 Seller filters
-
-- **WHEN** a seller selects a customer by search or from a row and applies a status
-- **THEN** the server receives customer, status and page one, and the returned matching rows replace the previous rows
-
 ## MODIFIED Requirements
 
 ### Requirement: A seller starts and revisits a draft
@@ -362,14 +267,97 @@ Failed or malformed order reads MUST show no order details, with one exception: 
 - **WHEN** such a read answers 403 or a response outside the contract
 - **THEN** the order is hidden as for any other read
 
-## REMOVED Requirements
-
 ### Requirement: Explicit sample and API sources
 
-**Reason**: It required the notice saying that drafts are not sent yet, which no longer holds now that the portal sends orders.
-**Migration**: Replaced by `Order sources are explicit`, which keeps every other rule and scenario.
+`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab. No source SHALL tell the seller that drafts are not sent to DistriLux.
+
+#### Scenario: T17 No notice about unsent drafts
+
+- **WHEN** a seller in API mode opens Meus pedidos, an eligible customer record or a draft
+- **THEN** no text says that the draft is not yet sent to DistriLux
+- **AND** `+ Novo pedido` and the sample notices keep working
+
+#### Scenario: Source selection
+
+- **WHEN** the build setting is absent, `api`, `example` or another value
+- **THEN** absent and `api` use real reads, `example` shows the sample notice with no order or product HTTP requests, and another value prevents the portal from loading
+
+#### Scenario: Sample orders require sample customers
+
+- **WHEN** `VITE_ORDERS_SOURCE` is `example` and `VITE_CUSTOMER_LOOKUP_SOURCE` is `api`
+- **THEN** the seller's customer reads and order drafts both use the API, and no sample order is created for a real customer
+
+#### Scenario: API failure does not become a sample
+
+- **WHEN** an API read or mutation fails
+- **THEN** its error appears without any invented order replacing it
+
+#### Scenario: Sample draft stays within the tab
+
+- **WHEN** a seller leaves a sample draft and returns to it later in the same tab
+- **THEN** the same sample draft is shown
 
 ### Requirement: List and filter visible orders
 
-**Reason**: It required the same notice on Meus pedidos.
-**Migration**: Replaced by `Visible orders can be listed and filtered`, which keeps every other rule and scenario.
+The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. Each customer name SHALL be a button named `Filtrar pedidos de {cliente}`, and a plain-text line above the rows SHALL read `Escolha o nome de um cliente para ver só os pedidos dele.` only while rows are shown. It SHALL preserve the list URL when returning from detail.
+
+#### Scenario: T01 Seller opens the list
+
+- **WHEN** a seller opens the list with a sent order followed by an order awaiting finance
+- **THEN** Meus pedidos shows both in that order with their date, total, status and ERP number availability
+
+#### Scenario: T01 Seller column for teams
+
+- **WHEN** a manager or finance user opens Pedidos
+- **THEN** each row shows its seller code under a `Vendedor` column
+- **WHEN** a seller opens Meus pedidos
+- **THEN** there is no `Vendedor` column
+
+#### Scenario: T01 Customer names filter
+
+- **WHEN** the list shows rows
+- **THEN** each customer name is announced as `Filtrar pedidos de {cliente}` and the line explaining that choosing a name filters the list appears above the rows
+- **WHEN** the list has no rows
+- **THEN** that line is absent
+
+#### Scenario: T02 All order statuses
+
+- **WHEN** an order status is displayed
+- **THEN** its Portuguese label and semantic glyph and tone match the eight S2-09 statuses
+
+#### Scenario: T03 Page navigation and return
+
+- **WHEN** a user navigates among three pages and opens an order
+- **THEN** the request and URL follow the selected page, edge controls are disabled, and the detail back link restores the list URL
+
+#### Scenario: T04 Team filters
+
+- **WHEN** a manager or finance user applies seller and status, then selects a customer by search or from a row
+- **THEN** Pedidos sends the exact filters with page one, and clearing filters removes them
+
+#### Scenario: T05 Customer source
+
+- **WHEN** orders use the API even though the customer setting is example
+- **THEN** order customer search uses the API
+- **WHEN** orders use examples
+- **THEN** search and order filtering use examples with zero HTTP requests
+
+#### Scenario: T06 Invalid seller URL
+
+- **WHEN** a seller opens a URL with seller, invalid status, or invalid page
+- **THEN** no seller control or seller parameter exists, invalid filters are omitted, and invalid pages become one
+
+#### Scenario: T15 Seller suggestions
+
+- **WHEN** a manager views results for multiple sellers and narrows the list
+- **THEN** distinct suggestions from loaded pages remain available and exact free text outside the suggestions is accepted
+
+#### Scenario: T16 Customer search failure
+
+- **WHEN** search has one character or fails after a valid search
+- **THEN** one character sends no request and failure displays the customer error while rows and status filtering remain usable
+
+#### Scenario: T17 Seller filters
+
+- **WHEN** a seller selects a customer by search or from a row and applies a status
+- **THEN** the server receives customer, status and page one, and the returned matching rows replace the previous rows

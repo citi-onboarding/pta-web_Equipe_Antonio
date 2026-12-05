@@ -20,7 +20,7 @@ The order route (`order-detail-page.tsx`) reads one order and renders either the
 - **Ownership** comes from an optional `isOwner`; while absent, "SELLER with credit" applies and the server's 403 decides.
 - **Sample source** answers in the contract's shape, including `ApiError` bodies and headers.
 - **Interface.** `submit-panel.tsx`, `credit-block-notice.tsx` and `price-change-review.tsx` render only, reusing `Button`, `Card`, `StatusChip`, `OrderStatusChip`, `formatCents` and `orderStatusPresentation`; colors come from the DistriLux `ok`, `warn` and `bad` tokens with `ink`, `ink-muted`, `line` and `surface`, never color alone and never blue for status. One filled blue button per screen: `Confirmar preços e enviar` replaces `Enviar ao ERP`.
-- **Remove the not-sent notice** with its module and the `notice` prop that exists only for it.
+- **Remove the not-sent notice** with its module and the `notice` prop that exists only for it. The two requirements that asked for it are `MODIFIED` and lose their `Drafts are not sent yet` scenarios. OpenSpec refuses to apply a modification that drops a scenario, so these two blocks were merged into the main specification by hand.
 
 ## Risks / Trade-offs
 

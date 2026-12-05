@@ -48,7 +48,7 @@ Let a seller send an order draft to the ERP from the portal and always see the r
 Run on 2026-12-05 with Node 22 on the code of this change.
 
 - `pnpm format:check`: `All matched files use Prettier code style!`
-- `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, `openspec validate --all --strict`, skills check): `Test Files 90 passed (90)`, `Tests 1265 passed (1265)`, `Totals: 9 passed, 0 failed (9 items)`.
+- `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, `openspec validate --all --strict`, skills check): `Test Files 90 passed (90)`, `Tests 1265 passed (1265)`, `Totals: 9 passed, 0 failed (9 items)` with the change still active, and 8 of 8 after it was archived.
 - `pnpm test:coverage --maxWorkers=2`: `Tests 1265 passed (1265)`; all files 97.73% statements, 95.18% branches, 98.21% functions, 98.4% lines.
 - `pnpm build`: passed (`✓ built`), with the existing warning about chunks above 500 kB.
 - `CI=true pnpm test:e2e`: `176 passed (6.3m)`, no flaky test.

@@ -1319,8 +1319,11 @@ describe("T11 following an order that is being sent", () => {
 });
 
 describe("T13 sending for too long", () => {
-  async function stuck(role: "SELLER" | "MANAGER" = "SELLER") {
-    const api = serve(detail({ status: "SENDING" }));
+  async function stuck(
+    role: "SELLER" | "MANAGER" | "FINANCE" = "SELLER",
+    extra: Record<string, unknown> = {},
+  ) {
+    const api = serve(detail({ ...extra, status: "SENDING" }));
     const user = fakeTime();
     renderOrder(role);
     await screen.findByRole("heading", { name: "Histórico" });
@@ -1359,12 +1362,18 @@ describe("T13 sending for too long", () => {
     expect(api.posts).toEqual([{ action: "retry", quote: null, body: "" }]);
   });
 
-  it("T10 offers a manager only the read", async () => {
-    const { api } = await stuck("MANAGER");
+  it.each([
+    ["a manager", "MANAGER", {}],
+    ["a finance user", "FINANCE", {}],
+    ["a seller without credit", "SELLER", { credit: null }],
+    ["a seller who is not the owner", "SELLER", { isOwner: false }],
+  ] as const)("T10 offers %s only the read", async (_name, role, extra) => {
+    const { api } = await stuck(role, extra);
 
     expect(screen.getByText(tooLong)).toBeVisible();
     expect(usable("Atualizar status")).toBe(true);
     expect(button("Tentar de novo")).not.toBeInTheDocument();
+    expect(button("Enviar ao ERP")).not.toBeInTheDocument();
     expect(api.posts).toEqual([]);
   });
 
