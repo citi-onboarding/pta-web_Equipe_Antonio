@@ -1,4 +1,6 @@
-const MAX_BYTES = 10 * 1024 * 1024;
+// The same limit as the API (MAX_PDF_BYTES): a larger file would travel only
+// to come back as a 413.
+const MAX_BYTES = 10_000_000;
 
 function isPdf(file: File) {
   if (file.type === "application/pdf") return true;

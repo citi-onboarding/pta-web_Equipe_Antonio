@@ -25,7 +25,7 @@ Let a seller or the sales manager send a PDF for AI triage, read the provisional
 
 ## Resulting behavior
 
-- A file that is not a PDF, is empty, or is above 10 MiB is refused before any request. While the analysis runs (up to 90 seconds) the page shows `Analisando o documento…` and refuses a second send.
+- A file that is not a PDF, is empty, or is above 10,000,000 bytes (the API limit) is refused before any request. While the analysis runs (up to 90 seconds) the page shows `Analisando o documento…` and refuses a second send.
 - A finished upload opens its result: type, reason, customer or customer options, observations, and the agent steps, all as inert text. Unread and failed documents have their own headings.
 - Upload refusals (400, 403, 413, 415, 429, 503) have their own messages; anything else says the upload could not be confirmed and refreshes the list. Uploads are never retried.
 - The list shows earlier triages with a result link and a PDF download, with pages that keep keyboard focus while loading.

@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { validateUpload } from "../lib/validate-upload";
 import { fileOf } from "./upload-files";
 
-const TEN_MIB = 10 * 1024 * 1024;
+// The API refuses files above 10,000,000 bytes (MAX_PDF_BYTES).
+const LIMIT = 10_000_000;
 
 describe("validateUpload", () => {
   it.each([
@@ -29,8 +30,8 @@ describe("validateUpload", () => {
       "O arquivo passa de 10 MB.",
     ],
     [
-      "a PDF one byte above 10 MiB",
-      fileOf("grande.pdf", "application/pdf", TEN_MIB + 1),
+      "a PDF one byte above the API limit",
+      fileOf("grande.pdf", "application/pdf", LIMIT + 1),
       "O arquivo passa de 10 MB.",
     ],
     [
@@ -44,7 +45,10 @@ describe("validateUpload", () => {
 
   it.each([
     ["a small PDF", fileOf("pedido.pdf", "application/pdf", 1_200_000)],
-    ["a PDF of exactly 10 MiB", fileOf("a.pdf", "application/pdf", TEN_MIB)],
+    [
+      "a PDF of exactly the API limit",
+      fileOf("a.pdf", "application/pdf", LIMIT),
+    ],
     ["an untyped .PDF", fileOf("PEDIDO.PDF", "", 1_000)],
   ])("accepts %s", (_label, file) => {
     expect(validateUpload(file)).toBeNull();

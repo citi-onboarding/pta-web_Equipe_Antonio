@@ -18,19 +18,19 @@ Both triage pages SHALL show, in every state, the note `O resultado é uma suges
 - **WHEN** the result page is loading, or answers not found or no access
 - **THEN** the fixed note is visible
 
-### Requirement: Only a PDF of up to 10 MiB can be sent
+### Requirement: Only a PDF of up to 10 MB can be sent
 
-`/triagem` SHALL offer a file field labelled `Documento em PDF`, a button `Enviar`, and the hint `PDF de até 10 MB`. A file SHALL be accepted when its type is PDF, or its type is empty and its name ends in `.pdf` in any case. Refusals SHALL appear on selection, be associated with the field, and block sending: `Escolha um arquivo PDF.` for another type or for sending with no file, `O arquivo passa de 10 MB.` above 10 MiB, `O arquivo está vazio.` for an empty file.
+`/triagem` SHALL offer a file field labelled `Documento em PDF`, a button `Enviar`, and the hint `PDF de até 10 MB`. A file SHALL be accepted when its type is PDF, or its type is empty and its name ends in `.pdf` in any case. Refusals SHALL appear on selection, be associated with the field, and block sending: `Escolha um arquivo PDF.` for another type or for sending with no file, `O arquivo passa de 10 MB.` above 10,000,000 bytes (the API limit), `O arquivo está vazio.` for an empty file.
 
 #### Scenario: Refused files make no request
 
-- **WHEN** the user chooses a `.jpg`, a 14 MB PDF, an empty file, or a file of 10 MiB plus one byte, or presses `Enviar` with no file
+- **WHEN** the user chooses a `.jpg`, a 14 MB PDF, an empty file, or a file of 10,000,001 bytes, or presses `Enviar` with no file
 - **THEN** the matching message appears and no request is made
 
 #### Scenario: Limits are inclusive
 
-- **WHEN** the user sends a PDF of exactly 10 MiB, or a file named `.PDF` with an empty type
-- **THEN** the file is sent
+- **WHEN** the user sends a PDF of exactly 10,000,000 bytes, or a file named `.PDF` with an empty type
+- **THEN** the file is sent in exactly one upload request
 
 ### Requirement: Sending a document leads to its result
 
