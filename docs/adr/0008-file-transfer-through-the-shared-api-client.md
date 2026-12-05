@@ -21,7 +21,7 @@ Files go through the injected `ApiClient`:
 - A `FormData` body is passed to `fetch` unchanged and no `Content-Type` is set, so the browser writes the multipart boundary.
 - `requestBlob` returns the response as a `Blob`. It shares the relative-path check, authentication headers, credentials, the unauthorized hook, and `ApiError` handling with `request`, and keeps its timeout armed until the whole body is read.
 - `request` keeps its signature and behavior.
-- A downloaded file is saved through a temporary object URL that is released right after. It is not stored in the query cache, mutation data, component state, or browser storage.
+- A downloaded file is saved through a temporary object URL that is released 10 seconds after the click, so a slower browser can finish reading it. It is not stored in the query cache, mutation data, component state, or browser storage.
 
 Features set longer limits per request through `timeoutMs`; the client default stays at 10 seconds.
 

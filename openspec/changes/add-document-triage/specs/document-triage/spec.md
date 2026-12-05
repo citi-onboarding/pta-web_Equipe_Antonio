@@ -144,12 +144,12 @@ The result page SHALL show `Carregando…` while loading; `Triagem não encontra
 
 ### Requirement: The original PDF can be downloaded safely
 
-`Baixar PDF` SHALL fetch the file with the session token and save it under its file name, without opening a new tab, releasing the temporary link afterwards even on failure. The button SHALL be disabled while that file downloads. A `404` SHALL show `Triagem não encontrada.`; any other failure, including an answer that is not a PDF, SHALL save nothing and show `Não foi possível baixar o PDF.`
+`Baixar PDF` SHALL fetch the file with the session token and save it under its file name, without opening a new tab, releasing the temporary link 10 seconds after the click, even when saving throws, so a slower browser can finish reading it. The button SHALL be disabled while that file downloads. A `404` SHALL show `Triagem não encontrada.`; any other failure, including an answer that is not a PDF, SHALL save nothing and show `Não foi possível baixar o PDF.`
 
 #### Scenario: Successful download
 
 - **WHEN** the user activates `Baixar PDF`
-- **THEN** the request carries the Bearer token, the file is saved under its name, and the temporary link is released, also when saving throws
+- **THEN** the request carries the Bearer token, the file is saved under its name, and the temporary link is kept for 10 seconds and then released, also when saving throws
 
 #### Scenario: One download at a time per file
 

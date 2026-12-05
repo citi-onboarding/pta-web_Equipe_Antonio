@@ -24,16 +24,25 @@ const failure = "Não foi possível baixar o PDF.";
 let saving: ReturnType<typeof stubFileSaving>;
 let requests: (string | null)[];
 
+// The link is released seconds after the click. The fake clock moves with real
+// time, so requests and waiting work, and runs what is left before the stub of
+// object URLs goes away.
 beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   saving = stubFileSaving();
   requests = [];
   writeSessionToken("token");
 });
 
 afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
   saving.restore();
   sessionStorage.clear();
 });
+
+// Firefox and Safari may still be reading the file a moment after the click.
+const releaseDelay = 10_000;
 
 function answerFile(answer: () => Response | Promise<Response>) {
   server.use(
@@ -78,7 +87,7 @@ function renderButton() {
 }
 
 describe("saveFile", () => {
-  it("saves through a temporary link and releases it", async () => {
+  it("saves through a temporary link and releases it seconds later", () => {
     saveFile(new Blob(["x"]), "pedido.pdf");
 
     expect(saving.clicks).toHaveLength(1);
@@ -88,12 +97,15 @@ describe("saveFile", () => {
       target: "",
     });
     expect(saving.clicks[0].anchor.isConnected).toBe(false);
-    await waitFor(() =>
-      expect(saving.revokeObjectURL).toHaveBeenCalledWith("blob:triage-file"),
+    vi.advanceTimersByTime(releaseDelay - 1);
+    expect(saving.revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(saving.revokeObjectURL).toHaveBeenCalledExactlyOnceWith(
+      "blob:triage-file",
     );
   });
 
-  it("releases the link even when the click throws", async () => {
+  it("releases the link even when the click throws", () => {
     saving.click.mockImplementation(() => {
       throw new Error("blocked");
     });
@@ -101,7 +113,11 @@ describe("saveFile", () => {
     expect(() => saveFile(new Blob(["x"]), "pedido.pdf")).toThrow("blocked");
     const anchor = saving.click.mock.contexts[0] as HTMLAnchorElement;
     expect(anchor.isConnected).toBe(false);
-    await waitFor(() => expect(saving.revokeObjectURL).toHaveBeenCalled());
+    expect(saving.revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(releaseDelay);
+    expect(saving.revokeObjectURL).toHaveBeenCalledExactlyOnceWith(
+      "blob:triage-file",
+    );
   });
 });
 
@@ -120,7 +136,11 @@ describe("PDF download", () => {
       target: "",
     });
     expect(opened).not.toHaveBeenCalled();
-    await waitFor(() => expect(saving.revokeObjectURL).toHaveBeenCalled());
+    expect(saving.revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(releaseDelay);
+    expect(saving.revokeObjectURL).toHaveBeenCalledExactlyOnceWith(
+      "blob:triage-file",
+    );
     const mutations = view.queryClient.getMutationCache().getAll();
     expect(mutations.map((mutation) => mutation.state.data)).toEqual([
       undefined,
