@@ -2,18 +2,16 @@
 
 ### Requirement: Destinations without content yet display placeholder titles
 
-The portal SHALL provide the following addresses whose page content consists of a title. The menu label and destination title for the orders address SHALL reflect the active role. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only.
+The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only.
 
-| Address               | Page title                                               |
-| --------------------- | -------------------------------------------------------- |
-| `/clientes`           | Clientes                                                 |
-| `/pedidos`            | Meus pedidos for SELLER, Pedidos for MANAGER and FINANCE |
-| `/triagem`            | Triagem                                                  |
-| `/clientes-em-risco`  | Clientes em risco                                        |
-| `/fila-do-financeiro` | Fila do financeiro                                       |
-| `/usuarios`           | Usuários                                                 |
-| `/carga-do-historico` | Carga do histórico                                       |
-| `/sincronizacao`      | Sincronização                                            |
+| Address               | Page title         |
+| --------------------- | ------------------ |
+| `/clientes-em-risco`  | Clientes em risco  |
+| `/fila-do-financeiro` | Fila do financeiro |
+| `/usuarios`           | Usuários           |
+| `/sincronizacao`      | Sincronização      |
+
+The orders address SHALL keep its role-dependent menu label and title.
 
 #### Scenario: A user selects a menu destination
 

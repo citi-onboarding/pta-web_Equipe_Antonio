@@ -13,7 +13,7 @@ afterEach(() => {
 afterAll(() => server.close());
 
 // jsdom omits matchMedia. Playwright exercises real viewport changes.
-if (typeof window.matchMedia !== "function") {
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,

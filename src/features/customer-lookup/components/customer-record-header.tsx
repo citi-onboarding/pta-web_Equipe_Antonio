@@ -1,4 +1,4 @@
-import { formatCnpj } from "../lib/format-cnpj";
+import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import type { CustomerRecord } from "../types/customer-lookup";
 import { StatusChip } from "@/shared/ui/status-chip";

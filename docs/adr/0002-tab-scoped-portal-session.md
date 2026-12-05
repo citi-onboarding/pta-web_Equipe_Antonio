@@ -52,7 +52,7 @@ The merged S1-01 contract returns a Bearer token. Switching to cookies would req
 
 ## References
 
-- [OpenSpec design](../../openspec/changes/add-portal-sign-in/design.md)
-- [Authentication specification](../../openspec/changes/add-portal-sign-in/specs/auth/spec.md)
+- [OpenSpec design](../../openspec/changes/archive/2026-12-05-add-portal-sign-in/design.md)
+- [Authentication specification](../../openspec/changes/archive/2026-12-05-add-portal-sign-in/specs/auth/spec.md)
 - [S1-04 change summary](../changes/add-portal-sign-in.md)
 - [S1-01 API pull request](https://github.com/citi-onboarding/pta-back_Equipe-Antonio/pull/1)

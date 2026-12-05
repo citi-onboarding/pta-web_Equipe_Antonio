@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import { parseAbsolute } from "@/shared/lib/datetime";
 import { server } from "@/shared/testing/msw/server";
 
 import { createOrder } from "../api/create-order";
@@ -31,6 +32,23 @@ const order = {
   credit: { availableCents: 2_000_000, exceedsCents: 0 },
 };
 
+const history = [
+  {
+    fromStatus: null,
+    toStatus: "DRAFT",
+    changedBy: { name: null, role: "SELLER" },
+    changedAt: "2026-12-01T14:10:00-03:00",
+    note: null,
+  },
+  {
+    fromStatus: "CREDIT_BLOCKED",
+    toStatus: "AWAITING_FINANCE",
+    changedBy: { name: "Patrícia", role: "SELLER" },
+    changedAt: "2026-12-01T17:20:00.000Z",
+    note: "Análise solicitada",
+  },
+];
+
 function client() {
   return createApiClient({
     baseUrl: origin,
@@ -56,15 +74,75 @@ describe("orders API", () => {
   });
 
   it("reads a draft using an encoded relative path", async () => {
+    const detail = { ...order, history: [history[0]] };
     const paths: string[] = [];
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, ({ request }) => {
         paths.push(new URL(request.url).pathname);
-        return HttpResponse.json(order);
+        return HttpResponse.json(detail);
       }),
     );
-    await expect(getOrder(client(), orderId)).resolves.toEqual(order);
+    await expect(getOrder(client(), orderId)).resolves.toEqual(detail);
     expect(paths).toEqual([`/api/v1/orders/${orderId}`]);
+  });
+
+  it("reads an order with nullable credit and preserves the history in response order", async () => {
+    const detail = {
+      ...order,
+      status: "AWAITING_FINANCE",
+      credit: null,
+      history,
+    };
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(detail)),
+    );
+
+    await expect(getOrder(client(), orderId)).resolves.toEqual(detail);
+  });
+
+  it.each([
+    ["missing history", order],
+    [
+      "a history timestamp without an offset",
+      {
+        ...order,
+        history: [{ ...history[0], changedAt: "2026-12-01T14:10:00" }],
+      },
+    ],
+    [
+      "an invalid history role",
+      {
+        ...order,
+        history: [{ ...history[0], changedBy: { name: null, role: "OTHER" } }],
+      },
+    ],
+  ])("rejects a detail response with %s", async (_scenario, detail) => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(detail)),
+    );
+
+    await expect(getOrder(client(), orderId)).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+  });
+
+  it("returns detail timestamps compatible with the Recife date helper", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({
+          ...order,
+          history: [
+            { ...history[0], changedAt: "2026-12-01T14:10:00.12345-03:00" },
+            { ...history[1], changedAt: "2026-12-01T17:10:00.123456Z" },
+          ],
+        }),
+      ),
+    );
+
+    const detail = await getOrder(client(), orderId);
+    expect(() =>
+      detail.history.map((entry) => parseAbsolute(entry.changedAt)),
+    ).not.toThrow();
   });
 
   it("replaces all lines without sending price, subtotal, total or discount", async () => {

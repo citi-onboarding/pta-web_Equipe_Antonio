@@ -146,7 +146,7 @@ describe("ContractsTable", () => {
       "✓Em dia",
       "!Avisar até 15/12/2026",
       "×Prazo de aviso vencido",
-      "■Vencido",
+      "•Vencido",
     ]);
   });
 

@@ -51,7 +51,7 @@ Excluded by the task owner for this migration. Both add interface state or motio
 
 ## References
 
-- [OpenSpec proposal](../../openspec/changes/migrate-distrilux-identity/proposal.md)
-- [OpenSpec design](../../openspec/changes/migrate-distrilux-identity/design.md)
+- [OpenSpec proposal](../../openspec/changes/archive/2026-12-05-migrate-distrilux-identity/proposal.md)
+- [OpenSpec design](../../openspec/changes/archive/2026-12-05-migrate-distrilux-identity/design.md)
 - [S1-I02 change summary](../changes/migrate-distrilux-identity.md)
 - [DistriLux design skill](../../.agents/skills/citi-distrilux-design/SKILL.md)

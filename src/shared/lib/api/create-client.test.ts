@@ -203,3 +203,174 @@ describe("createApiClient", () => {
     ).rejects.toThrow("relative URLs");
   });
 });
+
+function neverAnswers() {
+  return vi.fn<typeof fetch>().mockImplementation(
+    (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener(
+          "abort",
+          () => reject(init.signal?.reason),
+          { once: true },
+        );
+      }),
+  );
+}
+
+describe("createApiClient file upload", () => {
+  it("sends a multipart body untouched and lets the browser set its type", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ id: "1", name: "Ada" }));
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      getAuthHeaders: () => ({ Authorization: "Bearer token" }),
+      fetch: fetchMock,
+    });
+    const body = new FormData();
+    body.append("file", new Blob(["%PDF-1.4"]), "order.pdf");
+
+    await client.request("documents", {
+      method: "POST",
+      body,
+      schema: userSchema,
+    });
+
+    const init = fetchMock.mock.calls[0][1];
+    const headers = new Headers(init?.headers);
+    expect(init?.body).toBe(body);
+    expect(headers.has("Content-Type")).toBe(false);
+    expect(headers.get("Authorization")).toBe("Bearer token");
+  });
+
+  it("applies the timeout given for the upload request", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 60_000,
+      fetch: neverAnswers(),
+    });
+
+    await expect(
+      client.request("documents", {
+        method: "POST",
+        body: new FormData(),
+        timeoutMs: 5,
+        schema: userSchema,
+      }),
+    ).rejects.toMatchObject({
+      name: "TimeoutError",
+      message: "API request timed out after 5 milliseconds.",
+    });
+  });
+});
+
+describe("createApiClient requestBlob", () => {
+  function pdfResponse() {
+    return new Response("%PDF-1.4", {
+      headers: { "Content-Type": "application/pdf" },
+    });
+  }
+
+  it("resolves to the file and sends the auth header", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(pdfResponse());
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      getAuthHeaders: () => ({ Authorization: "Bearer token" }),
+      fetch: fetchMock,
+    });
+
+    const blob = await client.requestBlob("documents/1/file");
+
+    expect(blob.type).toBe("application/pdf");
+    await expect(blob.text()).resolves.toBe("%PDF-1.4");
+    const [url, init] = fetchMock.mock.calls[0];
+    const headers = new Headers(init?.headers);
+    expect(String(url)).toBe("https://api.example.com/documents/1/file");
+    expect(headers.get("Authorization")).toBe("Bearer token");
+    expect(headers.get("Accept")).toBe("*/*");
+    expect(headers.has("Content-Type")).toBe(false);
+  });
+
+  it("keeps the Accept header given by the caller", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(pdfResponse());
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+
+    await client.requestBlob("documents/1/file", {
+      headers: { Accept: "application/pdf, application/problem+json" },
+    });
+
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("Accept")).toBe(
+      "application/pdf, application/problem+json",
+    );
+  });
+
+  it.each([
+    { status: 401, unauthorizedCalls: 1 },
+    { status: 404, unauthorizedCalls: 0 },
+  ])(
+    "throws ApiError for a $status problem answer",
+    async ({ status, unauthorizedCalls }) => {
+      const problem = { title: "Problem", status };
+      const onUnauthorized = vi.fn();
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        onUnauthorized,
+        fetch: vi.fn<typeof fetch>().mockResolvedValue(
+          new Response(JSON.stringify(problem), {
+            status,
+            headers: { "Content-Type": "application/problem+json" },
+          }),
+        ),
+      });
+
+      const promise = client.requestBlob("documents/1/file");
+
+      await expect(promise).rejects.toBeInstanceOf(ApiError);
+      await expect(promise).rejects.toMatchObject({ status, body: problem });
+      expect(onUnauthorized).toHaveBeenCalledTimes(unauthorizedCalls);
+    },
+  );
+
+  it("rejects absolute request URLs without sending anything", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+
+    await expect(
+      client.requestBlob("https://malicious.example/file"),
+    ).rejects.toThrow("relative URLs");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the timeout armed until the body is read", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation((_input, init) =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              init?.signal?.addEventListener(
+                "abort",
+                () => controller.error(init.signal?.reason),
+                { once: true },
+              );
+            },
+          }),
+          { headers: { "Content-Type": "application/pdf" } },
+        ),
+      ),
+    );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+
+    await expect(
+      client.requestBlob("documents/1/file", { timeoutMs: 20 }),
+    ).rejects.toHaveProperty("name", "TimeoutError");
+  }, 1_000);
+});

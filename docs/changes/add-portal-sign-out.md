@@ -5,7 +5,7 @@ status: in-progress
 owners: [Bruno, Antonio]
 tags: [authentication, portal, accessibility]
 related_adrs: [ADR-0003]
-openspec_change: openspec/changes/add-portal-sign-out/
+openspec_change: openspec/changes/archive/2026-12-05-add-portal-sign-out/
 ---
 
 # S1-07 Portal sign-out and role-guarded pages
@@ -68,10 +68,10 @@ Node.js 22.23.5. `pnpm` is not on this machine's PATH, so every command ran thro
 
 ## Related artifacts
 
-- Proposal: [`openspec/changes/add-portal-sign-out/proposal.md`](../../openspec/changes/add-portal-sign-out/proposal.md)
-- Specifications: [`auth`](../../openspec/changes/add-portal-sign-out/specs/auth/spec.md) and [`portal-navigation`](../../openspec/changes/add-portal-sign-out/specs/portal-navigation/spec.md)
-- Design: [`openspec/changes/add-portal-sign-out/design.md`](../../openspec/changes/add-portal-sign-out/design.md)
-- Tasks: [`openspec/changes/add-portal-sign-out/tasks.md`](../../openspec/changes/add-portal-sign-out/tasks.md)
+- Proposal: [`openspec/changes/archive/2026-12-05-add-portal-sign-out/proposal.md`](../../openspec/changes/archive/2026-12-05-add-portal-sign-out/proposal.md)
+- Specifications: [`auth`](../../openspec/changes/archive/2026-12-05-add-portal-sign-out/specs/auth/spec.md) and [`portal-navigation`](../../openspec/changes/archive/2026-12-05-add-portal-sign-out/specs/portal-navigation/spec.md)
+- Design: [`openspec/changes/archive/2026-12-05-add-portal-sign-out/design.md`](../../openspec/changes/archive/2026-12-05-add-portal-sign-out/design.md)
+- Tasks: [`openspec/changes/archive/2026-12-05-add-portal-sign-out/tasks.md`](../../openspec/changes/archive/2026-12-05-add-portal-sign-out/tasks.md)
 - ADRs: [ADR-0003](../adr/0003-sign-out-always-ends-the-browser-session.md), building on [ADR-0002](../adr/0002-tab-scoped-portal-session.md)
 - Related changes: [S1-04 Portal sign-in](add-portal-sign-in.md)
 - Unavailable session with `Sair`: [390 px light](screenshots/add-portal-sign-out/unavailable-390-light.png), [390 px dark](screenshots/add-portal-sign-out/unavailable-390-dark.png), [1280 px light](screenshots/add-portal-sign-out/unavailable-1280-light.png) and [1280 px dark](screenshots/add-portal-sign-out/unavailable-1280-dark.png)

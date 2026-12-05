@@ -16,7 +16,7 @@
 ## 3. Green
 
 - [x] 3.1 Add `VITE_CONTRACTS_SOURCE` to `src/shared/lib/env/schema.ts`, `env.ts`, `.env.example`, `Dockerfile` and the README table.
-- [x] 3.2 Add the `neutral` tone to `src/shared/ui/status-chip.tsx`.
+- [x] 3.2 Add the `neutral` tone to `src/shared/ui/status-chip.tsx` (on merging `develop`, its existing S2-09 `neutral` tone was kept instead).
 - [x] 3.3 Create `src/features/contracts/` (`types/`, `api/`, `lib/example-contracts.ts`, `queries/`, `components/`), starting from `pnpm gen:feature contracts` and replacing the scaffold.
 - [x] 3.4 Add `src/app/contracts-source.ts` and fill `src/app/routes/contracts-page.tsx`.
 - [x] 3.5 Run each slice's tests after its code.

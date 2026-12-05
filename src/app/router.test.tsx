@@ -25,6 +25,9 @@ const dashboardSource = vi.hoisted(() => ({
 const customerSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
+const historySource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
 const contractsSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
@@ -40,6 +43,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CUSTOMER_LOOKUP_SOURCE() {
         return customerSource.kind;
       },
+      get VITE_HISTORY_LOAD_SOURCE() {
+        return historySource.kind;
+      },
       get VITE_CONTRACTS_SOURCE() {
         return contractsSource.kind;
       },
@@ -51,6 +57,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 afterEach(() => {
   dashboardSource.kind = "example";
   customerSource.kind = "example";
+  historySource.kind = "example";
   contractsSource.kind = "example";
 });
 
@@ -114,11 +121,14 @@ const cases = [
 
 // Destinations with content of their own; every other destination is still
 // a title-only placeholder (portal-navigation, add-sales-dashboard,
-// add-contracts-list).
+// add-document-triage, add-contracts-list).
 const pagesWithContent = new Set([
+  "/pedidos",
   "/painel",
   "/clientes",
   "/clientes-em-atraso",
+  "/triagem",
+  "/carga-do-historico",
   "/contratos",
 ]);
 
@@ -1024,6 +1034,49 @@ describe("contracts address with the real API", () => {
       expect(requests).toEqual([]);
     },
   );
+});
+
+describe("history load address with the real API", () => {
+  it.each([cases[0], cases[1], cases[2]])(
+    "denies $role access without requesting the load report",
+    async (user) => {
+      historySource.kind = "api";
+      const requests: string[] = [];
+      server.use(
+        http.get(`${apiOrigin}/api/v1/history-load/*`, ({ request }) => {
+          requests.push(request.url);
+          return new HttpResponse(null, { status: 403 });
+        }),
+      );
+      renderPortal(user, "/carga-do-historico");
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(requests).toEqual([]);
+    },
+  );
+
+  it("loads the report for ADMIN", async () => {
+    historySource.kind = "api";
+    const requests: string[] = [];
+    server.use(
+      http.get(`${apiOrigin}/api/v1/history-load/report`, ({ request }) => {
+        requests.push(request.url);
+        return HttpResponse.json({ run: null, files: [] });
+      }),
+    );
+    renderPortal(cases[3], "/carga-do-historico");
+
+    expect(
+      await screen.findByText("A carga ainda não rodou."),
+    ).toBeInTheDocument();
+    expect(requests).toEqual([`${apiOrigin}/api/v1/history-load/report`]);
+  });
 });
 
 describe("sign-in route failure", () => {

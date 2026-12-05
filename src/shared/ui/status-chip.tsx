@@ -9,10 +9,10 @@ const tones = {
   ok: "bg-ok-bg text-ok",
   warn: "bg-warn-bg text-warn",
   bad: "bg-bad-bg text-bad",
-  neutral: "bg-surface-alt text-ink-muted",
+  neutral: "bg-surface-alt text-ink",
 } as const;
 
-const glyphs = { ok: "✓", warn: "!", bad: "×", neutral: "■" } as const;
+const glyphs = { ok: "✓", warn: "!", bad: "×", neutral: "•" } as const;
 
 export function StatusChip({ tone, label }: StatusChipProps) {
   return (

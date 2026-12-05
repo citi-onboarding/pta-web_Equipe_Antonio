@@ -5,7 +5,7 @@ status: in-progress
 owners: [AlamGuilherme]
 tags: [s1-14, erp, portal]
 related_adrs: [ADR-0001, ADR-0002, ADR-0004]
-openspec_change: openspec/changes/erp-sync-status/
+openspec_change: openspec/changes/archive/2026-12-05-erp-sync-status/
 ---
 
 # S1-14 ERP synchronization status in the portal header
@@ -46,14 +46,14 @@ The change consumes the existing DistriLux API contract. It adds the public buil
 
 Under coverage, some sign-in and session tests close to the 5-second limit time out intermittently. The branch head before the review fixes showed the same timeouts.
 
-The [task log](../../openspec/changes/erp-sync-status/tasks.md) records the Red, Green, and Refactor output. The Playwright report includes badge screenshots at 390 px and 1280 px in both themes. Authenticated HTTP 200 and unauthenticated HTTP 401 against a deployed API are pending.
+The [task log](../../openspec/changes/archive/2026-12-05-erp-sync-status/tasks.md) records the Red, Green, and Refactor output. The Playwright report includes badge screenshots at 390 px and 1280 px in both themes. Authenticated HTTP 200 and unauthenticated HTTP 401 against a deployed API are pending.
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/erp-sync-status/proposal.md)
-- [Specification](../../openspec/changes/erp-sync-status/specs/erp-sync-status/spec.md)
-- [Design](../../openspec/changes/erp-sync-status/design.md)
-- [Tasks and TDD evidence](../../openspec/changes/erp-sync-status/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-05-erp-sync-status/proposal.md)
+- [Specification](../../openspec/changes/archive/2026-12-05-erp-sync-status/specs/erp-sync-status/spec.md)
+- [Design](../../openspec/changes/archive/2026-12-05-erp-sync-status/design.md)
+- [Tasks and TDD evidence](../../openspec/changes/archive/2026-12-05-erp-sync-status/tasks.md)
 - [ADR-0001 · DistriLux interface design](../adr/0001-design-skill-for-interfaces.md)
 - [ADR-0002 · Tab-scoped portal session](../adr/0002-tab-scoped-portal-session.md)
 - [ADR-0004 · The portal build carries the ERP sync interval](../adr/0004-erp-sync-interval-in-the-portal-build.md)

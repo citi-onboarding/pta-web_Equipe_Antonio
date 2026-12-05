@@ -12,11 +12,13 @@ import { PortalClientsContext } from "./session/portal-clients";
 
 export function useCustomerLookupSource(
   role: PortalRole,
+  forcedKind?: CustomerLookupSource["kind"],
 ): CustomerLookupSource {
   const kind =
-    role === "SELLER" && env.VITE_ORDERS_SOURCE === "api"
+    forcedKind ??
+    (role === "SELLER" && env.VITE_ORDERS_SOURCE === "api"
       ? "api"
-      : env.VITE_CUSTOMER_LOOKUP_SOURCE;
+      : env.VITE_CUSTOMER_LOOKUP_SOURCE);
   const clients = useContext(PortalClientsContext);
   return useMemo(() => {
     if (kind === "example") return createExampleCustomerLookupSource(role);

@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio Ruan da Silva Barros]
 tags: [orders, customers, credit, accessibility]
 related_adrs: []
-openspec_change: openspec/changes/add-order-editor/
+openspec_change: openspec/changes/archive/2026-12-05-add-order-editor/
 ---
 
 # S2-03 Assemble an order in the portal
@@ -91,7 +91,7 @@ The manager's review of PR #26 on 2026-12-03 found three low-severity issues: an
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-order-editor/proposal.md), [order spec](../../openspec/changes/add-order-editor/specs/orders/spec.md), [customer delta](../../openspec/changes/add-order-editor/specs/customer-lookup/spec.md), [design](../../openspec/changes/add-order-editor/design.md), and [tasks](../../openspec/changes/add-order-editor/tasks.md).
+- [Proposal](../../openspec/changes/archive/2026-12-05-add-order-editor/proposal.md), [order spec](../../openspec/changes/archive/2026-12-05-add-order-editor/specs/orders/spec.md), [customer delta](../../openspec/changes/archive/2026-12-05-add-order-editor/specs/customer-lookup/spec.md), [design](../../openspec/changes/archive/2026-12-05-add-order-editor/design.md), and [tasks](../../openspec/changes/archive/2026-12-05-add-order-editor/tasks.md).
 - Task, prompt, gate records, and provenance script remain in the workspace `tasks/S2-03/` outside this repository.
 - ADR: Not applicable. Source coordination uses the existing build selection pattern. Replacement recovery enforces the existing access and persistence rules inside the editor and uses the existing API contract.
 - OpenSpec archive: pending separate authorization. PR [#26](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/26) was reviewed and corrected by the manager on 2026-12-03. Release to `main` waits for the backend release with S2-02 and its order migration.

@@ -23,7 +23,7 @@ Let the sales manager see every supply contract with its notice deadline and the
   - query options keyed by source kind;
   - components: the table, the situation chip, and the loading, error and sample states.
 - `src/app/contracts-source.ts` reads the new public build setting `VITE_CONTRACTS_SOURCE`, which is `example` or `api` and defaults to `example`. It binds the real source to the protected client, which sends the session token. `src/app/routes/contracts-page.tsx` renders the page.
-- `src/shared/ui/status-chip.tsx` gains a fourth tone, `neutral`, using `bg-surface-alt text-ink-muted` and the glyph `■`. It is used for `Vencido`.
+- `Vencido` uses the shared `StatusChip` `neutral` tone (`bg-surface-alt text-ink`, glyph `•`). This branch had added its own neutral tone; `develop` gained one from S2-09 in the meantime, and the merge kept that one. `status-chip.test.tsx` gains checks that the four tones have distinct glyphs and colours.
 - The table keeps table semantics at every width. Below `sm`:
   - the header row is visually hidden;
   - each row becomes a two-column block;
@@ -38,7 +38,7 @@ Let the sales manager see every supply contract with its notice deadline and the
   - `Em dia` uses the `ok` tone and the glyph ✓;
   - `Avisar até <notice deadline>` uses the `warn` tone and the glyph !;
   - `Prazo de aviso vencido` uses the `bad` tone and the glyph ×;
-  - `Vencido` uses the `neutral` tone and the glyph ■.
+  - `Vencido` uses the `neutral` tone and the glyph •.
 - An amended contract shows the outlined `Aditivo` mark next to its number.
 - An empty list shows `Nenhum contrato cadastrado` and no table.
 - In `api` mode, any of these shows `Não foi possível carregar os contratos.` with `Tentar de novo`, never rows or samples:
@@ -57,8 +57,8 @@ Let the sales manager see every supply contract with its notice deadline and the
 - **API contract:** consumes the S2-15 contract (`contracts.schemas.ts` and `openapi.json` at pta-back `71b2c42`, PR #25) without changes. Before switching to `api`, compare the merged `openapi.json` on back `develop` with `src/features/contracts/types/contracts.ts`.
 - **Merge order:** `CONTRIBUTING.md` asks the API to merge first. This pull request should merge after pta-back PR #25.
 - **Environment and delivery:** a new public build setting. The image declares it as a build argument with default `example`, so a deployment without it keeps sample mode. Switching to real data takes a build argument (`VITE_CONTRACTS_SOURCE=api`) and a redeploy; rollback is setting it back to `example`.
-- **Shared code:** `StatusChip` has a fourth tone. The three existing tones keep their classes and glyphs.
-- **OpenSpec archive order:** the `portal-navigation` delta is a MODIFIED of a requirement that exists only in `add-portal-navigation` and `add-sales-dashboard`, so those two must be archived before this change.
+- **Shared code:** none changed in behaviour; `StatusChip` keeps the tones already on `develop`.
+- **OpenSpec:** the `portal-navigation` delta is a MODIFIED of the requirement now in `openspec/specs/portal-navigation/spec.md`, rewritten from the main spec after merging `develop`.
 - **Risk:** medium, as the task card says: a screen with real commercial data and no personal data. No secret is involved.
 
 ## Validations executed
@@ -80,6 +80,8 @@ Node v22.23.2. The outputs were observed in this branch on 2026-12-04; logs are 
 
 After the Gate 2 fix (head `8510951`, one test added): `pnpm format:check` exit 0 and `pnpm verify` `Tests 860 passed (860)`. `pnpm test:coverage` did not close green there. A 5-second timeout hit `src/app/order-flow.test.tsx` (twice) and `tests/generators/check-agent-skills.test.ts` (once). Both are outside this diff and pass alone. The same `order-flow` timeout happens on the base `7f69e6f` in two coverage runs (`1 failed | 801 passed`), so it was there before this change. The last fully green coverage run is the one above.
 
+After merging `develop` `0abfcc4` (2026-12-05): conflicts in the environment files, README, router test, colour guard and status chip were resolved by keeping both sides, except the chip, where `develop`'s neutral tone was kept. Results: `openspec validate --strict` valid; `pnpm format:check` exit 0; `pnpm verify` `Tests 1180 passed (1180)`, `Totals: 9 passed, 0 failed (9 items)` on the second run. The first run had 3 timeouts in untouched `order-flow.test.tsx` and `providers.test.tsx`, which pass alone (`99 passed`, twice). `pnpm build` `✓ built in 1.04s`; `pnpm test:e2e` `178 passed (3.4m)`, with the four screenshots refreshed; `pnpm test:coverage` `1 failed | 1179 passed`, the same pre-existing `order-flow` timeout.
+
 ## Related artifacts
 
 - Proposal: `openspec/changes/add-contracts-list/proposal.md`
@@ -87,7 +89,7 @@ After the Gate 2 fix (head `8510951`, one test added): `pnpm format:check` exit 
 - Design: `openspec/changes/add-contracts-list/design.md`
 - Tasks: `openspec/changes/add-contracts-list/tasks.md`
 - Screenshots: `docs/changes/screenshots/add-contracts-list/` (390 and 1280 px, light and dark)
-- ADR: Not applicable. The change adds a feature that reads an existing API contract, a public build setting that follows the established `VITE_*_SOURCE` pattern, and a fourth status-chip tone built from existing tokens. None of these changes a durable boundary or data contract, adds a dependency or provider, or sets a security, privacy or compatibility invariant. Each is local and reversible, so no ADR trigger in `docs/adr/README.md` applies.
+- ADR: Not applicable. The change adds a feature that reads an existing API contract, a public build setting that follows the established `VITE_*_SOURCE` pattern, reusing the existing neutral status-chip tone. None of these changes a durable boundary or data contract, adds a dependency or provider, or sets a security, privacy or compatibility invariant. Each is local and reversible, so no ADR trigger in `docs/adr/README.md` applies.
 
 ## Usage
 

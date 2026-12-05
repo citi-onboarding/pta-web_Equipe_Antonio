@@ -1,0 +1,101 @@
+import type {
+  OrderDetail,
+  OrderStatusChange,
+  OrderSummary,
+} from "../types/order";
+
+export const exampleSeller = "Marina Teixeira";
+
+function seed(summary: OrderSummary, history: OrderStatusChange[]) {
+  const { id, customer, status, totalCents } = summary;
+  const detail: OrderDetail = {
+    id,
+    customer,
+    status,
+    totalCents,
+    items: [
+      {
+        productCode: "EX-P-001",
+        description: "Cabo de demonstração",
+        unit: "M",
+        quantity: totalCents / 1000,
+        unitPriceCents: 1000,
+        subtotalCents: totalCents,
+        needsReview: true,
+      },
+    ],
+    credit: { availableCents: 3200000, exceedsCents: 0 },
+    history,
+  };
+  return { summary, detail };
+}
+
+export const exampleOrders = [
+  seed(
+    {
+      id: "1a3ae241-de8f-4973-8f2d-20e6ecebe001",
+      customer: { code: "EX-C-9005", companyName: "Oficina Cambará Ltda" },
+      seller: exampleSeller,
+      status: "SENT",
+      createdAt: "2026-12-02T17:10:00.000Z",
+      totalCents: 72000,
+      erpOrderNumber: 70001,
+    },
+    [
+      {
+        fromStatus: "SENDING",
+        toStatus: "SENT",
+        changedBy: { name: exampleSeller, role: "SELLER" },
+        changedAt: "2026-12-02T17:12:00.000Z",
+        note: null,
+      },
+    ],
+  ),
+  seed(
+    {
+      id: "1a3ae241-de8f-4973-8f2d-20e6ecebe002",
+      customer: { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda" },
+      seller: exampleSeller,
+      status: "AWAITING_FINANCE",
+      createdAt: "2026-12-01T16:55:00.000Z",
+      totalCents: 96000,
+      erpOrderNumber: null,
+    },
+    [
+      {
+        fromStatus: "DRAFT",
+        toStatus: "CREDIT_BLOCKED",
+        changedBy: { name: exampleSeller, role: "SELLER" },
+        changedAt: "2026-12-01T17:00:00.000Z",
+        note: null,
+      },
+      {
+        fromStatus: "CREDIT_BLOCKED",
+        toStatus: "AWAITING_FINANCE",
+        changedBy: { name: exampleSeller, role: "SELLER" },
+        changedAt: "2026-12-01T17:10:00.000Z",
+        note: "Análise de crédito solicitada.",
+      },
+    ],
+  ),
+  seed(
+    {
+      id: "1a3ae241-de8f-4973-8f2d-20e6ecebe003",
+      customer: { code: "EX-C-9999", companyName: "Comércio Bacurau Ltda" },
+      seller: "Nilo Serafim",
+      status: "SEND_ERROR",
+      createdAt: "2026-11-30T15:00:00.000Z",
+      totalCents: 54000,
+      erpOrderNumber: null,
+    },
+    [
+      {
+        fromStatus: "SENDING",
+        toStatus: "SEND_ERROR",
+        changedBy: { name: "Nilo Serafim", role: "SELLER" },
+        changedAt: "2026-11-30T15:05:00.000Z",
+        note: null,
+      },
+    ],
+  ),
+];

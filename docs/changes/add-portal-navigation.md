@@ -5,7 +5,7 @@ status: in-progress
 owners: [AlamGuilherme]
 tags: [portal, navigation]
 related_adrs: []
-openspec_change: openspec/changes/add-portal-navigation/
+openspec_change: openspec/changes/archive/2026-12-05-add-portal-navigation/
 ---
 
 # S1-02 Portal layout
@@ -66,10 +66,10 @@ Dark-theme follow-up:
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-portal-navigation/proposal.md)
-- [Specification](../../openspec/changes/add-portal-navigation/specs/portal-navigation/spec.md)
-- [Design](../../openspec/changes/add-portal-navigation/design.md)
-- [Implementation tasks](../../openspec/changes/add-portal-navigation/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-05-add-portal-navigation/proposal.md)
+- [Specification](../../openspec/changes/archive/2026-12-05-add-portal-navigation/specs/portal-navigation/spec.md)
+- [Design](../../openspec/changes/archive/2026-12-05-add-portal-navigation/design.md)
+- [Implementation tasks](../../openspec/changes/archive/2026-12-05-add-portal-navigation/tasks.md)
 - ADR: Not applicable. The solution extends the existing frontend routing pattern with the navigation structure already prescribed by S1-02. It adds neither a system boundary, an API contract, a security policy, nor a dependency.
 
 ## Usage

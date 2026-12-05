@@ -17,6 +17,8 @@ describe("environment", () => {
       VITE_SALES_DASHBOARD_SOURCE: "example",
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
       VITE_ORDERS_SOURCE: "api",
+      VITE_TRIAGE_SOURCE: "example",
+      VITE_HISTORY_LOAD_SOURCE: "example",
       VITE_CONTRACTS_SOURCE: "example",
     });
   });
@@ -31,6 +33,8 @@ describe("environment", () => {
         VITE_SALES_DASHBOARD_SOURCE: "api",
         VITE_CUSTOMER_LOOKUP_SOURCE: "api",
         VITE_ORDERS_SOURCE: "example",
+        VITE_TRIAGE_SOURCE: "api",
+        VITE_HISTORY_LOAD_SOURCE: "api",
         VITE_CONTRACTS_SOURCE: "api",
       }),
     ).toEqual({
@@ -41,6 +45,8 @@ describe("environment", () => {
       VITE_SALES_DASHBOARD_SOURCE: "api",
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
       VITE_ORDERS_SOURCE: "example",
+      VITE_TRIAGE_SOURCE: "api",
+      VITE_HISTORY_LOAD_SOURCE: "api",
       VITE_CONTRACTS_SOURCE: "api",
     });
   });
@@ -148,4 +154,52 @@ describe("environment", () => {
       );
     },
   );
+  it("defaults document triage to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_TRIAGE_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_TRIAGE_SOURCE", "example");
+  });
+
+  it.each(["example", "api"])(
+    "accepts the document triage source %s",
+    (source) => {
+      expect(parseEnvironment({ VITE_TRIAGE_SOURCE: source })).toHaveProperty(
+        "VITE_TRIAGE_SOURCE",
+        source,
+      );
+    },
+  );
+
+  it.each(["real", "", "API"])(
+    "rejects the document triage source %j, naming the setting",
+    (source) => {
+      expect(() => parseEnvironment({ VITE_TRIAGE_SOURCE: source })).toThrow(
+        "VITE_TRIAGE_SOURCE",
+      );
+    },
+  );
+});
+
+describe("history load source", () => {
+  it("defaults to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_HISTORY_LOAD_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_HISTORY_LOAD_SOURCE", "example");
+  });
+
+  it.each(["example", "api"])("accepts %s", (source) => {
+    expect(
+      parseEnvironment({ VITE_HISTORY_LOAD_SOURCE: source }),
+    ).toHaveProperty("VITE_HISTORY_LOAD_SOURCE", source);
+  });
+
+  it("rejects an unknown value, naming the setting", () => {
+    expect(() =>
+      parseEnvironment({ VITE_HISTORY_LOAD_SOURCE: "real" }),
+    ).toThrow("VITE_HISTORY_LOAD_SOURCE");
+  });
 });

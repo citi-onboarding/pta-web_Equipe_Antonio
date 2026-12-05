@@ -57,6 +57,6 @@ Rejected: it treats `401` as the only tolerated failure and leaves the other fai
 ## References
 
 - [ADR-0002: Keep the portal session token in the browser tab](0002-tab-scoped-portal-session.md)
-- [OpenSpec design](../../openspec/changes/add-portal-sign-out/design.md)
-- [Authentication specification](../../openspec/changes/add-portal-sign-out/specs/auth/spec.md)
+- [OpenSpec design](../../openspec/changes/archive/2026-12-05-add-portal-sign-out/design.md)
+- [Authentication specification](../../openspec/changes/archive/2026-12-05-add-portal-sign-out/specs/auth/spec.md)
 - [S1-07 change summary](../changes/add-portal-sign-out.md)
