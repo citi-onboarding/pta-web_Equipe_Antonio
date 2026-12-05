@@ -1,4 +1,8 @@
-import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -85,16 +89,18 @@ type Posted = { action: string; quote: string | null; body: string };
 /** One order on the server: what a read answers and what each send answers. */
 function serve(initial = detail()) {
   const api = {
-    order: initial as ReturnType<typeof detail>,
+    order: initial as ReturnType<typeof detail> & Record<string, unknown>,
     posts: [] as Posted[],
     reads: 0,
     holdReads: null as Promise<void> | null,
+    failRead: null as null | (() => Response),
     answers: [] as Array<() => Response | Promise<Response>>,
   };
   server.use(
     http.get(endpoint, async () => {
       api.reads += 1;
       if (api.holdReads) await api.holdReads;
+      if (api.failRead) return api.failRead();
       return HttpResponse.json(api.order);
     }),
     http.post(`${endpoint}/:action`, async ({ request, params }) => {
@@ -266,6 +272,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
   sessionStorage.clear();
 });
 
@@ -1021,4 +1028,405 @@ describe("T19 prices applied by the ERP", () => {
       if (valuesChanged) expect(alerts()).toContain(changedValuesText);
     },
   );
+});
+
+const dirtyText =
+  "Atualize ou desfaça as quantidades alteradas antes de enviar.";
+const tooLong = "O envio está demorando mais que o esperado.";
+const staleRead = "Não foi possível atualizar o status.";
+
+/** Lets time pass in small steps, so each read can be answered in between. */
+async function elapse(ms: number) {
+  for (let passed = 0; passed < ms; passed += 1000) await pass(1000);
+}
+
+async function typeQuantity(
+  user: ReturnType<typeof userEvent.setup>,
+  value: string,
+) {
+  const field = screen.getByLabelText("Quantidade de P00012");
+  await user.clear(field);
+  await user.type(field, value);
+}
+
+describe("T04 locks before sending", () => {
+  it("asks for an item on an empty draft", async () => {
+    serve(detail({ items: [], totalCents: 0 }));
+    renderOrder();
+    await findButton("Enviar ao ERP");
+
+    expect(screen.getByText("Adicione um item para enviar.")).toBeVisible();
+    expect(usable("Enviar ao ERP")).toBe(false);
+  });
+
+  it("stays locked while a replacement is saving or unconfirmed", async () => {
+    const api = serve();
+    const saved = gate();
+    const reread = gate();
+    server.use(
+      http.put(`${endpoint}/items`, async () => {
+        await saved.wait;
+        api.holdReads = reread.wait;
+        return HttpResponse.error();
+      }),
+    );
+    renderOrder();
+    const user = userEvent.setup();
+    await findButton("Enviar ao ERP");
+
+    await user.click(screen.getByRole("button", { name: "Remover P00012" }));
+    expect(usable("Enviar ao ERP")).toBe(false);
+    await act(async () => saved.open());
+    await screen.findByText("Conferindo o rascunho salvo…");
+    expect(usable("Enviar ao ERP")).toBe(false);
+
+    await act(async () => reread.open());
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    expect(api.posts).toEqual([]);
+  });
+
+  it.each(["60", "0"])(
+    "locks while a field shows %s over a saved 40",
+    async (value) => {
+      const api = serve();
+      renderOrder();
+      const user = userEvent.setup();
+      await findButton("Enviar ao ERP");
+
+      await typeQuantity(user, value);
+
+      expect(screen.getByText(dirtyText)).toBeVisible();
+      expect(usable("Enviar ao ERP")).toBe(false);
+      await user.click(screen.getByRole("button", { name: "Enviar ao ERP" }));
+      expect(api.posts).toEqual([]);
+
+      await typeQuantity(user, "40");
+
+      expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
+      expect(usable("Enviar ao ERP")).toBe(true);
+    },
+  );
+
+  it("unlocks once the new quantity is saved", async () => {
+    serve();
+    renderOrder();
+    const user = userEvent.setup();
+    await findButton("Enviar ao ERP");
+    await typeQuantity(user, "60");
+
+    await user.click(screen.getByRole("button", { name: "Atualizar P00012" }));
+
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
+  });
+
+  it("unlocks when a refused save puts the saved quantity back", async () => {
+    serve();
+    server.use(
+      http.put(
+        `${endpoint}/items`,
+        refuses(422, "product-not-available", { productCodes: ["P00012"] }),
+      ),
+    );
+    renderOrder();
+    const user = userEvent.setup();
+    await findButton("Enviar ao ERP");
+    await typeQuantity(user, "60");
+
+    await user.click(screen.getByRole("button", { name: "Atualizar P00012" }));
+
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
+  });
+
+  it("forgets the field of a removed line", async () => {
+    serve();
+    renderOrder();
+    const user = userEvent.setup();
+    await findButton("Enviar ao ERP");
+    await typeQuantity(user, "60");
+
+    await user.click(screen.getByRole("button", { name: "Remover P00012" }));
+
+    expect(
+      await screen.findByText("Adicione um item para enviar."),
+    ).toBeVisible();
+    expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
+  });
+
+  it("locks the price confirmation too", async () => {
+    const api = serve();
+    api.answers.push(priceConflict("quote-1"));
+    renderOrder();
+    const user = userEvent.setup();
+    await user.click(await findButton("Enviar ao ERP"));
+    await findButton("Confirmar preços e enviar");
+
+    await typeQuantity(user, "60");
+
+    expect(screen.getByText(dirtyText)).toBeVisible();
+    expect(usable("Confirmar preços e enviar")).toBe(false);
+    expect(api.posts).toHaveLength(1);
+  });
+});
+
+describe("T11 following an order that is being sent", () => {
+  it.each([
+    ["with its number", { erpOrderNumber: 70001 }, sentText],
+    ["without a number", {}, "Enviado ao ERP"],
+  ])(
+    "reads a sending order every 5 seconds until it is sent %s",
+    async (_name, sent, text) => {
+      const api = serve(detail({ status: "SENDING" }));
+      fakeTime();
+      renderOrder();
+      expect(await screen.findByText("Enviando…")).toBeVisible();
+      expect(usable("Enviar ao ERP")).toBe(false);
+
+      const reads = api.reads;
+      await pass(5_000);
+      await waitFor(() => expect(api.reads).toBe(reads + 1));
+      api.order = { ...api.order, status: "SENT", ...sent };
+      await pass(5_000);
+
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("status").map((status) => status.textContent),
+        ).toContainEqual(expect.stringContaining(text)),
+      );
+      const settled = api.reads;
+      await elapse(20_000);
+      expect(api.reads).toBe(settled);
+      expect(api.posts).toEqual([]);
+    },
+  );
+
+  it("keeps reading in a hidden tab", async () => {
+    const api = serve(detail({ status: "SENDING" }));
+    fakeTime();
+    renderOrder();
+    await screen.findByText("Enviando…");
+    act(() => focusManager.setFocused(false));
+
+    const reads = api.reads;
+    await elapse(10_000);
+
+    expect(api.reads).toBeGreaterThanOrEqual(reads + 2);
+  });
+
+  async function alreadyBeingSent(
+    api: Api,
+    answer: () => Response = refuses(409, "order-being-sent"),
+  ) {
+    api.answers.push(answer);
+    const user = fakeTime();
+    renderOrder();
+    await user.click(await findButton("Enviar ao ERP"));
+    return user;
+  }
+
+  function expectFollowing() {
+    expect(screen.getByText("Enviando…")).toBeVisible();
+    expect(usable("Enviar ao ERP")).toBe(false);
+    expect(usable("Remover P00012")).toBe(false);
+    expect(usable("Tentar de novo")).toBe(false);
+  }
+
+  it("trusts the server over a draft that is already being sent", async () => {
+    const api = serve();
+    await alreadyBeingSent(api);
+    await screen.findByText("Enviando…");
+    await pass(100);
+    expectFollowing();
+
+    const reads = api.reads;
+    await pass(5_000);
+    await waitFor(() => expect(api.reads).toBe(reads + 1));
+    expectFollowing();
+    api.order = { ...api.order, status: "SENDING" };
+    await pass(5_000);
+    expect(screen.getByText("Enviando…")).toBeVisible();
+    api.order = { ...api.order, status: "SENT", erpOrderNumber: 70001 };
+    await pass(5_000);
+
+    expect(await screen.findByText(sentText)).toBeVisible();
+    const settled = api.reads;
+    await elapse(20_000);
+    expect(api.reads).toBe(settled);
+    expect(api.posts).toHaveLength(1);
+  });
+
+  it("gives up on a draft that never moves, and a new read releases it", async () => {
+    const api = serve();
+    const user = await alreadyBeingSent(api);
+    await screen.findByText("Enviando…");
+
+    await elapse(127_000);
+
+    expect(screen.getByText(tooLong)).toBeVisible();
+    expect(screen.queryByText("Enviando…")).not.toBeInTheDocument();
+    expect(button("Tentar de novo")).not.toBeInTheDocument();
+    expect(usable("Enviar ao ERP")).toBe(false);
+    const settled = api.reads;
+    await elapse(20_000);
+    expect(api.reads).toBe(settled);
+
+    await user.click(screen.getByRole("button", { name: "Atualizar status" }));
+
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    expect(screen.queryByText(tooLong)).not.toBeInTheDocument();
+    expect(api.posts).toHaveLength(1);
+  });
+
+  it("releases at once on a draft with a new refusal", async () => {
+    const api = serve();
+    const reason = "O ERP recusou o produto P00099.";
+    await alreadyBeingSent(
+      api,
+      after(
+        api,
+        { history: [created, change("SENDING", "DRAFT", reason)] },
+        refuses(409, "order-being-sent"),
+      ),
+    );
+
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+
+    expect(pageText()).toContain(`Última recusa do ERP: ${reason}`);
+    const settled = api.reads;
+    await elapse(20_000);
+    expect(api.reads).toBe(settled);
+  });
+
+  it("releases when a send it saw running falls back to draft", async () => {
+    const api = serve();
+    await alreadyBeingSent(
+      api,
+      after(api, { status: "SENDING" }, refuses(409, "order-being-sent")),
+    );
+    await screen.findByText("Enviando…");
+    await pass(100);
+
+    api.order = { ...api.order, status: "DRAFT" };
+    await pass(5_000);
+
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    const settled = api.reads;
+    await elapse(20_000);
+    expect(api.reads).toBe(settled);
+    expect(api.posts).toHaveLength(1);
+  });
+});
+
+describe("T13 sending for too long", () => {
+  async function stuck(role: "SELLER" | "MANAGER" = "SELLER") {
+    const api = serve(detail({ status: "SENDING" }));
+    const user = fakeTime();
+    renderOrder(role);
+    await screen.findByRole("heading", { name: "Histórico" });
+    await elapse(127_000);
+    return { api, user };
+  }
+
+  it("stops reading and offers a read and a manual retry", async () => {
+    const { api, user } = await stuck();
+
+    expect(screen.getByText(tooLong)).toBeVisible();
+    expect(usable("Atualizar status")).toBe(true);
+    expect(usable("Tentar de novo")).toBe(true);
+    const settled = api.reads;
+    await elapse(20_000);
+    expect(api.reads).toBe(settled);
+    expect(api.posts).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Atualizar status" }));
+    await waitFor(() => expect(api.reads).toBe(settled + 1));
+    expect(api.posts).toEqual([]);
+  });
+
+  it("follows again when the manual retry finds it being sent", async () => {
+    const { api, user } = await stuck();
+    api.answers.push(refuses(409, "order-being-sent"));
+
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    await screen.findByText("Enviando…");
+    await pass(100);
+    expect(screen.queryByText(tooLong)).not.toBeInTheDocument();
+    const reads = api.reads;
+    await pass(5_000);
+    await waitFor(() => expect(api.reads).toBe(reads + 1));
+    expect(api.posts).toEqual([{ action: "retry", quote: null, body: "" }]);
+  });
+
+  it("T10 offers a manager only the read", async () => {
+    const { api } = await stuck("MANAGER");
+
+    expect(screen.getByText(tooLong)).toBeVisible();
+    expect(usable("Atualizar status")).toBe(true);
+    expect(button("Tentar de novo")).not.toBeInTheDocument();
+    expect(api.posts).toEqual([]);
+  });
+
+  it.each([
+    ["500", refuses(500)],
+    ["429", refuses(429)],
+    ["a network error", () => HttpResponse.error()],
+  ])("keeps the order and keeps reading after %s", async (_name, failure) => {
+    const api = serve(detail({ status: "SENDING" }));
+    fakeTime();
+    renderOrder();
+    await screen.findByText("Enviando…");
+
+    api.failRead = failure;
+    await elapse(6_000);
+
+    expect(screen.getByText(staleRead)).toBeVisible();
+    expect(screen.getByText("Elétrica Suape", { exact: false })).toBeVisible();
+    expect(usable("Atualizar status")).toBe(true);
+    const reads = api.reads;
+    await elapse(10_000);
+    expect(api.reads).toBeGreaterThan(reads);
+
+    api.failRead = null;
+    await elapse(6_000);
+    expect(screen.queryByText(staleRead)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["403", refuses(403)],
+    ["a response outside the contract", () => HttpResponse.json({})],
+  ])("hides the order after %s", async (_name, failure) => {
+    const api = serve(detail({ status: "SENDING" }));
+    fakeTime();
+    renderOrder();
+    await screen.findByText("Enviando…");
+
+    api.failRead = failure;
+    await elapse(6_000);
+
+    await waitFor(() => expect(pageText()).not.toContain("Elétrica Suape"));
+  });
+
+  it("T12 keeps the order when the read after a send fails", async () => {
+    const api = serve();
+    api.answers.push(() => {
+      api.failRead = refuses(500);
+      return HttpResponse.error();
+    });
+    const user = fakeTime();
+    renderOrder();
+    await user.click(await findButton("Enviar ao ERP"));
+
+    expect(await screen.findByText(staleRead)).toBeVisible();
+    expect(screen.getByText(uncertain)).toBeVisible();
+    expect(usable("Enviar ao ERP")).toBe(false);
+
+    api.failRead = null;
+    await user.click(screen.getByRole("button", { name: "Atualizar status" }));
+
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    expect(screen.queryByText(staleRead)).not.toBeInTheDocument();
+    expect(api.posts).toHaveLength(1);
+  });
 });
