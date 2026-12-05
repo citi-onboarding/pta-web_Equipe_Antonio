@@ -1,0 +1,81 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+
+import type { OrderSource } from "../api/order-source";
+import { orderQueryOptions } from "./order-queries";
+import { useBeingSentWatch } from "./use-being-sent-watch";
+import type { OrderSubmission } from "./use-order-submission";
+
+export const orderPollIntervalMs = 5_000;
+export const orderWatchLimitMs = 125_000;
+
+function isTransient(error: Error) {
+  if (error instanceof ApiContractError) return false;
+  if (!(error instanceof ApiError)) return true;
+  return error.status === 408 || error.status === 429 || error.status >= 500;
+}
+
+/**
+ * Reads one order and keeps reading it while it is being sent, for a limited
+ * time. It only reads: no timer here ever sends.
+ */
+export function useFollowedOrder(
+  source: OrderSource,
+  id: string,
+  submission: OrderSubmission,
+) {
+  const { readCount, startedHere } = submission;
+  const [polling, setPolling] = useState(false);
+  const query = useQuery({
+    ...orderQueryOptions(source, id),
+    refetchInterval: polling ? orderPollIntervalMs : false,
+    refetchIntervalInBackground: true,
+  });
+  const [countAtMount] = useState(readCount);
+  const order = query.isFetchedAfterMount ? query.data : undefined;
+  const isSending = order?.status === "SENDING";
+
+  const { following, expired } = useBeingSentWatch(
+    submission,
+    order,
+    orderWatchLimitMs,
+  );
+
+  const [sendingExpired, setSendingExpired] = useState(false);
+  if (!isSending && sendingExpired) setSendingExpired(false);
+  useEffect(() => {
+    if (!isSending) return;
+    const timer = setTimeout(() => setSendingExpired(true), orderWatchLimitMs);
+    return () => clearTimeout(timer);
+  }, [isSending]);
+
+  const stuckSending =
+    !following && isSending && (sendingExpired || expired !== null);
+  // The time ran out on a draft: only a later read says it may be sent.
+  const awaitingRead =
+    expired !== null &&
+    order?.status === "DRAFT" &&
+    expired.reads === readCount;
+
+  const shouldPoll = following || (isSending && !stuckSending);
+  if (shouldPoll !== polling) setPolling(shouldPoll);
+
+  // A blip while a send is followed keeps what the server last confirmed.
+  const stale =
+    query.error !== null &&
+    isTransient(query.error) &&
+    readCount !== countAtMount &&
+    (following || isSending || startedHere);
+
+  return {
+    query,
+    failure: stale ? null : query.error,
+    stale,
+    send: { following, tooLong: stuckSending || awaitingRead, awaitingRead },
+  };
+}
+
+/** What following the order means for the send controls. */
+export type SendFollowUp = ReturnType<typeof useFollowedOrder>["send"];

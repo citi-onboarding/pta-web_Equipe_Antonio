@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { formatCents } from "@/shared/lib/currency";
 import { Card } from "@/shared/ui/card";
 import { PageHeading } from "@/shared/ui/page-heading";
@@ -17,9 +19,11 @@ const statusesWithCredit: ReadonlySet<OrderDetail["status"]> = new Set([
 export function OrderView({
   order,
   sample,
+  actions,
 }: {
   order: OrderDetail;
   sample: boolean;
+  actions?: ReactNode;
 }) {
   const { customer, status, items, totalCents, credit, history } = order;
 
@@ -36,6 +40,7 @@ export function OrderView({
         </p>
         <OrderStatusChip status={status} />
       </div>
+      {actions}
       <Card title="Itens do pedido">
         {items.length === 0 ? (
           <p>Nenhum item no pedido.</p>

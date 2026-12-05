@@ -74,6 +74,40 @@ describe("createApiClient", () => {
     });
   });
 
+  it("keeps the response headers on ApiError", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json(
+            { type: "conflict" },
+            { status: 409, headers: { "Order-Price-Quote": "quote-1" } },
+          ),
+        ),
+    });
+
+    const error: unknown = await client
+      .request("orders/1/submit", { method: "POST", schema: z.unknown() })
+      .catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).headers?.get("Order-Price-Quote")).toBe(
+      "quote-1",
+    );
+  });
+
+  it("gives an ApiError built without headers an empty set", () => {
+    const error = new ApiError("Not found.", {
+      status: 404,
+      url: "https://api.example.com/users/404",
+      body: undefined,
+    });
+
+    expect(error.headers).toBeInstanceOf(Headers);
+    expect([...error.headers]).toEqual([]);
+  });
+
   it("preserves non-JSON bodies and uses a status fallback message", async () => {
     const client = createApiClient({
       baseUrl: "https://api.example.com/",
@@ -333,6 +367,24 @@ describe("createApiClient requestBlob", () => {
       expect(onUnauthorized).toHaveBeenCalledTimes(unauthorizedCalls);
     },
   );
+
+  it("keeps the response headers on a refused download", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json({}, { status: 429, headers: { "Retry-After": "60" } }),
+        ),
+    });
+
+    const error: unknown = await client
+      .requestBlob("documents/1/file")
+      .catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).headers?.get("Retry-After")).toBe("60");
+  });
 
   it("rejects absolute request URLs without sending anything", async () => {
     const fetchMock = vi.fn<typeof fetch>();

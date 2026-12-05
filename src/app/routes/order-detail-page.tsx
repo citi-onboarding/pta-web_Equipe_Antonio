@@ -3,9 +3,11 @@ import { useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
+import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
 import { OrderView } from "@/features/orders/components/order-view";
+import { SubmitPanel } from "@/features/orders/components/submit-panel";
 import {
   addLine,
   parseQuantity,
@@ -19,9 +21,12 @@ import {
   saveErrorMessage,
 } from "@/features/orders/lib/order-problems";
 import {
-  orderQueryOptions,
+  orderQueryKey,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
+import { useFollowedOrder } from "@/features/orders/queries/use-followed-order";
+import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
+import { useUnsavedQuantities } from "@/features/orders/queries/use-unsaved-quantities";
 import {
   orderSchema,
   type OrderDetail,
@@ -93,9 +98,11 @@ export function OrderDetailPage({ role }: { role: PortalRole }) {
 function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   const source = useOrdersSource(role);
   const cache = useQueryClient();
-  const orderOptions = orderQueryOptions(source, id);
-  const orderKey = orderOptions.queryKey;
-  const query = useQuery(orderOptions);
+  const orderKey = orderQueryKey(source, id);
+  const submission = useOrderSubmission(source, id);
+  const followUp = useFollowedOrder(source, id, submission);
+  const { query } = followUp;
+  const quantities = useUnsavedQuantities();
   const [search, setSearch] = useState("");
   const settledSearch = useDebouncedValue(search, 300).trim();
   const searchReady = search.trim() === settledSearch;
@@ -108,6 +115,11 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   // to the confirmed draft even when the confirmed quantity did not change.
   const [failedSaves, setFailedSaves] = useState(0);
   const saving = useRef(false);
+  const sendBusy =
+    submission.sending ||
+    submission.locked ||
+    followUp.send.following ||
+    followUp.send.awaitingRead;
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
@@ -144,7 +156,8 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   const recovering =
     recovery !== null &&
     recovery.dataUpdateCount === cache.getQueryState(orderKey)?.dataUpdateCount;
-  const readFailure = query.error ?? (recovering ? recovery.accessError : null);
+  const readFailure =
+    followUp.failure ?? (recovering ? recovery.accessError : null);
   // Only a read made since this page opened is shown, so a cached draft never
   // appears before the server answers (for instance with 403 or 404).
   const order =
@@ -165,12 +178,14 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       !canEdit ||
       saving.current ||
       recovering ||
+      sendBusy ||
       !order ||
       order.status !== "DRAFT"
     )
       return;
     saving.current = true;
     setInputError(null);
+    submission.clear();
     mutation.mutate(items);
   }
   function currentItems() {
@@ -229,8 +244,38 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     );
   }
 
-  if (!canEdit || order.credit === null) {
-    return <OrderView order={order} sample={source.kind === "example"} />;
+  // Anyone may read a slow send again; only the seller who owns the order
+  // gets the controls, and the server decides once more.
+  const sendArea = (
+    <>
+      <FollowUpNotice
+        tooLong={followUp.send.tooLong}
+        stale={followUp.stale}
+        onRefresh={() => void query.refetch()}
+      />
+      {role === "SELLER" && order.credit !== null && order.isOwner !== false ? (
+        <SubmitPanel
+          order={order}
+          submission={submission}
+          itemsBusy={mutation.isPending || recovering}
+          unsaved={quantities.unsaved}
+          followUp={followUp.send}
+        />
+      ) : null}
+    </>
+  );
+  // Once a send from this page takes the order out of draft, the editor gives
+  // way to the detail; a refusal brings the order, and the editor, back.
+  const leftBySending = submission.startedHere && order.status !== "DRAFT";
+
+  if (!canEdit || order.credit === null || leftBySending) {
+    return (
+      <OrderView
+        order={order}
+        sample={source.kind === "example"}
+        actions={sendArea}
+      />
+    );
   }
 
   return (
@@ -255,12 +300,15 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         onRemove={(code) => save(removeLine(currentItems(), code))}
         saving={mutation.isPending}
         recovering={recovering}
+        locked={sendBusy}
+        onUnsaved={quantities.mark}
         failedSaves={failedSaves}
         error={
           inputError ??
           (mutation.error ? saveErrorMessage(mutation.error) : null)
         }
       />
+      {sendArea}
       <OrderHistory history={order.history} />
     </>
   );

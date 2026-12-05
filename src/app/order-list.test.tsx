@@ -761,33 +761,22 @@ describe("orders routes", () => {
   );
 });
 
-describe("draft not sent notice on the list", () => {
-  const notice =
-    "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
+describe("removed draft not sent notice on the list", () => {
+  const notice = /ainda não é enviado à DistriLux/;
 
-  it("tells a seller at the top of Meus pedidos that drafts are not sent yet", async () => {
+  it("does not tell a seller that drafts are not sent", async () => {
     mockList();
     renderPortal("SELLER", "/pedidos");
     await screen.findByRole("table");
-    expect(screen.getByText(notice)).toBeVisible();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
-  it.each(["MANAGER", "FINANCE"] as const)(
-    "does not show the notice to %s",
-    async (role) => {
-      mockList();
-      renderPortal(role, "/pedidos");
-      await screen.findByRole("table");
-      expect(screen.queryByText(notice)).not.toBeInTheDocument();
-    },
-  );
-
-  it("does not show the notice with sample orders", async () => {
+  it("keeps the sample note with sample orders", async () => {
     modes.orders = "example";
     modes.customers = "example";
     renderPortal("SELLER", "/pedidos");
     await screen.findByRole("table");
+    expect(screen.getByRole("note")).toHaveTextContent(/exemplo/i);
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });

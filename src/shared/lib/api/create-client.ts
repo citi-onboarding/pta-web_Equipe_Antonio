@@ -115,6 +115,7 @@ function apiError(
     status: response.status,
     url: url.toString(),
     body: answer.body,
+    headers: response.headers,
     cause: answer.unauthorizedCause,
   });
 }

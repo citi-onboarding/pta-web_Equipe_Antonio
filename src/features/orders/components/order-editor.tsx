@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 
 import { PageHeading } from "@/shared/ui/page-heading";
 
-import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { Order, Product } from "../types/order";
 import { CreditSummary } from "./credit-summary";
 import { OrderItemsTable } from "./order-items-table";
@@ -24,6 +23,8 @@ export function OrderEditor({
   recovering,
   failedSaves,
   error,
+  locked = false,
+  onUnsaved,
 }: {
   order: Order;
   sample: boolean;
@@ -40,8 +41,11 @@ export function OrderEditor({
   recovering: boolean;
   failedSaves: number;
   error: string | null;
+  /** No item changes while the order is being sent. */
+  locked?: boolean;
+  onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
-  const busy = saving || recovering || order.status !== "DRAFT";
+  const busy = saving || recovering || locked || order.status !== "DRAFT";
   return (
     <div className="grid min-w-0 gap-6">
       <Link
@@ -57,7 +61,6 @@ export function OrderEditor({
         {order.customer.companyName} ·{" "}
         <span className="tabular-nums">{order.customer.code}</span>
       </p>
-      {order.status === "DRAFT" && !sample ? <p>{draftNotSentNotice}</p> : null}
       {sample ? (
         <p
           role="note"
@@ -91,6 +94,7 @@ export function OrderEditor({
         onRemove={onRemove}
         busy={busy}
         failedSaves={failedSaves}
+        onUnsaved={onUnsaved}
       />
       <CreditSummary order={order} />
     </div>

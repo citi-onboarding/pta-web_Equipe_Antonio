@@ -216,3 +216,39 @@ describe("orders API", () => {
     } satisfies Partial<ApiError>);
   });
 });
+
+describe("order detail submission fields", () => {
+  const detail = { ...order, history: [history[0]] };
+
+  function answer(body: object) {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(body)),
+    );
+  }
+
+  it.each([
+    ["an ERP number", { erpOrderNumber: 70001 }],
+    ["a null ERP number", { erpOrderNumber: null }],
+    ["no ERP number", {}],
+    ["the owner flag on", { isOwner: true }],
+    ["the owner flag off", { isOwner: false }],
+  ])("keeps an order with %s", async (_name, extra) => {
+    answer({ ...detail, ...extra });
+
+    await expect(getOrder(client(), orderId)).resolves.toStrictEqual({
+      ...detail,
+      ...extra,
+    });
+  });
+
+  it.each([
+    ["a zero ERP number", { erpOrderNumber: 0 }],
+    ["a text owner flag", { isOwner: "yes" }],
+  ])("rejects an order with %s", async (_name, extra) => {
+    answer({ ...detail, ...extra });
+
+    await expect(getOrder(client(), orderId)).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+  });
+});

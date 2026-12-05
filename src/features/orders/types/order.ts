@@ -87,6 +87,9 @@ export const orderStatusChangeSchema = z.object({
 export const orderDetailSchema = orderSchema.extend({
   credit: orderSchema.shape.credit.nullable(),
   history: z.array(orderStatusChangeSchema),
+  // Optional so a back-end that does not send them yet keeps the order screen.
+  erpOrderNumber: z.number().int().positive().nullable().optional(),
+  isOwner: z.boolean().optional(),
 });
 
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
