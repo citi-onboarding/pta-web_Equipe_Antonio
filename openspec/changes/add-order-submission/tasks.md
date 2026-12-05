@@ -2,7 +2,7 @@
 
 - [x] 1.1 Check the submit, retry and detail contract in the back-end `openapi.json`
 - [ ] 1.2 Developer reviews proposal, spec delta, design and tasks
-- [ ] 1.3 Load `citi-distrilux-design web` before writing interface code
+- [x] 1.3 Load `citi-distrilux-design web` before writing interface code
 
 ## 2. Cycle A: transport, removed notice, contract (T02, T17)
 
@@ -20,7 +20,7 @@
 
 - [x] 4.1 Red: the developer writes integration tests of the order route
 - [x] 4.2 Green: submission hook and lock, send panel, credit block notice, price review, route composition
-- [ ] 4.3 Refactor with tests green
+- [x] 4.3 Refactor with tests green
 
 ## 5. Cycle D: follow-up and unsaved quantities (T04, T11, T13)
 

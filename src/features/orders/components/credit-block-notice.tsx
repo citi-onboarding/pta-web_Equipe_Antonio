@@ -1,6 +1,7 @@
 import { formatCents } from "@/shared/lib/currency";
 
 import type { BlockCredit, BlockReason } from "../types/order-submission";
+import { OrderAlert, OrderNotice } from "./order-notice";
 
 const reasonText = {
   OVERDUE_RECEIVABLES: "O cliente tem título vencido.",
@@ -26,14 +27,7 @@ export function CreditBlockNotice({
   const heading = today
     ? "Bloqueado por crédito. Hoje: "
     : "Bloqueado por crédito: ";
-  return (
-    <div role="alert" className="bg-bad-bg text-bad rounded-md p-4">
-      <p className="font-semibold tabular-nums">
-        <span aria-hidden="true">× </span>
-        <span>{heading + figures(credit)}</span>
-      </p>
-    </div>
-  );
+  return <OrderAlert>{heading + figures(credit)}</OrderAlert>;
 }
 
 /** A refusal with one line for each reason the server gave. */
@@ -47,24 +41,17 @@ export function BlockReasonsNotice({
   credit?: BlockCredit | null;
 }) {
   return (
-    <div role="alert" className="bg-bad-bg text-bad grid gap-2 rounded-md p-4">
-      <p className="font-display font-bold">
-        <span aria-hidden="true">× </span>
-        <span>{title}</span>
-      </p>
-      <ul className="grid gap-1">
+    <OrderNotice tone="bad" role="alert">
+      <p className="font-display font-bold">{title}</p>
+      <ul className="grid gap-1 font-normal">
         {reasons.map((reason) => {
           const text =
             reason !== "CREDIT_LIMIT"
               ? reasonText[reason]
               : credit && `Acima do limite: ${figures(credit)}`;
-          return text ? (
-            <li key={reason} className="tabular-nums">
-              {text}
-            </li>
-          ) : null;
+          return text ? <li key={reason}>{text}</li> : null;
         })}
       </ul>
-    </div>
+    </OrderNotice>
   );
 }
