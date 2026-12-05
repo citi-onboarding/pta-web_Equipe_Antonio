@@ -1,8 +1,14 @@
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 import { reportError } from "@/shared/lib/report-error";
 
-/** Answers the screens explain by themselves: nothing is wrong to look into. */
-const expectedStatuses = new Set([400, 401, 403, 404, 413, 415, 429, 503]);
+import { isAiSpendLimit } from "./ai-spend-limit";
+
+/**
+ * Answers the screens explain by themselves: nothing is wrong to look into.
+ * A 503 is expected only for the AI spend limit; any other 503 means the API
+ * or its proxy is down, and someone has to look.
+ */
+const expectedStatuses = new Set([400, 401, 403, 404, 413, 415, 429]);
 
 export type TriageOperation = "upload" | "list" | "detail" | "download";
 
@@ -18,6 +24,7 @@ export function reportTriageFailure(operation: TriageOperation, error: Error) {
       : undefined;
 
   if (error instanceof ApiError && expectedStatuses.has(error.status)) return;
+  if (isAiSpendLimit(error)) return;
 
   void reportError(new Error(`Document triage ${operation} failed`), {
     operation,

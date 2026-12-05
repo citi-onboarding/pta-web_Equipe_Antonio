@@ -189,7 +189,39 @@ describe("document upload form", () => {
   });
 
   it.each([
-    [503, "Limite de uso da IA atingido. Avise o administrador."],
+    [
+      "the AI spend limit",
+      "Limite de uso da IA atingido",
+      "Limite de uso da IA atingido. Avise o administrador.",
+    ],
+    [
+      "triage being unavailable",
+      "Document triage is not available.",
+      "A triagem está indisponível agora. Tente mais tarde.",
+    ],
+    [
+      "a 503 from elsewhere",
+      undefined,
+      "A triagem está indisponível agora. Tente mais tarde.",
+    ],
+  ])("explains a 503 for %s", async (_label, detail, message) => {
+    answerUpload(() =>
+      HttpResponse.json(
+        { title: "Service Unavailable", status: 503, detail },
+        { status: 503 },
+      ),
+    );
+    const form = renderForm();
+
+    await form.send();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(form.input()).toBeEnabled();
+    expect(form.onUploaded).not.toHaveBeenCalled();
+    expect(posts).toHaveLength(1);
+  });
+
+  it.each([
     [
       429,
       "Você atingiu o limite de envios por hora. Tente novamente mais tarde.",

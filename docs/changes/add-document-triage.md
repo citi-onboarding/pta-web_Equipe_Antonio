@@ -27,11 +27,11 @@ Let a seller or the sales manager send a PDF for AI triage, read the provisional
 
 - A file that is not a PDF, is empty, or is above 10,000,000 bytes (the API limit) is refused before any request. While the analysis runs (up to 90 seconds) the page shows `Analisando o documento…` and refuses a second send.
 - A finished upload opens its result: type, reason, customer or customer options, observations, and the agent steps, all as inert text. Unread and failed documents have their own headings.
-- Upload refusals (400, 403, 413, 415, 429, 503) have their own messages; anything else says the upload could not be confirmed and refreshes the list. Uploads are never retried.
+- Upload refusals (400, 403, 413, 415, 429, 503) have their own messages; a 503 reads as the AI usage limit only when its problem detail is the spend limit, and otherwise says triage is unavailable; anything else says the upload could not be confirmed and refreshes the list. Uploads are never retried.
 - The list shows earlier triages with a result link and a PDF download, with pages that keep keyboard focus while loading.
 - Both pages carry the fixed notice that the result is an AI suggestion and offer no agent action.
 - An upload or download that ends after the session ended writes nothing, navigates nowhere, and saves nothing.
-- Only unexpected failures are reported, with the operation, error kind, and status.
+- Only unexpected failures are reported, with the operation, error kind, and status. A 503 other than the AI spend limit is unexpected.
 
 ## Impact
 
@@ -74,7 +74,7 @@ Leave `VITE_TRIAGE_SOURCE` unset for sample data. Set it to `api`, point `VITE_A
 ## Implementation notes
 
 - The list carries no uploader name, so the manager's list does not say who sent each file.
-- Every upload `503` reads as the AI usage limit, although the contract also uses it for an unavailable model key or run governance (decided on 2026-12-03).
+- The AI spend limit is told apart from the other `503`s (unavailable model key, run governance, a proxy) by the problem `detail` the API sends, `Limite de uso da IA atingido` (review of 2026-12-04; it replaces the 2026-12-03 decision of one message for every 503).
 - A status `failed`, absent from the task card, has its own message.
 - The real API source was exercised only against simulated HTTP, not against a running API.
 - Sample company names were not compared with the DistriLux spreadsheets.

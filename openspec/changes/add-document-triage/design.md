@@ -21,7 +21,7 @@ See `proposal.md` for motivation and `specs/` for the required behavior.
 3. **D3 — Source chosen by `VITE_TRIAGE_SOURCE`** (`example | api`, default `example`), read in `src/app`. The sample source is stateless, uses invented data and fixed UUIDs, never keeps the chosen file, and delays the upload so the waiting state is visible.
 4. **D4 — Orchestration in two hooks.** `useUploadDocument` wraps a mutation with `retry: false`, `networkMode: "always"`, `gcTime: 0`; busy is the global mutation count for its key plus a ref guard; the detail cache is seeded and navigation requested only from the per-call callback, which does not fire after unmount. `useDownloadDocument` compares the session token before saving and returns nothing, so the Blob never sits in mutation data.
 5. **D5 — Reporting through one function** that sends a synthetic error and `{ operation, kind, status }` for unexpected failures only. Reads report from an effect; no global query-cache handler. Rejected: passing the original error (`ApiError.body` and `ApiContractError.issues` can hold document data).
-6. **D6 — Every upload `503` shows the AI usage limit message,** and status `failed` has its own message (decisions of the planning session, 2026-12-03).
+6. **D6 — Only the AI spend limit `503` shows the AI usage limit message,** recognized by the problem `detail` the API sends (`Limite de uso da IA atingido`); any other `503` (no model key, run governance off, a proxy) says triage is unavailable and is reported. Status `failed` has its own message (planning session, 2026-12-03; the split was decided in the review on 2026-12-04).
 7. **D7 — Dates parsed in the schema** with `parseAbsolute` into a timestamp, so a bad date is a contract error and never throws during render.
 8. **D8 — No CSP change expected.** A `blob:` anchor download is not governed by `connect-src` or `default-src`; the browser test applies the `vercel.json` header, adding only the preview API origin to `connect-src`. Any other violation stops the work.
 9. **D9 — Generator output replaced.** `pnpm gen:feature document-triage` runs only after a Red phase, and every generated sample file and test is replaced or deleted, so no placeholder remains and no feature code precedes its test.
@@ -34,7 +34,7 @@ See `proposal.md` for motivation and `specs/` for the required behavior.
 - [Personal data in logs] → D5 and a marker test.
 - [Duplicate upload costs AI budget] → no retry, busy guard, honest message after a timeout.
 - [jsdom and Node use different `FormData` and `Blob`] → the wire format is proven in a node-environment test; the shared setup guards `window`.
-- [A `503` for a missing model key reads as a usage limit] → accepted (D6).
+- [The spend limit is recognized by its `detail` text] → if the API changes that text, the portal shows "unavailable" and reports it, which is visible and safe (D6).
 - [Preview sends no Vercel headers] → the browser test injects them.
 
 ## Migration Plan

@@ -58,12 +58,17 @@ An upload SHALL carry only the file and the session token. While waiting, the pa
 
 ### Requirement: Upload failures are explained without guessing
 
-An upload failure SHALL be announced as an alert and leave the user on `/triagem` with the form usable. The portal SHALL never retry an upload by itself. Messages: `503` `Limite de uso da IA atingido. Avise o administrador.`; `429` `Você atingiu o limite de envios por hora. Tente novamente mais tarde.`; `413` `O arquivo passa do limite de tamanho ou de páginas.`; `415` `O arquivo não é um PDF válido.`; `400` `O envio não foi aceito. Escolha o arquivo novamente.`; `403` `Você não tem acesso à triagem de documentos.`; anything else, including network failure, timeout, or an unexpected answer, `Não foi possível confirmar o envio. Confira a lista antes de enviar de novo.` with the list requested again.
+An upload failure SHALL be announced as an alert and leave the user on `/triagem` with the form usable. The portal SHALL never retry an upload by itself. Messages: `503` whose problem `detail` is `Limite de uso da IA atingido` (the AI spend limit) `Limite de uso da IA atingido. Avise o administrador.`; any other `503` `A triagem está indisponível agora. Tente mais tarde.`; `429` `Você atingiu o limite de envios por hora. Tente novamente mais tarde.`; `413` `O arquivo passa do limite de tamanho ou de páginas.`; `415` `O arquivo não é um PDF válido.`; `400` `O envio não foi aceito. Escolha o arquivo novamente.`; `403` `Você não tem acesso à triagem de documentos.`; anything else, including network failure, timeout, or an unexpected answer, `Não foi possível confirmar o envio. Confira a lista antes de enviar de novo.` with the list requested again.
 
 #### Scenario: Known refusals
 
 - **WHEN** the upload answers `503`, `429`, `413`, `415`, `400`, or `403`
 - **THEN** the matching message appears, the app stays on `/triagem`, and the form can be used again
+
+#### Scenario: The AI spend limit is told apart from an unavailable triage
+
+- **WHEN** the upload answers `503` with the detail `Limite de uso da IA atingido`, or `503` with the detail `Document triage is not available.` or no detail
+- **THEN** the first shows `Limite de uso da IA atingido. Avise o administrador.` and the others `A triagem está indisponível agora. Tente mais tarde.`
 
 #### Scenario: Unconfirmed upload
 
@@ -177,7 +182,7 @@ An upload or download that resolves after the session ended SHALL NOT write tria
 
 ### Requirement: Document data is never logged or stored
 
-The portal SHALL NOT send a file name, file content, or result text to the console or the error reporter, and SHALL NOT write them to browser storage. Only unexpected failures SHALL be reported, with the operation, the kind of error, and the status.
+The portal SHALL NOT send a file name, file content, or result text to the console or the error reporter, and SHALL NOT write them to browser storage. Only unexpected failures SHALL be reported, with the operation, the kind of error, and the status. A `503` SHALL be expected only when it is the AI spend limit; any other `503` SHALL be reported.
 
 #### Scenario: Unexpected failures are reported without content
 
@@ -186,8 +191,13 @@ The portal SHALL NOT send a file name, file content, or result text to the conso
 
 #### Scenario: Expected refusals are not reported
 
-- **WHEN** a request answers `400`, `401`, `403`, `404`, `413`, `415`, `429`, or `503`
+- **WHEN** a request answers `400`, `401`, `403`, `404`, `413`, `415`, `429`, or the `503` of the AI spend limit
 - **THEN** nothing is reported
+
+#### Scenario: An unavailable service is reported
+
+- **WHEN** a request answers a `503` other than the AI spend limit
+- **THEN** the reporter receives only the operation, error kind `ApiError`, and status `503`
 
 ### Requirement: Sample or real data is chosen at build time
 

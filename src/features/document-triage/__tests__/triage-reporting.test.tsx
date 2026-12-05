@@ -27,6 +27,8 @@ import { apiOrigin, orderResult, triageId, triageUrl } from "./triage-fixtures";
 import { fileOf } from "./upload-files";
 
 const marker = "MARKER-joana-81999990000";
+// The detail the API sends when the AI spend limit is reached.
+const spendLimit = "Limite de uso da IA atingido";
 const markedName = `${marker}.pdf`;
 
 const reporter = vi.fn<ErrorReporter>();
@@ -112,6 +114,12 @@ const failures = [
       HttpResponse.json({ message: marker, detail: marker }, { status: 500 }),
   },
   {
+    label: "a 503 other than the AI spend limit",
+    kind: "ApiError",
+    status: 503,
+    answer: () => HttpResponse.json({ detail: marker }, { status: 503 }),
+  },
+  {
     label: "a network error",
     kind: "TypeError",
     status: undefined,
@@ -174,7 +182,7 @@ describe("document triage failure reporting", () => {
       },
     );
 
-    it.each([400, 401, 403, 404, 413, 415, 429, 503])(
+    it.each([400, 401, 403, 404, 413, 415, 429])(
       "does not report an expected %i",
       async (status) => {
         await run(name, () =>
@@ -185,5 +193,17 @@ describe("document triage failure reporting", () => {
         expectNothingLeaked();
       },
     );
+
+    it("does not report the AI spend limit", async () => {
+      await run(name, () =>
+        HttpResponse.json(
+          { title: "Service Unavailable", detail: spendLimit },
+          { status: 503 },
+        ),
+      );
+
+      expect(reporter).not.toHaveBeenCalled();
+      expectNothingLeaked();
+    });
   });
 });
