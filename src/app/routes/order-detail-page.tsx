@@ -6,6 +6,7 @@ import type { OrderItemInput } from "@/features/orders/api/update-order-items";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
 import { OrderView } from "@/features/orders/components/order-view";
+import { SubmitPanel } from "@/features/orders/components/submit-panel";
 import {
   addLine,
   parseQuantity,
@@ -22,6 +23,7 @@ import {
   orderQueryOptions,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
+import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
 import {
   orderSchema,
   type OrderDetail,
@@ -108,6 +110,8 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   // to the confirmed draft even when the confirmed quantity did not change.
   const [failedSaves, setFailedSaves] = useState(0);
   const saving = useRef(false);
+  const submission = useOrderSubmission(source, id);
+  const sendBusy = submission.sending || submission.locked;
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
@@ -165,12 +169,14 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       !canEdit ||
       saving.current ||
       recovering ||
+      sendBusy ||
       !order ||
       order.status !== "DRAFT"
     )
       return;
     saving.current = true;
     setInputError(null);
+    submission.clear();
     mutation.mutate(items);
   }
   function currentItems() {
@@ -229,8 +235,27 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     );
   }
 
-  if (!canEdit || order.credit === null) {
-    return <OrderView order={order} sample={source.kind === "example"} />;
+  // Only the seller who owns the order may send it; the server decides again.
+  const panel =
+    role === "SELLER" && order.credit !== null && order.isOwner !== false ? (
+      <SubmitPanel
+        order={order}
+        submission={submission}
+        itemsBusy={mutation.isPending || recovering}
+      />
+    ) : null;
+  // Once a send from this page takes the order out of draft, the editor gives
+  // way to the detail; a refusal brings the order, and the editor, back.
+  const leftBySending = submission.startedHere && order.status !== "DRAFT";
+
+  if (!canEdit || order.credit === null || leftBySending) {
+    return (
+      <OrderView
+        order={order}
+        sample={source.kind === "example"}
+        actions={panel}
+      />
+    );
   }
 
   return (
@@ -255,12 +280,14 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         onRemove={(code) => save(removeLine(currentItems(), code))}
         saving={mutation.isPending}
         recovering={recovering}
+        locked={sendBusy}
         failedSaves={failedSaves}
         error={
           inputError ??
           (mutation.error ? saveErrorMessage(mutation.error) : null)
         }
       />
+      {panel}
       <OrderHistory history={order.history} />
     </>
   );

@@ -23,6 +23,7 @@ export function OrderEditor({
   recovering,
   failedSaves,
   error,
+  locked = false,
 }: {
   order: Order;
   sample: boolean;
@@ -39,8 +40,10 @@ export function OrderEditor({
   recovering: boolean;
   failedSaves: number;
   error: string | null;
+  /** No item changes while the order is being sent. */
+  locked?: boolean;
 }) {
-  const busy = saving || recovering || order.status !== "DRAFT";
+  const busy = saving || recovering || locked || order.status !== "DRAFT";
   return (
     <div className="grid min-w-0 gap-6">
       <Link

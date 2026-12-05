@@ -239,6 +239,8 @@ async function leaveAndReturn(router: ReturnType<typeof createMemoryRouter>) {
   await act(() => router.navigate(`/pedidos/${id}`));
 }
 
+const uncertain =
+  "Não foi possível confirmar o envio. Confira o status antes de enviar de novo.";
 const sentText = "Enviado ao ERP · nº 70001";
 const changedValuesText =
   "O ERP aplicou preços diferentes dos confirmados. O pedido mostra os valores do ERP.";
@@ -815,8 +817,6 @@ describe("T10 who controls sending", () => {
   });
 });
 
-const uncertain =
-  "Não foi possível confirmar o envio. Confira o status antes de enviar de novo.";
 const unavailable =
   "O envio está indisponível agora. Confira o status antes de tentar de novo.";
 
@@ -893,8 +893,10 @@ describe("T14 error bodies stay private", () => {
   const marker = "SENTINEL-7f3a";
   const marked = { title: marker, detail: marker, message: marker, x: marker };
 
+  const generic = "Não foi possível enviar o pedido.";
+
   it.each([
-    ["an unknown conflict", refuses(409, "something-new", marked)],
+    ["an unknown conflict", refuses(409, "something-new", marked), generic, 1],
     [
       "an unknown reason",
       refuses(409, "order-submit-blocked", {
@@ -902,6 +904,8 @@ describe("T14 error bodies stay private", () => {
         reasons: [marker],
         credit: figures,
       }),
+      generic,
+      1,
     ],
     [
       "changed prices without a quote",
@@ -910,10 +914,17 @@ describe("T14 error bodies stay private", () => {
         items: [],
         newTotalCents: 0,
       }),
+      generic,
+      1,
     ],
-    ["a server failure", refuses(500, undefined, marked)],
-    ["a success outside the contract", () => HttpResponse.json(marked)],
-  ])("after %s", async (_name, answer) => {
+    ["a server failure", refuses(500, undefined, marked), uncertain, 0],
+    [
+      "a success outside the contract",
+      () => HttpResponse.json(marked),
+      uncertain,
+      1,
+    ],
+  ])("after %s", async (_name, answer, text, reports) => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map(
       (method) => vi.spyOn(console, method).mockImplementation(() => undefined),
     );
@@ -927,15 +938,17 @@ describe("T14 error bodies stay private", () => {
     const user = userEvent.setup();
 
     await user.click(await findButton("Enviar ao ERP"));
-    await waitFor(() => expect(reported).toHaveLength(1));
+    expect(await screen.findByText(text)).toBeVisible();
     restore();
 
-    const [error, context] = reported[0] as [Error, unknown];
-    expect(error.message).toMatch(
-      /^Order send failed with an unexpected response \(status \d{3}\)\.$/,
-    );
-    expect(error.cause).toBeUndefined();
-    expect(context).toBeUndefined();
+    expect(reported).toHaveLength(reports);
+    for (const [error, context] of reported as [Error, unknown][]) {
+      expect(error.message).toMatch(
+        /^Order send failed with an unexpected response \(status \d{3}\)\.$/,
+      );
+      expect(error.cause).toBeUndefined();
+      expect(context).toBeUndefined();
+    }
     expect(pageText()).not.toContain(marker);
     const printed = spies.flatMap((spy) => spy.mock.calls);
     expect(
