@@ -60,15 +60,6 @@ afterEach(() => {
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
-// The keys the denied pages would create in API mode, from the features'
-// own query options. Building them sends no request.
-const sellerOverdueQueryKey = overdueCustomersQueryOptions(
-  createApiSalesDashboardSource(createApiClient({ baseUrl: apiOrigin })),
-  "own",
-).queryKey;
-const historyLoadReportQueryKey = historyLoadReportQueryOptions(
-  createApiHistoryLoadSource(createApiClient({ baseUrl: apiOrigin })),
-).queryKey;
 const customerRecordUrl = `${apiOrigin}/api/v1/customers/EX-C-9001`;
 
 const cases = [
@@ -141,6 +132,16 @@ type TestUser = Pick<(typeof cases)[number], "email" | "role">;
 function tokenFor(user: TestUser) {
   return `token-${user.role.toLowerCase()}`;
 }
+
+// The keys the denied pages would create in API mode, from the features'
+// own query options. Building them sends no request.
+const sellerOverdueQueryKey = overdueCustomersQueryOptions(
+  createApiSalesDashboardSource(createApiClient({ baseUrl: apiOrigin })),
+  "own",
+).queryKey;
+const historyLoadReportQueryKey = historyLoadReportQueryOptions(
+  createApiHistoryLoadSource(createApiClient({ baseUrl: apiOrigin })),
+).queryKey;
 
 // Mounts the production route tree with a session the API already confirmed,
 // so the guard renders the layout without a new GET /api/v1/auth/me.
