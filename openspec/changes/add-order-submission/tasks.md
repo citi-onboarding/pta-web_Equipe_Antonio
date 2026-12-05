@@ -36,7 +36,7 @@
 
 ## 7. Consolidation
 
-- [ ] 7.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
-- [ ] 7.2 `citi-verify-scope`, then `citi-close-change`: change document and ADR 0010 for response headers on `ApiError`
+- [x] 7.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
+- [x] 7.2 `citi-verify-scope`, then `citi-close-change`: change document and ADR 0010 for response headers on `ApiError`
 - [ ] 7.3 Archive the change after explicit confirmation
 - [ ] 7.4 Commit, run gate 2 in a new session and prepare the pull request
