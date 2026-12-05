@@ -3,6 +3,8 @@ type StatusChipProps = {
   label: string;
 };
 
+// `neutral` marks a state that needs no action any more, such as an expired
+// contract; it is still told apart by its glyph, never by color alone.
 const tones = {
   ok: "bg-ok-bg text-ok",
   warn: "bg-warn-bg text-warn",

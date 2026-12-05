@@ -71,6 +71,7 @@ All frontend environment values are public and embedded during `vite build`:
 | `VITE_ORDERS_SOURCE`             | `api`                   | Orders: `api` uses the server. `example` shows labelled sample orders and keeps drafts for the current tab |
 | `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls              |
 | `VITE_HISTORY_LOAD_SOURCE`       | `example`               | History load report: `example` shows labelled sample data, `api` calls the ADMIN pta-api routes            |
+| `VITE_CONTRACTS_SOURCE`          | `example`               | Manager contracts list: `example` shows labelled samples, `api` calls `GET /api/v1/contracts`              |
 
 `VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value, like an invalid URL, stops the portal at page load with `Invalid environment variables`.
 
@@ -79,6 +80,8 @@ All frontend environment values are public and embedded during `vite build`:
 `VITE_ORDERS_SOURCE` accepts only `api` and `example` and defaults to `api`. On `/pedidos`, customer search follows the orders source for every role, including when the customer setting is `example` and orders use the API. Customer reads in the seller draft creation flow also use the API whenever orders use the API. Sample customers and sample orders appear together only when both settings are `example`; with any other combination, orders use the API; sample drafts are for demonstration and do not survive closing the tab. API mode reads and writes on the server without falling back to samples after an error.
 
 `VITE_TRIAGE_SOURCE` accepts only `example` and `api`. Real document triage in Production needs `VITE_TRIAGE_SOURCE=api` in the Vercel project and a redeploy, with the API origin listed in `connect-src` as above.
+
+`VITE_CONTRACTS_SOURCE` accepts only `example` and `api` and defaults to `example`, because the contracts route (pta-back S2-15) reaches the API after this screen. Switch it to `api` and rebuild once that route is deployed; the API mode never falls back to samples after an error.
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 
