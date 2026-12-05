@@ -181,7 +181,11 @@ export function OrdersPage({ role }: { role: PortalRole }) {
           </div>
         ) : (
           <div className="grid justify-items-start gap-3">
-            <p>Nenhum pedido ainda</p>
+            <p>
+              {hasFilters
+                ? "Nenhum pedido com esses filtros."
+                : "Nenhum pedido ainda"}
+            </p>
             {hasFilters ? (
               <Button
                 variant="secondary"

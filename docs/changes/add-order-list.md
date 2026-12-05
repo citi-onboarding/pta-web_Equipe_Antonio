@@ -24,7 +24,7 @@ The portal validates list and detail responses against the S2-08 contract at Bac
 - Customer selection applies immediately. Managers and finance can also apply an exact seller code. Sellers cannot submit a seller filter.
 - Details show line items, chronological status history with notes, and current credit when provided. The back link restores the previous list URL.
 - Sellers can still edit drafts when the detail includes credit. The editor shows the draft's status history below it, so the seller also sees who created the draft and when. The editor preserves history after a successful replacement and stays available to show its conflict message when an open draft leaves assembly.
-- Empty, forbidden, and failed reads show their corresponding feedback. The example source sends no order or customer HTTP requests.
+- Empty, forbidden, and failed reads show their corresponding feedback; an empty list with active filters reads `Nenhum pedido com esses filtros.` instead of `Nenhum pedido ainda`. The example source sends no order or customer HTTP requests.
 
 ## Impact
 

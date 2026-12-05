@@ -64,6 +64,13 @@ The portal SHALL represent pending, empty, out-of-range, forbidden, and failed r
 - **WHEN** no orders match or an out-of-range page is returned
 - **THEN** the list offers clearing active filters or returning to the first page as applicable
 
+#### Scenario: T07 Empty list says whether filters are active
+
+- **WHEN** the list is empty on its first page with a customer, status, or seller filter active
+- **THEN** it reads `Nenhum pedido com esses filtros.` and offers clearing the filters
+- **WHEN** the list is empty on its first page with no filter
+- **THEN** it reads `Nenhum pedido ainda`
+
 #### Scenario: T08 Invalid or failed list response
 
 - **WHEN** the response is invalid or the read fails

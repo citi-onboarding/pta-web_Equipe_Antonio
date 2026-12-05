@@ -470,11 +470,28 @@ describe("orders routes", () => {
     await user.click(
       screen.getByRole("button", { name: "Ir para a primeira página" }),
     );
-    expect(await screen.findByText("Nenhum pedido ainda")).toBeVisible();
+    expect(
+      await screen.findByText("Nenhum pedido com esses filtros."),
+    ).toBeVisible();
+    expect(screen.queryByText("Nenhum pedido ainda")).not.toBeInTheDocument();
     expect(requests.at(-1)).toEqual({ status: "SENT", page: "1" });
     expect(
       screen.getAllByRole("button", { name: "Limpar filtros" })[0],
     ).toBeVisible();
+  });
+
+  it("says there are no orders yet when nothing is filtered", async () => {
+    mockList(() => HttpResponse.json({ orders: [], page: 1, totalPages: 0 }));
+    renderPortal("SELLER", "/pedidos");
+
+    expect(await screen.findByText("Nenhum pedido ainda")).toBeVisible();
+    expect(
+      screen.queryByText("Nenhum pedido com esses filtros."),
+    ).not.toBeInTheDocument();
+    // Only the filter form's own button; the empty state offers none.
+    expect(
+      screen.getAllByRole("button", { name: "Limpar filtros" }),
+    ).toHaveLength(1);
   });
 
   it.each([
