@@ -89,29 +89,43 @@ test("a manager reads the week and the overdue list with the keyboard", async ({
     page.getByRole("button", { name: "Próxima semana" }),
   ).toBeDisabled();
 
-  await page.getByRole("button", { name: "Semana anterior" }).click();
+  const previousWeek = page.getByRole("button", { name: "Semana anterior" });
+  await previousWeek.click();
   await expect(
     page.getByRole("button", { name: "Próxima semana" }),
   ).toBeEnabled();
 
+  // From here the keyboard reaches each control from the one used before it,
+  // so a control left out of the tab order fails the test.
+  await expect(previousWeek).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("tabpanel", { name: "Semana" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   const weekTab = page.getByRole("tab", { name: "Semana" });
-  await weekTab.focus();
+  await expect(weekTab).toBeFocused();
   await page.keyboard.press("ArrowRight");
   const overdueTab = page.getByRole("tab", { name: "Clientes em atraso" });
   await expect(overdueTab).toBeFocused();
   await expect(overdueTab).toHaveAttribute("aria-selected", "true");
   await expectLinkedTabs(page, "Clientes em atraso");
 
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("tabpanel", { name: "Clientes em atraso" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
   const filter = page.getByRole("combobox", { name: "Vendedor" });
-  await filter.focus();
+  await expect(filter).toBeFocused();
   await filter.selectOption("Otávio Ramos");
   await expect(page.getByRole("table").getByRole("button")).toHaveText([
     "Construtora Modelo S.A.",
   ]);
   await filter.selectOption("Todas as carteiras");
+  await expect(filter).toBeFocused();
 
+  await page.keyboard.press("Tab");
   const customer = page.getByRole("button", { name: "Elétrica Exemplo Ltda" });
-  await customer.focus();
+  await expect(customer).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(customer).toHaveAttribute("aria-expanded", "true");
   await expect(
