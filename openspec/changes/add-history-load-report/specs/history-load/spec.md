@@ -69,7 +69,12 @@ The page SHALL list the corrected, discarded and pending lines of the latest loa
 
 ### Requirement: Loading, failure and sample data
 
-The page SHALL show a loading state while the report or list loads, and an error state with "Tentar novamente" when a request fails or a response does not match the expected format, without showing figures from a previous successful response for another filter, zeros or sample data. With `VITE_HISTORY_LOAD_SOURCE=example` (the default) the page SHALL show fictitious figures and the sample-data notice and SHALL send no history load request; with `api` it SHALL read the portal API with the session token.
+The page SHALL show a loading state while the report or list loads, and an error state with "Tentar novamente" when a request fails or a response does not match the expected format, without showing figures from a previous successful response for another filter, zeros or sample data. With `VITE_HISTORY_LOAD_SOURCE=example` (the default) the page SHALL show fictitious figures and the sample-data notice and SHALL send no history load request; with `api` it SHALL read the portal API with the session token. Both reads SHALL accept the query's cancellation signal, in API and example mode, so a read the page no longer needs can be cancelled.
+
+#### Scenario: Read no longer needed
+
+- **WHEN** the report or the list is read
+- **THEN** the query's cancellation signal reaches the request, and an aborted signal stops the read in API and example mode
 
 #### Scenario: Failed request
 

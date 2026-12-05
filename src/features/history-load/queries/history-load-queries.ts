@@ -7,7 +7,7 @@ import type { HistoryLoadIssueFilters } from "../types/history-load";
 export function historyLoadReportQueryOptions(source: HistoryLoadSource) {
   return queryOptions({
     queryKey: ["history-load", source.kind, "report"],
-    queryFn: () => source.getReport(),
+    queryFn: ({ signal }) => source.getReport(signal),
   });
 }
 
@@ -28,6 +28,6 @@ export function historyLoadIssuesQueryOptions(
       filters.type ?? "",
       filters.page,
     ],
-    queryFn: () => source.getIssues(filters),
+    queryFn: ({ signal }) => source.getIssues(filters, signal),
   });
 }

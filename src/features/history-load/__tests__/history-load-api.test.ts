@@ -1,5 +1,6 @@
+import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
@@ -7,6 +8,15 @@ import { server } from "@/shared/testing/msw/server";
 
 import { getHistoryLoadIssues } from "../api/get-history-load-issues";
 import { getHistoryLoadReport } from "../api/get-history-load-report";
+import {
+  createApiHistoryLoadSource,
+  createExampleHistoryLoadSource,
+  type HistoryLoadSource,
+} from "../api/history-load-source";
+import {
+  historyLoadIssuesQueryOptions,
+  historyLoadReportQueryOptions,
+} from "../queries/history-load-queries";
 import {
   issuesFixture,
   ORDERS_FILE,
@@ -184,5 +194,78 @@ describe("getHistoryLoadIssues", () => {
     await expect(
       getHistoryLoadIssues(client(), { page: 1 }),
     ).rejects.toBeInstanceOf(ApiContractError);
+  });
+});
+
+describe("history load cancellation", () => {
+  it("forwards the caller signal to both reads", async () => {
+    server.use(
+      http.get(reportUrl, () => HttpResponse.json(reportFixture)),
+      http.get(issuesUrl, () => HttpResponse.json(issuesFixture([]))),
+    );
+    const apiClient = client();
+    const request = vi.spyOn(apiClient, "request");
+    const signal = new AbortController().signal;
+    const source = createApiHistoryLoadSource(apiClient);
+
+    await source.getReport(signal);
+    await source.getIssues({ page: 1 }, signal);
+
+    expect(request).toHaveBeenNthCalledWith(
+      1,
+      "api/v1/history-load/report",
+      expect.objectContaining({ signal }),
+    );
+    expect(request).toHaveBeenNthCalledWith(
+      2,
+      "api/v1/history-load/issues",
+      expect.objectContaining({ signal }),
+    );
+  });
+
+  it("cancels an API read when its signal is aborted", async () => {
+    server.use(http.get(reportUrl, () => HttpResponse.json(reportFixture)));
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      getHistoryLoadReport(client(), controller.signal),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("stops an example read when its signal is aborted", async () => {
+    const source = createExampleHistoryLoadSource();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(source.getReport(controller.signal)).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    await expect(
+      source.getIssues({ page: 1 }, controller.signal),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("hands the query signal to the source", async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    const example = createExampleHistoryLoadSource();
+    const source: HistoryLoadSource = {
+      kind: "example",
+      getReport: (signal) => {
+        signals.push(signal);
+        return example.getReport();
+      },
+      getIssues: (filters, signal) => {
+        signals.push(signal);
+        return example.getIssues(filters);
+      },
+    };
+    const cache = new QueryClient();
+
+    await cache.fetchQuery(historyLoadReportQueryOptions(source));
+    await cache.fetchQuery(historyLoadIssuesQueryOptions(source, { page: 1 }));
+
+    expect(signals).toHaveLength(2);
+    for (const signal of signals) expect(signal).toBeInstanceOf(AbortSignal);
   });
 });
