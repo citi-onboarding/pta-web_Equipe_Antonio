@@ -30,7 +30,7 @@
 
 ## 6. Cycle E: end to end (T16)
 
-- [ ] 6.1 Red: the developer writes the Playwright and axe test in sample mode at 390 px and 1280 px, light and dark
+- [x] 6.1 Red: the developer writes the Playwright and axe test in sample mode at 390 px and 1280 px, light and dark
 - [ ] 6.2 Green and refactor: fix what it finds and save screenshots
 - [ ] 6.3 Review the interface with `citi-distrilux-design` in light and dark color schemes
 
