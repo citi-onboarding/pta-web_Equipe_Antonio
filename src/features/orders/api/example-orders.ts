@@ -7,12 +7,13 @@ import type {
 export const exampleSeller = "Marina Teixeira";
 
 function seed(summary: OrderSummary, history: OrderStatusChange[]) {
-  const { id, customer, status, totalCents } = summary;
+  const { id, customer, status, totalCents, erpOrderNumber } = summary;
   const detail: OrderDetail = {
     id,
     customer,
     status,
     totalCents,
+    erpOrderNumber,
     items: [
       {
         productCode: "EX-P-001",

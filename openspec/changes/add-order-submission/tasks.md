@@ -12,9 +12,9 @@
 
 ## 3. Cycle B: outcomes and sample orders (T15)
 
-- [ ] 3.1 Red: the developer writes tests for the outcome mapping and the sample source
-- [ ] 3.2 Green: add `submission-problems.ts` and the sample submit and retry
-- [ ] 3.3 Refactor with tests green
+- [x] 3.1 Red: the developer writes tests for the outcome mapping and the sample source
+- [x] 3.2 Green: add `submission-problems.ts` and the sample submit and retry
+- [x] 3.3 Refactor with tests green
 
 ## 4. Cycle C: sending from the page (T01, T03, T05-T10, T12, T14, T18, T19)
 
