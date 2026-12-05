@@ -23,14 +23,19 @@ function list(contracts: Contract[], asOf = "2026-12-04"): ContractList {
   return { asOf, contracts };
 }
 
-/** Text of each body row, cell by cell. */
+/** A cell's value, without the label shown only on narrow screens. */
+function cellValue(cell: HTMLElement) {
+  const copy = cell.cloneNode(true) as HTMLElement;
+  copy
+    .querySelectorAll("[data-mobile-label]")
+    .forEach((label) => label.remove());
+  return copy.textContent?.trim();
+}
+
+/** Value of each body row, cell by cell. */
 function bodyRows() {
   const [, ...rows] = screen.getAllByRole("row");
-  return rows.map((row) =>
-    within(row)
-      .getAllByRole("cell")
-      .map((cell) => cell.textContent?.trim()),
-  );
+  return rows.map((row) => within(row).getAllByRole("cell").map(cellValue));
 }
 
 function rowOf(number: string) {
@@ -193,6 +198,23 @@ describe("ContractsTable", () => {
     expect(within(rowOf("CT-H")).getByText("Aditivo")).toBeVisible();
     expect(within(rowOf("CT-I")).queryByText("Aditivo")).toBeNull();
     expect(screen.getAllByText("Aditivo")).toHaveLength(1);
+  });
+
+  it("labels narrow-screen cells like the column headers, hidden from assistive technology", () => {
+    render(<ContractsTable list={list([contract({ number: "CT-J" })])} />);
+
+    const labels = Array.from(
+      rowOf("CT-J").querySelectorAll("[data-mobile-label]"),
+    );
+    expect(labels.map((label) => label.textContent)).toEqual([
+      "Número",
+      "Fim da vigência",
+      "Data limite de aviso",
+      "Situação",
+    ]);
+    expect(
+      labels.every((label) => label.getAttribute("aria-hidden") === "true"),
+    ).toBe(true);
   });
 
   it("says there is no contract, without a table, for an empty list", () => {
