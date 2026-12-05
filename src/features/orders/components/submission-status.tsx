@@ -45,9 +45,13 @@ export function SubmissionStatus({
     }
     case "SEND_ERROR":
       return (
-        <div className="grid justify-items-start gap-3">
+        <div className="grid gap-3">
           <OrderAlert>Erro de envio</OrderAlert>
-          <Button disabled={busy} onClick={onRetry}>
+          <Button
+            className="justify-self-start"
+            disabled={busy}
+            onClick={onRetry}
+          >
             Tentar de novo
           </Button>
         </div>
