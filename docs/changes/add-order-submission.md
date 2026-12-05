@@ -5,7 +5,7 @@ status: in-progress
 owners: [Bruno]
 tags: [orders, erp, credit, security]
 related_adrs: [ADR-0010]
-openspec_change: openspec/changes/add-order-submission/
+openspec_change: openspec/changes/archive/2026-12-05-add-order-submission/
 ---
 
 # S2-06 Send an order to the ERP from the portal
@@ -57,10 +57,10 @@ Run on 2026-12-05 with Node 22 on the code of this change.
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-order-submission/proposal.md)
-- [Specification delta](../../openspec/changes/add-order-submission/specs/orders/spec.md)
-- [Design](../../openspec/changes/add-order-submission/design.md)
-- [Tasks](../../openspec/changes/add-order-submission/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-05-add-order-submission/proposal.md)
+- [Specification delta](../../openspec/changes/archive/2026-12-05-add-order-submission/specs/orders/spec.md)
+- [Design](../../openspec/changes/archive/2026-12-05-add-order-submission/design.md)
+- [Tasks](../../openspec/changes/archive/2026-12-05-add-order-submission/tasks.md)
 - [ADR-0010](../adr/0010-response-headers-on-api-errors.md)
 
 ## Usage

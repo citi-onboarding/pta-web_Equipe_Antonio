@@ -50,6 +50,6 @@ It would put an order concept into the shared transport.
 
 ## References
 
-- `openspec/changes/add-order-submission/`
+- `openspec/changes/archive/2026-12-05-add-order-submission/`
 - `docs/changes/add-order-submission.md`
 - `docs/adr/0008-file-transfer-through-the-shared-api-client.md`

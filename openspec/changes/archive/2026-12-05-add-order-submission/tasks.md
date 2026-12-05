@@ -1,7 +1,7 @@
 ## 1. SDD
 
 - [x] 1.1 Check the submit, retry and detail contract in the back-end `openapi.json`
-- [ ] 1.2 Developer reviews proposal, spec delta, design and tasks
+- [x] 1.2 Developer reviews proposal, spec delta, design and tasks
 - [x] 1.3 Load `citi-distrilux-design web` before writing interface code
 
 ## 2. Cycle A: transport, removed notice, contract (T02, T17)
@@ -38,5 +38,5 @@
 
 - [x] 7.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
 - [x] 7.2 `citi-verify-scope`, then `citi-close-change`: change document and ADR 0010 for response headers on `ApiError`
-- [ ] 7.3 Archive the change after explicit confirmation
+- [x] 7.3 Archive the change after explicit confirmation
 - [ ] 7.4 Commit, run gate 2 in a new session and prepare the pull request
