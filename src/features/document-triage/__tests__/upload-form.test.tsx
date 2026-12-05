@@ -157,6 +157,25 @@ describe("document upload form", () => {
     await waitFor(() => expect(lists).toBe(2));
   });
 
+  it.each([
+    [
+      "a PDF of exactly 10,000,000 bytes",
+      fileOf("limite.pdf", "application/pdf", 10_000_000),
+    ],
+    ["an untyped file named .PDF", fileOf("PEDIDO.PDF", "", 1_000)],
+  ])("sends %s in one request", async (_label, file) => {
+    answerUpload(() => HttpResponse.json(orderResult, { status: 201 }));
+    const form = renderForm();
+
+    await form.send(file);
+
+    await waitFor(() =>
+      expect(form.onUploaded).toHaveBeenCalledWith(orderResult.id),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(posts).toEqual([triageUrl]);
+  });
+
   it("announces the analysis and blocks a second send", async () => {
     holdUpload();
     const form = renderForm();

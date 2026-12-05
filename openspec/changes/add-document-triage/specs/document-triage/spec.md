@@ -49,7 +49,7 @@ An upload SHALL carry only the file and the session token. While waiting, the pa
 #### Scenario: No answer within the limit
 
 - **WHEN** nothing arrives within 90 seconds
-- **THEN** the upload fails with the unconfirmed-upload message
+- **THEN** the upload fails with the unconfirmed-upload message, the list is requested again, and exactly one upload request was made
 
 #### Scenario: No second send while one is pending
 
