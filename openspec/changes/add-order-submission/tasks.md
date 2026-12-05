@@ -18,7 +18,7 @@
 
 ## 4. Cycle C: sending from the page (T01, T03, T05-T10, T12, T14, T18, T19)
 
-- [ ] 4.1 Red: the developer writes integration tests of the order route
+- [x] 4.1 Red: the developer writes integration tests of the order route
 - [ ] 4.2 Green: submission hook and lock, send panel, credit block notice, price review, route composition
 - [ ] 4.3 Refactor with tests green
 
