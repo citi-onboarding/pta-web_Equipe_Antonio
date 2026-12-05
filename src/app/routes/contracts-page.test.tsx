@@ -64,12 +64,11 @@ afterEach(() => {
 });
 
 function renderPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <PortalClientsContext.Provider
         value={{
           publicClient: createApiClient({ baseUrl: apiOrigin }),
@@ -83,6 +82,7 @@ function renderPage() {
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 function companyNames() {
@@ -162,6 +162,31 @@ describe("ContractsPage with the API", () => {
 
     expect(await screen.findByText("Echo Cables Ltd")).toBeVisible();
     expect(screen.queryByText(errorMessage)).toBeNull();
+    expect(calls).toBe(2);
+  });
+
+  it("hides contracts already on screen when a later request fails", async () => {
+    let calls = 0;
+    server.use(
+      http.get(contractsUrl, () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json(contractList)
+          : HttpResponse.json({ title: "Unavailable" }, { status: 500 });
+      }),
+    );
+
+    const queryClient = renderPage();
+    expect(await screen.findByText("Delta Lighting Ltd")).toBeVisible();
+
+    await queryClient.invalidateQueries({ queryKey: ["contracts"] });
+
+    expect(await screen.findByText(errorMessage)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByText("Delta Lighting Ltd")).toBeNull();
     expect(calls).toBe(2);
   });
 
