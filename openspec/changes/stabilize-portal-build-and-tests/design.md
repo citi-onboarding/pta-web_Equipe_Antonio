@@ -27,6 +27,13 @@ Measured on 2026-12-05 on a 16-logical-core Windows machine with 7.4 GB of RAM, 
 - **The interruption.** The system stopped the series for low memory at the start of the second 4-worker run, right after the second run with today's configuration. It happened while the session was idle. No run logged a memory error. Free memory was measured only in the last row.
 - **Overload.** With 32 load processes (twice the cores), workers failed to start (`Failed to start forks worker`). That is overload, not a busy CPU, so it is not the target.
 - **What the proof runs must show.** The rows use two protocols, so the final choice is proved again with the protocol of the last row: three runs in a row, recording load, free memory and test durations.
+- **The first proof series, with a 20 s limit.** It was not complete:
+  - run 1 took 950 s, against 414 s before, with 443 to 569 MB free, and had 2 failures:
+    - the 51-line order editor test took 21.4 s and hit the 20 s limit; the next slowest test passed in 9.6 s;
+    - a race in `providers.test.tsx` (Decision 4);
+  - run 2 was stopped after the machine suspended and memory ran low, and run 3 did not run.
+
+  The task owner then set the limit to 30 s, and the three runs are repeated with it.
 
 ## Decisions
 
@@ -42,7 +49,13 @@ Measured on 2026-12-05 on a 16-logical-core Windows machine with 7.4 GB of RAM, 
 2. **The limit message says what to type.** The interval's `.max(1440)` gets the message `Use a positive whole number of minutes, up to 1440 (one day).`. This is the task owner's decision, so the card's example (`3600`) fails with that sentence. The accepted values do not change.
 3. **Stability uses both levers, fixed workers and longer limits.**
    - `maxWorkers: 4`. Under load, fewer workers left far fewer failures than today's 15 (6 against 86 and 60), because the workers also compete with each other for the CPU. Four workers also bound the memory the suite can take on a 7.4 GB machine. That is an expectation, not a measurement: memory was only measured with four workers. The CI runner (4 vCPU, public repository) moves from 3 to 4 workers, and its duration is reported after the change.
-   - `testTimeout: 20_000`. On a loaded machine, correct tests take several times longer. The heaviest test, the 51-line order editor case, already hit the 5 s limit on an idle machine, and hit a 20 s limit under load with 15 workers (reported at 6.3 s and 20.7 s, cleanup included). With 4 workers it passed within 20 s under load. The proof runs record each test duration to show the margin.
+   - `testTimeout: 30_000`, the task owner's decision after the first proof series. On a loaded machine, correct tests take several times longer. The heaviest test, the 51-line order editor case, shows it:
+     - it already hit the 5 s limit on an idle machine;
+     - it hit a 20 s limit under load with 15 workers (reported at 6.3 s and 20.7 s, cleanup included);
+     - with 4 workers under load, it passed within 20 s in one run and took 21.4 s in another, when the machine was short of memory.
+
+     The proof runs record each test duration to show the margin.
+
    - Testing Library `asyncUtilTimeout: 5_000`, set once in `src/shared/testing/setup.ts`. Between a quarter and a third of the failures under load (18 of 69, 16 of 47 and 2 of 6 classified failures) were Testing Library waits of 1 s (`findBy*`, `waitFor`), which `testTimeout` does not govern.
    - _Rejected:_
      - workers alone, which left 6 failures;
@@ -54,9 +67,14 @@ Measured on 2026-12-05 on a 16-logical-core Windows machine with 7.4 GB of RAM, 
      - per wait: `{ timeout: 2_000 … 4_000 }` in `session-boundary`, `providers`, `document-triage-page`, `session-sign-out` and `order-list`.
 
      If one of them fails in the proof runs, the work stops and the task owner decides whether to raise it.
-4. **A test that fails under load because of its own race is fixed in the test.** This is the task owner's decision. The test waits for the behaviour it depends on, not for time. The one known case:
-   - `order-list.test.tsx`, "filters a seller's orders by customer from search", clicks a suggestion that the partial search `Su` already showed, then asserts at once that `Suape` was searched;
-   - it must first wait for the `Suape` search.
+4. **A test that fails under load because of its own race is fixed in the test.** This is the task owner's decision. The test waits for the behaviour it depends on, not for time. Known cases:
+   - `order-list.test.tsx`, "filters a seller's orders by customer from search":
+     - under load it clicked a suggestion while only the partial search `Su` had been made, then failed asserting at once that `Suape` was searched;
+     - it could not be reproduced on demand, so the exact cause is not proven;
+     - it now waits for the `Suape` search before choosing, so a missing full search still fails the test;
+   - `providers.test.tsx`, "clears a rejected token on sign-in and shows the form", found in the first proof run:
+     - it read the form at once after the token was cleared, while the screen could still show the loading state;
+     - it now waits for the form.
 
    Any other race found during the proof runs is handled the same way and listed in the pull request.
 

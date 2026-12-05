@@ -42,6 +42,13 @@ export default defineConfig({
     environment: "jsdom",
     exclude: [...configDefaults.exclude, "e2e/**"],
     setupFiles: ["./src/shared/testing/setup.ts"],
+    // A busy machine must not fail correct tests. Four workers stop jsdom
+    // workers from competing with each other for the CPU (the default is one
+    // per core, minus one), and 30 s leaves a slow but correct test room to
+    // finish. A test that sets its own limit keeps it. The Testing Library
+    // wait limit is in the setup file.
+    maxWorkers: 4,
+    testTimeout: 30_000,
     // The tests assume the default scheduler interval. A local .env that
     // mirrors production (30 minutes, say) must not change their clock.
     env: { VITE_ERP_SYNC_INTERVAL_MINUTES: "60" },
