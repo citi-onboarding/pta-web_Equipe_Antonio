@@ -84,6 +84,7 @@ function order(items: Item[] = [], availableCents = 2_000_000) {
     customer: { code: customer.code, companyName: customer.companyName },
     items,
     totalCents,
+    history: [],
     credit: {
       availableCents,
       exceedsCents: Math.max(0, totalCents - availableCents),
@@ -209,10 +210,21 @@ describe("order flow", () => {
   });
 
   it("searches, adds, sums and changes a product with code and quantity only", async () => {
+    const history = [
+      {
+        fromStatus: null,
+        toStatus: "DRAFT",
+        changedBy: { name: null, role: "SELLER" },
+        changedAt: "2026-12-01T17:00:00.000Z",
+        note: null,
+      },
+    ];
     let current = order();
     const writes: unknown[] = [];
     server.use(
-      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(current)),
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({ ...current, history }),
+      ),
       http.get(`${origin}/api/v1/products`, () =>
         HttpResponse.json({ products: [product, other] }),
       ),
@@ -229,10 +241,10 @@ describe("order flow", () => {
             ),
           ),
         );
-        return HttpResponse.json(current);
+        return HttpResponse.json({ ...current, history: undefined });
       }),
     );
-    renderPortal("SELLER", `/pedidos/${id}`);
+    const { cache } = renderPortal("SELLER", `/pedidos/${id}`);
     await screen.findByRole("heading", { name: "Pedido em montagem" });
     await userEvent.type(
       screen.getByRole("searchbox", { name: "Buscar produto" }),
@@ -248,6 +260,9 @@ describe("order flow", () => {
       screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
     );
     expect(await screen.findAllByText("R$ 756,00")).toHaveLength(2);
+    expect(cache.getQueryData(["orders", "api", id])).toMatchObject({
+      history,
+    });
     expect(writes).toEqual([
       { items: [{ productCode: "P00012", quantity: 40 }] },
     ]);
@@ -581,18 +596,23 @@ describe("order flow", () => {
     expect(writes).toBe(0);
   });
 
-  it.each([403, 404])("hides order details after a %i read", async (status) => {
+  it.each([
+    [403, "Você não tem acesso a este pedido."],
+    [404, "Pedido não encontrado."],
+  ])("hides order details after a %i read", async (status, message) => {
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, () =>
         HttpResponse.json({ private: "secret-order" }, { status }),
       ),
     );
     renderPortal("SELLER", `/pedidos/${id}`);
-    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("secret-order")).not.toBeInTheDocument();
     expect(screen.queryByText(customer.companyName)).not.toBeInTheDocument();
   });
-
   it.each([500, 200])("offers retry after a %i failed read", async (status) => {
     let reads = 0;
     server.use(
@@ -605,7 +625,7 @@ describe("order flow", () => {
     );
     renderPortal("SELLER", `/pedidos/${id}`);
     await userEvent.click(
-      await screen.findByRole("button", { name: "Tentar novamente" }),
+      await screen.findByRole("button", { name: "Tentar de novo" }),
     );
     expect(
       await screen.findByRole("heading", { name: "Pedido em montagem" }),
@@ -613,7 +633,7 @@ describe("order flow", () => {
     expect(reads).toBe(2);
   });
 
-  it.each(["MANAGER", "FINANCE", "ADMIN"] as const)(
+  it.each(["ADMIN"] as const)(
     "denies %s before requesting an order",
     async (role) => {
       let reads = 0;
@@ -760,6 +780,9 @@ describe("order flow after review", () => {
     await addCable();
     expect(
       await screen.findByText("Este pedido não está mais em montagem."),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: "Histórico" }),
     ).toBeVisible();
     await waitFor(() => expect(reads).toBe(2));
   });
@@ -975,7 +998,7 @@ describe("order flow after the manager review", () => {
       );
       expect(screen.getByRole("heading", { name: "Pedido" })).toBeVisible();
       expect(
-        screen.queryByRole("button", { name: "Tentar novamente" }),
+        screen.queryByRole("button", { name: "Tentar de novo" }),
       ).not.toBeInTheDocument();
       expect(reads).toEqual([]);
     },
@@ -994,7 +1017,7 @@ describe("order flow after the manager review", () => {
       "Pedido não encontrado.",
     );
     expect(
-      screen.queryByRole("button", { name: "Tentar novamente" }),
+      screen.queryByRole("button", { name: "Tentar de novo" }),
     ).not.toBeInTheDocument();
     expect(reads).toBe(1);
   });
@@ -1087,8 +1110,11 @@ describe("order flow after the manager review", () => {
     );
     renderPortal("SELLER", `/pedidos/${id}`);
     expect(
-      await screen.findByText("Este pedido não está mais em montagem."),
+      await screen.findByRole("heading", { name: "Histórico" }),
     ).toBeVisible();
+    expect(
+      screen.queryByText("Este pedido não está mais em montagem."),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pedido" })).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Pedido em montagem" }),

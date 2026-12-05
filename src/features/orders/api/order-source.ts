@@ -1,12 +1,28 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { parseAbsolute } from "@/shared/lib/datetime";
 import { ApiError } from "@/shared/lib/api/errors";
 import { createOrder } from "./create-order";
 import { getOrder } from "./get-order";
+import { exampleOrders, exampleSeller } from "./example-orders";
+import { listOrders } from "./list-orders";
+import type { OrderListFilters } from "../lib/order-list-filters";
 import { searchProducts } from "./search-products";
 import { updateOrderItems } from "./update-order-items";
-import { orderSchema, productSearchSchema } from "../types/order";
-import type { Order, Product, ProductSearch } from "../types/order";
+import {
+  orderDetailSchema,
+  orderSchema,
+  productSearchSchema,
+} from "../types/order";
+import type {
+  Order,
+  OrderDetail,
+  OrderList,
+  OrderStatusChange,
+  OrderSummary,
+  Product,
+  ProductSearch,
+} from "../types/order";
 
 import type { OrderItemInput } from "./update-order-items";
 
@@ -16,7 +32,11 @@ export type OrderSource = {
     customerCode: string,
     sampleCustomer?: { companyName: string; availableCents: number },
   ): Promise<Order>;
-  getOrder(id: string): Promise<Order>;
+  getOrder(id: string): Promise<OrderDetail>;
+  listOrders(
+    filters: OrderListFilters,
+    signal?: AbortSignal,
+  ): Promise<OrderList>;
   replaceItems(id: string, items: OrderItemInput[]): Promise<Order>;
   searchProducts(search: string): Promise<ProductSearch>;
 };
@@ -26,6 +46,7 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     kind: "api",
     createDraft: (customerCode) => createOrder(client, customerCode),
     getOrder: (id) => getOrder(client, id),
+    listOrders: (filters, signal) => listOrders(client, filters, signal),
     replaceItems: (id, items) => updateOrderItems(client, id, items),
     searchProducts: (search) => searchProducts(client, search),
   };
@@ -67,20 +88,42 @@ function normalize(text: string) {
     .toLowerCase();
 }
 
-export function createExampleOrderSource(cache: QueryClient): OrderSource {
+const exampleDraftKey = ["orders", "example", "tab", "drafts"] as const;
+const examplePageSize = 20;
+const exampleWriteSchema = orderDetailSchema.extend({
+  credit: orderSchema.shape.credit,
+});
+
+export function createExampleOrderSource(
+  cache: QueryClient,
+  role: OrderStatusChange["changedBy"]["role"] = "SELLER",
+): OrderSource {
   const key = (id: string) => ["orders", "example", id];
-  // Sample drafts live only in this cache: keep them for the whole tab.
+  // Draft records and the draft index belong to the same tab cache.
   cache.setQueryDefaults(["orders", "example"], { gcTime: Infinity });
+  const draftIds = () => cache.getQueryData<string[]>(exampleDraftKey) ?? [];
+  const readDraft = (id: string) => cache.getQueryData<OrderDetail>(key(id));
+  const storeDraft = (order: Order & Pick<OrderDetail, "history">) =>
+    cache.setQueryData<typeof order>(key(order.id), order) ?? order;
+  const canRead = (seller: string) =>
+    role === "MANAGER" ||
+    role === "FINANCE" ||
+    (role === "SELLER" && seller === exampleSeller);
   const read = (id: string) => {
-    const order = cache.getQueryData<Order>(key(id));
-    if (!order) throw notFound(id);
+    const seed = exampleOrders.find((entry) => entry.summary.id === id);
+    if (seed) {
+      if (!canRead(seed.summary.seller)) throw notFound(id);
+      return seed.detail;
+    }
+    const order = draftIds().includes(id) ? readDraft(id) : undefined;
+    if (!order || !canRead(exampleSeller)) throw notFound(id);
     return order;
   };
   return {
     kind: "example",
     async createDraft(customerCode, customer) {
       const id = crypto.randomUUID();
-      const order = orderSchema.parse({
+      const order = exampleWriteSchema.parse({
         id,
         status: "DRAFT",
         customer: {
@@ -89,19 +132,84 @@ export function createExampleOrderSource(cache: QueryClient): OrderSource {
         },
         items: [],
         totalCents: 0,
+        history: [
+          {
+            fromStatus: null,
+            toStatus: "DRAFT",
+            changedBy: { name: exampleSeller, role: "SELLER" },
+            changedAt: new Date().toISOString(),
+            note: null,
+          },
+        ],
         credit: {
           availableCents: customer?.availableCents ?? 3_200_000,
           exceedsCents: 0,
         },
       });
-      cache.setQueryData(key(id), order);
-      return order;
+      const stored = storeDraft(order);
+      cache.setQueryData<string[]>(exampleDraftKey, (ids) => [
+        ...(ids ?? []),
+        id,
+      ]);
+      return stored;
     },
     async getOrder(id) {
       return read(id);
     },
+    async listOrders({ customer, status, seller, page }) {
+      if (role === "SELLER" && seller !== undefined) {
+        throw new ApiError("Seller filter is forbidden for sellers.", {
+          status: 400,
+          url: "api/v1/orders",
+          body: undefined,
+        });
+      }
+      const rows = exampleOrders.map(({ summary }) => summary);
+      for (const id of draftIds()) {
+        const draft = readDraft(id);
+        const firstChange = draft?.history[0];
+        if (!draft || !firstChange) continue;
+        const row: OrderSummary = {
+          id,
+          customer: draft.customer,
+          status: draft.status,
+          totalCents: draft.totalCents,
+          seller: exampleSeller,
+          createdAt: firstChange.changedAt,
+          erpOrderNumber: null,
+        };
+        rows.push(row);
+      }
+      const matches = rows
+        .filter(
+          (row) =>
+            canRead(row.seller) &&
+            (customer === undefined || row.customer.code === customer) &&
+            (status === undefined || row.status === status) &&
+            (seller === undefined || row.seller === seller),
+        )
+        .sort(
+          (left, right) =>
+            parseAbsolute(right.createdAt) - parseAbsolute(left.createdAt),
+        );
+      const start = (page - 1) * examplePageSize;
+      return {
+        orders: matches.slice(start, start + examplePageSize),
+        page,
+        totalPages: Math.ceil(matches.length / examplePageSize),
+      };
+    },
     async replaceItems(id, items) {
       const previous = read(id);
+      if (previous.status !== "DRAFT" || previous.credit === null) {
+        throw new ApiError("Example order is not a draft.", {
+          status: 409,
+          url: `api/v1/orders/${id}/items`,
+          body: {
+            type: "https://node-boilerplate.dev/problems/order-not-draft",
+          },
+        });
+      }
       const lines = items.map(({ productCode, quantity }) => {
         const product = exampleProducts.find(
           (item) => item.code === productCode,
@@ -121,7 +229,7 @@ export function createExampleOrderSource(cache: QueryClient): OrderSource {
         (total, line) => total + line.subtotalCents,
         0,
       );
-      const next = orderSchema.parse({
+      const next = exampleWriteSchema.parse({
         ...previous,
         items: lines,
         totalCents,
@@ -133,8 +241,7 @@ export function createExampleOrderSource(cache: QueryClient): OrderSource {
           ),
         },
       });
-      cache.setQueryData(key(id), next);
-      return next;
+      return storeDraft(next);
     },
     async searchProducts(search) {
       const text = normalize(search.trim());

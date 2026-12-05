@@ -108,6 +108,7 @@ const cases = [
 // a title-only placeholder (portal-navigation, add-sales-dashboard,
 // add-document-triage).
 const pagesWithContent = new Set([
+  "/pedidos",
   "/painel",
   "/clientes",
   "/clientes-em-atraso",

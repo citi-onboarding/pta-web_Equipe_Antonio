@@ -1,8 +1,205 @@
+import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+
+import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import { OrdersFilters } from "@/features/orders/components/orders-filters";
+import { OrdersTable } from "@/features/orders/components/orders-table";
+import {
+  orderListSearchParams,
+  parseOrderListFilters,
+  type OrderListFilters,
+} from "@/features/orders/lib/order-list-filters";
+import { ordersListQueryOptions } from "@/features/orders/queries/order-queries";
+import type { OrderSummary } from "@/features/orders/types/order";
+import { ApiError } from "@/shared/lib/api/errors";
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 
-import { navigation, navigationLabel } from "../navigation";
-import type { PortalRole } from "../navigation";
+import { useCustomerLookupSource } from "../customer-lookup-source";
+import { navigation, navigationLabel, type PortalRole } from "../navigation";
+import { useOrdersSource } from "../orders-source";
 
 export function OrdersPage({ role }: { role: PortalRole }) {
-  return <PageHeading title={navigationLabel(navigation.orders, role)} />;
+  const source = useOrdersSource(role);
+  const customerSource = useCustomerLookupSource(role, source.kind);
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const statusRef = useRef<HTMLSelectElement>(null);
+  const resultsRef = useRef<HTMLElement>(null);
+  const canFilterSeller = role === "MANAGER" || role === "FINANCE";
+  const filters = parseOrderListFilters(params, canFilterSeller);
+  const query = useQuery(ordersListQueryOptions(source, filters));
+  const list =
+    query.isFetchedAfterMount && !query.isError ? query.data : undefined;
+  const [sellers, setSellers] = useState<string[]>([]);
+  if (canFilterSeller && list) {
+    const next = new Set(sellers);
+    for (const row of list.orders) next.add(row.seller);
+    if (next.size !== sellers.length) {
+      setSellers(
+        [...next].sort((first, second) => first.localeCompare(second, "pt-BR")),
+      );
+    }
+  }
+
+  const [customerChoice, setCustomerChoice] =
+    useState<OrderSummary["customer"]>();
+  const [customerSearch, setCustomerSearch] = useState("");
+  const settledSearch = useDebouncedValue(customerSearch, 300).trim();
+  const searchReady =
+    customerSearch.trim() === settledSearch && settledSearch.length >= 2;
+  const search = useQuery(
+    customerSearchQueryOptions(customerSource, settledSearch),
+  );
+  const customerName =
+    customerChoice?.code === filters.customer
+      ? customerChoice?.companyName
+      : list?.orders.find((order) => order.customer.code === filters.customer)
+          ?.customer.companyName;
+
+  function apply(next: OrderListFilters) {
+    const nextParams = orderListSearchParams(next);
+    if (nextParams.toString() !== params.toString()) setParams(nextParams);
+  }
+
+  function clear() {
+    setCustomerChoice(undefined);
+    setCustomerSearch("");
+    apply({ page: 1 });
+  }
+
+  function selectCustomer(customer?: OrderSummary["customer"]) {
+    setCustomerChoice(customer);
+    setCustomerSearch("");
+    const next = { ...filters, page: 1 };
+    if (customer) next.customer = customer.code;
+    else delete next.customer;
+    statusRef.current?.focus();
+    apply(next);
+  }
+
+  function goToPage(page: number) {
+    resultsRef.current?.focus();
+    apply({ ...filters, page });
+  }
+
+  const forbidden =
+    query.error instanceof ApiError && query.error.status === 403;
+  const hasFilters = Boolean(
+    filters.customer || filters.status || filters.seller,
+  );
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <PageHeading title={navigationLabel(navigation.orders, role)} />
+      {source.kind === "example" ? (
+        <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
+      ) : null}
+      <OrdersFilters
+        appliedSearch={location.search}
+        statusRef={statusRef}
+        filters={filters}
+        customerName={customerName}
+        canFilterSeller={canFilterSeller}
+        sellers={sellers}
+        customers={
+          searchReady && !search.isError ? (search.data?.customers ?? []) : []
+        }
+        customerSearch={customerSearch}
+        customerSearchPending={
+          customerSearch.trim().length >= 2 &&
+          (!searchReady || search.isPending)
+        }
+        customerSearchError={searchReady && search.isError}
+        onSearch={setCustomerSearch}
+        onCustomer={selectCustomer}
+        onApply={apply}
+        onClear={clear}
+      />
+
+      <section
+        aria-label="Resultados de pedidos"
+        tabIndex={-1}
+        ref={resultsRef}
+        className="grid min-w-0 gap-4"
+      >
+        {query.isError ? (
+          <div role="alert" className="grid justify-items-start gap-3">
+            <p>
+              {forbidden
+                ? "Você não tem acesso aos pedidos."
+                : "Não foi possível carregar os pedidos."}
+            </p>
+            {forbidden ? null : (
+              <Button variant="secondary" onClick={() => void query.refetch()}>
+                Tentar de novo
+              </Button>
+            )}
+          </div>
+        ) : !list ? (
+          <p role="status">Carregando pedidos…</p>
+        ) : list.orders.length > 0 ? (
+          <>
+            <OrdersTable
+              orders={list.orders}
+              listSearch={location.search}
+              onCustomer={selectCustomer}
+            />
+            <nav
+              aria-label="Paginação de pedidos"
+              className="flex flex-wrap items-center gap-3"
+            >
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={list.page <= 1}
+                onClick={() => goToPage(list.page - 1)}
+              >
+                Anterior
+              </Button>
+              <p className="tabular-nums">
+                Página {list.page} de {list.totalPages}
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={list.page >= list.totalPages || list.page >= 100000}
+                onClick={() => goToPage(list.page + 1)}
+              >
+                Próxima
+              </Button>
+            </nav>
+          </>
+        ) : list.totalPages > 0 ? (
+          <div className="grid justify-items-start gap-3">
+            <p>Nenhum pedido nesta página.</p>
+            <Button variant="secondary" onClick={() => goToPage(1)}>
+              Ir para a primeira página
+            </Button>
+          </div>
+        ) : (
+          <div className="grid justify-items-start gap-3">
+            <p>
+              {hasFilters
+                ? "Nenhum pedido com esses filtros."
+                : "Nenhum pedido ainda"}
+            </p>
+            {hasFilters ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  clear();
+                  statusRef.current?.focus();
+                }}
+              >
+                Limpar filtros
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }
