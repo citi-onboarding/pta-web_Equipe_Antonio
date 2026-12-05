@@ -68,7 +68,7 @@ describe("sample document triage", () => {
     const reloaded = source();
 
     expect(result.customer).toEqual({
-      code: "C0007",
+      code: "EX-C-9100",
       companyName: "Construtora Maracatu",
     });
     expect(result.documentType).toBe("order");

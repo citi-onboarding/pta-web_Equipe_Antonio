@@ -6,9 +6,8 @@ import { startSignedIn } from "./auth-session";
 
 // The preview build runs with VITE_HISTORY_LOAD_SOURCE=example, so these tests
 // see the labelled sample report and send no history load request.
-const notice =
-  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
-const ordersFile = "Pedidos 2025-2026 - Comercial.xlsx";
+const notice = "Números inventados · o relatório real ainda não está ligado.";
+const ordersFile = "exemplo-pedidos.xlsx";
 
 async function expectAccessible(page: Page) {
   const accessibility = await new AxeBuilder({ page })
@@ -67,7 +66,7 @@ test("an administrator reads the sample report and filters the lines with the ke
 
   await page
     .getByRole("combobox", { name: "Arquivo" })
-    .selectOption("titulos.csv");
+    .selectOption("exemplo-titulos.csv");
   await expect(
     page.getByText("Nenhuma linha com esses filtros."),
   ).toBeVisible();

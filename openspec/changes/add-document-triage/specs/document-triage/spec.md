@@ -201,7 +201,7 @@ The portal SHALL NOT send a file name, file content, or result text to the conso
 
 ### Requirement: Sample or real data is chosen at build time
 
-The build setting `VITE_TRIAGE_SOURCE` SHALL accept `example` or `api` and default to `example`; any other value SHALL fail the configuration. In `example` mode no triage request SHALL be made, invented data covering every status and type SHALL be shown, sending any accepted file SHALL lead to the sample order result, which survives a reload, and both pages SHALL show `Dados de exemplo · os resultados reais entram quando a triagem estiver ligada ao servidor`. In `api` mode a failure SHALL never show sample data.
+The build setting `VITE_TRIAGE_SOURCE` SHALL accept `example` or `api` and default to `example`; any other value SHALL fail the configuration. In `example` mode no triage request SHALL be made, invented data covering every status and type SHALL be shown, sending any accepted file SHALL lead to the sample order result, which survives a reload, and both pages SHALL show `Demonstração: o arquivo escolhido não é enviado nem lido; o resultado é sempre o mesmo exemplo.`. Sample customers SHALL use `EX-C-` codes, so the sample order names `Construtora Maracatu (EX-C-9100)`. In `api` mode a failure SHALL never show sample data.
 
 #### Scenario: Setting values
 
@@ -212,6 +212,11 @@ The build setting `VITE_TRIAGE_SOURCE` SHALL accept `example` or `api` and defau
 
 - **WHEN** the portal runs in `example` mode
 - **THEN** the sample note appears and no triage request is made
+
+#### Scenario: Sample upload says nothing is read
+
+- **WHEN** a user sends a file in `example` mode
+- **THEN** the note says that the chosen file is neither sent nor read and that the result is always the same example, and the result shows `Pedido · Construtora Maracatu (EX-C-9100)`
 
 #### Scenario: Real mode never falls back
 

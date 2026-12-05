@@ -42,9 +42,10 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 const notice =
   "O resultado é uma sugestão da IA. Nada foi gravado em pedido, contrato ou cliente.";
 const sampleNotice =
-  "Dados de exemplo · os resultados reais entram quando a triagem estiver ligada ao servidor";
+  "Demonstração: o arquivo escolhido não é enviado nem lido; o resultado é sempre o mesmo exemplo.";
 const detailUrl = `${triageUrl}/${triageId}`;
 const heading = "Pedido · Construtora Maracatu (C0007)";
+const sampleHeading = "Pedido · Construtora Maracatu (EX-C-9100)";
 
 let triageRequests: string[];
 const record = ({ request }: { request: Request }) => {
@@ -250,7 +251,7 @@ describe("triage result page", () => {
     renderPortal("SELLER", "/triagem/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d001");
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: heading }),
+      await screen.findByRole("heading", { level: 2, name: sampleHeading }),
     ).toBeInTheDocument();
     expect(main().getByText(sampleNotice)).toBeInTheDocument();
     expectFrame();

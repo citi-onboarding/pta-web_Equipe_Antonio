@@ -41,8 +41,7 @@ afterEach(() => {
 const apiOrigin = "http://localhost:3001";
 const reportUrl = `${apiOrigin}/api/v1/history-load/report`;
 const issuesUrl = `${apiOrigin}/api/v1/history-load/issues`;
-const notice =
-  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const notice = "Números inventados · o relatório real ainda não está ligado.";
 
 type Query = Record<string, string>;
 
@@ -503,7 +502,7 @@ describe("HistoryImportPage failures and sample data", () => {
 
       expect(await screen.findByText(notice)).toBeInTheDocument();
       expect(
-        await screen.findByRole("region", { name: ORDERS_FILE }),
+        await screen.findByRole("region", { name: "exemplo-pedidos.xlsx" }),
       ).toBeInTheDocument();
       expect(await linesTable()).toBeInTheDocument();
       expect(requests).toEqual([]);

@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
 
-// Same copy and behavior as the sales dashboard states; a feature cannot
-// import another feature, so these live here until promoted to src/shared.
+// Same behavior as the sales dashboard states; a feature cannot import
+// another feature, so these live here until promoted to src/shared. The
+// notice says plainly that the figures are invented, since an administrator
+// could otherwise take them for the real load.
 export const SAMPLE_DATA_NOTICE =
-  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+  "Números inventados · o relatório real ainda não está ligado.";
 
 /** Shown whenever sample figures are on screen. */
 export function SampleDataNotice() {

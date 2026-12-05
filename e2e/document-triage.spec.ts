@@ -167,7 +167,7 @@ for (const width of [390, 1280] as const) {
       await expect(
         page.getByRole("heading", {
           level: 2,
-          name: "Pedido · Construtora Maracatu (C0007)",
+          name: "Pedido · Construtora Maracatu (EX-C-9100)",
         }),
       ).toBeVisible();
       await expectAccessible(page);
