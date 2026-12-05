@@ -18,6 +18,7 @@ describe("environment", () => {
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
       VITE_ORDERS_SOURCE: "api",
       VITE_TRIAGE_SOURCE: "example",
+      VITE_HISTORY_LOAD_SOURCE: "example",
     });
   });
 
@@ -32,6 +33,7 @@ describe("environment", () => {
         VITE_CUSTOMER_LOOKUP_SOURCE: "api",
         VITE_ORDERS_SOURCE: "example",
         VITE_TRIAGE_SOURCE: "api",
+        VITE_HISTORY_LOAD_SOURCE: "api",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -42,6 +44,7 @@ describe("environment", () => {
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
       VITE_ORDERS_SOURCE: "example",
       VITE_TRIAGE_SOURCE: "api",
+      VITE_HISTORY_LOAD_SOURCE: "api",
     });
   });
 
@@ -151,4 +154,26 @@ describe("environment", () => {
       );
     },
   );
+});
+
+describe("history load source", () => {
+  it("defaults to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_HISTORY_LOAD_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_HISTORY_LOAD_SOURCE", "example");
+  });
+
+  it.each(["example", "api"])("accepts %s", (source) => {
+    expect(
+      parseEnvironment({ VITE_HISTORY_LOAD_SOURCE: source }),
+    ).toHaveProperty("VITE_HISTORY_LOAD_SOURCE", source);
+  });
+
+  it("rejects an unknown value, naming the setting", () => {
+    expect(() =>
+      parseEnvironment({ VITE_HISTORY_LOAD_SOURCE: "real" }),
+    ).toThrow("VITE_HISTORY_LOAD_SOURCE");
+  });
 });

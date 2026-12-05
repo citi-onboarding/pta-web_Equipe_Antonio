@@ -70,6 +70,7 @@ All frontend environment values are public and embedded during `vite build`:
 | `VITE_CUSTOMER_LOOKUP_SOURCE`    | `example`               | Customer lookup data: `example` shows labelled samples, `api` selects protected pta-api reads              |
 | `VITE_ORDERS_SOURCE`             | `api`                   | Orders: `api` uses the server. `example` shows labelled sample orders and keeps drafts for the current tab |
 | `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls              |
+| `VITE_HISTORY_LOAD_SOURCE`       | `example`               | History load report: `example` shows labelled sample data, `api` calls the ADMIN pta-api routes            |
 
 `VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value, like an invalid URL, stops the portal at page load with `Invalid environment variables`.
 
