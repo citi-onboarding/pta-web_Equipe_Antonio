@@ -1,0 +1,99 @@
+---
+change_id: add-contracts-list
+date: 2026-12-04
+status: in-progress
+owners: [Kaio]
+tags: [contracts, portal, accessibility]
+related_adrs: []
+openspec_change: openspec/changes/add-contracts-list/
+---
+
+# S2-16 Contracts list in the portal
+
+## Objective
+
+Let the sales manager see every supply contract with its notice deadline and the situation the server computed for it, so that each renewal decision is taken in time (PRD US-021, RN-11). The `/contratos` page showed only a title. The API route from pta-back S2-15 is not yet on back `develop`, so the screen ships with labelled sample data. The real call is ready and tested.
+
+## Change made
+
+- New feature `src/features/contracts/`:
+  - Zod schema of the S2-15 `ContractList` response: four situations as an enum, civil dates with `z.iso.date()`;
+  - `getContracts` for `GET /api/v1/contracts` through the injected client, and a `ContractsSource` that is either `api` or `example`;
+  - invented sample contracts, dated relative to today in Recife and consistent with RN-11;
+  - query options keyed by source kind;
+  - components: the table, the situation chip, and the loading, error and sample states.
+- `src/app/contracts-source.ts` reads the new public build setting `VITE_CONTRACTS_SOURCE`, which is `example` or `api` and defaults to `example`. It binds the real source to the protected client, which sends the session token. `src/app/routes/contracts-page.tsx` renders the page.
+- `src/shared/ui/status-chip.tsx` gains a fourth tone, `neutral`, using `bg-surface-alt text-ink-muted` and the glyph `■`. It is used for `Vencido`.
+- The table keeps table semantics at every width. Below `sm`:
+  - the header row is visually hidden;
+  - each row becomes a two-column block;
+  - each cell shows a visual label marked `aria-hidden`.
+- Environment: the schema, `env.ts`, `.env.example`, the `Dockerfile` build argument and `ENV`, the README table, and `playwright.config.ts` gain `VITE_CONTRACTS_SOURCE`. A delivery test now also checks the `ENV` instruction.
+- The `portal-navigation` delta removes `/contratos` from the title-only destinations.
+
+## Resulting behavior
+
+- A manager opening `/contratos` sees `Situação em dd/mm/aaaa` and a row per contract, in the API's order (nearest notice deadline first). Each row shows the company name, the number, the end of validity and the notice deadline as `dd/mm/aaaa`, and the situation.
+- Situations come from the server and are never recomputed in the browser:
+  - `Em dia` uses the `ok` tone and the glyph ✓;
+  - `Avisar até <notice deadline>` uses the `warn` tone and the glyph !;
+  - `Prazo de aviso vencido` uses the `bad` tone and the glyph ×;
+  - `Vencido` uses the `neutral` tone and the glyph ■.
+- An amended contract shows the outlined `Aditivo` mark next to its number.
+- An empty list shows `Nenhum contrato cadastrado` and no table.
+- In `api` mode, any of these shows `Não foi possível carregar os contratos.` with `Tentar de novo`, never rows or samples:
+  - a network failure;
+  - an HTTP error;
+  - a body outside the contract, such as an unknown situation or a `dd/mm/aaaa` date.
+
+  `Tentar de novo` repeats the request.
+
+- In `example` mode the page shows `Dados de exemplo · os números reais entram quando o servidor estiver pronto` and sends no contracts request.
+- Sellers, finance users and admins see the no-access page at `/contratos`, and no contracts request is sent.
+
+## Impact
+
+- **Routes and navigation:** `/contratos` is no longer a title-only page. Access is unchanged: MANAGER only in the portal, and MANAGER only again on the server.
+- **API contract:** consumes the S2-15 contract (`contracts.schemas.ts` and `openapi.json` at pta-back `71b2c42`, PR #25) without changes. Before switching to `api`, compare the merged `openapi.json` on back `develop` with `src/features/contracts/types/contracts.ts`.
+- **Merge order:** `CONTRIBUTING.md` asks the API to merge first. This pull request should merge after pta-back PR #25.
+- **Environment and delivery:** a new public build setting. The image declares it as a build argument with default `example`, so a deployment without it keeps sample mode. Switching to real data takes a build argument (`VITE_CONTRACTS_SOURCE=api`) and a redeploy; rollback is setting it back to `example`.
+- **Shared code:** `StatusChip` has a fourth tone. The three existing tones keep their classes and glyphs.
+- **OpenSpec archive order:** the `portal-navigation` delta is a MODIFIED of a requirement that exists only in `add-portal-navigation` and `add-sales-dashboard`, so those two must be archived before this change.
+- **Risk:** medium, as the task card says: a screen with real commercial data and no personal data. No secret is involved.
+
+## Validations executed
+
+Node v22.23.2. The outputs were observed in this branch on 2026-12-04; logs are kept outside the repository with the task evidence.
+
+- `pnpm exec openspec validate add-contracts-list --strict --no-interactive` → `Change 'add-contracts-list' is valid`.
+- `pnpm format:check` → `All matched files use Prettier code style!`.
+- `pnpm verify` (typecheck, lint, test, spec:validate, skills:check) → `Tests 858 passed (858)`, `Totals: 12 passed, 0 failed (12 items)`, `✓ 17 skills espelhadas`.
+- `pnpm test:coverage`:
+  - first run: `1 failed | 857 passed`. The failure was a 5-second timeout in `src/app/order-flow.test.tsx` (S2-03, untouched here) under coverage instrumentation;
+  - second run: `Tests 858 passed (858)`, `All files | 97.43 | 94.22 | 97.77 | 98.07`.
+- `pnpm build` → `✓ built in 1.38s`.
+- `pnpm test:e2e` → `155 passed (2.7m)`. This includes `e2e/contracts.spec.ts`: axe with no violation and no horizontal scroll at 390 and 1280 px, in light and dark.
+- `docker build --build-arg VITE_CONTRACTS_SOURCE=example .`:
+  - first run: failed with `can't find = in "\\n"`, because of a literal `\n` in the `ENV` instruction. A delivery test now covers it, and the instruction is fixed;
+  - second run: exit 0. The container answered `/health.json` 200 and `/contratos` 200.
+- TDD evidence is in the task evidence. It includes three reverted mutations, each caught by the tests: sorting by date, recomputing the situation, and fetching contracts from the no-access page.
+
+The last gate run before the final head is listed in the pull request.
+
+## Related artifacts
+
+- Proposal: `openspec/changes/add-contracts-list/proposal.md`
+- Specs: `openspec/changes/add-contracts-list/specs/contracts/spec.md`, `openspec/changes/add-contracts-list/specs/portal-navigation/spec.md`
+- Design: `openspec/changes/add-contracts-list/design.md`
+- Tasks: `openspec/changes/add-contracts-list/tasks.md`
+- Screenshots: `docs/changes/screenshots/add-contracts-list/` (390 and 1280 px, light and dark)
+- ADR: Not applicable. The change adds a feature that reads an existing API contract, a public build setting that follows the established `VITE_*_SOURCE` pattern, and a fourth status-chip tone built from existing tokens. None of these changes a durable boundary or data contract, adds a dependency or provider, or sets a security, privacy or compatibility invariant. Each is local and reversible, so no ADR trigger in `docs/adr/README.md` applies.
+
+## Usage
+
+Build with `VITE_CONTRACTS_SOURCE=example` (the default) to show labelled samples. Once the S2-15 route is deployed, build with `VITE_CONTRACTS_SOURCE=api` and redeploy; changing a runtime variable alone does not update the browser bundle. Sign in as a manager and open `Contratos`.
+
+## Implementation notes
+
+- The sample source is the stand-in server: it fixes each situation from date offsets chosen away from the 30-day boundary. A test checks it against RN-11 at several Recife instants. The page itself never compares dates.
+- The error copy follows the task card (`Tentar de novo`), while the dashboard keeps `Tentar novamente`. Both are the owner's decisions of 2026-12-04.
