@@ -1,10 +1,28 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
 
+import { parseEnvironment } from "./src/shared/lib/env/schema";
+
+/**
+ * Stops `vite build` when a public variable fails the portal's environment
+ * schema, so an invalid value is never published. It checks `config.env`, the
+ * values Vite embeds in the bundle. The dev server, the preview and the tests
+ * keep the check the portal runs when the page loads.
+ */
+function validatePublicEnvironment(): Plugin {
+  return {
+    name: "distrilux:validate-public-environment",
+    configResolved(config) {
+      if (config.command === "build") parseEnvironment(config.env);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), validatePublicEnvironment()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
