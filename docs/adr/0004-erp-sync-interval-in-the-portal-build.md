@@ -55,6 +55,6 @@ Rejected: the planned move to 30 minutes would need a code change and a review o
 
 ## References
 
-- [OpenSpec design](../../openspec/changes/erp-sync-status/design.md)
-- [ERP sync status specification](../../openspec/changes/erp-sync-status/specs/erp-sync-status/spec.md)
+- [OpenSpec design](../../openspec/changes/archive/2026-12-05-erp-sync-status/design.md)
+- [ERP sync status specification](../../openspec/changes/archive/2026-12-05-erp-sync-status/specs/erp-sync-status/spec.md)
 - [S1-14 change summary](../changes/erp-sync-status.md)

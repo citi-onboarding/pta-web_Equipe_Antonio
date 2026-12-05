@@ -72,6 +72,9 @@ for (const width of [390, 1280]) {
       await addQuantity.focus();
       await page.keyboard.press("Tab");
       await expect(add).toBeFocused();
+      // Button swallows a click while aria-disabled, and the save that just
+      // ended keeps it disabled until the mutation settles.
+      await expect(add).not.toHaveAttribute("aria-disabled", "true");
       await page.keyboard.press("Enter");
       await expect(page.getByRole("alert")).toHaveText(
         "Informe uma quantidade inteira de 1 a 9.999.",
@@ -96,9 +99,9 @@ for (const width of [390, 1280]) {
       await editQuantity.fill("3");
       await editQuantity.focus();
       await page.keyboard.press("Tab");
-      await expect(
-        page.getByRole("button", { name: "Atualizar EX-P-001" }),
-      ).toBeFocused();
+      const update = page.getByRole("button", { name: "Atualizar EX-P-001" });
+      await expect(update).toBeFocused();
+      await expect(update).not.toHaveAttribute("aria-disabled", "true");
       await page.keyboard.press("Enter");
       const summary = page.getByRole("region", { name: "Resumo do pedido" });
       await expect(summary).toContainText("R$ 30,00");
@@ -106,9 +109,9 @@ for (const width of [390, 1280]) {
       await editQuantity.focus();
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
-      await expect(
-        page.getByRole("button", { name: "Remover EX-P-001" }),
-      ).toBeFocused();
+      const remove = page.getByRole("button", { name: "Remover EX-P-001" });
+      await expect(remove).toBeFocused();
+      await expect(remove).not.toHaveAttribute("aria-disabled", "true");
       await page.keyboard.press("Enter");
       await expect(page.getByText("Nenhum item no pedido.")).toBeVisible();
       await expect(summary).toContainText("R$ 0,00");

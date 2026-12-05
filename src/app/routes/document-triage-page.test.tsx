@@ -39,7 +39,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 const notice =
   "O resultado é uma sugestão da IA. Nada foi gravado em pedido, contrato ou cliente.";
 const sampleNotice =
-  "Dados de exemplo · os resultados reais entram quando a triagem estiver ligada ao servidor";
+  "Demonstração: o arquivo escolhido não é enviado nem lido; o resultado é sempre o mesmo exemplo.";
 
 let requests: string[];
 const record = ({ request }: { request: Request }) => {

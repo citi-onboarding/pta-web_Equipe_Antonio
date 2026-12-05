@@ -9,9 +9,11 @@ import {
 export function getHistoryLoadIssues(
   client: ApiClient,
   { file, type, page }: HistoryLoadIssueFilters,
+  signal?: AbortSignal,
 ) {
   return client.request("api/v1/history-load/issues", {
     schema: historyLoadIssuesSchema,
     params: { file, type, page },
+    signal,
   });
 }

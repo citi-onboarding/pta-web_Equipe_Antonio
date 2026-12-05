@@ -5,7 +5,7 @@ status: in-progress
 owners: [Bruno Rodrigues]
 tags: [design, accessibility]
 related_adrs: [ADR-0007]
-openspec_change: openspec/changes/migrate-distrilux-identity/
+openspec_change: openspec/changes/archive/2026-12-05-migrate-distrilux-identity/
 ---
 
 # S1-I02 DistriLux web identity
@@ -53,7 +53,7 @@ The ADR evaluation identified a cross-feature visual contract and new shared fon
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/migrate-distrilux-identity/proposal.md), [design](../../openspec/changes/migrate-distrilux-identity/design.md), and [tasks](../../openspec/changes/migrate-distrilux-identity/tasks.md).
+- [Proposal](../../openspec/changes/archive/2026-12-05-migrate-distrilux-identity/proposal.md), [design](../../openspec/changes/archive/2026-12-05-migrate-distrilux-identity/design.md), and [tasks](../../openspec/changes/archive/2026-12-05-migrate-distrilux-identity/tasks.md).
 - Delta specifications: Not applicable; the change declares `skip_specs` because it preserves existing business requirements.
 - [ADR-0007](../adr/0007-distrilux-web-identity-and-system-theme.md): shared identity tokens, typography and system theme.
 

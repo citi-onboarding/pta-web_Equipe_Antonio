@@ -14,6 +14,7 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
 import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
 import { orderQueryKey } from "@/features/orders/queries/order-queries";
 
@@ -87,6 +88,11 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
           <NewOrderBlock
             customer={record}
             canCreate={role === "SELLER"}
+            notice={
+              role === "SELLER" && orderSource.kind === "api"
+                ? draftNotSentNotice
+                : null
+            }
             creating={createDraft.isPending}
             createError={
               createDraft.error

@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio]
 tags: [sales-dashboard, portal, accessibility]
 related_adrs: []
-openspec_change: openspec/changes/add-sales-dashboard/
+openspec_change: openspec/changes/archive/2026-12-05-add-sales-dashboard/
 ---
 
 # S1-17 Weekly revenue and overdue customers in the portal
@@ -68,10 +68,10 @@ Screenshots: [`screenshots/add-sales-dashboard/`](screenshots/add-sales-dashboar
 
 ## Related artifacts
 
-- Proposal: [`openspec/changes/add-sales-dashboard/proposal.md`](../../openspec/changes/add-sales-dashboard/proposal.md)
-- Specs: [`sales-dashboard`](../../openspec/changes/add-sales-dashboard/specs/sales-dashboard/spec.md), [`portal-navigation`](../../openspec/changes/add-sales-dashboard/specs/portal-navigation/spec.md)
-- Design: [`openspec/changes/add-sales-dashboard/design.md`](../../openspec/changes/add-sales-dashboard/design.md)
-- Tasks: [`openspec/changes/add-sales-dashboard/tasks.md`](../../openspec/changes/add-sales-dashboard/tasks.md)
+- Proposal: [`openspec/changes/archive/2026-12-05-add-sales-dashboard/proposal.md`](../../openspec/changes/archive/2026-12-05-add-sales-dashboard/proposal.md)
+- Specs: [`sales-dashboard`](../../openspec/changes/archive/2026-12-05-add-sales-dashboard/specs/sales-dashboard/spec.md), [`portal-navigation`](../../openspec/changes/archive/2026-12-05-add-sales-dashboard/specs/portal-navigation/spec.md)
+- Design: [`openspec/changes/archive/2026-12-05-add-sales-dashboard/design.md`](../../openspec/changes/archive/2026-12-05-add-sales-dashboard/design.md)
+- Tasks: [`openspec/changes/archive/2026-12-05-add-sales-dashboard/tasks.md`](../../openspec/changes/archive/2026-12-05-add-sales-dashboard/tasks.md)
 - ADRs: Not applicable. The change consumes the S1-16 contract without altering it, adds a reversible feature-local build switch, and keeps the session and storage rules of ADR-0002 and ADR-0003 unchanged; none of the triggers in `docs/adr/README.md` (durable boundary or data contract, significant dependency or provider, new security/privacy/compatibility invariant, recurring disagreement) is reached.
 
 ## Usage

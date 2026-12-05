@@ -17,8 +17,8 @@ export function TriageNotices({ isSample }: { isSample: boolean }) {
           role="note"
           className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
         >
-          Dados de exemplo · os resultados reais entram quando a triagem estiver
-          ligada ao servidor
+          Demonstração: o arquivo escolhido não é enviado nem lido; o resultado
+          é sempre o mesmo exemplo.
         </p>
       ) : null}
     </>

@@ -17,8 +17,11 @@ export type HistoryLoadSourceKind = "example" | "api";
 
 export type HistoryLoadSource = {
   kind: HistoryLoadSourceKind;
-  getReport(): Promise<HistoryLoadReport>;
-  getIssues(filters: HistoryLoadIssueFilters): Promise<HistoryLoadIssues>;
+  getReport(signal?: AbortSignal): Promise<HistoryLoadReport>;
+  getIssues(
+    filters: HistoryLoadIssueFilters,
+    signal?: AbortSignal,
+  ): Promise<HistoryLoadIssues>;
 };
 
 /** Real figures from the portal API, sent with the client's session token. */
@@ -27,8 +30,9 @@ export function createApiHistoryLoadSource(
 ): HistoryLoadSource {
   return {
     kind: "api",
-    getReport: () => getHistoryLoadReport(client),
-    getIssues: (filters) => getHistoryLoadIssues(client, filters),
+    getReport: (signal) => getHistoryLoadReport(client, signal),
+    getIssues: (filters, signal) =>
+      getHistoryLoadIssues(client, filters, signal),
   };
 }
 
@@ -36,8 +40,13 @@ export function createApiHistoryLoadSource(
 export function createExampleHistoryLoadSource(): HistoryLoadSource {
   return {
     kind: "example",
-    getReport: () => Promise.resolve(exampleHistoryLoadReport()),
-    getIssues: (filters) =>
-      Promise.resolve(getExampleHistoryLoadIssues(filters)),
+    async getReport(signal) {
+      signal?.throwIfAborted();
+      return exampleHistoryLoadReport();
+    },
+    async getIssues(filters, signal) {
+      signal?.throwIfAborted();
+      return getExampleHistoryLoadIssues(filters);
+    },
   };
 }

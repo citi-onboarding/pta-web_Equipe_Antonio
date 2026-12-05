@@ -80,3 +80,10 @@ describe("example history load", () => {
     expect(lines).toEqual(sorted);
   });
 });
+
+describe("example history load file names", () => {
+  it("names every sample file as an example", () => {
+    for (const file of report.files)
+      expect(file.sourceFile).toMatch(/^exemplo-/);
+  });
+});

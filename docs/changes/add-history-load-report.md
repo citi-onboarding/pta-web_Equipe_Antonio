@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio]
 tags: [history, admin, report]
 related_adrs: []
-openspec_change: openspec/changes/add-history-load-report/
+openspec_change: openspec/changes/archive/2026-12-05-add-history-load-report/
 ---
 
 # History load report page
@@ -71,11 +71,11 @@ After the review fixes of pull request 31, same day, Node 22.23.5:
 - `pnpm build`: built.
 - `pnpm test:e2e`: `155 passed (4.2m)`.
 - A temporary browser spec, not committed, confirmed that Enter on "Próxima" leaves focus on the lines heading with a visible ring.
-- Red, Green and Refactor output: [tdd-evidence](../../openspec/changes/add-history-load-report/tdd-evidence.md).
+- Red, Green and Refactor output: [tdd-evidence](../../openspec/changes/archive/2026-12-05-add-history-load-report/tdd-evidence.md).
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-history-load-report/proposal.md), [design](../../openspec/changes/add-history-load-report/design.md), [tasks](../../openspec/changes/add-history-load-report/tasks.md), [spec](../../openspec/changes/add-history-load-report/specs/history-load/spec.md).
+- [Proposal](../../openspec/changes/archive/2026-12-05-add-history-load-report/proposal.md), [design](../../openspec/changes/archive/2026-12-05-add-history-load-report/design.md), [tasks](../../openspec/changes/archive/2026-12-05-add-history-load-report/tasks.md), [spec](../../openspec/changes/archive/2026-12-05-add-history-load-report/specs/history-load/spec.md).
 - ADR evaluation: no ADR. It is a local, reversible page that follows the S1-17 source-switch pattern.
 
 ## Usage

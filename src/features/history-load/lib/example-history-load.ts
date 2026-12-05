@@ -20,7 +20,7 @@ type ExampleFile = {
 // Invented figures: small enough to read, large enough for two pages.
 const FILES: ExampleFile[] = [
   {
-    sourceFile: "Clientes - Comercial.xlsx",
+    sourceFile: "exemplo-clientes.xlsx",
     read: 129,
     problems: [
       ["discarded", "duplicate_customer", 3],
@@ -28,7 +28,7 @@ const FILES: ExampleFile[] = [
     ],
   },
   {
-    sourceFile: "Pedidos 2025-2026 - Comercial.xlsx",
+    sourceFile: "exemplo-pedidos.xlsx",
     read: 2_480,
     problems: [
       ["corrected", "date_format", 24],
@@ -38,7 +38,7 @@ const FILES: ExampleFile[] = [
     ],
   },
   {
-    sourceFile: "titulos.csv",
+    sourceFile: "exemplo-titulos.csv",
     read: 1_310,
     problems: [
       ["corrected", "money_format", 6],

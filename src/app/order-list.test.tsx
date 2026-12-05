@@ -241,7 +241,9 @@ describe("orders routes", () => {
     ).toHaveFocus();
     await user.tab();
     expect(
-      within(table).getByRole("button", { name: first.customer.companyName }),
+      within(table).getByRole("button", {
+        name: `Filtrar pedidos de ${first.customer.companyName}`,
+      }),
     ).toHaveFocus();
   });
   it("paginates at the edges and returns from detail to the same URL", async () => {
@@ -328,7 +330,7 @@ describe("orders routes", () => {
       );
       await user.click(
         await screen.findByRole("button", {
-          name: second.customer.companyName,
+          name: `Filtrar pedidos de ${second.customer.companyName}`,
         }),
       );
       await waitFor(() =>
@@ -372,7 +374,7 @@ describe("orders routes", () => {
       } else {
         await user.click(
           within(screen.getByRole("table")).getByRole("button", {
-            name: second.customer.companyName,
+            name: `Filtrar pedidos de ${second.customer.companyName}`,
           }),
         );
       }
@@ -649,6 +651,34 @@ describe("orders routes", () => {
   });
 
   it.each([
+    ["DRAFT", true],
+    ["SENDING", false],
+    ["SENT", false],
+    ["SEND_ERROR", false],
+    ["CREDIT_BLOCKED", true],
+    ["AWAITING_FINANCE", true],
+    ["APPROVED", false],
+    ["REJECTED", false],
+  ] as const)(
+    "shows today's credit on a %s order only while credit still matters (%s)",
+    async (status, shown) => {
+      server.use(
+        http.get(`${endpoint}/:id`, () =>
+          HttpResponse.json({ ...detail, status }),
+        ),
+      );
+      renderPortal("MANAGER", `/pedidos/${detail.id}`);
+      expect(await screen.findByText("Cabo de teste")).toBeVisible();
+      if (shown)
+        expect(screen.getByText("Crédito do cliente hoje")).toBeVisible();
+      else
+        expect(
+          screen.queryByText("Crédito do cliente hoje"),
+        ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
     ["MANAGER", credit],
     ["FINANCE", credit],
     ["SELLER", null],
@@ -729,4 +759,153 @@ describe("orders routes", () => {
       expect(requests).toEqual([]);
     },
   );
+});
+
+describe("draft not sent notice on the list", () => {
+  const notice =
+    "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
+
+  it("tells a seller at the top of Meus pedidos that drafts are not sent yet", async () => {
+    mockList();
+    renderPortal("SELLER", "/pedidos");
+    await screen.findByRole("table");
+    expect(screen.getByText(notice)).toBeVisible();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "does not show the notice to %s",
+    async (role) => {
+      mockList();
+      renderPortal(role, "/pedidos");
+      await screen.findByRole("table");
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not show the notice with sample orders", async () => {
+    modes.orders = "example";
+    modes.customers = "example";
+    renderPortal("SELLER", "/pedidos");
+    await screen.findByRole("table");
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+});
+
+describe("seller column", () => {
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "shows %s which seller each order belongs to",
+    async (role) => {
+      mockList();
+      renderPortal(role, "/pedidos");
+      const table = await screen.findByRole("table");
+      expect(
+        within(table).getByRole("columnheader", { name: "Vendedor" }),
+      ).toBeInTheDocument();
+      const [, firstRow, secondRow] = within(table).getAllByRole("row");
+      expect(within(firstRow).getByText(first.seller)).toBeVisible();
+      expect(within(secondRow).getByText(second.seller)).toBeVisible();
+    },
+  );
+
+  it("does not show a seller their own code in a column", async () => {
+    mockList();
+    renderPortal("SELLER", "/pedidos");
+    const table = await screen.findByRole("table");
+    expect(
+      within(table).queryByRole("columnheader", { name: "Vendedor" }),
+    ).not.toBeInTheDocument();
+    expect(within(table).queryByText(first.seller)).not.toBeInTheDocument();
+  });
+});
+
+describe("unapplied filters", () => {
+  async function typeFilters(user: ReturnType<typeof userEvent.setup>) {
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    await user.type(screen.getByLabelText("Vendedor"), "Nilo");
+  }
+
+  function expectTypedFilters() {
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
+    expect(screen.getByLabelText("Vendedor")).toHaveValue("Nilo");
+  }
+
+  it("keeps typed status and seller when a customer is chosen by search", async () => {
+    const requests = mockList();
+    mockCustomerSearch();
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await typeFilters(user);
+    await user.type(screen.getByLabelText("Buscar cliente"), "Suape");
+    await user.click(await findCustomerSuggestion(/Elétrica Suape/));
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ customer: "C0008", page: "1" }),
+    );
+    expectTypedFilters();
+  });
+
+  it("keeps typed status and seller when a customer name in the table is chosen", async () => {
+    const requests = mockList();
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    const table = await screen.findByRole("table");
+    await typeFilters(user);
+    await user.click(
+      within(table).getByRole("button", {
+        name: new RegExp(first.customer.companyName),
+      }),
+    );
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ customer: "C0007", page: "1" }),
+    );
+    expectTypedFilters();
+  });
+
+  it("keeps typed status and seller when the page changes", async () => {
+    const requests = mockList((params) =>
+      HttpResponse.json({
+        orders: [first],
+        page: Number(params.page),
+        totalPages: 3,
+      }),
+    );
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await typeFilters(user);
+    await user.click(screen.getByRole("button", { name: "Próxima" }));
+    await waitFor(() => expect(requests.at(-1)).toEqual({ page: "2" }));
+    expectTypedFilters();
+  });
+});
+
+describe("customer names filter the list", () => {
+  const hint = "Escolha o nome de um cliente para ver só os pedidos dele.";
+
+  it("says that a customer name filters and names the action", async () => {
+    mockList();
+    renderPortal("SELLER", "/pedidos");
+    const table = await screen.findByRole("table");
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(
+      within(table).getByRole("button", {
+        name: `Filtrar pedidos de ${first.customer.companyName}`,
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("does not explain customer names when there are no rows", async () => {
+    mockList((params) =>
+      HttpResponse.json({
+        orders: [],
+        page: Number(params.page),
+        totalPages: 0,
+      }),
+    );
+    renderPortal("SELLER", "/pedidos");
+    await screen.findByText("Nenhum pedido ainda");
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
 });
