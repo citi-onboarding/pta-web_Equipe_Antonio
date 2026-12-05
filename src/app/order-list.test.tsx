@@ -789,3 +789,30 @@ describe("draft not sent notice on the list", () => {
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });
+
+describe("seller column", () => {
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "shows %s which seller each order belongs to",
+    async (role) => {
+      mockList();
+      renderPortal(role, "/pedidos");
+      const table = await screen.findByRole("table");
+      expect(
+        within(table).getByRole("columnheader", { name: "Vendedor" }),
+      ).toBeInTheDocument();
+      const [, firstRow, secondRow] = within(table).getAllByRole("row");
+      expect(within(firstRow).getByText(first.seller)).toBeVisible();
+      expect(within(secondRow).getByText(second.seller)).toBeVisible();
+    },
+  );
+
+  it("does not show a seller their own code in a column", async () => {
+    mockList();
+    renderPortal("SELLER", "/pedidos");
+    const table = await screen.findByRole("table");
+    expect(
+      within(table).queryByRole("columnheader", { name: "Vendedor" }),
+    ).not.toBeInTheDocument();
+    expect(within(table).queryByText(first.seller)).not.toBeInTheDocument();
+  });
+});

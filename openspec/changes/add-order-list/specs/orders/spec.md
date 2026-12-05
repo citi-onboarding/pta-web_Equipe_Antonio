@@ -6,7 +6,7 @@ Give authenticated portal users access to the orders they can track, including s
 
 ### Requirement: List and filter visible orders
 
-The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. It SHALL preserve the list URL when returning from detail. With API orders, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel; MANAGER, FINANCE and example orders SHALL NOT show it.
+The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. It SHALL preserve the list URL when returning from detail. With API orders, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel; MANAGER, FINANCE and example orders SHALL NOT show it.
 
 #### Scenario: T01 Seller opens the list
 
@@ -19,6 +19,13 @@ The portal SHALL show orders in server order with customer, Recife date and time
 - **THEN** `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` appears above the filters
 - **WHEN** a manager or finance user opens Pedidos, or the orders are examples
 - **THEN** that notice is absent
+
+#### Scenario: T01 Seller column for teams
+
+- **WHEN** a manager or finance user opens Pedidos
+- **THEN** each row shows its seller code under a `Vendedor` column
+- **WHEN** a seller opens Meus pedidos
+- **THEN** there is no `Vendedor` column
 
 #### Scenario: T02 All order statuses
 

@@ -6,7 +6,7 @@ import { formatRecifeDateTime, parseAbsolute } from "@/shared/lib/datetime";
 import type { OrderSummary } from "../types/order";
 import { OrderStatusChip } from "./order-status-chip";
 
-const headers = ["Cliente", "Data", "Total", "Status", "Nº ERP", "Pedido"];
+const trailingHeaders = ["Data", "Total", "Status", "Nº ERP", "Pedido"];
 const cellClass = "min-w-0 break-words lg:p-2";
 const linkClass =
   "text-azul text-left font-semibold underline underline-offset-4";
@@ -15,11 +15,18 @@ export function OrdersTable({
   orders,
   listSearch,
   onCustomer,
+  showSeller = false,
 }: {
   orders: readonly OrderSummary[];
   listSearch: string;
   onCustomer: (customer: OrderSummary["customer"]) => void;
+  showSeller?: boolean;
 }) {
+  // `seller` is the seller's code, so the column only helps teams that see
+  // several sellers' orders.
+  const headers = showSeller
+    ? ["Cliente", "Vendedor", ...trailingHeaders]
+    : ["Cliente", ...trailingHeaders];
   return (
     <table
       role="table"
@@ -61,6 +68,17 @@ export function OrdersTable({
                   {order.customer.companyName}
                 </button>
               </td>
+              {showSeller ? (
+                <td role="cell" className={`col-span-2 ${cellClass}`}>
+                  <span
+                    aria-hidden="true"
+                    className="text-ink-muted block lg:hidden"
+                  >
+                    Vendedor
+                  </span>
+                  {order.seller}
+                </td>
+              ) : null}
               <td role="cell" className={`${cellClass} tabular-nums`}>
                 <span
                   aria-hidden="true"

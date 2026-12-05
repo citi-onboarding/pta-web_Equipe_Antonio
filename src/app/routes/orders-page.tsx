@@ -149,6 +149,7 @@ export function OrdersPage({ role }: { role: PortalRole }) {
               orders={list.orders}
               listSearch={location.search}
               onCustomer={selectCustomer}
+              showSeller={canFilterSeller}
             />
             <nav
               aria-label="Paginação de pedidos"
