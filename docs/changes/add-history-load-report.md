@@ -47,7 +47,7 @@ Replace the title-only "Carga do histórico" page with the administrator's repor
 ## Impact
 
 - Consumes the back S2-11 routes (`openapi.json` on the back branch `feat/s2-11-relatorio-carga`). Production keeps sample data until the back is merged and deployed and `VITE_HISTORY_LOAD_SOURCE=api` is set on Vercel (Antonio).
-- Decision D1 (Kaio, 2026-12-04): no original field values of a line are shown, because the API does not return them.
+- Decision D1 (Kaio, 2026-12-04; accepted by Antonio on 2026-12-04): no original field values of a line are shown, because the API does not return them.
 
 ## Validations executed
 
