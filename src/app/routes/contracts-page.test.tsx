@@ -1,0 +1,198 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { server } from "@/shared/testing/msw/server";
+
+import { PortalClientsContext } from "../session/portal-clients";
+import { ContractsPage } from "./contracts-page";
+
+const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+
+vi.mock("@/shared/lib/env/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
+  return {
+    env: {
+      ...actual.env,
+      get VITE_CONTRACTS_SOURCE() {
+        return mode.source;
+      },
+    },
+  };
+});
+
+const apiOrigin = "http://localhost:3001";
+const contractsUrl = `${apiOrigin}/api/v1/contracts`;
+const notice =
+  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const errorMessage = "Não foi possível carregar os contratos.";
+
+const contractList = {
+  asOf: "2026-12-04",
+  contracts: [
+    {
+      number: "CT-2",
+      customer: { code: "C-2", companyName: "Delta Lighting Ltd" },
+      endsOn: "2027-01-01",
+      noticeDeadline: "2026-12-02",
+      situation: "notice_overdue",
+      hasAmendment: true,
+    },
+    {
+      number: "CT-1",
+      customer: { code: "C-1", companyName: "Echo Cables Ltd" },
+      endsOn: "2027-03-31",
+      noticeDeadline: "2027-03-01",
+      situation: "on_track",
+      hasAmendment: false,
+    },
+  ],
+};
+
+const requested: string[] = [];
+const onRequest = ({ request }: { request: Request }) => {
+  requested.push(request.url);
+};
+
+afterEach(() => {
+  mode.source = "api";
+  server.events.removeListener("request:start", onRequest);
+  requested.length = 0;
+});
+
+function renderPage() {
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <PortalClientsContext.Provider
+        value={{
+          publicClient: createApiClient({ baseUrl: apiOrigin }),
+          protectedClient: createApiClient({
+            baseUrl: apiOrigin,
+            getAuthHeaders: () => ({ Authorization: "Bearer manager-token" }),
+          }),
+        }}
+      >
+        <ContractsPage />
+      </PortalClientsContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+
+function companyNames() {
+  return screen
+    .queryAllByRole("row")
+    .slice(1)
+    .map((row) => row.querySelector("td")?.textContent);
+}
+
+describe("ContractsPage with the API", () => {
+  it("lists the contracts from the API with the session token and no sample note", async () => {
+    const authorizations: (string | null)[] = [];
+    server.use(
+      http.get(contractsUrl, ({ request }) => {
+        authorizations.push(request.headers.get("Authorization"));
+        return HttpResponse.json(contractList);
+      }),
+    );
+
+    renderPage();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Contratos" }),
+    ).toBeVisible();
+    expect(await screen.findByText("Delta Lighting Ltd")).toBeVisible();
+    expect(companyNames()).toEqual(["Delta Lighting Ltd", "Echo Cables Ltd"]);
+    expect(screen.getByText("Aditivo")).toBeVisible();
+    expect(authorizations).toEqual(["Bearer manager-token"]);
+    expect(screen.queryByText(notice)).toBeNull();
+  });
+
+  it("shows the empty message when the API has no contract", async () => {
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({ asOf: "2026-12-04", contracts: [] }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText("Nenhum contrato cadastrado")).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows the error on a network failure, with no rows and no samples", async () => {
+    server.use(http.get(contractsUrl, () => HttpResponse.error()));
+
+    renderPage();
+
+    expect(await screen.findByText(errorMessage)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByText(notice)).toBeNull();
+  });
+
+  it("retries after a server error and then shows the list", async () => {
+    let calls = 0;
+    server.use(
+      http.get(contractsUrl, () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ title: "Unavailable" }, { status: 500 })
+          : HttpResponse.json(contractList);
+      }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(errorMessage);
+    expect(screen.queryByRole("table")).toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    );
+
+    expect(await screen.findByText("Echo Cables Ltd")).toBeVisible();
+    expect(screen.queryByText(errorMessage)).toBeNull();
+    expect(calls).toBe(2);
+  });
+
+  it("treats a response outside the contract as an error, not as rows", async () => {
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({
+          ...contractList,
+          contracts: [{ ...contractList.contracts[0], situation: "ok" }],
+        }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(errorMessage)).toBeVisible();
+    expect(screen.queryByText("Delta Lighting Ltd")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+});
+
+describe("ContractsPage with samples", () => {
+  it("shows labelled sample contracts and sends no request", async () => {
+    mode.source = "example";
+    server.events.on("request:start", onRequest);
+
+    renderPage();
+
+    expect(await screen.findByText(notice)).toBeVisible();
+    expect(await screen.findByText("Comercial Fictícia ME")).toBeVisible();
+    expect(screen.getByText("Vencido")).toBeVisible();
+    expect(requested).toEqual([]);
+  });
+});
