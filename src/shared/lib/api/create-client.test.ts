@@ -222,6 +222,62 @@ describe("createApiClient", () => {
     ).rejects.toHaveProperty("name", "AbortError");
   });
 
+  it("keeps the timeout armed until the JSON body is read", async () => {
+    // The stream ignores the abort, as a mocked or buffered body may: the
+    // client itself stops waiting when the time runs out.
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"id":'));
+          },
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 20,
+      fetch: fetchMock,
+    });
+
+    await expect(
+      client.request("users/1", { schema: userSchema }),
+    ).rejects.toMatchObject({
+      name: "TimeoutError",
+      message: "API request timed out after 20 milliseconds.",
+    });
+  }, 1_000);
+
+  it("stops the timer once the body is read", async () => {
+    vi.useFakeTimers();
+    try {
+      const onUnauthorized = vi.fn(
+        () => new Promise<void>((resolve) => setTimeout(resolve, 50)),
+      );
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        timeoutMs: 20,
+        onUnauthorized,
+        fetch: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(
+            Response.json({ title: "Expired" }, { status: 401 }),
+          ),
+      });
+
+      const promise = client
+        .request("users/1", { schema: userSchema })
+        .catch((reason: unknown) => reason);
+      await vi.advanceTimersByTimeAsync(100);
+
+      await expect(promise).resolves.toMatchObject({ status: 401 });
+      expect(onUnauthorized).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("preserves network errors and rejects absolute request URLs", async () => {
     const networkError = new TypeError("Network unavailable");
     const client = createApiClient({

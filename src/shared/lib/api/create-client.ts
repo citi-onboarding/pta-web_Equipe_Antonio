@@ -91,6 +91,24 @@ async function readResponseBody(response: Response): Promise<unknown> {
   }
 }
 
+/**
+ * Settles with the promise, or rejects with the reason of the signal once it
+ * aborts: a body whose stream ignores the abort cannot keep the caller waiting.
+ */
+function untilAborted<T>(promise: Promise<T>, signal: AbortSignal) {
+  return new Promise<T>((resolve, reject: (reason: unknown) => void) => {
+    const onAbort = () => reject(signal.reason);
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => {
+      signal.removeEventListener("abort", onAbort);
+    });
+  });
+}
+
 function errorMessage(response: Response, body: unknown): string {
   if (
     body &&
@@ -199,17 +217,38 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         signal: requestSignal.signal,
       });
 
-      return { url, response, cleanup: requestSignal.cleanup };
+      return {
+        url,
+        response,
+        signal: requestSignal.signal,
+        cleanup: requestSignal.cleanup,
+      };
     } catch (error) {
       requestSignal.cleanup();
       throw error;
     }
   }
 
-  async function readAnswer(response: Response) {
+  /**
+   * Reads the body and runs the unauthorized hook. With a `request`, its
+   * timer covers the body and stops before the hook.
+   */
+  async function readAnswer(
+    response: Response,
+    request?: { signal: AbortSignal; cleanup: () => void },
+  ) {
     const unauthorizedResponse =
       response.status === 401 ? response.clone() : null;
-    const body = await readResponseBody(response);
+    let body: unknown;
+
+    try {
+      body = await (request
+        ? untilAborted(readResponseBody(response), request.signal)
+        : readResponseBody(response));
+    } finally {
+      request?.cleanup();
+    }
+
     let unauthorizedCause: unknown;
 
     if (unauthorizedResponse && config.onUnauthorized) {
@@ -229,13 +268,13 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       options: RequestOptions<TSchema>,
     ): Promise<z.output<TSchema>> {
       const { schema, ...sendOptions } = options;
-      const { url, response, cleanup } = await send(
+      const { url, response, signal, cleanup } = await send(
         path,
         sendOptions,
         "application/json",
       );
-      cleanup();
-      const answer = await readAnswer(response);
+      // The timer stays armed until the body arrives: an answer can stall.
+      const answer = await readAnswer(response, { signal, cleanup });
 
       if (!response.ok) {
         throw apiError(url, response, answer);
