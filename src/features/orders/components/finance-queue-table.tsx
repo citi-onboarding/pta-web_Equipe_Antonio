@@ -12,6 +12,7 @@ const headers = [
   "Passou",
   "Justificativa",
   "Espera",
+  "Decisão",
 ];
 const cellClass = "min-w-0 break-words lg:p-2";
 const labelClass = "text-ink-muted block lg:hidden";
@@ -47,9 +48,12 @@ function Cell({
 export function FinanceQueueTable({
   orders,
   now,
+  decision,
 }: {
   orders: readonly FinanceQueueOrder[];
   now: Date;
+  /** The controls that decide one order, shown in its last cell. */
+  decision: (order: FinanceQueueOrder) => React.ReactNode;
 }) {
   return (
     <table
@@ -118,6 +122,9 @@ export function FinanceQueueTable({
               >
                 {formatRecifeDateTime(parseAbsolute(order.forwardedAt))}
               </time>
+            </Cell>
+            <Cell label="Decisão" wide>
+              {decision(order)}
             </Cell>
           </tr>
         ))}
