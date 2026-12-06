@@ -1291,6 +1291,84 @@ describe("order editor after the manual test", () => {
     ).toBe(true);
   });
 
+  it("announces each add, even the same product twice in a row", async () => {
+    const { writes } = serveDraft();
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    const message = "Cabo de teste adicionado ao pedido.";
+    const announcement = () =>
+      screen
+        .getAllByRole("status")
+        .find((region) => region.textContent?.trim() === message);
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      "2",
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+    await waitFor(() => expect(announcement()).toBeDefined());
+    const region = announcement();
+    const first = region?.textContent;
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Adicionado: Cabo de teste. Adicionar mais",
+      }),
+    );
+    await waitFor(() => expect(writes).toHaveLength(2));
+    await waitFor(() => expect(region?.textContent).not.toBe(first));
+    expect(region?.textContent?.trim()).toBe(message);
+    expect(announcement()).toBe(region);
+  });
+
+  it("keeps the add and remove buttons' look during a save and ignores their clicks", async () => {
+    const { writes, releases } = serveDraft([item(40)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    const added = await screen.findByRole("button", {
+      name: "Adicionado: Cabo de teste. Adicionar mais",
+    });
+    const remove = screen.getByRole("button", {
+      name: "Remover item: Cabo de teste",
+    });
+
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "5{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(screen.getByText("Salvando pedido…")).toBeVisible();
+    for (const button of [added, remove]) {
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).not.toHaveAttribute("aria-disabled");
+      expect(button).not.toHaveClass("bg-surface-alt", "text-ink-muted");
+    }
+    expect(added).toHaveClass("bg-ok-bg", "text-ok");
+    expect(remove).toHaveClass("border-line-forte", "text-ink");
+    await userEvent.click(added);
+    await userEvent.click(remove);
+    expect(writes).toHaveLength(1);
+
+    releases.shift()?.();
+    await waitFor(() => expect(remove).not.toHaveAttribute("aria-busy"));
+    expect(writes).toHaveLength(1);
+    await userEvent.click(remove);
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1]).toEqual({ items: [] });
+    releases.shift()?.();
+    expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
+  });
+
   it("saves a typed quantity on its own after a pause, without an update button", async () => {
     const { writes } = serveDraft([item(40)]);
     renderPortal("SELLER", `/pedidos/${id}`);

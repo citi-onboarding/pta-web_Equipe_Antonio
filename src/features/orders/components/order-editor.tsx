@@ -43,8 +43,9 @@ export function OrderEditor({
   error: string | null;
   addedMessage: string | null;
 }) {
+  // Locked: no edit can be saved, so the actions look unavailable. A save in
+  // progress only makes them wait, without changing their look.
   const locked = recovering || order.status !== "DRAFT";
-  const busy = saving || locked;
   return (
     <div className="grid min-w-0 gap-6">
       <Link
@@ -80,7 +81,8 @@ export function OrderEditor({
         failed={searchError}
         onRetry={onRetrySearch}
         onAdd={onAdd}
-        busy={busy}
+        busy={saving}
+        locked={locked}
         orderCodes={order.items.map((item) => item.productCode)}
         addedMessage={addedMessage}
       />
@@ -97,7 +99,7 @@ export function OrderEditor({
         items={order.items}
         onQuantity={onQuantity}
         onRemove={onRemove}
-        busy={busy}
+        busy={saving}
         locked={locked}
         failedSaves={failedSaves}
       />

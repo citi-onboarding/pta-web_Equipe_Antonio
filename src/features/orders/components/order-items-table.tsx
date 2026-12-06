@@ -22,6 +22,7 @@ function OrderItemRow({
   item: OrderItem;
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
+  /** A save is in progress: removal waits without looking unavailable. */
   busy: boolean;
   /** No edit can be saved now: the draft is being checked or was sent. */
   locked: boolean;
@@ -123,7 +124,8 @@ function OrderItemRow({
         </label>
         <Button
           variant="secondary"
-          disabled={busy}
+          disabled={locked}
+          busy={busy}
           aria-label={`Remover item: ${item.description}`}
           onClick={() => onRemove(item.productCode)}
         >

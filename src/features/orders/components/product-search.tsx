@@ -19,6 +19,7 @@ export function ProductSearch({
   onRetry,
   onAdd,
   busy,
+  locked,
   orderCodes,
   addedMessage,
 }: {
@@ -29,7 +30,10 @@ export function ProductSearch({
   failed: boolean;
   onRetry: () => void;
   onAdd: (product: Product, quantity: string) => void;
+  /** A save is in progress: adds wait without looking unavailable. */
   busy: boolean;
+  /** No add can be saved now. */
+  locked: boolean;
   /** Product codes already in the confirmed draft. */
   orderCodes: readonly string[];
   /** Announces the last confirmed add, for example `Cabo adicionado ao pedido.` */
@@ -112,7 +116,8 @@ export function ProductSearch({
                   {/* The visible text stays short; the name keeps the product. */}
                   <Button
                     variant={added ? "success" : "secondary"}
-                    disabled={busy}
+                    disabled={locked}
+                    busy={busy}
                     aria-label={
                       added
                         ? `Adicionado: ${product.description}. Adicionar mais`

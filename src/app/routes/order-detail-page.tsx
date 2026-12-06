@@ -113,7 +113,13 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   const queuedQuantities = useRef(new Map<string, number>());
   // The product whose add is being saved, announced once confirmed.
   const adding = useRef<Product | null>(null);
-  const [addedMessage, setAddedMessage] = useState<string | null>(null);
+  // Each confirmed add is announced, even the same product twice in a row:
+  // the count changes the region's text, which a repeated message would not.
+  const [added, setAdded] = useState<{ text: string; count: number } | null>(
+    null,
+  );
+  const addedMessage =
+    added === null ? null : `${added.text}${added.count % 2 ? "" : "\u00a0"}`;
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
@@ -127,8 +133,12 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       }));
       setRecovery(null);
       setInputError(null);
-      if (adding.current)
-        setAddedMessage(`${adding.current.description} adicionado ao pedido.`);
+      const product = adding.current;
+      if (product)
+        setAdded((previous) => ({
+          text: `${product.description} adicionado ao pedido.`,
+          count: (previous?.count ?? 0) + 1,
+        }));
       adding.current = null;
     },
     onError: (error) => {
