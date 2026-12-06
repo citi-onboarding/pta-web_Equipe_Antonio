@@ -20,6 +20,7 @@ import { PortalClientsContext } from "./session/portal-clients";
 const modes = vi.hoisted(() => ({
   orders: "api" as "api" | "example",
   customers: "api" as "api" | "example",
+  submission: "off" as "off" | "on",
 }));
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -31,6 +32,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       },
       get VITE_CUSTOMER_LOOKUP_SOURCE() {
         return modes.customers;
+      },
+      get VITE_ORDER_SUBMISSION() {
+        return modes.submission;
       },
     },
   };
@@ -138,6 +142,7 @@ afterEach(() => {
   sessionStorage.clear();
   modes.orders = "api";
   modes.customers = "api";
+  modes.submission = "off";
 });
 
 describe("order flow", () => {
@@ -1116,31 +1121,81 @@ describe("order flow after the manager review", () => {
   });
 });
 
-describe("removed draft not sent notice", () => {
-  const notice = /ainda não é enviado à DistriLux/;
+describe("draft not sent notice while order submission is off", () => {
+  const notice =
+    "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
 
-  it("does not tell a seller next to New order that drafts are not sent", async () => {
+  it("tells a seller next to New order that drafts are not sent yet", async () => {
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
         HttpResponse.json(customer),
       ),
     );
     renderPortal("SELLER", "/clientes/C0007");
-    const create = await screen.findByRole("button", { name: "+ Novo pedido" });
-    expect(create).not.toHaveAttribute("aria-disabled", "true");
+    await screen.findByRole("button", { name: "+ Novo pedido" });
+    expect(screen.getByText(notice)).toBeVisible();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "does not show the notice on a customer record to %s",
+    async (role) => {
+      server.use(
+        http.get(`${origin}/api/v1/customers/C0007`, () =>
+          HttpResponse.json(customer),
+        ),
+      );
+      renderPortal(role, "/clientes/C0007");
+      await screen.findByRole("button", { name: "+ Novo pedido" });
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not show the notice on a sample customer record", async () => {
+    modes.orders = "example";
+    modes.customers = "example";
+    renderPortal("SELLER", "/clientes/EX-C-9005");
+    await screen.findByRole("button", { name: "+ Novo pedido" });
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
-  it("does not say it in a server draft", async () => {
+  it("shows the notice in a server draft", async () => {
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
     );
     renderPortal("SELLER", `/pedidos/${id}`);
     await screen.findByRole("heading", { name: "Pedido em montagem" });
+    expect(screen.getByText(notice)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Enviar ao ERP" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no retry on an order that failed to send", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({ ...order([item(2)]), status: "SEND_ERROR" }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Histórico" });
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not show the notice in an order outside DRAFT", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () =>
+        HttpResponse.json({ ...order([item(2)]), status: "SENT" }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Histórico" });
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
-  it("still opens a sample draft with its sample note", async () => {
+  it("does not show the notice in a sample draft", async () => {
     modes.orders = "example";
     modes.customers = "example";
     renderPortal("SELLER", "/clientes/EX-C-9005");
@@ -1148,8 +1203,39 @@ describe("removed draft not sent notice", () => {
       await screen.findByRole("button", { name: "+ Novo pedido" }),
     );
     await screen.findByRole("heading", { name: "Pedido em montagem" });
-    expect(screen.getByRole("note")).toHaveTextContent("Dados de exemplo");
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeInTheDocument();
+  });
+
+  describe("once order submission is on", () => {
+    it("does not tell a seller on a customer record", async () => {
+      modes.submission = "on";
+      server.use(
+        http.get(`${origin}/api/v1/customers/C0007`, () =>
+          HttpResponse.json(customer),
+        ),
+      );
+      renderPortal("SELLER", "/clientes/C0007");
+      await screen.findByRole("button", { name: "+ Novo pedido" });
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    });
+
+    it("offers sending in a server draft without the notice", async () => {
+      modes.submission = "on";
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, () =>
+          HttpResponse.json(order([item(2)])),
+        ),
+      );
+      renderPortal("SELLER", `/pedidos/${id}`);
+      await screen.findByRole("heading", { name: "Pedido em montagem" });
+      expect(
+        await screen.findByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeVisible();
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    });
   });
 });
 

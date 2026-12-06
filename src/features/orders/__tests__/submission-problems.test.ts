@@ -39,7 +39,7 @@ const generic = "Não foi possível enviar o pedido.";
 const uncertain =
   "Não foi possível confirmar o envio. Confira o status antes de enviar de novo.";
 const unavailable =
-  "O envio está indisponível agora. Confira o status antes de tentar de novo.";
+  "O envio pelo portal está indisponível agora e nada foi enviado. Tente mais tarde ou envie o pedido pelo canal de sempre.";
 const changed = "O pedido mudou. Confira o status atual.";
 
 describe("submission problems", () => {

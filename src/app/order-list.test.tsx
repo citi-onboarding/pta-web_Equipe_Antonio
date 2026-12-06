@@ -20,6 +20,7 @@ import { PortalClientsContext } from "./session/portal-clients";
 const modes = vi.hoisted(() => ({
   orders: "api" as "api" | "example",
   customers: "api" as "api" | "example",
+  submission: "off" as "off" | "on",
 }));
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -31,6 +32,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       },
       get VITE_CUSTOMER_LOOKUP_SOURCE() {
         return modes.customers;
+      },
+      get VITE_ORDER_SUBMISSION() {
+        return modes.submission;
       },
     },
   };
@@ -175,6 +179,7 @@ afterEach(() => {
   sessionStorage.clear();
   modes.orders = "api";
   modes.customers = "api";
+  modes.submission = "off";
 });
 
 async function findCustomerSuggestion(name: RegExp) {
@@ -770,22 +775,41 @@ describe("orders routes", () => {
   );
 });
 
-describe("removed draft not sent notice on the list", () => {
-  const notice = /ainda não é enviado à DistriLux/;
+describe("draft not sent notice on the list while order submission is off", () => {
+  const notice =
+    "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
 
-  it("does not tell a seller that drafts are not sent", async () => {
+  it("tells a seller at the top of Meus pedidos that drafts are not sent yet", async () => {
     mockList();
+    renderPortal("SELLER", "/pedidos");
+    await screen.findByRole("table");
+    expect(screen.getByText(notice)).toBeVisible();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "does not show the notice to %s",
+    async (role) => {
+      mockList();
+      renderPortal(role, "/pedidos");
+      await screen.findByRole("table");
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not show the notice with sample orders", async () => {
+    modes.orders = "example";
+    modes.customers = "example";
     renderPortal("SELLER", "/pedidos");
     await screen.findByRole("table");
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
-  it("keeps the sample note with sample orders", async () => {
-    modes.orders = "example";
-    modes.customers = "example";
+  it("does not show the notice once order submission is on", async () => {
+    modes.submission = "on";
+    mockList();
     renderPortal("SELLER", "/pedidos");
     await screen.findByRole("table");
-    expect(screen.getByRole("note")).toHaveTextContent(/exemplo/i);
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });

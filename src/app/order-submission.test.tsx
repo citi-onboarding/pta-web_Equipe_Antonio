@@ -29,6 +29,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       ...actual.env,
       VITE_ORDERS_SOURCE: "api",
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
+      VITE_ORDER_SUBMISSION: "on",
     },
   };
 });
@@ -832,7 +833,7 @@ describe("T10 who controls sending", () => {
 });
 
 const unavailable =
-  "O envio está indisponível agora. Confira o status antes de tentar de novo.";
+  "O envio pelo portal está indisponível agora e nada foi enviado. Tente mais tarde ou envie o pedido pelo canal de sempre.";
 
 describe("T12 uncertain and unavailable answers", () => {
   it.each([

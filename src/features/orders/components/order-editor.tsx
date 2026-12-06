@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { PageHeading } from "@/shared/ui/page-heading";
 
+import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { Order, Product } from "../types/order";
 import { CreditSummary } from "./credit-summary";
 import { OrderItemsTable } from "./order-items-table";
@@ -26,6 +27,7 @@ export function OrderEditor({
   error,
   addedMessage,
   sendLocked = false,
+  notSentNotice = false,
   onUnsaved,
 }: {
   order: Order;
@@ -47,6 +49,8 @@ export function OrderEditor({
   addedMessage: string | null;
   /** No item changes while the order is being sent. */
   sendLocked?: boolean;
+  /** Sending from the portal is off: tell the seller to use the usual channel. */
+  notSentNotice?: boolean;
   onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   // Locked: no edit can be saved, so the actions look unavailable. A save in
@@ -67,6 +71,9 @@ export function OrderEditor({
         {order.customer.companyName} ·{" "}
         <span className="tabular-nums">{order.customer.code}</span>
       </p>
+      {order.status === "DRAFT" && notSentNotice ? (
+        <p>{draftNotSentNotice}</p>
+      ) : null}
       {sample ? (
         <p
           role="note"

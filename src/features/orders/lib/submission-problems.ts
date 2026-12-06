@@ -35,8 +35,10 @@ export type SubmissionProblem =
 
 const uncertainMessage =
   "Não foi possível confirmar o envio. Confira o status antes de enviar de novo.";
+// Sending is off on the server, or the ERP could not be read before sending:
+// the order stays a draft either way.
 const unavailableMessage =
-  "O envio está indisponível agora. Confira o status antes de tentar de novo.";
+  "O envio pelo portal está indisponível agora e nada foi enviado. Tente mais tarde ou envie o pedido pelo canal de sempre.";
 const orderChangedMessage = "O pedido mudou. Confira o status atual.";
 const uncertainStatuses = new Set([408, 500, 502, 504]);
 

@@ -10,6 +10,7 @@ import {
   parseOrderListFilters,
   type OrderListFilters,
 } from "@/features/orders/lib/order-list-filters";
+import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
 import { ordersListQueryOptions } from "@/features/orders/queries/order-queries";
 import type { OrderSummary } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
@@ -19,7 +20,7 @@ import { PageHeading } from "@/shared/ui/page-heading";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { navigation, navigationLabel, type PortalRole } from "../navigation";
-import { useOrdersSource } from "../orders-source";
+import { orderSubmissionEnabled, useOrdersSource } from "../orders-source";
 
 export function OrdersPage({ role }: { role: PortalRole }) {
   const source = useOrdersSource(role);
@@ -94,9 +95,11 @@ export function OrdersPage({ role }: { role: PortalRole }) {
   return (
     <div className="grid min-w-0 gap-4">
       <PageHeading title={navigationLabel(navigation.orders, role)} />
-      {source.kind === "example" && (
+      {source.kind === "example" ? (
         <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
-      )}
+      ) : role === "SELLER" && !orderSubmissionEnabled(source) ? (
+        <p>{draftNotSentNotice}</p>
+      ) : null}
       <OrdersFilters
         appliedSearch={location.search}
         statusRef={statusRef}

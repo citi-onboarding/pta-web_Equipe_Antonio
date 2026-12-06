@@ -39,7 +39,7 @@ import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 
 import { navigation, navigationLabel, type PortalRole } from "../navigation";
-import { useOrdersSource } from "../orders-source";
+import { orderSubmissionEnabled, useOrdersSource } from "../orders-source";
 
 /** The server answers 400 to an id that is not a UUID; no read can fix it. */
 function isInvalidOrderId(error: Error): boolean {
@@ -341,8 +341,10 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   }
 
   // Anyone may read a slow send again; only the seller who owns the order
-  // gets the controls, and the server decides once more.
-  const sendArea = (
+  // gets the controls, and the server decides once more. While sending from
+  // the portal is off nothing is sent, so there is nothing to show or follow.
+  const submissionOn = orderSubmissionEnabled(source);
+  const sendArea = submissionOn ? (
     <>
       <FollowUpNotice
         tooLong={followUp.send.tooLong}
@@ -359,7 +361,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         />
       ) : null}
     </>
-  );
+  ) : null;
   // Once a send from this page takes the order out of draft, the editor gives
   // way to the detail; a refusal brings the order, and the editor, back.
   const leftBySending = submission.startedHere && order.status !== "DRAFT";
@@ -398,6 +400,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         saving={mutation.isPending}
         recovering={recovering}
         sendLocked={sendBusy}
+        notSentNotice={!submissionOn}
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
         error={

@@ -60,23 +60,26 @@ Read [docs/architecture.md](docs/architecture.md) for the rules and [docs/boiler
 
 All frontend environment values are public and embedded during `vite build`:
 
-| Variable                         | Default                 | Purpose                                                                                                    |
-| -------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `VITE_APP_NAME`                  | `DistriLux Portal`      | Browser title and display name                                                                             |
-| `VITE_APP_URL`                   | `http://localhost:5173` | Public application URL                                                                                     |
-| `VITE_API_URL`                   | `http://localhost:3001` | pta-api base URL (no path)                                                                                 |
-| `VITE_ERP_SYNC_INTERVAL_MINUTES` | `60`                    | Minutes between ERP sync rounds, 1-1440                                                                    |
-| `VITE_SALES_DASHBOARD_SOURCE`    | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes                 |
-| `VITE_CUSTOMER_LOOKUP_SOURCE`    | `example`               | Customer lookup data: `example` shows labelled samples, `api` selects protected pta-api reads              |
-| `VITE_ORDERS_SOURCE`             | `api`                   | Orders: `api` uses the server. `example` shows labelled sample orders and keeps drafts for the current tab |
-| `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls              |
-| `VITE_HISTORY_LOAD_SOURCE`       | `example`               | History load report: `example` shows labelled sample data, `api` calls the ADMIN pta-api routes            |
+| Variable                         | Default                 | Purpose                                                                                                                    |
+| -------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_APP_NAME`                  | `DistriLux Portal`      | Browser title and display name                                                                                             |
+| `VITE_APP_URL`                   | `http://localhost:5173` | Public application URL                                                                                                     |
+| `VITE_API_URL`                   | `http://localhost:3001` | pta-api base URL (no path)                                                                                                 |
+| `VITE_ERP_SYNC_INTERVAL_MINUTES` | `60`                    | Minutes between ERP sync rounds, 1-1440                                                                                    |
+| `VITE_SALES_DASHBOARD_SOURCE`    | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes                                 |
+| `VITE_CUSTOMER_LOOKUP_SOURCE`    | `example`               | Customer lookup data: `example` shows labelled samples, `api` selects protected pta-api reads                              |
+| `VITE_ORDERS_SOURCE`             | `api`                   | Orders: `api` uses the server. `example` shows labelled sample orders and keeps drafts for the current tab                 |
+| `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls                              |
+| `VITE_HISTORY_LOAD_SOURCE`       | `example`               | History load report: `example` shows labelled sample data, `api` calls the ADMIN pta-api routes                            |
+| `VITE_ORDER_SUBMISSION`          | `off`                   | Sending real orders to the ERP from the portal: `off` hides it and tells sellers to use their usual channel, `on` shows it |
 
 `VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value, like an invalid URL, stops the portal at page load with `Invalid environment variables`.
 
 `VITE_CUSTOMER_LOOKUP_SOURCE` accepts only `example` and `api`. To enable real customer data after the API is deployed and session authentication is ready, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](#delivery-on-vercel)).
 
 `VITE_ORDERS_SOURCE` accepts only `api` and `example` and defaults to `api`. On `/pedidos`, customer search follows the orders source for every role, including when the customer setting is `example` and orders use the API. Customer reads in the seller draft creation flow also use the API whenever orders use the API. Sample customers and sample orders appear together only when both settings are `example`; with any other combination, orders use the API; sample drafts are for demonstration and do not survive closing the tab. API mode reads and writes on the server without falling back to samples after an error.
+
+`VITE_ORDER_SUBMISSION` accepts only `off` and `on` and defaults to `off`. It applies to real (`api`) orders only; sample orders always demonstrate sending, since nothing reaches the server. While it is `off`, `Enviar ao ERP` and `Tentar de novo` do not appear, and the editor, the customer record and Meus pedidos tell sellers that drafts are not sent to DistriLux yet. Turn it on in this order: first set `ERP_ORDER_WRITES=on` in the back-end service on Railway and confirm it is running, then set `VITE_ORDER_SUBMISSION=on` in the Vercel project (Production) and redeploy. In the opposite order the button reaches a back-end that refuses every send with 503. To turn it off, set `off` and redeploy before turning off the back-end writes.
 
 `VITE_TRIAGE_SOURCE` accepts only `example` and `api`. Real document triage in Production needs `VITE_TRIAGE_SOURCE=api` in the Vercel project and a redeploy, with the API origin listed in `connect-src` as above.
 

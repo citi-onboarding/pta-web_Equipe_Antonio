@@ -22,6 +22,11 @@ export const envSchema = z.object({
   VITE_ORDERS_SOURCE: z.enum(["example", "api"]).default("api"),
   VITE_TRIAGE_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_HISTORY_LOAD_SOURCE: z.enum(["example", "api"]).default("example"),
+  /**
+   * Sending orders to the ERP from the portal, for real (api) orders only.
+   * Stays off until the back-end accepts ERP writes (ERP_ORDER_WRITES=on).
+   */
+  VITE_ORDER_SUBMISSION: z.enum(["off", "on"]).default("off"),
 });
 
 export type Env = z.infer<typeof envSchema>;
