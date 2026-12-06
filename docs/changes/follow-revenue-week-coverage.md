@@ -52,7 +52,12 @@ Run on 2026-12-05 with Node 22 (logs in the task folder, `tasks/S2-22/`):
 - Red, page tests: 3 failed on assertions, 22 passed. Green: 59 page and feature tests passed.
 - Playwright: `e2e/sales-dashboard-coverage.spec.ts` and `e2e/sales-dashboard.spec.ts`, 13 passed. With the previous page restored, both new browser tests failed on their assertions.
 - `pnpm typecheck` and `pnpm lint` passed after each slice.
-- The full gates (`pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`) and `openspec validate follow-revenue-week-coverage --strict` are recorded in the pull request.
+- Gates on `96fdb13` with the 1280 px browser tests later committed as `616dc41`:
+  - `pnpm format:check` and `pnpm build` exited 0;
+  - `pnpm verify`: 1141 tests in 89 files passed;
+  - `pnpm test:coverage`: 97.51% of lines;
+  - `pnpm test:e2e`: 176 passed, including the four runs of `e2e/sales-dashboard-coverage.spec.ts` (390 and 1280 px, light and dark).
+- `openspec validate follow-revenue-week-coverage --strict`: `Change 'follow-revenue-week-coverage' is valid`.
 
 ## Related artifacts
 
