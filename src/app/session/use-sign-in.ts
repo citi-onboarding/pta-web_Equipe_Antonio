@@ -43,6 +43,7 @@ export function useSignIn() {
     },
     onError: (error) => {
       clearSessionToken();
+      forgetRememberedSends();
       queryClient.clear();
       setMessage(failureMessages[classifySignInFailure(error)]);
     },

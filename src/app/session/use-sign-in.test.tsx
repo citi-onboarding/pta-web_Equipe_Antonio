@@ -39,6 +39,16 @@ describe("failed sign-in with an earlier session", () => {
       owner: oldUser.email,
     });
     writeSessionToken("old-token");
+    rememberSend(
+      queryClient,
+      "0f104afd-213b-4d73-a857-d24f8c047f7a",
+      oldUser.id,
+      {
+        status: "DRAFT",
+        history: 1,
+        refusals: 0,
+      },
+    );
     server.use(
       http.post(apiOrigin + "/api/v1/auth/login", () =>
         HttpResponse.json({}, { status: 401 }),
@@ -74,6 +84,7 @@ describe("failed sign-in with an earlier session", () => {
     expect(readSessionToken()).toBeNull();
     expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
     expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
+    expect(sessionStorage.getItem("distrilux-order-sends")).toBeNull();
   });
 });
 
