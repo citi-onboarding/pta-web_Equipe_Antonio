@@ -18,12 +18,14 @@ export function OrderEditor({
   searchError,
   onRetrySearch,
   onAdd,
+  wantedQuantities,
   onQuantity,
   onRemove,
   saving,
   recovering,
   failedSaves,
   error,
+  addedMessage,
 }: {
   order: Order;
   sample: boolean;
@@ -34,14 +36,18 @@ export function OrderEditor({
   searchError: boolean;
   onRetrySearch: () => void;
   onAdd: (product: Product, quantity: string) => void;
-  onQuantity: (code: string, quantity: string) => void;
+  wantedQuantities: ReadonlyMap<string, number>;
+  onQuantity: (code: string, quantity: number) => void;
   onRemove: (code: string) => void;
   saving: boolean;
   recovering: boolean;
   failedSaves: number;
   error: string | null;
+  addedMessage: string | null;
 }) {
-  const busy = saving || recovering || order.status !== "DRAFT";
+  // Locked: no edit can be saved, so the actions look unavailable. A save in
+  // progress only makes them wait, without changing their look.
+  const locked = recovering || order.status !== "DRAFT";
   return (
     <div className="grid min-w-0 gap-6">
       <Link
@@ -77,19 +83,27 @@ export function OrderEditor({
         failed={searchError}
         onRetry={onRetrySearch}
         onAdd={onAdd}
-        busy={busy}
+        busy={saving}
+        locked={locked}
+        orderCodes={order.items.map((item) => item.productCode)}
+        addedMessage={addedMessage}
       />
       {error ? <p role="alert">{error}</p> : null}
-      {recovering ? (
-        <p role="status">Conferindo o rascunho salvo…</p>
-      ) : saving ? (
-        <p role="status">Salvando pedido…</p>
-      ) : null}
+      {/* Always mounted, so screen readers announce each save. */}
+      <p role="status" className="empty:hidden">
+        {recovering
+          ? "Conferindo o rascunho salvo…"
+          : saving
+            ? "Salvando pedido…"
+            : ""}
+      </p>
       <OrderItemsTable
         items={order.items}
+        wantedQuantities={wantedQuantities}
         onQuantity={onQuantity}
         onRemove={onRemove}
-        busy={busy}
+        busy={saving}
+        locked={locked}
         failedSaves={failedSaves}
       />
       <CreditSummary order={order} />

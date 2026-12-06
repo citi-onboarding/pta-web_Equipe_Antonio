@@ -1,5 +1,6 @@
-import { useId, useState, type Ref } from "react";
+import { useEffect, useEffectEvent, useId, useState, type Ref } from "react";
 
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { Button } from "@/shared/ui/button";
 
 import type { OrderListFilters } from "../lib/order-list-filters";
@@ -24,6 +25,9 @@ type OrdersFiltersProps = {
   onClear: () => void;
 };
 
+/** How long a typed seller waits before it filters the list. */
+export const SELLER_FILTER_DELAY_MS = 600;
+
 const fieldClass =
   "border-line-forte bg-surface text-ink min-w-0 rounded-md border px-3 py-2";
 const labelClass = "font-display text-ink-muted text-sm font-semibold";
@@ -45,43 +49,52 @@ export function OrdersFilters({
   onClear,
 }: OrdersFiltersProps) {
   const sellerListId = useId();
-  const applied = {
-    status: filters.status ?? "",
-    seller: filters.seller ?? "",
-  };
-  const [draft, setDraft] = useState({
+  const appliedSeller = filters.seller ?? "";
+  // The status applies when chosen. The seller is typed, so it applies after
+  // a pause (or Enter); until then the field keeps the text.
+  const [seller, setSeller] = useState({
     appliedSearch,
-    base: applied,
-    ...applied,
+    base: appliedSeller,
+    text: appliedSeller,
   });
-  // Follow the URL while keeping the focused control mounted. A field the
-  // user changed and has not applied keeps its value when another control
-  // (customer, page) changes the URL; untouched fields follow the URL, so
-  // back and forward still restore it.
-  if (draft.appliedSearch !== appliedSearch)
-    setDraft({
+  // Follow the URL while keeping the focused control mounted. A seller the
+  // user typed and that is not applied yet keeps its text when another
+  // control (status, customer, page) changes the URL; an untouched field
+  // follows the URL, so back and forward still restore it.
+  if (seller.appliedSearch !== appliedSearch)
+    setSeller({
       appliedSearch,
-      base: applied,
-      status:
-        draft.status === draft.base.status ? applied.status : draft.status,
-      seller:
-        draft.seller === draft.base.seller ? applied.seller : draft.seller,
+      base: appliedSeller,
+      text: seller.text === seller.base ? appliedSeller : seller.text,
     });
+
+  function applyWith(changes: { status?: string; seller?: string }) {
+    const nextStatus = orderStatusSchema.safeParse(
+      changes.status ?? filters.status ?? "",
+    ).data;
+    const sellerCode = (changes.seller ?? appliedSeller).trim();
+    onApply({
+      ...(filters.customer ? { customer: filters.customer } : {}),
+      ...(nextStatus ? { status: nextStatus } : {}),
+      ...(canFilterSeller && sellerCode ? { seller: sellerCode } : {}),
+      page: 1,
+    });
+  }
+
+  const settledSeller = useDebouncedValue(seller.text, SELLER_FILTER_DELAY_MS);
+  const applySettledSeller = useEffectEvent((text: string) => {
+    if (!canFilterSeller || text !== seller.text) return;
+    if (text.trim() === appliedSeller) return;
+    applyWith({ seller: text });
+  });
+  useEffect(() => {
+    applySettledSeller(settledSeller);
+  }, [settledSeller]);
 
   return (
     <form
       className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const nextStatus = orderStatusSchema.safeParse(draft.status).data;
-        const sellerCode = draft.seller.trim();
-        onApply({
-          ...(filters.customer ? { customer: filters.customer } : {}),
-          ...(nextStatus ? { status: nextStatus } : {}),
-          ...(canFilterSeller && sellerCode ? { seller: sellerCode } : {}),
-          page: 1,
-        });
-      }}
+      onSubmit={(event) => event.preventDefault()}
     >
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="grid min-w-0 content-start gap-2">
@@ -137,10 +150,8 @@ export function OrdersFilters({
           <select
             className={fieldClass}
             ref={statusRef}
-            value={draft.status}
-            onChange={(event) =>
-              setDraft({ ...draft, status: event.target.value })
-            }
+            value={filters.status ?? ""}
+            onChange={(event) => applyWith({ status: event.target.value })}
           >
             <option value="">Todos os status</option>
             {orderStatusSchema.options.map((value) => (
@@ -158,10 +169,17 @@ export function OrdersFilters({
               className={fieldClass}
               list={sellerListId}
               maxLength={100}
-              value={draft.seller}
+              value={seller.text}
               onChange={(event) =>
-                setDraft({ ...draft, seller: event.target.value })
+                setSeller({ ...seller, text: event.target.value })
               }
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  if (seller.text.trim() !== appliedSeller)
+                    applyWith({ seller: seller.text });
+                }
+              }}
             />
             <datalist id={sellerListId}>
               {sellers.map((name) => (
@@ -172,14 +190,11 @@ export function OrdersFilters({
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary" size="sm">
-          Aplicar filtros
-        </Button>
         <Button
           variant="secondary"
           size="sm"
           onClick={() => {
-            setDraft({ ...draft, status: "", seller: "" });
+            setSeller({ ...seller, text: "" });
             onClear();
           }}
         >
