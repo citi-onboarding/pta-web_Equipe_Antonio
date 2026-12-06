@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseAbsolute } from "@/shared/lib/datetime";
 
-const syncInstant = z
+export const syncInstant = z
   .string()
   .transform((value, context) => {
     const normalized = value

@@ -121,6 +121,7 @@ const pagesWithContent = new Set([
   "/clientes-em-atraso",
   "/triagem",
   "/carga-do-historico",
+  "/sincronizacao",
 ]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
