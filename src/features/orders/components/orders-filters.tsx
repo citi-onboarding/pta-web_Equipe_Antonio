@@ -21,11 +21,7 @@ type OrdersFiltersProps = {
   customerSearchError: boolean;
   onSearch: (text: string) => void;
   onCustomer: (customer?: CustomerChoice) => void;
-  /**
-   * Applies a change to the filters the page holds now, not to the ones of
-   * the last render, so changes made in the same instant build on each other.
-   */
-  onApply: (change: (current: OrderListFilters) => OrderListFilters) => void;
+  onApply: (filters: OrderListFilters) => void;
   onClear: () => void;
 };
 
@@ -73,17 +69,15 @@ export function OrdersFilters({
     });
 
   function applyWith(changes: { status?: string; seller?: string }) {
-    onApply((current) => {
-      const nextStatus = orderStatusSchema.safeParse(
-        changes.status ?? current.status ?? "",
-      ).data;
-      const sellerCode = (changes.seller ?? current.seller ?? "").trim();
-      return {
-        ...(current.customer ? { customer: current.customer } : {}),
-        ...(nextStatus ? { status: nextStatus } : {}),
-        ...(canFilterSeller && sellerCode ? { seller: sellerCode } : {}),
-        page: 1,
-      };
+    const nextStatus = orderStatusSchema.safeParse(
+      changes.status ?? filters.status ?? "",
+    ).data;
+    const sellerCode = (changes.seller ?? appliedSeller).trim();
+    onApply({
+      ...(filters.customer ? { customer: filters.customer } : {}),
+      ...(nextStatus ? { status: nextStatus } : {}),
+      ...(canFilterSeller && sellerCode ? { seller: sellerCode } : {}),
+      page: 1,
     });
   }
 

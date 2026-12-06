@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
@@ -60,47 +60,30 @@ export function OrdersPage({ role }: { role: PortalRole }) {
       : list?.orders.find((order) => order.customer.code === filters.customer)
           ?.customer.companyName;
 
-  // The filters as the page holds them right now. Two controls can change the
-  // address before the page renders again (a typed seller that settles as a
-  // customer is chosen); each change must build on the other, so it is made
-  // on this value and not on the filters of the last render.
-  const latest = useRef(filters);
-  const sent = useRef<string | null>(null);
-  useEffect(() => {
-    latest.current = parseOrderListFilters(params, canFilterSeller);
-    sent.current = null;
-  }, [params, canFilterSeller]);
-
-  function apply(change: (current: OrderListFilters) => OrderListFilters) {
-    const next = change(latest.current);
+  function apply(next: OrderListFilters) {
     const nextParams = orderListSearchParams(next);
-    if (nextParams.toString() === (sent.current ?? params.toString())) return;
-    sent.current = nextParams.toString();
-    latest.current = next;
-    setParams(nextParams);
+    if (nextParams.toString() !== params.toString()) setParams(nextParams);
   }
 
   function clear() {
     setCustomerChoice(undefined);
     setCustomerSearch("");
-    apply(() => ({ page: 1 }));
+    apply({ page: 1 });
   }
 
   function selectCustomer(customer?: OrderSummary["customer"]) {
     setCustomerChoice(customer);
     setCustomerSearch("");
+    const next = { ...filters, page: 1 };
+    if (customer) next.customer = customer.code;
+    else delete next.customer;
     statusRef.current?.focus();
-    apply((current) => {
-      const next = { ...current, page: 1 };
-      if (customer) next.customer = customer.code;
-      else delete next.customer;
-      return next;
-    });
+    apply(next);
   }
 
   function goToPage(page: number) {
     resultsRef.current?.focus();
-    apply((current) => ({ ...current, page }));
+    apply({ ...filters, page });
   }
 
   const forbidden =
