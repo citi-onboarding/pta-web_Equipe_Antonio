@@ -18,6 +18,7 @@ export function OrderEditor({
   searchError,
   onRetrySearch,
   onAdd,
+  wantedQuantities,
   onQuantity,
   onRemove,
   saving,
@@ -35,7 +36,8 @@ export function OrderEditor({
   searchError: boolean;
   onRetrySearch: () => void;
   onAdd: (product: Product, quantity: string) => void;
-  onQuantity: (code: string, quantity: string) => void;
+  wantedQuantities: ReadonlyMap<string, number>;
+  onQuantity: (code: string, quantity: number) => void;
   onRemove: (code: string) => void;
   saving: boolean;
   recovering: boolean;
@@ -97,6 +99,7 @@ export function OrderEditor({
       </p>
       <OrderItemsTable
         items={order.items}
+        wantedQuantities={wantedQuantities}
         onQuantity={onQuantity}
         onRemove={onRemove}
         busy={saving}

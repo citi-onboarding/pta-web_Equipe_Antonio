@@ -111,6 +111,24 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   // Quantities typed while a replacement is pending: the latest one per
   // product is sent once that replacement is confirmed.
   const queuedQuantities = useRef(new Map<string, number>());
+  // Each line's latest typed quantity that is queued or being saved and still
+  // differs from the confirmed draft. A line's field follows the confirmed
+  // quantity only when nothing is wanted for it, so a code leaves this map as
+  // soon as its quantity is confirmed, dropped or equal to the draft.
+  const [wantedQuantities, setWantedQuantities] = useState<
+    ReadonlyMap<string, number>
+  >(() => new Map());
+  function forgetWanted(settled: (code: string, quantity: number) => boolean) {
+    setWantedQuantities((previous) => {
+      const next = new Map(previous);
+      for (const [code, quantity] of previous)
+        if (settled(code, quantity)) next.delete(code);
+      return next.size === previous.size ? previous : next;
+    });
+  }
+  function rememberWanted(code: string, quantity: number) {
+    setWantedQuantities((previous) => new Map(previous).set(code, quantity));
+  }
   // The product whose add is being saved, announced once confirmed.
   const adding = useRef<Product | null>(null);
   // Each confirmed add is announced, even the same product twice in a row:
@@ -133,6 +151,14 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       }));
       setRecovery(null);
       setInputError(null);
+      const queued = new Set(queuedQuantities.current.keys());
+      forgetWanted((code, quantity) => {
+        if (queued.has(code)) return false;
+        const line = confirmed.items.find(
+          (entry) => entry.productCode === code,
+        );
+        return line === undefined || line.quantity === quantity;
+      });
       const product = adding.current;
       if (product)
         setAdded((previous) => ({
@@ -144,6 +170,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     onError: (error) => {
       // Fields return to the confirmed draft, so queued edits are dropped.
       queuedQuantities.current.clear();
+      setWantedQuantities(new Map());
       adding.current = null;
       setFailedSaves((count) => count + 1);
       const accessError = isOrderAccessError(error) ? error : null;
@@ -200,14 +227,17 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     const queued = queuedQuantities.current;
     if (queued.size === 0 || saving.current) return;
     queuedQuantities.current = new Map();
-    let changed = false;
+    const changed = new Set<string>();
     const items = currentItems().map((line) => {
       const quantity = queued.get(line.productCode);
       if (quantity === undefined || quantity === line.quantity) return line;
-      changed = true;
+      changed.add(line.productCode);
       return { ...line, quantity };
     });
-    if (changed) save(items);
+    // A queued quantity equal to the draft, or for a line no longer in it,
+    // needs no save, so its field follows the draft again.
+    const saved = changed.size > 0 && save(items);
+    forgetWanted((code) => queued.has(code) && !(saved && changed.has(code)));
   });
   useEffect(() => {
     if (!mutation.isPending) flushQueuedQuantities();
@@ -233,21 +263,18 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     }
     if (save(next.items)) adding.current = product;
   }
-  function changeQuantity(code: string, text: string) {
-    const quantity = parseQuantity(text);
-    if (quantity === null) {
-      setInputError(lineError("invalid-quantity"));
-      return;
-    }
+  function changeQuantity(code: string, quantity: number) {
     if (!canEdit || recovering || !order || order.status !== "DRAFT") return;
     if (saving.current) {
       // Saved after the pending replacement, from the draft it confirms.
       queuedQuantities.current.set(code, quantity);
+      rememberWanted(code, quantity);
       setInputError(null);
       return;
     }
     const confirmed = order.items.find((line) => line.productCode === code);
     if (confirmed?.quantity === quantity) {
+      forgetWanted((wanted) => wanted === code);
       setInputError(null);
       return;
     }
@@ -256,7 +283,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       setInputError(lineError(next.reason));
       return;
     }
-    save(next.items);
+    if (save(next.items)) rememberWanted(code, quantity);
   }
 
   if (!order) {
@@ -302,6 +329,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         searchError={searchReady && products.isError}
         onRetrySearch={() => void products.refetch()}
         onAdd={add}
+        wantedQuantities={wantedQuantities}
         onQuantity={changeQuantity}
         onRemove={(code) => save(removeLine(currentItems(), code))}
         saving={mutation.isPending}
