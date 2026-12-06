@@ -63,7 +63,7 @@ When the source returns no contract, the page SHALL show `Nenhum contrato cadast
 
 ### Requirement: A public build setting chooses sample or real contracts
 
-The portal SHALL read the public setting `VITE_CONTRACTS_SOURCE`, whose only accepted values are `example` and `api`, and SHALL use `example` when it is absent. A value outside these two SHALL stop the portal at start-up with an error that names the setting. In `example` mode `/contratos` SHALL show sample contracts with the note `Dados de exemplo · os números reais entram quando o servidor estiver pronto` and SHALL send no contracts request. In `api` mode it SHALL request `GET /api/v1/contracts` with the session token in the `Authorization` header, SHALL NOT show the note and SHALL NOT fall back to samples after a failure.
+The portal SHALL read the public setting `VITE_CONTRACTS_SOURCE`, whose only accepted values are `example` and `api`, and SHALL use `example` when it is absent. A value outside these two SHALL stop the portal at start-up with an error that names the setting. In `example` mode `/contratos` SHALL show sample contracts with the note `Contratos inventados · a lista real ainda não está ligada.` and SHALL send no contracts request. In `api` mode it SHALL request `GET /api/v1/contracts` with the session token in the `Authorization` header, SHALL NOT show the note and SHALL NOT fall back to samples after a failure.
 
 #### Scenario: The setting is absent
 

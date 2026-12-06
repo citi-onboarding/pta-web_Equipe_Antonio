@@ -26,8 +26,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 
 const apiOrigin = "http://localhost:3001";
 const contractsUrl = `${apiOrigin}/api/v1/contracts`;
-const notice =
-  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const notice = "Contratos inventados · a lista real ainda não está ligada.";
 const errorMessage = "Não foi possível carregar os contratos.";
 
 const contractList = {

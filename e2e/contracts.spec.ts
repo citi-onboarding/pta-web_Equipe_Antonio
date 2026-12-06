@@ -6,8 +6,7 @@ import { startSignedIn } from "./auth-session";
 
 // The preview build runs with VITE_CONTRACTS_SOURCE=example (playwright.config.ts),
 // so these tests see the labelled sample contracts and send no contracts request.
-const notice =
-  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const notice = "Contratos inventados · a lista real ainda não está ligada.";
 
 async function expectAccessible(page: Page) {
   const accessibility = await new AxeBuilder({ page })

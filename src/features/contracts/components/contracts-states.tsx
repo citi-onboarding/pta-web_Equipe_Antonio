@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
 
+// The notice says plainly that the contracts are invented, since a manager
+// could otherwise take them for the real list in production.
 export const SAMPLE_DATA_NOTICE =
-  "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+  "Contratos inventados · a lista real ainda não está ligada.";
 
 /** Shown whenever sample contracts are on screen. */
 export function SampleDataNotice() {
