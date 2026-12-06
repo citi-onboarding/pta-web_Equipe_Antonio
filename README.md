@@ -71,9 +71,10 @@ All frontend environment values are public and embedded during `vite build`:
 | `VITE_ORDERS_SOURCE`             | `api`                   | Orders: `api` uses the server. `example` shows labelled sample orders and keeps drafts for the current tab                 |
 | `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls                              |
 | `VITE_HISTORY_LOAD_SOURCE`       | `example`               | History load report: `example` shows labelled sample data, `api` calls the ADMIN pta-api routes                            |
+| `VITE_CONTRACTS_SOURCE`          | `example`               | Manager contracts list: `example` shows labelled samples, `api` calls `GET /api/v1/contracts`                              |
 | `VITE_ORDER_SUBMISSION`          | `off`                   | Sending real orders to the ERP from the portal: `off` hides it and tells sellers to use their usual channel, `on` shows it |
 
-`VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value, like an invalid URL, stops the portal at page load with `Invalid environment variables`.
+`VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value in any variable of this table, such as this interval typed in seconds or an invalid URL, makes `pnpm build` fail with `Invalid environment variables`, naming the variable, so it is never published. `pnpm dev` still starts and reports the same error when the page loads.
 
 `VITE_CUSTOMER_LOOKUP_SOURCE` accepts only `example` and `api`. To enable real customer data after the API is deployed and session authentication is ready, set `VITE_CUSTOMER_LOOKUP_SOURCE=api` in the Vercel project (Production) and redeploy; changing a runtime variable alone does not update the browser bundle. The API origin must also be listed in `connect-src` in `vercel.json` (see [Delivery on Vercel](#delivery-on-vercel)).
 
@@ -82,6 +83,8 @@ All frontend environment values are public and embedded during `vite build`:
 `VITE_ORDER_SUBMISSION` accepts only `off` and `on` and defaults to `off`. It applies to real (`api`) orders only; sample orders always demonstrate sending, since nothing reaches the server. While it is `off`, `Enviar ao ERP` and `Tentar de novo` do not appear, and the editor, the customer record and Meus pedidos tell sellers that drafts are not sent to DistriLux yet. Turn it on in this order: first set `ERP_ORDER_WRITES=on` in the back-end service on Railway and confirm it is running, then set `VITE_ORDER_SUBMISSION=on` in the Vercel project (Production) and redeploy. In the opposite order the button reaches a back-end that refuses every send with 503. To turn it off, set `off` and redeploy before turning off the back-end writes.
 
 `VITE_TRIAGE_SOURCE` accepts only `example` and `api`. Real document triage in Production needs `VITE_TRIAGE_SOURCE=api` in the Vercel project and a redeploy, with the API origin listed in `connect-src` as above.
+
+`VITE_CONTRACTS_SOURCE` accepts only `example` and `api` and defaults to `example`. The contracts route (pta-back S2-15) is on back `develop` (`8223132`), but production has no contracts until the back release is live and the contracts import there prints `Imported N contracts.`. Keep `example` in production until then, then switch it to `api` and redeploy; the API mode never falls back to samples after an error.
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 

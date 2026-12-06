@@ -185,8 +185,10 @@ function holdResponse() {
 }
 
 function renderDashboard() {
+  // The weekly query sets its own retry (one, none for a week without data),
+  // so its retry runs without delay here.
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   });
   const clients = {
     publicClient: createApiClient({ baseUrl: apiOrigin }),
@@ -369,25 +371,98 @@ describe("DashboardPage in api mode", () => {
     ).toBeDisabled();
   });
 
-  it("stops at the earliest week the API covers", async () => {
+  it("goes back past 2026-10-12 and shows the earlier week's figures", async () => {
     const received = serveDashboard({
       weeksByStart: {
         latest: week(
           "2026-10-19",
           "2026-10-25",
           ["2026-10-12", "2026-10-18"],
-          2_000_000,
-          1_000_000,
+          20_000_000,
+          10_000_000,
         ),
         "2026-10-12": week(
           "2026-10-12",
           "2026-10-18",
           ["2026-10-05", "2026-10-11"],
-          1_000_000,
-          0,
+          10_000_000,
+          15_230_000,
+        ),
+        "2026-10-05": week(
+          "2026-10-05",
+          "2026-10-11",
+          ["2026-09-28", "2026-10-04"],
+          15_230_000,
+          9_000_000,
         ),
       },
     });
+    renderDashboard();
+    await screen.findByText("19/10/2026 a 25/10/2026");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    );
+    await screen.findByText("12/10/2026 a 18/10/2026");
+    expect(
+      await within(region("Faturamento da semana")).findByText("R$ 100.000,00"),
+    ).toBeInTheDocument();
+
+    const previous = screen.getByRole("button", { name: "Semana anterior" });
+    expect(previous).toBeEnabled();
+    await userEvent.click(previous);
+
+    expect(
+      await screen.findByText("05/10/2026 a 11/10/2026"),
+    ).toBeInTheDocument();
+    expect(
+      await within(region("Faturamento da semana")).findByText("R$ 152.300,00"),
+    ).toBeInTheDocument();
+    expect(received.map((request) => request.url)).toContain(
+      `${weeklyUrl}?weekStart=2026-10-05`,
+    );
+  });
+
+  it("shows a week the API reports without data and stops going back", async () => {
+    const received = serveDashboard({
+      weeksByStart: {
+        latest: week(
+          "2026-10-19",
+          "2026-10-25",
+          ["2026-10-12", "2026-10-18"],
+          20_000_000,
+          10_000_000,
+        ),
+      },
+    });
+    server.use(
+      http.get(weeklyUrl, ({ request }) => {
+        received.push({ url: request.url, authorization: null });
+        return new URL(request.url).searchParams.has("weekStart")
+          ? HttpResponse.json(
+              {
+                type: "about:blank",
+                title: "Bad Request",
+                status: 400,
+                detail:
+                  "Revenue is available only for weeks that end on or after 2026-10-19.",
+                reason: "not_covered",
+              },
+              {
+                status: 400,
+                headers: { "Content-Type": "application/problem+json" },
+              },
+            )
+          : HttpResponse.json(
+              week(
+                "2026-10-19",
+                "2026-10-25",
+                ["2026-10-12", "2026-10-18"],
+                20_000_000,
+                10_000_000,
+              ),
+            );
+      }),
+    );
     renderDashboard();
     await screen.findByText("19/10/2026 a 25/10/2026");
 
@@ -395,9 +470,23 @@ describe("DashboardPage in api mode", () => {
       screen.getByRole("button", { name: "Semana anterior" }),
     );
 
+    const panel = screen.getByRole("tabpanel", { name: "Semana" });
     expect(
-      await screen.findByText("12/10/2026 a 18/10/2026"),
-    ).toBeInTheDocument();
+      await within(panel).findByText("Sem dados para esta semana"),
+    ).toHaveAttribute("role", "status");
+    expect(screen.getByText("12/10/2026 a 18/10/2026")).toBeInTheDocument();
+    expect(within(panel).queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByRole("button", { name: "Tentar novamente" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByRole("region", { name: "Faturamento da semana" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByRole("region", { name: "Por vendedor" }),
+    ).not.toBeInTheDocument();
+    expect(within(panel).queryByText("R$ 200.000,00")).not.toBeInTheDocument();
+
     const previous = screen.getByRole("button", { name: "Semana anterior" });
     expect(previous).toBeDisabled();
     await userEvent.click(previous);
@@ -405,7 +494,53 @@ describe("DashboardPage in api mode", () => {
       .map((request) => new URL(request.url).searchParams.get("weekStart"))
       .filter((value): value is string => value !== null);
     expect(weekStarts).toEqual(["2026-10-12"]);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Próxima semana" }),
+    );
+    expect(
+      await within(region("Faturamento da semana")).findByText("R$ 200.000,00"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("19/10/2026 a 25/10/2026")).toBeInTheDocument();
   });
+
+  it.each([
+    ["reason open", { status: 400, reason: "open" }],
+    ["reason not-covered", { status: 400, reason: "not-covered" }],
+    [
+      "no reason, even when the detail says the week is not covered",
+      { status: 400, detail: "not_covered: the ERP does not cover this week." },
+    ],
+  ])(
+    "shows the error state for a 400 with %s",
+    async (_label, body: JsonBodyType) => {
+      serveDashboard();
+      server.use(
+        http.get(weeklyUrl, ({ request }) =>
+          new URL(request.url).searchParams.has("weekStart")
+            ? HttpResponse.json(body, { status: 400 })
+            : HttpResponse.json(weeks.latest),
+        ),
+      );
+      renderDashboard();
+      await screen.findByText("23/11/2026 a 29/11/2026");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Semana anterior" }),
+      );
+
+      const panel = screen.getByRole("tabpanel", { name: "Semana" });
+      expect(await within(panel).findByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar os dados.",
+      );
+      expect(
+        within(panel).getByRole("button", { name: "Tentar novamente" }),
+      ).toBeInTheDocument();
+      expect(
+        within(panel).queryByText("Sem dados para esta semana"),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps the latest selection when an abandoned week answers late", async () => {
     const slow = holdResponse();
@@ -910,5 +1045,29 @@ describe("DashboardPage in example mode", () => {
     } finally {
       server.events.removeListener("request:start", record);
     }
+  });
+
+  it("stops at the first sample week after four steps back", async () => {
+    mode.source = "example";
+    renderDashboard();
+    const panel = await screen.findByRole("tabpanel", { name: "Semana" });
+    const previous = () =>
+      screen.getByRole("button", { name: "Semana anterior" });
+    await within(panel).findByRole("region", { name: "Por vendedor" });
+
+    for (let step = 0; step < 3; step += 1) {
+      await userEvent.click(previous());
+      expect(
+        await within(panel).findByRole("region", { name: "Por vendedor" }),
+      ).toBeInTheDocument();
+    }
+    expect(previous()).toBeEnabled();
+    await userEvent.click(previous());
+
+    expect(
+      await within(panel).findByText("Sem dados para esta semana"),
+    ).toBeInTheDocument();
+    expect(previous()).toBeDisabled();
+    expect(screen.getByText(notice)).toBeInTheDocument();
   });
 });

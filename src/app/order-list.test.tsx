@@ -329,14 +329,12 @@ describe("orders routes", () => {
         false,
       );
       await user.selectOptions(screen.getByLabelText("Status"), "SEND_ERROR");
-      await waitFor(
-        () =>
-          expect(requests.at(-1)).toEqual({
-            seller: "Juliana Freitas",
-            status: "SEND_ERROR",
-            page: "1",
-          }),
-        { timeout: 2000 },
+      await waitFor(() =>
+        expect(requests.at(-1)).toEqual({
+          seller: "Juliana Freitas",
+          status: "SEND_ERROR",
+          page: "1",
+        }),
       );
       expect(requests.filter((params) => params.seller !== undefined)).toEqual([
         { seller: "Juliana Freitas", status: "SEND_ERROR", page: "1" },
@@ -357,10 +355,7 @@ describe("orders routes", () => {
       expect(suggestions()).toEqual(["Juliana Freitas", "Marina Teixeira"]);
       await user.clear(screen.getByLabelText("Vendedor"));
       await user.type(screen.getByLabelText("Vendedor"), "Nilo Serafim");
-      await waitFor(
-        () => expect(requests.at(-1)?.seller).toBe("Nilo Serafim"),
-        { timeout: 2000 },
-      );
+      await waitFor(() => expect(requests.at(-1)?.seller).toBe("Nilo Serafim"));
       await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
       await waitFor(() => expect(requests.at(-1)).toEqual({ page: "1" }));
       expect(router.state.location.search).toBe("");
@@ -384,8 +379,10 @@ describe("orders routes", () => {
       await screen.findByRole("table");
       if (method === "search") {
         await user.type(screen.getByLabelText("Buscar cliente"), "Suape");
+        // Choose only after the full term was searched: on a busy machine a
+        // suggestion from a partial search could be clicked first.
+        await waitFor(() => expect(searches).toContain("Suape"));
         await user.click(await findCustomerSuggestion(/Elétrica Suape/));
-        expect(searches).toContain("Suape");
       } else {
         await user.click(
           within(screen.getByRole("table")).getByRole("button", {
@@ -461,12 +458,10 @@ describe("orders routes", () => {
     await user.click(await findCustomerSuggestion(/Oficina Cambará/));
     await user.type(screen.getByLabelText("Vendedor"), "Marina Teixeira");
     await user.selectOptions(screen.getByLabelText("Status"), "SENT");
-    await waitFor(
-      () =>
-        expect(
-          within(screen.getByRole("table")).getAllByRole("row"),
-        ).toHaveLength(2),
-      { timeout: 2000 },
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("table")).getAllByRole("row"),
+      ).toHaveLength(2),
     );
     expect(requests).toEqual([]);
     expect(searches).toEqual([]);
@@ -856,14 +851,12 @@ describe("filters applied on change", () => {
     requests: Record<string, string>[],
     expected: Record<string, string>,
   ) {
-    await waitFor(
-      () =>
-        expect(requests).toContainEqual({
-          status: "SENT",
-          seller: "Nilo",
-          ...expected,
-        }),
-      { timeout: 2000 },
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        status: "SENT",
+        seller: "Nilo",
+        ...expected,
+      }),
     );
   }
 
@@ -917,12 +910,10 @@ describe("filters applied on change", () => {
       ),
     );
     expectChosenFilters();
-    await waitFor(
-      () =>
-        expect(requests).toContainEqual(
-          expect.objectContaining({ status: "SENT", seller: "Nilo" }),
-        ),
-      { timeout: 2000 },
+    await waitFor(() =>
+      expect(requests).toContainEqual(
+        expect.objectContaining({ status: "SENT", seller: "Nilo" }),
+      ),
     );
     expectChosenFilters();
   });

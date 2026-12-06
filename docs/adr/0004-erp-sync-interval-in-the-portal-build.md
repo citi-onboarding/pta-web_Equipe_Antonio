@@ -37,7 +37,7 @@ The S1-14 card asked for a highlight once the last success is more than one hour
 - The web build and the back-end Cron are coupled by hand, across two services. A wrong order or a forgotten rebuild gives false warnings or late warnings. The deploy guide and `docs/changes/erp-sync-status.md` carry the steps.
 - With the default of 60, the warning appears 75 minutes after the last success, later than the "within one hour" of the card.
 - The limit compares the server timestamp with the browser clock; a browser clock more than 15 minutes ahead shows a false warning.
-- An empty or invalid value fails the environment check when the portal loads, not during the build, so the portal does not open. Validating `VITE_*` variables in the build is a Sprint 2 item.
+- Resolved by S2-24 (web #35): `pnpm build` fails on an empty or invalid value, naming the variable. `pnpm dev` and the tests still fail when the page loads.
 
 ## Alternatives considered
 

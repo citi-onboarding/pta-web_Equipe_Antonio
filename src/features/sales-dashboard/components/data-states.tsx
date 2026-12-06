@@ -26,6 +26,15 @@ export function LoadingState() {
   );
 }
 
+/** A week the source reports without data: not a failure, nothing to retry. */
+export function NoDataState() {
+  return (
+    <p role="status" className="text-ink-muted">
+      Sem dados para esta semana
+    </p>
+  );
+}
+
 /** A failed or invalid response: never zeros, never sample figures. */
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -47,21 +56,31 @@ type QueryLike<TData> = {
 /**
  * Error first, then data, then loading: an error hides figures loaded before
  * (for example after a 401), and a new key shows loading, never another key's data.
- * `stateClassName` wraps the loading and error states, for grid placement.
+ * With `noData`, the error is a known answer without data and shows
+ * `NoDataState` instead of the error state.
+ * `stateClassName` wraps the loading, error and no-data states, for grid placement.
  */
 export function QueryResult<TData>({
   query,
+  noData = false,
   stateClassName,
   children,
 }: {
   query: QueryLike<TData>;
+  noData?: boolean;
   stateClassName?: string;
   children: (data: TData) => ReactNode;
 }) {
   const wrap = (state: ReactNode) =>
     stateClassName ? <div className={stateClassName}>{state}</div> : state;
   if (query.isError) {
-    return wrap(<ErrorState onRetry={() => void query.refetch()} />);
+    return wrap(
+      noData ? (
+        <NoDataState />
+      ) : (
+        <ErrorState onRetry={() => void query.refetch()} />
+      ),
+    );
   }
   if (query.data !== undefined) {
     return <>{children(query.data)}</>;
