@@ -45,7 +45,10 @@ const second = {
   seller: "Nilo Serafim",
 };
 
-function renderPage(role: PortalRole = "MANAGER", path = "/clientes") {
+function renderPage(
+  role: PortalRole = "MANAGER",
+  path: string | { pathname: string; state: unknown } = "/clientes",
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } },
   });
@@ -364,7 +367,7 @@ describe("customer search page", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it("keeps the search in the list address but never in browser storage", async () => {
+  it("keeps the search in the history entry, never in the address or browser storage", async () => {
     serve({ customers: [first] });
     renderPage();
     const user = userEvent.setup();
@@ -375,7 +378,13 @@ describe("customer search page", () => {
       await screen.findByRole("link", { name: first.companyName }),
     ).toBeVisible();
     expect(screen.getByTestId("router-location")).toHaveTextContent(
-      /^\/clientes\?busca=pitanga$/,
+      /^\/clientes$/,
+    );
+    expect(screen.getByTestId("router-location")).not.toHaveTextContent(
+      "pitanga",
+    );
+    expect(screen.getByTestId("router-state")).toHaveTextContent(
+      JSON.stringify({ customerSearch: "pitanga", typedInField: true }),
     );
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
@@ -384,11 +393,25 @@ describe("customer search page", () => {
     expect(screen.getByTestId("router-location")).toHaveTextContent(
       /^\/clientes$/,
     );
+    expect(screen.getByTestId("router-state")).toHaveTextContent("null");
   });
 
-  it("fills the field from the list address and searches it", async () => {
+  it("ignores a search written in the address", async () => {
     const requests = serve({ customers: [first] });
     renderPage("SELLER", "/clientes?busca=pitanga");
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("fills the field from the history entry and searches it", async () => {
+    const requests = serve({ customers: [first] });
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "pitanga" },
+    });
 
     expect(screen.getByPlaceholderText(placeholder)).toHaveValue("pitanga");
     expect(
@@ -399,15 +422,26 @@ describe("customer search page", () => {
     ]);
   });
 
-  it("limits a search taken from the address to 100 characters", async () => {
+  it("limits a search taken from the history entry to 100 characters", async () => {
     const requests = serve({ customers: [] });
-    renderPage("SELLER", `/clientes?busca=${"a".repeat(130)}`);
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "a".repeat(130) },
+    });
     expect(screen.getByPlaceholderText(placeholder)).toHaveValue(
       "a".repeat(100),
     );
     await waitFor(() => expect(requests).toHaveLength(1));
     expect(requests[0].url).toBe(`${url}?search=${"a".repeat(100)}`);
   });
+
+  it.each([{ customerSearch: 42 }, "pitanga", null])(
+    "starts empty when the history entry holds %j",
+    (state) => {
+      renderPage("SELLER", { pathname: "/clientes", state });
+      expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
+    },
+  );
 
   it("shows the short-search hint under the field only after a pause on one character", async () => {
     vi.useFakeTimers();
@@ -447,7 +481,7 @@ describe("customer search page", () => {
       /^\/clientes\/EX-C-9001$/,
     );
     expect(screen.getByTestId("router-state")).toHaveTextContent(
-      JSON.stringify({ listSearch: "?busca=pitanga" }),
+      JSON.stringify({ customerSearch: "pitanga" }),
     );
   });
 

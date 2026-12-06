@@ -1,13 +1,13 @@
 ## RENAMED Requirements
 
 - FROM: `### Requirement: Search permitted customers without persisting search text`
-- TO: `### Requirement: Search permitted customers and keep the search in the list address`
+- TO: `### Requirement: Search permitted customers and restore the search from the tab history`
 
 ## MODIFIED Requirements
 
-### Requirement: Search permitted customers and keep the search in the list address
+### Requirement: Search permitted customers and restore the search from the tab history
 
-The portal SHALL search by name, code or CNPJ after 300 ms without another keystroke and only for trimmed text of at least two characters. The input MUST have an accessible label, accept at most 100 characters, and show `Buscar por nome, código ou CNPJ (com ou sem pontuação)` as its placeholder. The typed text SHALL be kept in the list address as the `busca` parameter, replacing the current history entry instead of adding one per keystroke, and removed from the address when the field is emptied. Opening `/clientes?busca=<text>` SHALL fill the field with that text, limited to 100 characters, and search it. Search text MUST NOT enter browser storage. `Digite ao menos 2 caracteres para buscar.` SHALL appear only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters.
+The portal SHALL search by name, code or CNPJ after 300 ms without another keystroke and only for trimmed text of at least two characters. The input MUST have an accessible label, accept at most 100 characters, and show `Buscar por nome, código ou CNPJ (com ou sem pontuação)` as its placeholder. Search text MUST NOT enter the URL or browser storage. The typed text SHALL be kept only in the state of the list's current history entry, replacing that entry instead of adding one per keystroke and cleared when the field is emptied, so it never appears in the address or in a copied link and goes away when the tab is closed. Returning to that entry, or following a record's `← Clientes` link, SHALL fill the field with that text, limited to 100 characters, and search it. A search text in the address SHALL be ignored. `Digite ao menos 2 caracteres para buscar.` SHALL appear only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters.
 
 #### Scenario: Search sends the trimmed final text
 
@@ -42,13 +42,20 @@ The portal SHALL search by name, code or CNPJ after 300 ms without another keyst
 #### Scenario: The search survives opening a record
 
 - **WHEN** a user searches `pitanga`, opens a result and returns with `← Clientes` or with the browser back button
-- **THEN** the list address is `/clientes?busca=pitanga`, the field shows `pitanga` and the results for `pitanga` are shown again
+- **THEN** the list address is exactly `/clientes`, the field shows `pitanga` and the results for `pitanga` are shown again
 - **AND** the record URL is exactly `/clientes/<code>`
+
+#### Scenario: The address never carries the search
+
+- **WHEN** a user types `pitanga`, opens a result and returns with `← Clientes`
+- **THEN** no address along the way contains `pitanga` or a search parameter
+- **AND** opening `/clientes?busca=pitanga` leaves the field empty and makes no customer request
 
 #### Scenario: Navigation stores only the customer code
 
 - **WHEN** a user searches and opens a result
-- **THEN** the record URL is exactly `/clientes/<code>`, local storage is empty and session storage holds only the existing session token, with no customer or search data
+- **THEN** the list URL has no query string and the record URL is exactly `/clientes/<code>`
+- **AND** local storage is empty and session storage holds only the existing session token, with no customer or search data
 
 #### Scenario: Typing does not pile up history entries
 
@@ -57,7 +64,7 @@ The portal SHALL search by name, code or CNPJ after 300 ms without another keyst
 
 ### Requirement: Display server credit and civil dates exactly
 
-A loaded record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `← Clientes` link SHALL return to the customer list with the search the user came from, or to `/clientes` when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
+A loaded record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `← Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
 
 #### Scenario: Customer credit and overdue title
 
@@ -76,7 +83,7 @@ A loaded record SHALL show the company name as the sole page heading, status out
 #### Scenario: Back link without a search
 
 - **WHEN** a user opens `/clientes/<code>` directly
-- **THEN** `← Clientes` points to `/clientes`
+- **THEN** `← Clientes` points to `/clientes` and following it shows an empty search
 
 #### Scenario: Available figure is never recalculated
 

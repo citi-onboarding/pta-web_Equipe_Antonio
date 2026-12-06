@@ -18,6 +18,10 @@ import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice"
 import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
 import { orderQueryKey } from "@/features/orders/queries/order-queries";
 
+import {
+  customerSearchFromState,
+  customerSearchState,
+} from "../customer-search-memory";
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { useOrdersSource } from "../orders-source";
 import { navigation } from "../navigation";
@@ -35,8 +39,8 @@ function recordErrorMessage(error: Error): string | undefined {
 export function CustomerDetailPage({ role }: { role: PortalRole }) {
   const { code } = useParams<{ code: string }>();
   const { state } = useLocation();
-  // The search the record was opened from, so the back link returns to it.
-  const listSearch: unknown = state?.listSearch;
+  // The search the record was opened from, so the back link brings it back.
+  const listSearch = customerSearchFromState(state);
   const source = useCustomerLookupSource(role);
   const orderSource = useOrdersSource();
   const cache = useQueryClient();
@@ -78,13 +82,8 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
     <div className="grid min-w-0 gap-6">
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
       <Link
-        to={{
-          pathname: navigation.customers.path,
-          search:
-            typeof listSearch === "string" && listSearch.startsWith("?")
-              ? listSearch
-              : "",
-        }}
+        to={navigation.customers.path}
+        state={customerSearchState(listSearch)}
         className="text-azul w-fit font-semibold underline underline-offset-4"
       >
         ← Clientes

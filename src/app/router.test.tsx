@@ -287,10 +287,11 @@ describe("application router", () => {
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
     const back = await screen.findByRole("link", { name: "← Clientes" });
-    expect(back).toHaveAttribute("href", "/clientes?busca=pitanga");
+    expect(back).toHaveAttribute("href", "/clientes");
 
     await user.click(back);
-    expect(router.state.location.search).toBe("?busca=pitanga");
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(router.state.location.search).toBe("");
     expect(
       screen.getByRole("searchbox", { name: "Buscar cliente" }),
     ).toHaveValue("pitanga");
@@ -304,7 +305,7 @@ describe("application router", () => {
 
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe("/clientes");
-    expect(router.state.location.search).toBe("?busca=pitanga");
+    expect(router.state.location.search).toBe("");
     expect(
       screen.getByRole("searchbox", { name: "Buscar cliente" }),
     ).toHaveValue("pitanga");
@@ -313,30 +314,68 @@ describe("application router", () => {
     ).toBeVisible();
   });
 
-  it("replaces the list address while typing instead of adding history entries", async () => {
+  it("never puts the customer search in the address while typing or opening a record", async () => {
+    const router = renderPortal(cases[0], "/clientes");
+    const user = userEvent.setup();
+    const addresses: string[] = [];
+    const stop = router.subscribe((state) => {
+      addresses.push(
+        `${state.location.pathname}${state.location.search}${state.location.hash}`,
+      );
+    });
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    stop();
+    expect(addresses.length).toBeGreaterThan(0);
+    for (const address of addresses) {
+      expect(address).not.toMatch(/pitanga|busca/i);
+    }
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("opens a record directly with a back link to the empty customer list", async () => {
+    const router = renderPortal(cases[0], "/clientes/EX-C-9001");
+    const back = await screen.findByRole("link", { name: "← Clientes" });
+    expect(back).toHaveAttribute("href", "/clientes");
+    await userEvent.click(back);
+    expect(router.state.location.state).toBeNull();
+    expect(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+    ).toHaveValue("");
+  });
+
+  it("replaces the list entry while typing instead of adding history entries", async () => {
     const router = renderPortal(cases[0], "/clientes-em-atraso");
     await act(() => router.navigate("/clientes"));
     await userEvent.type(
       await screen.findByRole("searchbox", { name: "Buscar cliente" }),
       "pitanga",
     );
-    expect(router.state.location.search).toBe("?busca=pitanga");
+    expect(router.state.location.search).toBe("");
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe("/clientes-em-atraso");
   });
 
   it("follows the menu link back to an empty customer search", async () => {
-    const router = renderPortal(cases[0], "/clientes?busca=pitanga");
+    const router = renderPortal(cases[0], "/clientes");
     const search = await screen.findByRole("searchbox", {
       name: "Buscar cliente",
     });
+    await userEvent.type(search, "pitanga");
     expect(search).toHaveValue("pitanga");
     await userEvent.click(
       within(
         screen.getByRole("navigation", { name: "Menu principal" }),
       ).getByRole("link", { name: "Clientes" }),
     );
-    expect(router.state.location.search).toBe("");
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(router.state.location.state).toBeNull();
     expect(search).toHaveValue("");
   });
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
@@ -17,6 +17,13 @@ import {
 } from "@/shared/lib/use-short-search-hint";
 import { PageHeading } from "@/shared/ui/page-heading";
 
+import {
+  MAX_CUSTOMER_SEARCH_LENGTH,
+  customerSearchFromState,
+  customerSearchState,
+  typedCustomerSearchState,
+  wasTypedInField,
+} from "../customer-search-memory";
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
@@ -26,13 +33,13 @@ function CustomerSearch({
   source,
   text,
   settledText,
-  listSearch,
+  search,
 }: {
   role: PortalRole;
   source: CustomerLookupSource;
   text: string;
   settledText: string;
-  listSearch: string;
+  search: string;
 }) {
   // The last term that answered: its results stay on screen while a newer
   // search is pending. Only the term is kept; the data stays in the query cache.
@@ -83,35 +90,26 @@ function CustomerSearch({
         <CustomerResultsList
           customers={data.customers}
           showSeller={role !== "SELLER"}
-          linkState={{ listSearch }}
+          linkState={customerSearchState(search)}
         />
       </div>
     </div>
   );
 }
 
-const SEARCH_PARAM = "busca";
-const MAX_SEARCH_LENGTH = 100;
-
-function listSearchFor(text: string): string {
-  return text ? `?${new URLSearchParams({ [SEARCH_PARAM]: text })}` : "";
-}
-
 export function CustomersPage({ role }: { role: PortalRole }) {
-  // The list address keeps the search, so a record's back link and the
-  // browser back button return to it. The field owns the text while typing;
-  // an address change it did not make (the menu link, a pasted address)
-  // replaces the text.
-  const [params, setParams] = useSearchParams();
-  const addressSearch = (params.get(SEARCH_PARAM) ?? "").slice(
-    0,
-    MAX_SEARCH_LENGTH,
-  );
-  const [search, setSearch] = useState(addressSearch);
-  const [writtenSearch, setWrittenSearch] = useState(addressSearch);
-  if (addressSearch !== writtenSearch) {
-    setWrittenSearch(addressSearch);
-    setSearch(addressSearch);
+  // The search is remembered in the state of the list's history entry, so a
+  // record's back link and the browser back button return to it while the
+  // address stays /clientes. The field owns the text while typing; a
+  // navigation it did not make (the menu link, the back link) replaces it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const rememberedSearch = customerSearchFromState(location.state);
+  const [search, setSearch] = useState(rememberedSearch);
+  const [seenEntry, setSeenEntry] = useState(location.key);
+  if (location.key !== seenEntry) {
+    setSeenEntry(location.key);
+    if (!wasTypedInField(location.state)) setSearch(rememberedSearch);
   }
   const debouncedSearch = useDebouncedValue(search, 300);
   const source = useCustomerLookupSource(role);
@@ -120,16 +118,10 @@ export function CustomersPage({ role }: { role: PortalRole }) {
 
   function changeSearch(text: string) {
     setSearch(text);
-    setWrittenSearch(text);
     // One history entry for the list, whatever is typed.
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (text) next.set(SEARCH_PARAM, text);
-        else next.delete(SEARCH_PARAM);
-        return next;
-      },
-      { replace: true },
+    void navigate(
+      { pathname: location.pathname },
+      { replace: true, state: typedCustomerSearchState(text) },
     );
   }
 
@@ -152,7 +144,7 @@ export function CustomersPage({ role }: { role: PortalRole }) {
         <input
           id="customer-search"
           type="search"
-          maxLength={MAX_SEARCH_LENGTH}
+          maxLength={MAX_CUSTOMER_SEARCH_LENGTH}
           value={search}
           aria-describedby={showHint ? "customer-search-hint" : undefined}
           onChange={(event) => changeSearch(event.currentTarget.value)}
@@ -170,7 +162,7 @@ export function CustomersPage({ role }: { role: PortalRole }) {
           source={source}
           text={trimmedSearch}
           settledText={debouncedSearch.trim()}
-          listSearch={listSearchFor(search)}
+          search={search}
         />
       )}
     </div>
