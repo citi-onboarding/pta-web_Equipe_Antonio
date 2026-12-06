@@ -249,6 +249,49 @@ describe("createApiClient", () => {
     });
   }, 1_000);
 
+  it("ends the session on a 401 whose body stalls", async () => {
+    const onUnauthorized = vi.fn();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 20,
+      onUnauthorized,
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          new Response(new ReadableStream<Uint8Array>(), { status: 401 }),
+        ),
+    });
+
+    await expect(
+      client.request("users/1", { schema: userSchema }),
+    ).rejects.toHaveProperty("name", "TimeoutError");
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+  }, 1_000);
+
+  it("stops reading the body when the caller aborts", async () => {
+    const controller = new AbortController();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi.fn<typeof fetch>().mockImplementation(() => {
+        queueMicrotask(() =>
+          controller.abort(new DOMException("Cancelled", "AbortError")),
+        );
+        return Promise.resolve(
+          new Response(new ReadableStream<Uint8Array>(), {
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }),
+    });
+
+    await expect(
+      client.request("users/1", {
+        schema: userSchema,
+        signal: controller.signal,
+      }),
+    ).rejects.toHaveProperty("name", "AbortError");
+  }, 1_000);
+
   it("stops the timer once the body is read", async () => {
     vi.useFakeTimers();
     try {

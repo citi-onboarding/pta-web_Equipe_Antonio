@@ -240,24 +240,30 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     const unauthorizedResponse =
       response.status === 401 ? response.clone() : null;
     let body: unknown;
-
-    try {
-      body = await (request
-        ? untilAborted(readResponseBody(response), request.signal)
-        : readResponseBody(response));
-    } finally {
-      request?.cleanup();
-    }
-
     let unauthorizedCause: unknown;
-
-    if (unauthorizedResponse && config.onUnauthorized) {
+    const runUnauthorizedHook = async () => {
+      if (!unauthorizedResponse || !config.onUnauthorized) return;
       try {
         await config.onUnauthorized(unauthorizedResponse);
       } catch (error) {
         unauthorizedCause = error;
       }
+    };
+
+    try {
+      body = await (request
+        ? untilAborted(readResponseBody(response), request.signal)
+        : readResponseBody(response));
+    } catch (error) {
+      // A 401 ends the session even when its body never arrives.
+      request?.cleanup();
+      await runUnauthorizedHook();
+      throw error;
+    } finally {
+      request?.cleanup();
     }
+
+    await runUnauthorizedHook();
 
     return { body, unauthorizedCause };
   }
