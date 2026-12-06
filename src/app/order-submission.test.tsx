@@ -1350,6 +1350,7 @@ describe("T04 locks before sending", () => {
 
 describe("leaving with a quantity not saved yet", () => {
   const leaving = "Ainda estamos salvando o pedido.";
+  const notSaved = "Uma quantidade alterada ainda não foi salva.";
 
   it("waits for the save and then leaves", async () => {
     const api = serve();
@@ -1389,12 +1390,13 @@ describe("leaving with a quantity not saved yet", () => {
     await typeQuantity(user, "0");
 
     await act(() => router.navigate("/pedidos"));
-    expect(screen.getByText(leaving)).toBeVisible();
+    expect(screen.getByText(notSaved)).toBeVisible();
+    expect(screen.queryByText(leaving)).not.toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Continuar no pedido" }),
     );
     expect(router.state.location.pathname).toBe(`/pedidos/${id}`);
-    expect(screen.queryByText(leaving)).not.toBeInTheDocument();
+    expect(screen.queryByText(notSaved)).not.toBeInTheDocument();
 
     await act(() => router.navigate("/pedidos"));
     await user.click(screen.getByRole("button", { name: "Sair sem salvar" }));

@@ -407,6 +407,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     <>
       {blocker.state === "blocked" ? (
         <LeaveWhileSavingNotice
+          saving={wantedQuantities.size > 0 || mutation.isPending}
           onStay={() => blocker.reset()}
           onLeave={() => blocker.proceed()}
         />

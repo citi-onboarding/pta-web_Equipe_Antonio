@@ -2,7 +2,7 @@
 
 ### Requirement: Leaving waits for a pending quantity
 
-When the seller leaves a draft for another page while a quantity field differs from its confirmed quantity, or a typed quantity is queued or being saved, the portal SHALL stay on the draft and show `Ainda estamos salvando o pedido.` with `Continuar no pedido` and `Sair sem salvar`, and move focus to that notice. It SHALL leave on its own once nothing is pending. `Continuar no pedido` SHALL stay on the draft and `Sair sem salvar` SHALL leave at once. With nothing pending, leaving SHALL not be held. No browser dialog SHALL be used.
+When the seller leaves a draft for another page while a quantity field differs from its confirmed quantity, or a typed quantity is queued or being saved, the portal SHALL stay on the draft and show `Ainda estamos salvando o pedido.` while a quantity is queued or being saved, or else `Uma quantidade alterada ainda não foi salva.`, with `Continuar no pedido` and `Sair sem salvar`, and move focus to that notice. It SHALL leave on its own once nothing is pending. `Continuar no pedido` SHALL stay on the draft and `Sair sem salvar` SHALL leave at once. With nothing pending, leaving SHALL not be held. No browser dialog SHALL be used.
 
 #### Scenario: Leave during a save
 
@@ -12,7 +12,7 @@ When the seller leaves a draft for another page while a quantity field differs f
 #### Scenario: Stay or leave without saving
 
 - **WHEN** a field shows 0 and the seller goes to Meus pedidos
-- **THEN** the notice appears; `Continuar no pedido` keeps the draft and `Sair sem salvar` opens Meus pedidos
+- **THEN** `Uma quantidade alterada ainda não foi salva.` appears; `Continuar no pedido` keeps the draft and `Sair sem salvar` opens Meus pedidos
 
 ### Requirement: A seller sends a draft to the ERP
 

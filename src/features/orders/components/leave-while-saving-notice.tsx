@@ -10,9 +10,12 @@ import { OrderNotice } from "./order-notice";
  * may stay or leave without it.
  */
 export function LeaveWhileSavingNotice({
+  saving,
   onStay,
   onLeave,
 }: {
+  /** A quantity is queued or being saved; otherwise a field is not saved. */
+  saving: boolean;
   onStay: () => void;
   onLeave: () => void;
 }) {
@@ -23,11 +26,22 @@ export function LeaveWhileSavingNotice({
   return (
     <div ref={region} tabIndex={-1} className="grid min-w-0 gap-3">
       <OrderNotice tone="warn" role="alert">
-        <p>Ainda estamos salvando o pedido.</p>
-        <p className="font-normal">
-          A página sai assim que a quantidade alterada for salva. Se sair agora,
-          ela pode não ficar salva.
-        </p>
+        {saving ? (
+          <>
+            <p>Ainda estamos salvando o pedido.</p>
+            <p className="font-normal">
+              A página sai assim que a quantidade alterada for salva. Se sair
+              agora, ela pode não ficar salva.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>Uma quantidade alterada ainda não foi salva.</p>
+            <p className="font-normal">
+              Corrija a quantidade para salvar, ou saia sem salvar.
+            </p>
+          </>
+        )}
       </OrderNotice>
       <div className="flex flex-wrap gap-3">
         <Button variant="secondary" onClick={onStay}>
