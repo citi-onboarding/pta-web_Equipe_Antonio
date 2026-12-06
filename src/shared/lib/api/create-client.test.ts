@@ -74,6 +74,40 @@ describe("createApiClient", () => {
     });
   });
 
+  it("keeps the response headers on ApiError", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json(
+            { type: "conflict" },
+            { status: 409, headers: { "Order-Price-Quote": "quote-1" } },
+          ),
+        ),
+    });
+
+    const error: unknown = await client
+      .request("orders/1/submit", { method: "POST", schema: z.unknown() })
+      .catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).headers?.get("Order-Price-Quote")).toBe(
+      "quote-1",
+    );
+  });
+
+  it("gives an ApiError built without headers an empty set", () => {
+    const error = new ApiError("Not found.", {
+      status: 404,
+      url: "https://api.example.com/users/404",
+      body: undefined,
+    });
+
+    expect(error.headers).toBeInstanceOf(Headers);
+    expect([...error.headers]).toEqual([]);
+  });
+
   it("preserves non-JSON bodies and uses a status fallback message", async () => {
     const client = createApiClient({
       baseUrl: "https://api.example.com/",
@@ -186,6 +220,105 @@ describe("createApiClient", () => {
         signal: controller.signal,
       }),
     ).rejects.toHaveProperty("name", "AbortError");
+  });
+
+  it("keeps the timeout armed until the JSON body is read", async () => {
+    // The stream ignores the abort, as a mocked or buffered body may: the
+    // client itself stops waiting when the time runs out.
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"id":'));
+          },
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 20,
+      fetch: fetchMock,
+    });
+
+    await expect(
+      client.request("users/1", { schema: userSchema }),
+    ).rejects.toMatchObject({
+      name: "TimeoutError",
+      message: "API request timed out after 20 milliseconds.",
+    });
+  }, 1_000);
+
+  it("ends the session on a 401 whose body stalls", async () => {
+    const onUnauthorized = vi.fn();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 20,
+      onUnauthorized,
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          new Response(new ReadableStream<Uint8Array>(), { status: 401 }),
+        ),
+    });
+
+    await expect(
+      client.request("users/1", { schema: userSchema }),
+    ).rejects.toHaveProperty("name", "TimeoutError");
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+  }, 1_000);
+
+  it("stops reading the body when the caller aborts", async () => {
+    const controller = new AbortController();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi.fn<typeof fetch>().mockImplementation(() => {
+        queueMicrotask(() =>
+          controller.abort(new DOMException("Cancelled", "AbortError")),
+        );
+        return Promise.resolve(
+          new Response(new ReadableStream<Uint8Array>(), {
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }),
+    });
+
+    await expect(
+      client.request("users/1", {
+        schema: userSchema,
+        signal: controller.signal,
+      }),
+    ).rejects.toHaveProperty("name", "AbortError");
+  }, 1_000);
+
+  it("stops the timer once the body is read", async () => {
+    vi.useFakeTimers();
+    try {
+      const onUnauthorized = vi.fn(
+        () => new Promise<void>((resolve) => setTimeout(resolve, 50)),
+      );
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        timeoutMs: 20,
+        onUnauthorized,
+        fetch: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(
+            Response.json({ title: "Expired" }, { status: 401 }),
+          ),
+      });
+
+      const promise = client
+        .request("users/1", { schema: userSchema })
+        .catch((reason: unknown) => reason);
+      await vi.advanceTimersByTimeAsync(100);
+
+      await expect(promise).resolves.toMatchObject({ status: 401 });
+      expect(onUnauthorized).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("preserves network errors and rejects absolute request URLs", async () => {
@@ -334,6 +467,24 @@ describe("createApiClient requestBlob", () => {
     },
   );
 
+  it("keeps the response headers on a refused download", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json({}, { status: 429, headers: { "Retry-After": "60" } }),
+        ),
+    });
+
+    const error: unknown = await client
+      .requestBlob("documents/1/file")
+      .catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).headers?.get("Retry-After")).toBe("60");
+  });
+
   it("rejects absolute request URLs without sending anything", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const client = createApiClient({
@@ -373,4 +524,76 @@ describe("createApiClient requestBlob", () => {
       client.requestBlob("documents/1/file", { timeoutMs: 20 }),
     ).rejects.toHaveProperty("name", "TimeoutError");
   }, 1_000);
+
+  it("gives up on a file whose body ignores the abort", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode("%PDF-"));
+            },
+          }),
+          { headers: { "Content-Type": "application/pdf" } },
+        ),
+      ),
+    });
+
+    await expect(
+      client.requestBlob("documents/1/file", { timeoutMs: 20 }),
+    ).rejects.toMatchObject({
+      name: "TimeoutError",
+      message: "API request timed out after 20 milliseconds.",
+    });
+  }, 1_000);
+
+  it("ends the session on a refused file whose 401 body stalls", async () => {
+    const onUnauthorized = vi.fn();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 20,
+      onUnauthorized,
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          new Response(new ReadableStream<Uint8Array>(), { status: 401 }),
+        ),
+    });
+
+    await expect(client.requestBlob("documents/1/file")).rejects.toHaveProperty(
+      "name",
+      "TimeoutError",
+    );
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+  }, 1_000);
+
+  it("leaves a slow unauthorized hook outside the timer of a file", async () => {
+    vi.useFakeTimers();
+    try {
+      const onUnauthorized = vi.fn(
+        () => new Promise<void>((resolve) => setTimeout(resolve, 50)),
+      );
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        timeoutMs: 20,
+        onUnauthorized,
+        fetch: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(
+            Response.json({ title: "Expired" }, { status: 401 }),
+          ),
+      });
+
+      const promise = client
+        .requestBlob("documents/1/file")
+        .catch((reason: unknown) => reason);
+      await vi.advanceTimersByTimeAsync(100);
+
+      await expect(promise).resolves.toMatchObject({ status: 401 });
+      expect(onUnauthorized).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

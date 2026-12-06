@@ -105,6 +105,8 @@ export function CustomerDetailPage({
           <NewOrderBlock
             customer={record}
             canCreate={role === "SELLER"}
+            // The record does not say whether the server sends orders (only
+            // the order detail does), so real orders keep the notice here.
             notice={
               role === "SELLER" && orderSource.kind === "api"
                 ? draftNotSentNotice

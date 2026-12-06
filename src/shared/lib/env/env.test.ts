@@ -19,6 +19,7 @@ describe("environment", () => {
       VITE_ORDERS_SOURCE: "api",
       VITE_TRIAGE_SOURCE: "example",
       VITE_HISTORY_LOAD_SOURCE: "example",
+      VITE_CONTRACTS_SOURCE: "example",
     });
   });
 
@@ -34,6 +35,7 @@ describe("environment", () => {
         VITE_ORDERS_SOURCE: "example",
         VITE_TRIAGE_SOURCE: "api",
         VITE_HISTORY_LOAD_SOURCE: "api",
+        VITE_CONTRACTS_SOURCE: "api",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -45,6 +47,7 @@ describe("environment", () => {
       VITE_ORDERS_SOURCE: "example",
       VITE_TRIAGE_SOURCE: "api",
       VITE_HISTORY_LOAD_SOURCE: "api",
+      VITE_CONTRACTS_SOURCE: "api",
     });
   });
 
@@ -82,6 +85,18 @@ describe("environment", () => {
       parseEnvironment({ VITE_ERP_SYNC_INTERVAL_MINUTES: minutes }),
     ).toThrow("Invalid environment variables");
   });
+
+  // A value above one day, such as seconds typed as minutes, says what to type.
+  it.each(["1441", "3600"])(
+    "rejects the ERP sync interval %s with the whole-minutes message",
+    (minutes) => {
+      expect(() =>
+        parseEnvironment({ VITE_ERP_SYNC_INTERVAL_MINUTES: minutes }),
+      ).toThrow(
+        "Use a positive whole number of minutes, up to 1440 (one day).",
+      );
+    },
+  );
 
   it("rejects an unknown sales dashboard source, naming the setting", () => {
     expect(() =>
@@ -128,6 +143,29 @@ describe("environment", () => {
     );
   });
 
+  it("defaults the contracts list to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_CONTRACTS_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_CONTRACTS_SOURCE", "example");
+  });
+
+  it.each(["example", "api"])("accepts the contracts source %s", (source) => {
+    expect(parseEnvironment({ VITE_CONTRACTS_SOURCE: source })).toHaveProperty(
+      "VITE_CONTRACTS_SOURCE",
+      source,
+    );
+  });
+
+  it.each(["real", "", "API"])(
+    "rejects the contracts source %j, naming the setting",
+    (source) => {
+      expect(() => parseEnvironment({ VITE_CONTRACTS_SOURCE: source })).toThrow(
+        "VITE_CONTRACTS_SOURCE",
+      );
+    },
+  );
   it("defaults document triage to labelled examples", () => {
     expect(parseEnvironment({})).toHaveProperty(
       "VITE_TRIAGE_SOURCE",

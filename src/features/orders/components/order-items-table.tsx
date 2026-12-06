@@ -19,6 +19,8 @@ function OrderItemRow({
   busy,
   locked,
   failedSaves,
+  refused,
+  onUnsaved,
 }: {
   item: OrderItem;
   /** The quantity the page still has to save for this line, if any. */
@@ -30,6 +32,9 @@ function OrderItemRow({
   /** No edit can be saved now: the draft is being checked or was sent. */
   locked: boolean;
   failedSaves: number;
+  /** The ERP refused this product in the last send. */
+  refused: boolean;
+  onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -75,6 +80,20 @@ function OrderItemRow({
     latestCommit.current = commit;
   });
 
+  // The send stays locked while this field differs from the confirmed
+  // quantity. This runs after the effect above has decided whether the field
+  // follows the confirmation, so a queued 7 keeps the lock over a confirmed 5.
+  useEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    onUnsaved(item.productCode, parseQuantity(field.value) !== item.quantity);
+  }, [item.productCode, item.quantity, wanted, failedSaves, onUnsaved]);
+  // A removed line takes its unsaved field with it.
+  useEffect(
+    () => () => onUnsaved(item.productCode, false),
+    [item.productCode, onUnsaved],
+  );
+
   return (
     <li className="border-line grid min-w-0 gap-3 border-b pb-4 last:border-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -85,8 +104,15 @@ function OrderItemRow({
             {formatCents(item.unitPriceCents)} por unidade
           </p>
         </div>
-        {item.needsReview ? (
-          <StatusChip tone="warn" label="Para revisão" />
+        {item.needsReview || refused ? (
+          <div className="flex flex-wrap gap-2">
+            {refused ? (
+              <StatusChip tone="bad" label="Recusado pelo ERP" />
+            ) : null}
+            {item.needsReview ? (
+              <StatusChip tone="warn" label="Para revisão" />
+            ) : null}
+          </div>
         ) : null}
       </div>
       <p className="tabular-nums">
@@ -109,6 +135,10 @@ function OrderItemRow({
             aria-describedby={invalid ? errorId : undefined}
             onChange={(event) => {
               if (locked) return;
+              onUnsaved(
+                item.productCode,
+                parseQuantity(event.currentTarget.value) !== item.quantity,
+              );
               if (parseQuantity(event.currentTarget.value) !== null)
                 setInvalid(false);
               clearTimeout(timer.current);
@@ -156,6 +186,8 @@ export function OrderItemsTable({
   busy,
   locked,
   failedSaves,
+  refusedCodes = [],
+  onUnsaved,
 }: {
   items: OrderItem[];
   /** Quantities typed and not confirmed yet, by product code. */
@@ -165,6 +197,9 @@ export function OrderItemsTable({
   busy: boolean;
   locked: boolean;
   failedSaves: number;
+  /** Products the ERP refused in the last send. */
+  refusedCodes?: readonly string[];
+  onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const removing = useRef<string | null>(null);
@@ -192,6 +227,8 @@ export function OrderItemsTable({
                 busy={busy}
                 locked={locked}
                 failedSaves={failedSaves}
+                refused={refusedCodes.includes(item.productCode)}
+                onUnsaved={onUnsaved}
                 onQuantity={onQuantity}
                 onRemove={(code) => {
                   removing.current = code;

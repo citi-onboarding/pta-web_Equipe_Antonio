@@ -5,9 +5,13 @@ import { ApiError } from "@/shared/lib/api/errors";
 import { createOrder } from "./create-order";
 import { getOrder } from "./get-order";
 import { exampleOrders, exampleSeller } from "./example-orders";
+import { retryExample, submitExample } from "./example-sending";
+import { createExampleStore } from "./example-store";
 import { listOrders } from "./list-orders";
 import type { OrderListFilters } from "../lib/order-list-filters";
+import { retryOrder } from "./retry-order";
 import { searchProducts } from "./search-products";
+import { submitOrder } from "./submit-order";
 import { updateOrderItems } from "./update-order-items";
 import {
   orderDetailSchema,
@@ -23,6 +27,7 @@ import type {
   Product,
   ProductSearch,
 } from "../types/order";
+import type { OrderSent } from "../types/order-submission";
 
 import type { OrderItemInput } from "./update-order-items";
 
@@ -39,6 +44,8 @@ export type OrderSource = {
   ): Promise<OrderList>;
   replaceItems(id: string, items: OrderItemInput[]): Promise<Order>;
   searchProducts(search: string): Promise<ProductSearch>;
+  submit(id: string, priceQuote?: string): Promise<OrderSent>;
+  retry(id: string): Promise<OrderSent>;
 };
 
 export function createApiOrderSource(client: ApiClient): OrderSource {
@@ -49,6 +56,8 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     listOrders: (filters, signal) => listOrders(client, filters, signal),
     replaceItems: (id, items) => updateOrderItems(client, id, items),
     searchProducts: (search) => searchProducts(client, search),
+    submit: (id, priceQuote) => submitOrder(client, id, priceQuote),
+    retry: (id) => retryOrder(client, id),
   };
 }
 
@@ -88,7 +97,6 @@ function normalize(text: string) {
     .toLowerCase();
 }
 
-const exampleDraftKey = ["orders", "example", "tab", "drafts"] as const;
 const examplePageSize = 20;
 const exampleWriteSchema = orderDetailSchema.extend({
   credit: orderSchema.shape.credit,
@@ -98,13 +106,7 @@ export function createExampleOrderSource(
   cache: QueryClient,
   role: OrderStatusChange["changedBy"]["role"] = "SELLER",
 ): OrderSource {
-  const key = (id: string) => ["orders", "example", id];
-  // Draft records and the draft index belong to the same tab cache.
-  cache.setQueryDefaults(["orders", "example"], { gcTime: Infinity });
-  const draftIds = () => cache.getQueryData<string[]>(exampleDraftKey) ?? [];
-  const readDraft = (id: string) => cache.getQueryData<OrderDetail>(key(id));
-  const storeDraft = (order: Order & Pick<OrderDetail, "history">) =>
-    cache.setQueryData<typeof order>(key(order.id), order) ?? order;
+  const store = createExampleStore(cache);
   const canRead = (seller: string) =>
     role === "MANAGER" ||
     role === "FINANCE" ||
@@ -113,9 +115,11 @@ export function createExampleOrderSource(
     const seed = exampleOrders.find((entry) => entry.summary.id === id);
     if (seed) {
       if (!canRead(seed.summary.seller)) throw notFound(id);
-      return seed.detail;
+      return store.readSeed(seed);
     }
-    const order = draftIds().includes(id) ? readDraft(id) : undefined;
+    const order = store.draftIds().includes(id)
+      ? store.readDraft(id)
+      : undefined;
     if (!order || !canRead(exampleSeller)) throw notFound(id);
     return order;
   };
@@ -145,13 +149,9 @@ export function createExampleOrderSource(
           availableCents: customer?.availableCents ?? 3_200_000,
           exceedsCents: 0,
         },
+        submissionEnabled: true,
       });
-      const stored = storeDraft(order);
-      cache.setQueryData<string[]>(exampleDraftKey, (ids) => [
-        ...(ids ?? []),
-        id,
-      ]);
-      return stored;
+      return store.addDraft(order);
     },
     async getOrder(id) {
       return read(id);
@@ -164,9 +164,16 @@ export function createExampleOrderSource(
           body: undefined,
         });
       }
-      const rows = exampleOrders.map(({ summary }) => summary);
-      for (const id of draftIds()) {
-        const draft = readDraft(id);
+      const rows = exampleOrders.map((seed): OrderSummary => {
+        const {
+          status,
+          totalCents,
+          erpOrderNumber = null,
+        } = store.readSeed(seed);
+        return { ...seed.summary, status, totalCents, erpOrderNumber };
+      });
+      for (const id of store.draftIds()) {
+        const draft = store.readDraft(id);
         const firstChange = draft?.history[0];
         if (!draft || !firstChange) continue;
         const row: OrderSummary = {
@@ -176,7 +183,7 @@ export function createExampleOrderSource(
           totalCents: draft.totalCents,
           seller: exampleSeller,
           createdAt: firstChange.changedAt,
-          erpOrderNumber: null,
+          erpOrderNumber: draft.erpOrderNumber ?? null,
         };
         rows.push(row);
       }
@@ -241,7 +248,13 @@ export function createExampleOrderSource(
           ),
         },
       });
-      return storeDraft(next);
+      return store.storeDraft(next);
+    },
+    async submit(id, priceQuote) {
+      return submitExample(read(id), priceQuote, store.write, store.nextNumber);
+    },
+    async retry(id) {
+      return retryExample(read(id), store.write, store.nextNumber);
     },
     async searchProducts(search) {
       const text = normalize(search.trim());

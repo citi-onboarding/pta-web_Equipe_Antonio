@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Lets a seller assemble and revisit an order draft with the server's products, prices and credit position before a separate submission flow, and gives authenticated portal users access to the orders they can track, including status history and current credit when available.
+Lets a seller assemble and revisit an order draft with the server's products, prices and credit position and send it to the ERP, and gives authenticated portal users access to the orders they can track, including status history and current credit when available.
 
 ## Requirements
 
 ### Requirement: A seller starts and revisits a draft
 
-The portal SHALL let a seller start one draft from an eligible customer record and open it at `/pedidos/:id`. It MUST read the saved draft from the server on a later visit. The route SHALL be unavailable to visitors and ADMIN without requesting order data. MANAGER and FINANCE SHALL be allowed to read visible orders. The editor SHALL be titled `Pedido em montagem` only while the order is a draft; an order in any other status SHALL be titled `Pedido`. An editor already open when the order leaves `DRAFT` SHALL show the notice that assembly has ended. A direct visit SHALL show the read-only detail.
+The portal SHALL let a seller start one draft from an eligible customer record and open it at `/pedidos/:id`. It MUST read the saved draft from the server on a later visit. The route SHALL be unavailable to visitors and ADMIN without requesting order data. MANAGER and FINANCE SHALL be allowed to read visible orders. The editor SHALL be titled `Pedido em montagem` only while the order is a draft; an order in any other status SHALL be titled `Pedido`. An editor already open when the order leaves `DRAFT` SHALL show the notice that assembly has ended, except after a send or retry started on that page, when the portal SHALL show the read-only detail without that notice and SHALL bring the editor back, with the refusal visible, if the order returns to `DRAFT`. A direct visit SHALL show the read-only detail.
 
 #### Scenario: Start and revisit a draft
 
@@ -35,7 +35,7 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 
 - **WHEN** a seller opens an order whose status is not `DRAFT`, for instance `SENT`
 - **THEN** the read-only detail is titled `Pedido` and the assembly notice is absent
-- **WHEN** an open editor learns that the order has left `DRAFT`
+- **WHEN** an open editor learns that the order has left `DRAFT` without a send started on that page
 - **THEN** the title is `Pedido` and `Este pedido não está mais em montagem.` appears
 
 #### Scenario: Restricted route
@@ -44,6 +44,13 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 - **THEN** no order request is sent and the existing sign-in or no-access view appears
 - **WHEN** MANAGER or FINANCE opens a visible order at `/pedidos/:id`
 - **THEN** the order is read and the read-only detail appears
+
+#### Scenario: Editor after a send from the same page
+
+- **WHEN** a send started on the page takes the order out of `DRAFT`
+- **THEN** the read-only detail appears without `Este pedido não está mais em montagem.`
+- **WHEN** the order returns to `DRAFT` because the ERP refused it
+- **THEN** the editor appears again and the refusal stays visible
 
 ### Requirement: Search products and edit quantities without sending prices
 
@@ -157,11 +164,11 @@ The portal SHALL show the confirmed total and current available credit together 
 
 ### Requirement: Errors do not expose or invent an order
 
-Failed or malformed order reads MUST show no order details. Forbidden and missing drafts SHALL have distinct messages. An address whose id is not a valid order id, and a read the server refuses as invalid (400), SHALL show the missing-draft message without a retry action; an invalid id MUST NOT be requested. Other read failures SHALL have a retry action. A failed replacement MUST NOT claim unsaved changes were saved or retry the mutation automatically. A refused replacement SHALL preserve the last confirmed draft where access still allows it. After any failed replacement, every line quantity field SHALL show the confirmed quantity again; a quantity the editor rejects before writing SHALL stay in its field for correction. When a replacement has an uncertain outcome, another edit MUST wait for a confirmed read.
+Failed or malformed order reads MUST show no order details, with one exception: while a send is being followed, while the last confirmed status is `SENDING`, or after a send started on the page, a read that fails with a network error, a timeout, 408, 429 or a 5xx SHALL keep the last confirmed order on screen with `Não foi possível atualizar o status.` and an `Atualizar status` control. Forbidden and missing drafts SHALL have distinct messages. An address whose id is not a valid order id, and a read the server refuses as invalid (400), SHALL show the missing-draft message without a retry action; an invalid id MUST NOT be requested. Other read failures SHALL have a retry action. A failed replacement MUST NOT claim unsaved changes were saved or retry the mutation automatically. A refused replacement SHALL preserve the last confirmed draft where access still allows it. After any failed replacement, every line quantity field SHALL show the confirmed quantity again; a quantity the editor rejects before writing SHALL stay in its field for correction. When a replacement has an uncertain outcome, another edit MUST wait for a confirmed read.
 
 #### Scenario: Forbidden, missing and malformed reads
 
-- **WHEN** a draft read returns 400, 403, 404, 500 or a successful response outside the contract
+- **WHEN** the first read of a draft returns 400, 403, 404, 500 or a successful response outside the contract
 - **THEN** no private order fields appear; 403 shows the forbidden message, 400 and 404 show `Pedido não encontrado.` without a retry action, while 500 and malformed responses have a retry action
 
 #### Scenario: Address with an invalid order id
@@ -197,16 +204,39 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 - **THEN** the editor warns the seller, keeps the last confirmed draft visible while requesting the current draft, and rejects further edits until a read succeeds
 - **AND** the next replacement uses the items returned by that read, preserving any change that the server saved
 
+#### Scenario: T13 Failed read while a send is followed
+
+- **WHEN** a read of an order being sent fails with 500 or a network error
+- **THEN** the last confirmed order stays on screen with `Não foi possível atualizar o status.` and `Atualizar status`, and the order keeps being read
+- **WHEN** such a read answers 403 or a response outside the contract
+- **THEN** the order is hidden as for any other read
+
 ### Requirement: Explicit sample and API sources
 
-`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab. Until the portal submits orders, API mode SHALL tell the seller, as plain text and not as a note, `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` in the editor while the order is a draft and next to `+ Novo pedido` on the customer record; example mode, orders outside `DRAFT`, and MANAGER or FINANCE users SHALL NOT see it.
+`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab. Only the server SHALL decide whether API orders are sent: sending SHALL be on for an API order only when its detail carries `submissionEnabled` `true`; `false`, or no `submissionEnabled` as from a server that does not send it yet, SHALL mean off. A saved item replacement, whose answer does not carry it, SHALL keep the value of the last read. Example orders SHALL carry `submissionEnabled` `true` and always demonstrate sending, since nothing reaches the server. While sending is off for an API order, the portal SHALL offer no send, confirm or retry control and no send follow-up, and SHALL tell the seller, as plain text and not as a note, `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` in the editor while the order is a draft. The customer record does not carry `submissionEnabled`, so for API orders it SHALL show the seller the same text next to `+ Novo pedido` whatever the server does with orders. Orders outside `DRAFT`, and MANAGER or FINANCE users SHALL NOT see it. While the detail says sending is on, that text SHALL NOT appear in the editor and sending SHALL follow the requirements below.
 
-#### Scenario: Drafts are not sent yet
+#### Scenario: Drafts are not sent while the server does not send orders
 
-- **WHEN** a seller opens a customer record or a draft in API mode
-- **THEN** the not-sent notice appears next to `+ Novo pedido` and in the draft editor
-- **WHEN** the order is outside `DRAFT`, the source is `example`, or a manager or finance user opens the customer record
+- **WHEN** a seller in API mode opens a draft whose detail has `submissionEnabled` `false` or no `submissionEnabled`
+- **THEN** the not-sent notice appears in the draft editor, and neither `Enviar ao ERP` nor `Tentar de novo` appears, also on an order in `SEND_ERROR`
+- **WHEN** a seller in API mode opens a customer record
+- **THEN** the not-sent notice appears next to `+ Novo pedido`, whatever the server does with orders
+- **WHEN** the order is outside `DRAFT`, or a manager or finance user opens the customer record
 - **THEN** the not-sent notice is absent
+
+#### Scenario: T17 Order submission on
+
+- **WHEN** a seller in API mode opens a draft whose detail has `submissionEnabled` `true`
+- **THEN** the editor shows no text saying that the draft is not yet sent to DistriLux and offers `Enviar ao ERP`, and an order in `SEND_ERROR` offers `Tentar de novo`
+- **WHEN** the seller then saves an item change, whose answer does not carry `submissionEnabled`
+- **THEN** the draft still offers `Enviar ao ERP`
+- **WHEN** the orders are examples
+- **THEN** the sample draft offers `Enviar ao ERP` without the not-sent notice
+
+#### Scenario: Order submission flag outside the contract
+
+- **WHEN** the order detail carries a `submissionEnabled` that is not `true` or `false`
+- **THEN** the response is outside the contract and the order is not shown
 
 #### Scenario: Source selection
 
@@ -254,19 +284,19 @@ The editor SHALL have labelled controls, text alongside status colors, keyboard 
 
 ### Requirement: List and filter visible orders
 
-The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. Each customer name SHALL be a button named `Filtrar pedidos de {cliente}`, and a plain-text line above the rows SHALL read `Escolha o nome de um cliente para ver só os pedidos dele.` only while rows are shown. It SHALL preserve the list URL when returning from detail. With API orders, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel; MANAGER, FINANCE and example orders SHALL NOT show it.
+The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. Each customer name SHALL be a button named `Filtrar pedidos de {cliente}`, and a plain-text line above the rows SHALL read `Escolha o nome de um cliente para ver só os pedidos dele.` only while rows are shown. It SHALL preserve the list URL when returning from detail. With API orders, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel, since the list does not carry `submissionEnabled`; MANAGER, FINANCE and example orders SHALL NOT show it.
+
+#### Scenario: T01 Drafts are not sent while order submission is off
+
+- **WHEN** a seller opens Meus pedidos with API orders and order submission off
+- **THEN** `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` appears above the filters
+- **WHEN** a manager or finance user opens Pedidos, the orders are examples, or order submission is on
+- **THEN** that notice is absent
 
 #### Scenario: T01 Seller opens the list
 
 - **WHEN** a seller opens the list with a sent order followed by an order awaiting finance
 - **THEN** Meus pedidos shows both in that order with their date, total, status and ERP number availability
-
-#### Scenario: T01 Drafts are not sent yet
-
-- **WHEN** a seller opens Meus pedidos with API orders
-- **THEN** `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` appears above the filters
-- **WHEN** a manager or finance user opens Pedidos, or the orders are examples
-- **THEN** that notice is absent
 
 #### Scenario: T01 Seller column for teams
 
@@ -423,3 +453,212 @@ On Meus pedidos and Pedidos, choosing a status SHALL apply it at once, and typin
 
 - **WHEN** a user applies a status, then another, and goes back
 - **THEN** the URL, the `Status` field and the rows return to the first status
+
+### Requirement: Leaving waits for a pending quantity
+
+When the seller leaves a draft for another page while a quantity field differs from its confirmed quantity, or a typed quantity is queued or being saved, the portal SHALL stay on the draft and show `Ainda estamos salvando o pedido.` while a quantity is queued or being saved, or else `Uma quantidade alterada ainda não foi salva.`, with `Continuar no pedido` and `Sair sem salvar`, and move focus to that notice. It SHALL leave on its own once nothing is pending. `Continuar no pedido` SHALL stay on the draft and `Sair sem salvar` SHALL leave at once. With nothing pending, leaving SHALL not be held. No browser dialog SHALL be used.
+
+#### Scenario: Leave during a save
+
+- **WHEN** 60 is being saved and the seller goes to Meus pedidos
+- **THEN** the draft stays with the notice and, once 60 is confirmed, Meus pedidos opens
+
+#### Scenario: Stay or leave without saving
+
+- **WHEN** a field shows 0 and the seller goes to Meus pedidos
+- **THEN** `Uma quantidade alterada ainda não foi salva.` appears; `Continuar no pedido` keeps the draft and `Sair sem salvar` opens Meus pedidos
+
+### Requirement: A seller sends a draft to the ERP
+
+The portal SHALL offer `Enviar ao ERP` on the seller's draft and send nothing but the order identity, plus the confirmed price quote when confirming changed prices. The control MUST be locked from the first activation until an answer, also after leaving and reopening the order in the same tab. It SHALL be locked with `Adicione um item para enviar.` on an empty draft and while items are being recovered. While items are being saved it SHALL wait, keeping its look and ignoring activations. With `Aguarde salvar ou corrija as quantidades alteradas antes de enviar.`, it SHALL be locked while any quantity field differs from its confirmed quantity, waiting to be saved or invalid, and while a typed quantity is queued or being saved and not confirmed yet; this lock SHALL also apply to confirming prices. While a send runs, `Enviando…` SHALL show and no item SHALL be added, changed or removed. A send MAY take 90 seconds, reading its answer included, before the portal gives up waiting. A successful answer SHALL show `Enviado ao ERP · nº N`; the number SHALL stay visible on that page and after reopening the order in the same tab even when later reads carry no number. After a reload, the portal SHALL show the number the server returns with the order, or `Enviado ao ERP` when it returns none. When the answer says the ERP applied other prices, the portal SHALL also show `O ERP aplicou preços diferentes dos confirmados. O pedido mostra os valores do ERP.`
+
+#### Scenario: T01 Slow successful send
+
+- **WHEN** a seller activates `Enviar ao ERP` and the server answers 15 seconds later with number 70001
+- **THEN** one request without price quote was sent, `Enviando…` showed with item controls locked, and `Enviado ao ERP · nº 70001` appears in the read-only detail
+- **AND** the number stays when later reads have no number, also after leaving and reopening the order
+
+#### Scenario: T02 Answers are validated
+
+- **WHEN** a successful send answer lacks a positive order number or does not say whether values changed
+- **THEN** it is treated as an unconfirmed send
+- **WHEN** the order detail carries or omits the ERP number and the ownership flag
+- **THEN** the order is shown
+
+#### Scenario: T03 Repeated activation
+
+- **WHEN** send, confirm or retry is activated twice by mouse or keyboard, or the seller leaves and reopens the order before the answer
+- **THEN** exactly one request was sent and the control is never usable meanwhile
+
+#### Scenario: T04 Locks before sending
+
+- **WHEN** the draft is empty, a replacement is in flight or unconfirmed, or a quantity field shows 60 or 0 over a saved 40
+- **THEN** sending is locked or waits with the matching explanation and nothing is sent
+- **WHEN** the field is restored to 40, or 600 ms later 60 is saved and confirmed
+- **THEN** sending is unlocked
+- **WHEN** 7 is typed while 5 is being saved
+- **THEN** sending stays locked until 7 is confirmed
+- **WHEN** Enter is pressed in an unchanged field
+- **THEN** sending stays unlocked
+
+#### Scenario: T19 ERP applied other prices
+
+- **WHEN** a successful answer says values changed
+- **THEN** the sent text and the changed-prices text appear over the values read again
+- **WHEN** it says values did not change
+- **THEN** only the sent text appears
+
+### Requirement: A blocked send shows its reason
+
+When the server blocks a send only for credit, the portal SHALL show `Bloqueado por crédito: disponível R$ A · pedido R$ T · passou R$ E` with the server's figures. For other sets of reasons it SHALL show `Envio bloqueado` with one line per reason: `Acima do limite: disponível R$ A · pedido R$ T · passou R$ E`, `O cliente tem título vencido.`, `O cliente está inativo no ERP.`, `O cliente está bloqueado no ERP.` or `O cliente não foi encontrado no ERP.`, with figures only for the credit limit. The notice SHALL disappear when items change or a new send starts. A `CREDIT_BLOCKED` order opened later SHALL show `Bloqueado por crédito no envio. Crédito de hoje, sem os pedidos em trânsito: disponível R$ A · pedido R$ T · passou R$ E` from the current credit, without the last part when nothing exceeds it, and its credit card SHALL add `O bloqueio usou o crédito do momento do envio.`, since today's credit leaves out orders in transit and may show more than the total. No control to forward the order to finance SHALL exist.
+
+#### Scenario: T05 Blocked by credit
+
+- **WHEN** a send is blocked only for credit with available 2500000, total 2680000 and excess 180000 cents
+- **THEN** the alert reads `Bloqueado por crédito: disponível R$ 25.000,00 · pedido R$ 26.800,00 · passou R$ 1.800,00` and no send or forward control exists
+- **WHEN** a `CREDIT_BLOCKED` order is loaded with that available amount and excess
+- **THEN** it reads `Bloqueado por crédito no envio. Crédito de hoje, sem os pedidos em trânsito: disponível R$ 25.000,00 · pedido R$ 26.800,00 · passou R$ 1.800,00`
+- **WHEN** available is 3000000 and nothing exceeds it
+- **THEN** it reads `Bloqueado por crédito no envio. Crédito de hoje, sem os pedidos em trânsito: disponível R$ 30.000,00 · pedido R$ 26.800,00` and the credit card adds `O bloqueio usou o crédito do momento do envio.`
+
+#### Scenario: T08 Other block reasons
+
+- **WHEN** a send is blocked for overdue receivables, an inactive, blocked or missing customer, or the credit limit together with another reason
+- **THEN** each reason shows its own text, figures appear only for the credit limit, the draft stays editable and the notice disappears after an item change or a new send
+
+### Requirement: Changed prices are confirmed inside the page
+
+When the server reports changed prices with a quote, the portal SHALL list each changed item with description, code and `R$ old → R$ new`, then `Novo total: R$ …`, and replace `Enviar ao ERP` with `Confirmar preços e enviar`. Focus SHALL move to the review heading. Nothing SHALL be sent until the seller confirms; no browser dialog SHALL be used. Confirming SHALL send that quote. A second price conflict SHALL replace the figures and the quote; an item change, a new send or leaving the page SHALL discard them. A price conflict without a quote SHALL be treated as an unknown refusal.
+
+#### Scenario: T06 Review and confirm
+
+- **WHEN** a send reports P00012 changing from 1890 to 1940 cents
+- **THEN** `R$ 18,90 → R$ 19,40` and the new total appear with focus on the review heading, and nothing else is sent
+- **WHEN** the seller activates `Confirmar preços e enviar`
+- **THEN** one request carries that quote and the confirmation, and the order ends as sent with its number, with focus on the result
+- **WHEN** the answer is another price conflict
+- **THEN** the new figures appear and the next confirmation uses the new quote
+- **WHEN** an item changes while the review is open
+- **THEN** the review is discarded
+
+### Requirement: Send failures and refusals can be understood and retried
+
+A failed delivery SHALL be shown by the order status read afterwards: `Erro de envio` with `Tentar de novo`, or `Enviando…`. For 30 seconds after the last history entry into `SEND_ERROR`, and never longer than 30 seconds from when the page shows it, `Tentar de novo` SHALL be unavailable with `Aguarde alguns segundos para tentar de novo.`; only the screen changes when the wait ends. A retry SHALL happen only on activation. When the ERP refuses the order, the portal SHALL show the reason the server provides, once, keep the draft editable and mark each line whose product the refusal names with `Recusado pelo ERP` until the items change; a draft whose last history entry records that refusal SHALL show `Última recusa do ERP:` followed by the reason. A retry refused because the customer cannot buy SHALL show `Não dá para reenviar agora` with one line per reason, without figures, keeping `Tentar de novo`. A retry refused as already being sent while the order is still `SEND_ERROR` SHALL show `O envio acabou de falhar. Aguarde cerca de 30 segundos e tente de novo.` The other refusals SHALL show: unavailable products `Produto indisponível para pedido: X, Y.`; other rule refusals `Não foi possível enviar o pedido. Confira os itens.`; not allowed `Você não pode enviar este pedido.`; not found `Pedido não encontrado.`; too many attempts `Muitas tentativas de envio. Aguarde um minuto e tente de novo.`; order no longer a draft or not retryable `O pedido mudou. Confira o status atual.`; order changed during the check `O pedido mudou durante a conferência. Confira e envie de novo.`; anything else `Não foi possível enviar o pedido.` Progress and success SHALL be announced as status, blocks, refusals and errors as alerts, and focus SHALL move to the result when the focused control disappears.
+
+#### Scenario: T07 Send error and retry
+
+- **WHEN** delivery fails and the order reads `SEND_ERROR`
+- **THEN** `Erro de envio` and `Tentar de novo` appear and nothing is sent for 5 minutes
+- **WHEN** the order entered `SEND_ERROR` 10 seconds ago
+- **THEN** `Tentar de novo` is unavailable with the wait text, becomes usable 20 seconds later and nothing is sent
+- **WHEN** the device clock is 10 minutes behind the server
+- **THEN** the wait still ends 30 seconds later
+- **WHEN** the seller activates `Tentar de novo` and the server answers number 70001
+- **THEN** one retry was sent and `Enviado ao ERP · nº 70001` appears and stays
+- **WHEN** a retry is refused by the ERP
+- **THEN** the editor returns with the reason
+
+#### Scenario: T09 Refusals
+
+- **WHEN** the ERP refuses with `O ERP recusou o produto P00099.`
+- **THEN** that text appears exactly once in the send area and the editor stays usable
+- **WHEN** the refusal names P00012 in a draft with two lines
+- **THEN** only the P00012 line shows `Recusado pelo ERP`
+- **WHEN** that draft is loaded again
+- **THEN** it appears after `Última recusa do ERP:`, and not once a later history entry exists
+- **WHEN** a send answers another rule refusal, too many attempts, a changed order, no longer a draft or not retryable
+- **THEN** its text appears and nothing else is sent
+
+#### Scenario: T18 Retry refused
+
+- **WHEN** a retry answers that the customer cannot buy
+- **THEN** `Não dá para reenviar agora` and the reasons appear without figures and `Tentar de novo` remains
+- **WHEN** a retry answers already being sent and the order still reads `SEND_ERROR`
+- **THEN** the 30 seconds message appears, the control is usable and nothing else is sent for 5 minutes
+
+### Requirement: The portal never resends and locks after an uncertain answer
+
+The portal MUST NOT send or retry without an activation, including after losing and regaining the network; an activation while offline MUST NOT be kept to be sent later. After a network error, a timeout, 408, 500, 502, 504 or a success outside the contract it SHALL show `Não foi possível confirmar o envio. Confira o status antes de enviar de novo.`; after another unavailability, which also comes when the server cannot read the ERP before sending, `O envio pelo portal está indisponível agora e nada foi enviado. Tente mais tarde ou envie o pedido pelo canal de sempre.` In those cases and after a failed delivery the controls SHALL stay locked until a read of the order succeeds, with `Atualizar status` available to read again.
+
+#### Scenario: T12 Uncertain and unavailable answers
+
+- **WHEN** a send ends in a network error, a 90 second timeout, 500, 502, 504, a success outside the contract or another unavailability, or is activated while offline
+- **THEN** the matching message appears and sending stays locked until a read succeeds
+- **AND** regaining the network or waiting sends no second request
+- **WHEN** the answer of a send arrives but its body stalls
+- **THEN** after 90 seconds the uncertain message appears, sending and items stay locked until a read succeeds, and no second request is sent
+
+### Requirement: An order being sent is followed until it settles
+
+While an order is `SENDING`, the portal SHALL show `Enviando…`, offer no send control and read the order every 5 seconds, also in a hidden tab, for at most 125 seconds, counted from the last history entry into `SENDING` when there is one and never longer than 125 seconds from when the page sees it. After that it SHALL stop and show `O envio está demorando mais que o esperado.` with `Atualizar status`, which only reads, and, for the owner seller, `Tentar de novo`. When a send or retry answers that the order is already being sent, the portal SHALL follow it for a new 125 seconds, showing `Enviando…` with no send or item control, while reads say `DRAFT` or `SENDING`. That follow-up SHALL end when a read shows another status, shows `DRAFT` after it saw `SENDING`, or shows a `DRAFT` with a new refusal in its history. If it times out on a `DRAFT`, no retry SHALL be offered and sending SHALL stay locked until a later read succeeds. Reading SHALL stop once the order settles. The tab SHALL remember each activation, and each answer that the order is already being sent, until an answer or a read says how that send ended or its follow-up time runs out, so leaving and reopening the order, or reloading it while the server still checks the send, keeps that follow-up and its lock; the 125 seconds count from the activation, or from the answer that the order is already being sent, and never longer than 125 seconds from when the page sees it. Until an answer, the follow-up of an activation, a send or a retry, SHALL hold while reads show the order with the status and history entries it had at the activation, and SHALL end on `SENDING` followed by another status, or on any other change. Only reads answered since the follow-up started SHALL count. The tab SHALL keep only the order id, the user id and the start time; what the page saw (the status and the counts of history entries and refusals at the activation, and whether it saw `SENDING` or an answer that the order was already being sent) SHALL stay in the page memory and go with a reload, after which a `DRAFT` or `SEND_ERROR` read is followed until the time runs out. It MUST ignore what another user left and SHALL forget it all when the session ends, when a sign-in fails and when another user signs in. A follow-up whose time ran out while the order was not open SHALL be dropped without a notice, leaving the fresh read to decide.
+
+#### Scenario: T11 Follow until settled
+
+- **WHEN** a page loads an order that is `SENDING` and a later read says `SENT`, with or without a number
+- **THEN** `Enviando…` showed, the order was read every 5 seconds, the matching sent text appears and reading stops
+- **WHEN** a send answers already being sent and reads say `DRAFT`, then `SENDING`, then `SENT`
+- **THEN** `Enviando…` stays with no usable send or item control, the sent text appears and only one send request was made
+- **WHEN** the reads stay `DRAFT`
+- **THEN** after 125 seconds the delay notice appears without `Tentar de novo`, and `Atualizar status` releases `Enviar ao ERP`
+- **WHEN** the read is a `DRAFT` with a new refusal, or reads say `SENDING` then `DRAFT`
+- **THEN** the controls are released and a refusal is shown when there is one
+
+#### Scenario: T11 Follow across leaving and reloading
+
+- **WHEN** a send answers already being sent and the seller leaves and reopens the order, or reloads it
+- **THEN** `Enviando…` stays with no usable send or item control, the 125 seconds still count from that answer, and no second send request is made
+- **WHEN** the seller reloads the order while the server still checks a send or a retry, before any read says `SENDING`
+- **THEN** the order is followed the same way from the activation, with neither `Enviar ao ERP` nor `Tentar de novo` usable, until a read settles it or the delay notice appears, and no second request is made
+- **WHEN** another user signs in on the tab, the session ends, or the follow-up time ran out while the order was closed
+- **THEN** nothing of that send is followed and the controls follow the fresh read
+
+#### Scenario: T13 Sending too long
+
+- **WHEN** an order is still `SENDING` after 125 seconds
+- **THEN** reading stops and the delay notice appears with `Atualizar status` and, for the owner seller only, `Tentar de novo`
+- **WHEN** a page opens an order that entered `SENDING` 5 minutes ago
+- **THEN** the delay notice and `Tentar de novo` appear at once and no periodic read follows
+- **WHEN** the seller activates `Tentar de novo` and it answers already being sent
+- **THEN** one retry was sent and the order is followed again every 5 seconds
+
+### Requirement: Only the owner seller controls sending
+
+Send, confirm and retry controls and send status texts SHALL exist only for a SELLER who receives the customer's current credit and is not reported by the server as someone other than the owner. When the server does not report ownership, the credit rule alone applies and the server's refusal is shown. A seller reported as not the owner SHALL get the read-only detail instead of the editor. Any reader SHALL still see the delay notice with `Atualizar status`.
+
+#### Scenario: T10 Who gets the controls
+
+- **WHEN** a manager, a finance user, a seller without credit or a seller reported as not the owner opens a `DRAFT`, `SEND_ERROR` or long `SENDING` order
+- **THEN** neither `Enviar ao ERP` nor `Tentar de novo` exists and nothing is sent
+- **WHEN** the owner flag is true or absent for a seller with credit
+- **THEN** the control exists
+- **WHEN** a seller reported as not the owner opens a `DRAFT`
+- **THEN** no editor, quantity field or remove control exists
+- **WHEN** a send answers not allowed
+- **THEN** `Você não pode enviar este pedido.` appears
+
+### Requirement: Send errors expose no server data
+
+Apart from the ERP refusal reason, the portal SHALL show only its own texts about a failed send. Response bodies MUST NOT appear on screen, in the browser console or in error reports; an unexpected answer SHALL be reported with its status only.
+
+#### Scenario: T14 Marked error bodies
+
+- **WHEN** error answers or a malformed success carry a marker in their texts and extra fields
+- **THEN** only the portal's texts appear and the marker is in no page text, console output or error report
+
+### Requirement: Sample orders demonstrate sending
+
+With sample orders, sending SHALL demonstrate a successful send, a price change to confirm, a credit block, a send error followed by a successful retry and the refusal of a send or retry in the wrong status, without any HTTP request.
+
+#### Scenario: T15 Sample outcomes
+
+- **WHEN** sample drafts are sent, confirmed and retried
+- **THEN** each of those outcomes can be reached and no HTTP request is made
+
+### Requirement: Sending remains usable across themes and widths
+
+Sending, price review, blocks and retry SHALL work by keyboard at 390 px and 1280 px in light and dark color schemes, with status carried by text, no horizontal scrolling, no browser dialog and no automated WCAG 2.1 A/AA violation.
+
+#### Scenario: T16 Keyboard and accessibility of sending
+
+- **WHEN** a seller sends, confirms a changed price, reaches a credit block and retries a send error with the keyboard at both widths and themes
+- **THEN** focus lands on each result, nothing overflows, no browser dialog opens and no violation is found

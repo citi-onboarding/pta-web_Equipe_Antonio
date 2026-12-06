@@ -98,6 +98,8 @@ export function OrdersPage({ role }: { role: PortalRole }) {
       {source.kind === "example" ? (
         <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
       ) : role === "SELLER" ? (
+        // The list does not say whether the server sends orders (only the
+        // order detail does), so real orders keep the notice here.
         <p>{draftNotSentNotice}</p>
       ) : null}
       <OrdersFilters

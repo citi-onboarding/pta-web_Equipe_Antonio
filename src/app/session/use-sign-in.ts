@@ -7,6 +7,7 @@ import type { SignInValues } from "@/features/auth/components/sign-in-form";
 import { classifySignInFailure } from "@/features/auth/lib/sign-in-failure";
 import type { SignInFailure } from "@/features/auth/lib/sign-in-failure";
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
+import { forgetRememberedSends } from "@/features/orders/lib/send-memory";
 import {
   clearSessionToken,
   writeSessionToken,
@@ -34,12 +35,15 @@ export function useSignIn() {
     mutationFn: (values: SignInValues) => login(publicClient, values),
     onSuccess: ({ token, user }) => {
       queryClient.clear();
+      // A send followed for an earlier user never carries over to this one.
+      forgetRememberedSends();
       writeSessionToken(token);
       queryClient.setQueryData(sessionQueryKey, user);
       navigate(landingByRole[user.role], { replace: true });
     },
     onError: (error) => {
       clearSessionToken();
+      forgetRememberedSends();
       queryClient.clear();
       setMessage(failureMessages[classifySignInFailure(error)]);
     },

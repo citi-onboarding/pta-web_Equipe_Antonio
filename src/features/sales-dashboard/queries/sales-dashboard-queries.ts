@@ -6,6 +6,12 @@ import type {
   OverduePortfolio,
   SalesDashboardSource,
 } from "../api/sales-dashboard-source";
+import { isWeekNotCovered } from "../lib/week-coverage";
+
+/** A week without data is a fixed answer: asking again cannot change it. */
+function retryWeeklyRevenue(failureCount: number, error: Error) {
+  return failureCount < 1 && !isWeekNotCovered(error);
+}
 
 /**
  * Each week has its own key, so a late answer for an abandoned week never
@@ -24,6 +30,7 @@ export function weeklyRevenueQueryOptions(
       weekStart ?? "latest",
     ],
     queryFn: () => source.getWeeklyRevenue(weekStart),
+    retry: retryWeeklyRevenue,
   });
 }
 

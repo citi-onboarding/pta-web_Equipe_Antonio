@@ -2,13 +2,14 @@ import { z } from "zod";
 
 import { ApiError } from "@/shared/lib/api/errors";
 
-const problemBase = "https://node-boilerplate.dev/problems/";
+export const problemBase = "https://node-boilerplate.dev/problems/";
 const orderProblemSchema = z.object({
   type: z.string(),
   productCodes: z.array(z.string()).optional(),
 });
 
-function orderProblem(error: Error) {
+/** The type and product codes of a problem the portal API describes. */
+export function orderProblem(error: Error) {
   if (!(error instanceof ApiError)) return undefined;
   const parsed = orderProblemSchema.safeParse(error.body);
   if (!parsed.success || !parsed.data.type.startsWith(problemBase))

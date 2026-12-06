@@ -1,6 +1,6 @@
 ---
 title: ADR-0007
-status: proposed
+status: accepted
 date: 2026-11-30
 owners: [Bruno Rodrigues]
 tags: [design, accessibility, web]
@@ -9,6 +9,8 @@ superseded_by: null
 ---
 
 # 0007: DistriLux web identity tokens and system theme
+
+Accepted on 2026-12-06, approved by Antonio.
 
 ## Context
 

@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
+import { rememberSend } from "@/features/orders/lib/send-memory";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -101,6 +102,17 @@ function renderSignedInManager({
   }
   queryClient.setQueryData(["private", "orders"], { owner: manager.email });
   writeSessionToken("old-token");
+  // An order send this tab is following when the session ends.
+  rememberSend(
+    queryClient,
+    "0f104afd-213b-4d73-a857-d24f8c047f7a",
+    manager.id,
+    {
+      status: "DRAFT",
+      history: 1,
+      refusals: 0,
+    },
+  );
   const clients = {
     publicClient: createApiClient({ baseUrl: apiOrigin }),
     protectedClient: createApiClient({
@@ -164,6 +176,7 @@ async function expectSignedOut(
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/entrar");
   expect(readSessionToken()).toBeNull();
+  expect(sessionStorage.getItem("distrilux-order-sends")).toBeNull();
   expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
   expect(queryClient.getQueryData(["private", "orders"])).toBeUndefined();
   expect(

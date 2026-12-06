@@ -6,6 +6,7 @@ import {
 import type { CivilDate } from "@/shared/lib/civil-date";
 
 import type { OverdueCustomers, WeeklyRevenue } from "../types/sales-dashboard";
+import { WeekNotCoveredError } from "./week-coverage";
 
 /*
  * Sample data shown while VITE_SALES_DASHBOARD_SOURCE is `example`. Every
@@ -40,33 +41,47 @@ function sumCells(
   return total;
 }
 
+/** Weeks the sample covers: the last closed week and the three before it. */
+const EXAMPLE_COVERED_WEEKS = 4;
+
 /** Sample weekly revenue in the shape of `GET .../weekly-revenue`. */
 export function getExampleWeeklyRevenue(
   weekStart?: CivilDate,
   now = Date.now(),
 ): Promise<WeeklyRevenue> {
-  const start = weekStart ?? lastClosedWeekStart(now);
+  const lastClosed = lastClosedWeekStart(now);
+  const firstCovered = addDays(lastClosed, -7 * (EXAMPLE_COVERED_WEEKS - 1));
+  const start = weekStart ?? lastClosed;
+  // Like the API's not_covered refusal: no sample data before the first week.
+  if (start < firstCovered)
+    return Promise.reject(new WeekNotCoveredError(start));
+
   const previous = addDays(start, -7);
+  // The week before the first covered one has no sample revenue.
+  const weekSum = (
+    week: CivilDate,
+    include: (seller: number, state: number) => boolean,
+  ) => (week < firstCovered ? 0 : sumCells(week, include));
   const bySeller = sellers
     .map((seller, index) => ({
       seller,
-      totalCents: sumCells(start, (s) => s === index),
-      previousTotalCents: sumCells(previous, (s) => s === index),
+      totalCents: weekSum(start, (s) => s === index),
+      previousTotalCents: weekSum(previous, (s) => s === index),
     }))
     .sort(byDescendingTotal((row) => row.seller));
   const byState = states
     .map((state, index) => ({
       state,
-      totalCents: sumCells(start, (_, u) => u === index),
-      previousTotalCents: sumCells(previous, (_, u) => u === index),
+      totalCents: weekSum(start, (_, u) => u === index),
+      previousTotalCents: weekSum(previous, (_, u) => u === index),
     }))
     .sort(byDescendingTotal((row) => row.state));
 
   return Promise.resolve({
     week: { start, end: addDays(start, 6) },
     previousWeek: { start: previous, end: addDays(start, -1) },
-    totalCents: sumCells(start, () => true),
-    previousTotalCents: sumCells(previous, () => true),
+    totalCents: weekSum(start, () => true),
+    previousTotalCents: weekSum(previous, () => true),
     bySeller,
     byState,
   });

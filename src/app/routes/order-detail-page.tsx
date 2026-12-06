@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useBlocker, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
+import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
+import { LeaveWhileSavingNotice } from "@/features/orders/components/leave-while-saving-notice";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
 import { OrderView } from "@/features/orders/components/order-view";
+import { SubmitPanel } from "@/features/orders/components/submit-panel";
 import {
   addLine,
   INVALID_QUANTITY_MESSAGE,
@@ -20,9 +23,12 @@ import {
   saveErrorMessage,
 } from "@/features/orders/lib/order-problems";
 import {
-  orderQueryOptions,
+  orderQueryKey,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
+import { useFollowedOrder } from "@/features/orders/queries/use-followed-order";
+import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
+import { useUnsavedQuantities } from "@/features/orders/queries/use-unsaved-quantities";
 import {
   orderSchema,
   type OrderDetail,
@@ -61,7 +67,13 @@ function lineError(
   return INVALID_QUANTITY_MESSAGE;
 }
 
-export function OrderDetailPage({ role }: { role: PortalRole }) {
+export function OrderDetailPage({
+  role,
+  userId,
+}: {
+  role: PortalRole;
+  userId: string;
+}) {
   const { id = "" } = useParams<{ id: string }>();
   const { state } = useLocation();
   const search: unknown = state?.listSearch;
@@ -80,7 +92,7 @@ export function OrderDetailPage({ role }: { role: PortalRole }) {
         ← {navigationLabel(navigation.orders, role)}
       </Link>
       {validId ? (
-        <OrderDraft key={id} id={id} role={role} />
+        <OrderDraft key={id} id={id} role={role} userId={userId} />
       ) : (
         <div className="grid gap-4">
           <PageHeading title="Pedido" />
@@ -91,12 +103,22 @@ export function OrderDetailPage({ role }: { role: PortalRole }) {
   );
 }
 
-function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
+function OrderDraft({
+  id,
+  role,
+  userId,
+}: {
+  id: string;
+  role: PortalRole;
+  userId: string;
+}) {
   const source = useOrdersSource(role);
   const cache = useQueryClient();
-  const orderOptions = orderQueryOptions(source, id);
-  const orderKey = orderOptions.queryKey;
-  const query = useQuery(orderOptions);
+  const orderKey = orderQueryKey(source, id);
+  const submission = useOrderSubmission(source, id, userId);
+  const followUp = useFollowedOrder(source, id, submission);
+  const { query } = followUp;
+  const quantities = useUnsavedQuantities();
   const [search, setSearch] = useState("");
   const settledSearch = useDebouncedValue(search, 300).trim();
   const searchReady = search.trim() === settledSearch;
@@ -109,6 +131,11 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   // to the confirmed draft even when the confirmed quantity did not change.
   const [failedSaves, setFailedSaves] = useState(0);
   const saving = useRef(false);
+  const sendBusy =
+    submission.sending ||
+    submission.locked ||
+    followUp.send.following ||
+    followUp.send.awaitingRead;
   // Quantities typed while a replacement is pending: the latest one per
   // product is sent once that replacement is confirmed.
   const queuedQuantities = useRef(new Map<string, number>());
@@ -146,9 +173,11 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     mutationFn: (items: OrderItemInput[]) => source.replaceItems(id, items),
     onSuccess: async (confirmed) => {
       await cache.cancelQueries({ queryKey: orderKey });
+      // The replacement answers neither the history nor the sending flag.
       cache.setQueryData<OrderDetail>(orderKey, (previous) => ({
         ...confirmed,
         history: previous?.history ?? [],
+        submissionEnabled: previous?.submissionEnabled ?? false,
       }));
       setRecovery(null);
       setInputError(null);
@@ -194,17 +223,21 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   const recovering =
     recovery !== null &&
     recovery.dataUpdateCount === cache.getQueryState(orderKey)?.dataUpdateCount;
-  const readFailure = query.error ?? (recovering ? recovery.accessError : null);
+  const readFailure =
+    followUp.failure ?? (recovering ? recovery.accessError : null);
   // Only a read made since this page opened is shown, so a cached draft never
   // appears before the server answers (for instance with 403 or 404).
   const order =
     readFailure || !query.isFetchedAfterMount ? undefined : query.data;
   const [openedEditor, setOpenedEditor] = useState(false);
   const isDraft = order?.status === "DRAFT";
+  // Only the seller who owns the order edits it; when the server does not say,
+  // the credit rule alone applies and the server decides on each save.
   const canEdit =
     role === "SELLER" &&
     order !== undefined &&
     order.credit !== null &&
+    order.isOwner !== false &&
     (isDraft || openedEditor);
   if (canEdit && !openedEditor) setOpenedEditor(true);
   const products = useQuery(
@@ -215,12 +248,14 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       !canEdit ||
       saving.current ||
       recovering ||
+      sendBusy ||
       !order ||
       order.status !== "DRAFT"
     )
       return false;
     saving.current = true;
     setInputError(null);
+    submission.clear();
     mutation.mutate(items);
     return true;
   }
@@ -238,6 +273,16 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     // A queued quantity equal to the draft, or for a line no longer in it,
     // needs no save, so its field follows the draft again.
     const saved = changed.size > 0 && save(items);
+    if (changed.size > 0 && !saved) {
+      // Nothing can be saved now (the draft is being checked or sent): the
+      // changed quantities wait for the next confirmed draft instead of
+      // being dropped without a word, and their fields keep the typed value.
+      for (const [code, quantity] of queued)
+        if (changed.has(code) && !queuedQuantities.current.has(code))
+          queuedQuantities.current.set(code, quantity);
+      forgetWanted((code) => queued.has(code) && !changed.has(code));
+      return;
+    }
     forgetWanted((code) => queued.has(code) && !(saved && changed.has(code)));
   });
   useEffect(() => {
@@ -265,7 +310,14 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     if (save(next.items)) adding.current = product;
   }
   function changeQuantity(code: string, quantity: number) {
-    if (!canEdit || recovering || !order || order.status !== "DRAFT") return;
+    if (
+      !canEdit ||
+      recovering ||
+      sendBusy ||
+      !order ||
+      order.status !== "DRAFT"
+    )
+      return;
     if (saving.current) {
       // Saved after the pending replacement, from the draft it confirms.
       queuedQuantities.current.set(code, quantity);
@@ -273,6 +325,9 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       setInputError(null);
       return;
     }
+    // Decided now, from the confirmed draft: a quantity still queued for this
+    // line from before must not be applied over it later.
+    queuedQuantities.current.delete(code);
     const confirmed = order.items.find((line) => line.productCode === code);
     if (confirmed?.quantity === quantity) {
       forgetWanted((wanted) => wanted === code);
@@ -281,11 +336,26 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     }
     const next = setLineQuantity(currentItems(), code, quantity);
     if (!next.ok) {
+      // The refused entry stays in its field; nothing is waiting to be saved.
+      forgetWanted((wanted) => wanted === code);
       setInputError(lineError(next.reason));
       return;
     }
     if (save(next.items)) rememberWanted(code, quantity);
   }
+
+  // Leaving while a quantity is typed, queued or being saved waits for the
+  // save, or for the seller to choose; the page leaves on its own once
+  // nothing is pending.
+  const pendingEdits =
+    quantities.unsaved || wantedQuantities.size > 0 || mutation.isPending;
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      pendingEdits && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (blocker.state === "blocked" && !pendingEdits) blocker.proceed();
+  }, [blocker, pendingEdits]);
 
   if (!order) {
     return (
@@ -308,12 +378,57 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     );
   }
 
-  if (!canEdit || order.credit === null) {
-    return <OrderView order={order} sample={source.kind === "example"} />;
+  // Anyone may read a slow send again; only the seller who owns the order
+  // gets the controls, and the server decides once more. Only the server says
+  // whether it sends orders; while it does not, there is nothing to show or
+  // follow.
+  const submissionOn = order.submissionEnabled;
+  const sendArea = submissionOn ? (
+    <>
+      <FollowUpNotice
+        tooLong={followUp.send.tooLong}
+        stale={followUp.stale}
+        onRefresh={() => void query.refetch()}
+      />
+      {role === "SELLER" && order.credit !== null && order.isOwner !== false ? (
+        <SubmitPanel
+          order={order}
+          submission={submission}
+          itemsBusy={mutation.isPending || recovering}
+          unsaved={quantities.unsaved || wantedQuantities.size > 0}
+          followUp={followUp.send}
+        />
+      ) : null}
+    </>
+  ) : null;
+  // Once a send from this page takes the order out of draft, the editor gives
+  // way to the detail; a refusal brings the order, and the editor, back.
+  const leftBySending = submission.startedHere && order.status !== "DRAFT";
+  const refusal =
+    submission.outcome?.kind === "failed" &&
+    submission.outcome.problem.kind === "erp-refused"
+      ? submission.outcome.problem
+      : null;
+
+  if (!canEdit || order.credit === null || leftBySending) {
+    return (
+      <OrderView
+        order={order}
+        sample={source.kind === "example"}
+        actions={sendArea}
+      />
+    );
   }
 
   return (
     <>
+      {blocker.state === "blocked" ? (
+        <LeaveWhileSavingNotice
+          saving={wantedQuantities.size > 0 || mutation.isPending}
+          onStay={() => blocker.reset()}
+          onLeave={() => blocker.proceed()}
+        />
+      ) : null}
       <OrderEditor
         order={{ ...order, credit: order.credit }}
         sample={source.kind === "example"}
@@ -335,6 +450,10 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         onRemove={(code) => save(removeLine(currentItems(), code))}
         saving={mutation.isPending}
         recovering={recovering}
+        sendLocked={sendBusy}
+        notSentNotice={!submissionOn}
+        refusedCodes={refusal?.productCodes}
+        onUnsaved={quantities.mark}
         failedSaves={failedSaves}
         error={
           inputError ??
@@ -342,6 +461,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         }
         addedMessage={addedMessage}
       />
+      {sendArea}
       <OrderHistory history={order.history} />
     </>
   );
