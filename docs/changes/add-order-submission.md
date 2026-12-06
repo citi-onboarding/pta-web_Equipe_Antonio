@@ -4,7 +4,7 @@ date: 2026-12-05
 status: in-progress
 owners: [Bruno]
 tags: [orders, erp, credit, security]
-related_adrs: [ADR-0010]
+related_adrs: [ADR-0010, ADR-0011]
 openspec_change: openspec/changes/archive/2026-12-05-add-order-submission/
 ---
 
@@ -24,6 +24,8 @@ Let a seller send an order draft to the ERP from the portal and always see the r
 - Only the back-end decides whether real orders are sent (decision of 2026-12-06): the order detail reads `submissionEnabled` (back PR #46), `true` only while the back-end has `ERP_ORDER_WRITES=on`. An absent field, as from a back-end without PR #46, counts as `false`. While it is `false`, the draft editor keeps the notice saying that drafts are not sent yet and no send, retry or follow-up appears. The customer record and Meus pedidos do not carry the field, so for real orders they keep the notice for sellers. Sample orders come with `submissionEnabled: true` and always demonstrate sending. The build variable `VITE_ORDER_SUBMISSION` of the first review was removed.
 - `Tentar de novo` waits 30 seconds after a send error; an ERP refusal marks the refused products in their lines; a credit block opened later says which credit decided it.
 - Leaving a draft while a quantity is not saved waits for the save, with a choice to stay or leave without saving.
+- Second review (2026-12-06): each activation, and each answer that the order is already being sent, is remembered in `sessionStorage` (order id, user id, start time, refusal count, whether `SENDING` was seen) until an answer or a read says how the send ended, or its 125-second follow-up runs out. The entry is ignored for any other user and cleared on sign-out and when the session is rejected. The follow-up judges only reads answered since it started.
+- Second review (2026-12-06): the shared JSON client keeps its timer armed until the body is read, so the 90 seconds of a send cover a body that stalls (ADR-0011).
 
 ## Resulting behavior
 
@@ -33,6 +35,8 @@ Let a seller send an order draft to the ERP from the portal and always see the r
 - A failed delivery shows `Erro de envio` with a manual `Tentar de novo`, available 30 seconds after the failure; an ERP refusal shows its reason, marks the refused products with `Recusado pelo ERP` and keeps the draft editable.
 - After an uncertain or unavailable answer the controls wait for a successful read. A 503 without a problem type says that nothing was sent and points to the usual channel.
 - An order being sent is read every 5 seconds for up to 125 seconds from when the server started sending, also after a reload; then reading stops and a delay notice offers a new read.
+- A send the tab is following stays followed and locked after leaving and reopening the order, and after a reload, also during the server's checks before the order reads `SENDING`; the 125 seconds count from the activation, or from the answer that the order is already being sent. Nothing is sent again on its own.
+- An answer whose body stalls ends after 90 seconds with the uncertain-send message, and sending stays locked until a read succeeds.
 - With `submissionEnabled` `false` or absent, a real draft behaves as before this change: the not-sent notice and no send control. The customer record and Meus pedidos keep the notice for sellers with real orders whatever the back-end says, since neither carries the field.
 - Only a seller with the customer's credit who is not reported as someone else's gets the send controls.
 - Apart from the ERP refusal reason, no server text reaches the screen, and an unexpected answer is reported with its status only.
@@ -41,7 +45,8 @@ Let a seller send an order draft to the ERP from the portal and always see the r
 
 - Routes and components: `/pedidos/:id` gains the send area when the order detail says sending is on. Meus pedidos and the customer record keep the not-sent notice for sellers with real orders. No new route.
 - API: consumes `POST /api/v1/orders/{id}/submit` and `/retry` and reads `erpOrderNumber` from the order detail. `isOwner` is read when present; the back-end adds it in back PR #37 (S2-06.2). `submissionEnabled` is read when present (back PR #46) and counts as `false` when absent.
-- Shared code: `ApiError` has a new `headers` field; existing callers are unchanged.
+- Shared code: `ApiError` has a new `headers` field; existing callers are unchanged. The timeout of `request` now covers reading the body for every feature (ADR-0011).
+- Browser storage: the key `distrilux-order-sends` in `sessionStorage`, with order ids, the user id and times only; it ends with the tab and the session.
 - Environment: none. Dependencies, native build: none.
 - Compatibility: works against a back-end that sends neither `erpOrderNumber`, `isOwner` nor `submissionEnabled`; without `submissionEnabled`, sending stays off.
 - **Release:** this version can be published before back PR #46; sending then stays off. To turn sending on: deploy the back-end with PR #46, set `ERP_ORDER_WRITES=on` on Railway and restart the back-end. To turn it off, set `off` and restart. The portal needs no redeploy either way.
@@ -73,6 +78,7 @@ Run again on 2026-12-06 with Node 22 after the decision that only the back-end t
 - [Design](../../openspec/changes/archive/2026-12-05-add-order-submission/design.md)
 - [Tasks](../../openspec/changes/archive/2026-12-05-add-order-submission/tasks.md)
 - [ADR-0010](../adr/0010-response-headers-on-api-errors.md)
+- [ADR-0011](../adr/0011-request-timeout-covers-the-response-body.md)
 
 ## Usage
 
@@ -80,7 +86,8 @@ A seller opens a draft at `/pedidos/:id` and activates `Enviar ao ERP`. With sam
 
 ## Implementation notes
 
-- A reload during the server's checks before it records the send reads a draft and leaves the button usable; the server then answers that the order is already being sent and the page follows it.
+- A reload during the server's checks keeps the order followed for up to 125 seconds from the activation. If those checks end in an answer that leaves the order a draft (changed prices, another block), that answer is lost with the reload and the page waits for the follow-up time, then shows the delay notice; `Atualizar status` releases it.
+- Another tab knows nothing of the send unless it was duplicated from this one, and the server still refuses a second send while one is running.
 - Until back PR #37 is deployed, a seller who can read a colleague's draft sees the editor and the button, and the server refuses them.
 - The customer record and Meus pedidos still tell sellers that drafts are not sent while the back-end sends, since neither the record nor the list says whether it does. Once sending is on, a follow-up either adds `submissionEnabled` to those responses in the back-end or removes the notice from those two screens.
 - The refused-product marks disappear after the next item change or a reload; the last refusal reason stays in the history.

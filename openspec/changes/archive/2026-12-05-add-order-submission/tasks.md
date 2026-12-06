@@ -50,3 +50,8 @@
 - [x] 8.5 No editor for a seller reported as not the owner
 - [x] 8.6 Leaving with a pending quantity waits for the save; a quantity decided directly leaves the queue
 - [x] 8.7 Only the back-end decides: `submissionEnabled` of the order detail (back PR #46) replaces `VITE_ORDER_SUBMISSION`; absent counts as off
+
+## 9. Second review corrections (06/12/2026)
+
+- [x] 9.1 Remember each activation and each answer that the order is already being sent in the tab, so the follow-up and its lock survive leaving and reloading the order; ignored for another user, cleared when the session ends
+- [x] 9.2 The 90-second limit of the JSON client covers reading the body (ADR-0011)
