@@ -9,7 +9,8 @@ import { OrderAlert, OrderNotice } from "./order-notice";
 /** What the order's status shows and offers while nothing is being sent. */
 export function SubmissionStatus({
   order,
-  busy,
+  disabled,
+  waiting,
   describedBy,
   sentNumber,
   valuesChanged,
@@ -17,7 +18,9 @@ export function SubmissionStatus({
   onRetry,
 }: {
   order: OrderDetail;
-  busy: boolean;
+  disabled: boolean;
+  /** A save in progress: clicks wait without the buttons looking off. */
+  waiting: boolean;
   /** The text that explains why sending is locked, if one is shown. */
   describedBy?: string;
   sentNumber: number | undefined;
@@ -33,7 +36,8 @@ export function SubmissionStatus({
       return (
         <div className="grid justify-items-start gap-2">
           <Button
-            disabled={busy || empty}
+            disabled={disabled || empty}
+            busy={waiting}
             aria-describedby={empty ? emptyId : describedBy}
             onClick={onSend}
           >
@@ -49,7 +53,8 @@ export function SubmissionStatus({
           <OrderAlert>Erro de envio</OrderAlert>
           <Button
             className="justify-self-start"
-            disabled={busy}
+            disabled={disabled}
+            busy={waiting}
             onClick={onRetry}
           >
             Tentar de novo
@@ -60,7 +65,7 @@ export function SubmissionStatus({
     case "SENDING":
       return (
         <div className="grid justify-items-start">
-          <Button disabled={busy} onClick={onRetry}>
+          <Button disabled={disabled} busy={waiting} onClick={onRetry}>
             Tentar de novo
           </Button>
         </div>

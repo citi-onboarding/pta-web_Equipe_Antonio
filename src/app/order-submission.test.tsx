@@ -220,12 +220,18 @@ async function pass(ms: number) {
 }
 
 const button = (name: string) => screen.queryByRole("button", { name });
+const removeItem = "Remover item: Cabo de teste";
 const findButton = (name: string) => screen.findByRole("button", { name });
 const loaded = () => screen.findByRole("heading", { name: "Histórico" });
 
+/** Present and taking clicks: neither unavailable nor waiting for a save. */
 function usable(name: string) {
   const found = button(name);
-  return found !== null && found.getAttribute("aria-disabled") !== "true";
+  return (
+    found !== null &&
+    found.getAttribute("aria-disabled") !== "true" &&
+    found.getAttribute("aria-busy") !== "true"
+  );
 }
 
 function alerts() {
@@ -295,8 +301,10 @@ describe("T01 a slow successful send", () => {
 
     expect(screen.getByText("Enviando…")).toBeVisible();
     expect(usable("Enviar ao ERP")).toBe(false);
-    expect(usable("Atualizar P00012")).toBe(false);
-    expect(usable("Remover P00012")).toBe(false);
+    expect(usable(removeItem)).toBe(false);
+    expect(screen.getByLabelText("Quantidade de P00012")).toHaveAttribute(
+      "readonly",
+    );
     expect(api.posts).toEqual([{ action: "submit", quote: null, body: "" }]);
 
     const reads = api.reads;
@@ -308,7 +316,7 @@ describe("T01 a slow successful send", () => {
     expect(
       screen.queryByText("Este pedido não está mais em montagem."),
     ).not.toBeInTheDocument();
-    expect(button("Remover P00012")).not.toBeInTheDocument();
+    expect(button(removeItem)).not.toBeInTheDocument();
 
     await leaveAndReturn(router);
 
@@ -520,8 +528,7 @@ describe("T06 changed prices", () => {
 
     const quantity = screen.getByLabelText("Quantidade de P00012");
     await user.clear(quantity);
-    await user.type(quantity, "50");
-    await user.click(screen.getByRole("button", { name: "Atualizar P00012" }));
+    await user.type(quantity, "50{Enter}");
 
     await waitFor(() =>
       expect(button("Confirmar preços e enviar")).not.toBeInTheDocument(),
@@ -647,9 +654,9 @@ describe("T08 other block reasons", () => {
     const user = userEvent.setup();
     await user.click(await findButton("Enviar ao ERP"));
     await screen.findByText("Envio bloqueado");
-    await waitFor(() => expect(usable("Remover P00012")).toBe(true));
+    await waitFor(() => expect(usable(removeItem)).toBe(true));
 
-    await user.click(screen.getByRole("button", { name: "Remover P00012" }));
+    await user.click(screen.getByRole("button", { name: removeItem }));
 
     await waitFor(() =>
       expect(screen.queryByText("Envio bloqueado")).not.toBeInTheDocument(),
@@ -698,7 +705,7 @@ describe("T09 refusals", () => {
     expect(alerts()).toContain(reason);
     expect(pageText()).not.toContain("Última recusa do ERP:");
     await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
-    expect(usable("Remover P00012")).toBe(true);
+    expect(usable(removeItem)).toBe(true);
   });
 
   it("recalls the last refusal after a reload", async () => {
@@ -1031,7 +1038,7 @@ describe("T19 prices applied by the ERP", () => {
 });
 
 const dirtyText =
-  "Atualize ou desfaça as quantidades alteradas antes de enviar.";
+  "Aguarde salvar ou corrija as quantidades alteradas antes de enviar.";
 const tooLong = "O envio está demorando mais que o esperado.";
 const staleRead = "Não foi possível atualizar o status.";
 
@@ -1074,7 +1081,7 @@ describe("T04 locks before sending", () => {
     const user = userEvent.setup();
     await findButton("Enviar ao ERP");
 
-    await user.click(screen.getByRole("button", { name: "Remover P00012" }));
+    await user.click(screen.getByRole("button", { name: removeItem }));
     expect(usable("Enviar ao ERP")).toBe(false);
     await act(async () => saved.open());
     await screen.findByText("Conferindo o rascunho salvo…");
@@ -1085,38 +1092,97 @@ describe("T04 locks before sending", () => {
     expect(api.posts).toEqual([]);
   });
 
-  it.each(["60", "0"])(
-    "locks while a field shows %s over a saved 40",
-    async (value) => {
-      const api = serve();
-      renderOrder();
-      const user = userEvent.setup();
-      await findButton("Enviar ao ERP");
-
-      await typeQuantity(user, value);
-
-      expect(screen.getByText(dirtyText)).toBeVisible();
-      expect(usable("Enviar ao ERP")).toBe(false);
-      await user.click(screen.getByRole("button", { name: "Enviar ao ERP" }));
-      expect(api.posts).toEqual([]);
-
-      await typeQuantity(user, "40");
-
-      expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
-      expect(usable("Enviar ao ERP")).toBe(true);
-    },
-  );
-
-  it("unlocks once the new quantity is saved", async () => {
-    serve();
+  it("locks while a typed 60 waits to be saved over a saved 40", async () => {
+    const api = serve();
+    const user = fakeTime();
     renderOrder();
-    const user = userEvent.setup();
     await findButton("Enviar ao ERP");
+
     await typeQuantity(user, "60");
 
-    await user.click(screen.getByRole("button", { name: "Atualizar P00012" }));
+    expect(screen.getByText(dirtyText)).toBeVisible();
+    expect(usable("Enviar ao ERP")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Enviar ao ERP" }));
+    expect(api.posts).toEqual([]);
+
+    await pass(600);
 
     await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
+    expect(api.order.items[0]?.quantity).toBe(60);
+    expect(api.posts).toEqual([]);
+  });
+
+  it("keeps the lock on a 0 until the field is corrected", async () => {
+    const api = serve();
+    const user = fakeTime();
+    renderOrder();
+    await findButton("Enviar ao ERP");
+
+    await typeQuantity(user, "0");
+    await pass(600);
+
+    expect(screen.getByText(dirtyText)).toBeVisible();
+    expect(usable("Enviar ao ERP")).toBe(false);
+    expect(api.order.items[0]?.quantity).toBe(40);
+
+    await typeQuantity(user, "40");
+
+    expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
+    expect(usable("Enviar ao ERP")).toBe(true);
+  });
+
+  it("keeps the lock while a 7 typed during the save of a 5 waits", async () => {
+    const api = serve();
+    const saved = gate();
+    const puts: number[] = [];
+    server.use(
+      http.put(`${endpoint}/items`, async ({ request }) => {
+        const { items } = (await request.json()) as {
+          items: { quantity: number }[];
+        };
+        const quantity = items[0]?.quantity ?? 0;
+        puts.push(quantity);
+        if (puts.length === 1) await saved.wait;
+        api.order = detail({
+          items: [
+            {
+              ...line,
+              quantity,
+              subtotalCents: quantity * line.unitPriceCents,
+            },
+          ],
+          totalCents: quantity * line.unitPriceCents,
+        });
+        return HttpResponse.json(api.order);
+      }),
+    );
+    const user = fakeTime();
+    renderOrder();
+    await findButton("Enviar ao ERP");
+
+    await typeQuantity(user, "5");
+    await pass(600);
+    await waitFor(() => expect(puts).toEqual([5]));
+    await typeQuantity(user, "7");
+    await pass(600);
+    await act(async () => saved.open());
+
+    await waitFor(() => expect(puts).toEqual([5, 7]));
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    expect(screen.getByLabelText("Quantidade de P00012")).toHaveValue(7);
+    expect(api.posts).toEqual([]);
+  });
+
+  it("does not lock after Enter in an unchanged field", async () => {
+    serve();
+    const user = userEvent.setup();
+    renderOrder();
+    await findButton("Enviar ao ERP");
+
+    await user.type(screen.getByLabelText("Quantidade de P00012"), "{Enter}");
+
+    expect(usable("Enviar ao ERP")).toBe(true);
     expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
   });
 
@@ -1128,25 +1194,26 @@ describe("T04 locks before sending", () => {
         refuses(422, "product-not-available", { productCodes: ["P00012"] }),
       ),
     );
+    const user = fakeTime();
     renderOrder();
-    const user = userEvent.setup();
     await findButton("Enviar ao ERP");
     await typeQuantity(user, "60");
 
-    await user.click(screen.getByRole("button", { name: "Atualizar P00012" }));
+    await pass(600);
 
     await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
     expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Quantidade de P00012")).toHaveValue(40);
   });
 
   it("forgets the field of a removed line", async () => {
     serve();
-    renderOrder();
     const user = userEvent.setup();
+    renderOrder();
     await findButton("Enviar ao ERP");
-    await typeQuantity(user, "60");
+    await typeQuantity(user, "0");
 
-    await user.click(screen.getByRole("button", { name: "Remover P00012" }));
+    await user.click(screen.getByRole("button", { name: removeItem }));
 
     expect(
       await screen.findByText("Adicione um item para enviar."),
@@ -1157,8 +1224,8 @@ describe("T04 locks before sending", () => {
   it("locks the price confirmation too", async () => {
     const api = serve();
     api.answers.push(priceConflict("quote-1"));
+    const user = fakeTime();
     renderOrder();
-    const user = userEvent.setup();
     await user.click(await findButton("Enviar ao ERP"));
     await findButton("Confirmar preços e enviar");
 
@@ -1228,7 +1295,7 @@ describe("T11 following an order that is being sent", () => {
   function expectFollowing() {
     expect(screen.getByText("Enviando…")).toBeVisible();
     expect(usable("Enviar ao ERP")).toBe(false);
-    expect(usable("Remover P00012")).toBe(false);
+    expect(usable(removeItem)).toBe(false);
     expect(usable("Tentar de novo")).toBe(false);
   }
 

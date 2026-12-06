@@ -354,7 +354,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
           order={order}
           submission={submission}
           itemsBusy={mutation.isPending || recovering}
-          unsaved={quantities.unsaved}
+          unsaved={quantities.unsaved || wantedQuantities.size > 0}
           followUp={followUp.send}
         />
       ) : null}

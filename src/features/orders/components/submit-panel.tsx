@@ -18,8 +18,9 @@ export function SubmitPanel({
 }: {
   order: OrderDetail;
   submission: OrderSubmission;
+  /** Items are being saved or checked: sending waits without looking off. */
   itemsBusy?: boolean;
-  /** A quantity field differs from the saved quantity. */
+  /** A quantity typed on the page is not confirmed by the server yet. */
   unsaved?: boolean;
   followUp: SendFollowUp;
 }) {
@@ -29,7 +30,7 @@ export function SubmitPanel({
   const problem = outcome?.kind === "failed" ? outcome.problem : null;
   const unsavedId = useId();
   const draft = order.status === "DRAFT";
-  const busy = locked || itemsBusy || awaitingRead || (draft && unsaved);
+  const disabled = locked || awaitingRead || (draft && unsaved);
   const inProgress =
     sending || following || (order.status === "SENDING" && !tooLong);
 
@@ -72,7 +73,8 @@ export function SubmitPanel({
       {!inProgress && showStatus ? (
         <SubmissionStatus
           order={order}
-          busy={busy}
+          disabled={disabled}
+          waiting={itemsBusy}
           describedBy={draft && unsaved ? unsavedId : undefined}
           sentNumber={order.erpOrderNumber ?? submission.sentNumber}
           valuesChanged={outcome?.kind === "sent" && outcome.valuesChanged}
@@ -85,14 +87,15 @@ export function SubmitPanel({
           changes={review.items}
           items={order.items}
           newTotalCents={review.newTotalCents}
-          busy={busy}
+          disabled={disabled}
+          waiting={itemsBusy}
           describedBy={unsaved ? unsavedId : undefined}
           onConfirm={() => send({ action: "submit", quote: review.quote })}
         />
       ) : null}
       {draft && unsaved && !inProgress ? (
         <p id={unsavedId} className="text-ink-muted">
-          Atualize ou desfaça as quantidades alteradas antes de enviar.
+          Aguarde salvar ou corrija as quantidades alteradas antes de enviar.
         </p>
       ) : null}
     </div>

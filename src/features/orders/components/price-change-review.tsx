@@ -10,14 +10,17 @@ export function PriceChangeReview({
   changes,
   items,
   newTotalCents,
-  busy,
+  disabled,
+  waiting,
   describedBy,
   onConfirm,
 }: {
   changes: readonly PriceChange[];
   items: readonly OrderItem[];
   newTotalCents: number;
-  busy: boolean;
+  disabled: boolean;
+  /** A save in progress: clicks wait without the button looking off. */
+  waiting: boolean;
   describedBy?: string;
   onConfirm: () => void;
 }) {
@@ -65,7 +68,8 @@ export function PriceChangeReview({
         {`Novo total: ${formatCents(newTotalCents)}`}
       </p>
       <Button
-        disabled={busy}
+        disabled={disabled}
+        busy={waiting}
         aria-describedby={describedBy}
         onClick={onConfirm}
       >
