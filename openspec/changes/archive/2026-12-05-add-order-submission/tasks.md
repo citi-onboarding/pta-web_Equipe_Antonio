@@ -39,4 +39,13 @@
 - [x] 7.1 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec validation), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
 - [x] 7.2 `citi-verify-scope`, then `citi-close-change`: change document and ADR 0010 for response headers on `ApiError`
 - [x] 7.3 Archive the change after explicit confirmation
-- [ ] 7.4 Commit, run gate 2 in a new session and prepare the pull request
+- [x] 7.4 Commit, run gate 2 in a new session and prepare the pull request
+
+## 8. Review corrections (06/12/2026)
+
+- [x] 8.1 Merge `develop` with the automatic quantity save of #36 and its follow-up #38, and move the quantity lock to it
+- [x] 8.2 `VITE_ORDER_SUBMISSION` switch, `off` by default, keeping the not-sent notice; new text for a 503 without type
+- [x] 8.3 30 s wait before a retry after a send error, 125 s counted from the start of `SENDING`, both capped from now
+- [x] 8.4 Refused products marked in their lines; the credit of a block opened later explained
+- [x] 8.5 No editor for a seller reported as not the owner
+- [x] 8.6 Leaving with a pending quantity waits for the save; a quantity decided directly leaves the queue

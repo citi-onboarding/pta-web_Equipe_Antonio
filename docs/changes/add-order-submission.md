@@ -16,32 +16,35 @@ Let a seller send an order draft to the ERP from the portal and always see the r
 
 ## Change made
 
-- `ApiError` carries the response headers, because the price quote of a conflict exists only there (ADR-0010).
+- `ApiError` carries the response headers, because the price quote of a conflict exists only there (ADR-0010 of this web repository; the back-end has its own, unrelated ADR-0010).
 - The `orders` feature gains the submit and retry requests (90 seconds), schemas for their answers, a mapping from each answer to a typed outcome without the error body, and sample sending that makes no request.
 - One hook at the order route owns send, price confirmation and retry behind one lock; another follows an order that is being sent and keeps the last confirmed order through transient read failures.
-- The order page gains the send area: button, block notices, price review, retry and the delay notice. Sending waits while a quantity field differs from the saved quantity.
-- The order detail reads the optional `erpOrderNumber` and `isOwner`.
-- The notice saying that drafts are not sent yet is gone from the draft editor, the order list and the customer record.
+- The order page gains the send area: button, block notices, price review, retry and the delay notice. Sending is locked while a quantity field differs from the confirmed quantity or a typed quantity is not confirmed yet by the automatic save of #36, and it waits while items are being saved.
+- The order detail reads the optional `erpOrderNumber` and `isOwner`; a seller reported as not the owner gets the read-only detail instead of the editor.
+- The public build variable `VITE_ORDER_SUBMISSION` (`off` by default, `on`) turns sending on for real orders. While it is `off`, the notice saying that drafts are not sent yet stays in the draft editor, Meus pedidos and the customer record, and no send control appears. Sample orders always demonstrate sending.
+- `Tentar de novo` waits 30 seconds after a send error; an ERP refusal marks the refused products in their lines; a credit block opened later says which credit decided it.
+- Leaving a draft while a quantity is not saved waits for the save, with a choice to stay or leave without saving.
 
 ## Resulting behavior
 
 - `Enviar ao ERP` sends the seller's own draft once; a success shows `Enviado ao ERP · nº N`, and says so when the ERP applied other prices.
 - A block shows its reason, with the figures for the credit limit; no control forwards the order to finance.
 - Changed prices are listed in the page and sent only after `Confirmar preços e enviar`.
-- A failed delivery shows `Erro de envio` with a manual `Tentar de novo`; an ERP refusal shows its reason and keeps the draft editable.
-- After an uncertain or unavailable answer the controls wait for a successful read.
-- An order being sent is read every 5 seconds for up to 125 seconds, also after a reload; then reading stops and a delay notice offers a new read.
+- A failed delivery shows `Erro de envio` with a manual `Tentar de novo`, available 30 seconds after the failure; an ERP refusal shows its reason, marks the refused products with `Recusado pelo ERP` and keeps the draft editable.
+- After an uncertain or unavailable answer the controls wait for a successful read. A 503 without a problem type says that nothing was sent and points to the usual channel.
+- An order being sent is read every 5 seconds for up to 125 seconds from when the server started sending, also after a reload; then reading stops and a delay notice offers a new read.
+- With `VITE_ORDER_SUBMISSION` absent or `off`, real orders behave as before this change: the not-sent notice and no send control.
 - Only a seller with the customer's credit who is not reported as someone else's gets the send controls.
 - Apart from the ERP refusal reason, no server text reaches the screen, and an unexpected answer is reported with its status only.
 
 ## Impact
 
-- Routes and components: `/pedidos/:id` gains the send area; Meus pedidos and the customer record lose a notice. No new route.
-- API: consumes `POST /api/v1/orders/{id}/submit` and `/retry` and reads `erpOrderNumber` from the order detail. `isOwner` is read when present; the back-end does not provide it yet.
+- Routes and components: `/pedidos/:id` gains the send area when sending is on; Meus pedidos and the customer record lose the not-sent notice only when it is on. No new route.
+- API: consumes `POST /api/v1/orders/{id}/submit` and `/retry` and reads `erpOrderNumber` from the order detail. `isOwner` is read when present; the back-end adds it in back PR #37 (S2-06.2).
 - Shared code: `ApiError` has a new `headers` field; existing callers are unchanged.
-- Environment, dependencies, native build: none.
+- Environment: new `VITE_ORDER_SUBMISSION` in the schema, `.env.example`, `Dockerfile` and README, `off` by default; the browser tests build with `on`. Dependencies, native build: none.
 - Compatibility: works against a back-end that sends neither `erpOrderNumber` nor `isOwner`.
-- **Release condition:** `ERP_ORDER_WRITES` must be on in the production back-end before this portal version is published. While it is off every send answers `503`, and sellers no longer see the old notice.
+- **Release:** this version can be published with `VITE_ORDER_SUBMISSION` absent or `off` while `ERP_ORDER_WRITES` is off. To turn sending on: first `ERP_ORDER_WRITES=on` on Railway, then `VITE_ORDER_SUBMISSION=on` on Vercel and a redeploy. In the opposite order every send answers `503`.
 
 ## Validations executed
 
@@ -70,7 +73,9 @@ A seller opens a draft at `/pedidos/:id` and activates `Enviar ao ERP`. With sam
 ## Implementation notes
 
 - A reload during the server's checks before it records the send reads a draft and leaves the button usable; the server then answers that the order is already being sent and the page follows it.
-- Until the back-end sends `isOwner`, a seller who can read a colleague's draft sees the button and gets `Você não pode enviar este pedido.`
+- Until back PR #37 is deployed, a seller who can read a colleague's draft sees the editor and the button, and the server refuses them.
+- A better switch, once sending is on, is a flag on `GET /orders/{id}` saying whether the back-end sends; it needs a back-end task.
+- The refused-product marks disappear after the next item change or a reload; the last refusal reason stays in the history.
 - The price quote and the changed-prices warning do not survive a reload.
 - The delay notice, the failed-read notice and the unsaved-quantity lock cannot be reached with sample orders; they are covered by integration tests, not by screenshots.
-- Real sending depends on the deployed back-end with submit and retry and with `ERP_ORDER_WRITES` on.
+- Real sending depends on the deployed back-end with submit and retry, with `ERP_ORDER_WRITES` on, and on `VITE_ORDER_SUBMISSION=on`.

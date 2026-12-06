@@ -4,14 +4,15 @@ A seller can assemble an order draft but cannot send it: the portal still tells 
 
 ## What Changes
 
-- A seller sends a draft to the ERP with `Enviar ao ERP`; the control is locked while a send runs, while items are unsaved and while the draft is empty.
-- Every outcome has its own message: sent with the ERP number, ERP prices differing from the confirmed ones, blocked by credit or customer situation, changed prices confirmed inside the page, send failure with a manual retry, ERP refusal with its reason, and uncertain or unavailable answers.
+- A seller sends a draft to the ERP with `Enviar ao ERP`; the control is locked while a send runs, while a quantity typed for the automatic save of #36 is not confirmed and while the draft is empty, and it waits while items are being saved.
+- Every outcome has its own message: sent with the ERP number, ERP prices differing from the confirmed ones, blocked by credit or customer situation, changed prices confirmed inside the page, send failure with a manual retry available 30 seconds after the failure, ERP refusal with its reason and the refused products marked in their lines, and uncertain or unavailable answers.
 - An order being sent is read again until it settles, for a limited time, including after a reload; nothing is ever sent or resent without a click.
-- Only the owner seller gets send, confirm and retry controls.
+- Only the owner seller gets send, confirm and retry controls, and a seller the server reports as not the owner gets the read-only detail instead of the editor.
+- Leaving the draft while a quantity is not saved waits for the save, with a choice to stay or leave without saving.
 - Sample orders reproduce the send outcomes without any request.
-- The notice saying that drafts are not sent yet is removed from the draft editor, the order list and the customer record. **Release condition:** `ERP_ORDER_WRITES` must be on in the production back-end before this portal version is published.
+- **Switch:** `VITE_ORDER_SUBMISSION` (`off` by default, `on`) turns sending on for real orders. While it is `off`, the notice saying that drafts are not sent yet stays in the draft editor, Meus pedidos and the customer record, and no send control appears; sample orders always demonstrate sending. The portal can therefore be published while `ERP_ORDER_WRITES` is off in the back-end. To turn sending on: first `ERP_ORDER_WRITES=on` on Railway, then `VITE_ORDER_SUBMISSION=on` on Vercel and a redeploy.
 
-Out of scope: forwarding to finance and the finance queue (S2-25), the order list beyond the sample row's ERP number and the removed notice, a way back from `CREDIT_BLOCKED` or `SEND_ERROR` to a draft, discounts, metre conversion, price or credit calculation in the browser outside sample data, persisting the price quote across reloads, background sending, and any change to the back-end or mobile repositories.
+Out of scope: forwarding to finance and the finance queue (S2-25), the order list beyond the sample row's ERP number and the not-sent notice, a way back from `CREDIT_BLOCKED` or `SEND_ERROR` to a draft, discounts, metre conversion, price or credit calculation in the browser outside sample data, persisting the price quote across reloads, background sending, and any change to the back-end or mobile repositories.
 
 ## Capabilities
 
@@ -21,11 +22,11 @@ None.
 
 ### Modified Capabilities
 
-- `orders`: sending and retrying an order, its outcomes and follow-up, who controls it, sample behavior, the editor after a send, order read failures while a send is followed, and the removal of the not-sent notice.
+- `orders`: sending and retrying an order, its outcomes and follow-up, who controls it, sample behavior, the editor after a send, order read failures while a send is followed, leaving with a pending quantity, and the switch that keeps the not-sent notice while sending is off.
 
 ## Impact
 
 - Business: the order reaches the ERP without retyping (the North Star metric); the seller learns at once why it did not (RN-01, RN-02, RN-03, RN-05).
 - Security: high risk. The server decides eligibility, credit, prices and ownership; the browser validates every answer, shows no server text other than the ERP refusal reason the portal back-end builds, logs no error body, and never resends on its own (RN-07).
-- API contract: consumes `POST /api/v1/orders/{id}/submit` and `/retry` and the `erpOrderNumber` of the order detail. `isOwner` on the detail is read as optional until the back-end provides it.
-- Code: the `orders` feature, the order and customer routes, and the shared API error, which starts carrying the response headers because the price quote exists only there. No new dependency, environment variable or route.
+- API contract: consumes `POST /api/v1/orders/{id}/submit` and `/retry` and the `erpOrderNumber` of the order detail. `isOwner` on the detail is read as optional; the back-end adds it in back PR #37 (S2-06.2), and until that is deployed the credit rule and the server's 403 decide.
+- Code: the `orders` feature, the order and customer routes, and the shared API error, which starts carrying the response headers because the price quote exists only there. One new public build variable, `VITE_ORDER_SUBMISSION`; no new dependency or route.
