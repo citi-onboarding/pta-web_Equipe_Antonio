@@ -54,7 +54,11 @@ export const pricesChangedSchema = z.object({
   newTotalCents: cents.min(0),
 });
 
-export const erpRefusalSchema = z.object({ detail: z.string().min(1) });
+export const erpRefusalSchema = z.object({
+  detail: z.string().min(1),
+  // The products the ERP refused, marked in their lines.
+  productCodes: z.array(z.string()).optional(),
+});
 
 export type OrderSent = z.infer<typeof orderSentSchema>;
 export type BlockCredit = z.infer<typeof blockCreditSchema>;

@@ -19,6 +19,7 @@ function OrderItemRow({
   busy,
   locked,
   failedSaves,
+  refused,
   onUnsaved,
 }: {
   item: OrderItem;
@@ -31,6 +32,8 @@ function OrderItemRow({
   /** No edit can be saved now: the draft is being checked or was sent. */
   locked: boolean;
   failedSaves: number;
+  /** The ERP refused this product in the last send. */
+  refused: boolean;
   onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -101,8 +104,15 @@ function OrderItemRow({
             {formatCents(item.unitPriceCents)} por unidade
           </p>
         </div>
-        {item.needsReview ? (
-          <StatusChip tone="warn" label="Para revisão" />
+        {item.needsReview || refused ? (
+          <div className="flex flex-wrap gap-2">
+            {refused ? (
+              <StatusChip tone="bad" label="Recusado pelo ERP" />
+            ) : null}
+            {item.needsReview ? (
+              <StatusChip tone="warn" label="Para revisão" />
+            ) : null}
+          </div>
         ) : null}
       </div>
       <p className="tabular-nums">
@@ -176,6 +186,7 @@ export function OrderItemsTable({
   busy,
   locked,
   failedSaves,
+  refusedCodes = [],
   onUnsaved,
 }: {
   items: OrderItem[];
@@ -186,6 +197,8 @@ export function OrderItemsTable({
   busy: boolean;
   locked: boolean;
   failedSaves: number;
+  /** Products the ERP refused in the last send. */
+  refusedCodes?: readonly string[];
   onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -214,6 +227,7 @@ export function OrderItemsTable({
                 busy={busy}
                 locked={locked}
                 failedSaves={failedSaves}
+                refused={refusedCodes.includes(item.productCode)}
                 onUnsaved={onUnsaved}
                 onQuantity={onQuantity}
                 onRemove={(code) => {

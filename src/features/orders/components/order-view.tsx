@@ -91,6 +91,11 @@ export function OrderView({
               .
             </p>
           ) : null}
+          {status === "CREDIT_BLOCKED" ? (
+            <p className="text-ink-muted">
+              O bloqueio usou o crédito do momento do envio.
+            </p>
+          ) : null}
         </Card>
       ) : null}
       <OrderHistory history={history} />

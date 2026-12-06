@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
 import type { OrderSource } from "../api/order-source";
+import { lastEnteredAt, remainingWait } from "../lib/order-history";
 import { orderQueryOptions } from "./order-queries";
 import { useBeingSentWatch } from "./use-being-sent-watch";
 import type { OrderSubmission } from "./use-order-submission";
@@ -43,13 +44,25 @@ export function useFollowedOrder(
     orderWatchLimitMs,
   );
 
-  const [sendingExpired, setSendingExpired] = useState(false);
-  if (!isSending && sendingExpired) setSendingExpired(false);
+  // The wait counts from when the server started sending, when the history
+  // says so: an order stuck for minutes offers a retry at once. A new start
+  // brings a new wait.
+  const sendingSince =
+    order && isSending ? (lastEnteredAt(order, "SENDING") ?? null) : null;
+  const [expiredFor, setExpiredFor] = useState<number | null | undefined>(
+    undefined,
+  );
+  if (!isSending && expiredFor !== undefined) setExpiredFor(undefined);
+  const sendingExpired = isSending && expiredFor === sendingSince;
   useEffect(() => {
     if (!isSending) return;
-    const timer = setTimeout(() => setSendingExpired(true), orderWatchLimitMs);
+    const delay =
+      sendingSince === null
+        ? orderWatchLimitMs
+        : remainingWait(sendingSince, orderWatchLimitMs, Date.now());
+    const timer = setTimeout(() => setExpiredFor(sendingSince), delay);
     return () => clearTimeout(timer);
-  }, [isSending]);
+  }, [isSending, sendingSince]);
 
   const stuckSending =
     !following && isSending && (sendingExpired || expired !== null);

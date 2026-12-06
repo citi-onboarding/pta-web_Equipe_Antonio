@@ -28,6 +28,7 @@ export function OrderEditor({
   addedMessage,
   sendLocked = false,
   notSentNotice = false,
+  refusedCodes,
   onUnsaved,
 }: {
   order: Order;
@@ -51,6 +52,8 @@ export function OrderEditor({
   sendLocked?: boolean;
   /** Sending from the portal is off: tell the seller to use the usual channel. */
   notSentNotice?: boolean;
+  /** Products the ERP refused in the last send, marked in their lines. */
+  refusedCodes?: readonly string[];
   onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   // Locked: no edit can be saved, so the actions look unavailable. A save in
@@ -115,6 +118,7 @@ export function OrderEditor({
         busy={saving}
         locked={locked}
         failedSaves={failedSaves}
+        refusedCodes={refusedCodes}
         onUnsaved={onUnsaved}
       />
       <CreditSummary order={order} />

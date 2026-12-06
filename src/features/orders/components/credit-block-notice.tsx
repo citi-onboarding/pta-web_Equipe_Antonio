@@ -16,7 +16,11 @@ function figures({ availableCents, totalCents, exceedsCents }: BlockCredit) {
   return `disponível ${formatCents(availableCents)} · pedido ${formatCents(totalCents)}${exceeds}`;
 }
 
-/** The block for credit alone, as just refused or as the order stands today. */
+/**
+ * The block for credit alone, as just refused or as the order stands today.
+ * Today's credit leaves out orders in transit, so it may differ from the
+ * figures of the send, which are the ones that decided.
+ */
 export function CreditBlockNotice({
   credit,
   today = false,
@@ -25,7 +29,7 @@ export function CreditBlockNotice({
   today?: boolean;
 }) {
   const heading = today
-    ? "Bloqueado por crédito. Hoje: "
+    ? "Bloqueado por crédito no envio. Crédito de hoje, sem os pedidos em trânsito: "
     : "Bloqueado por crédito: ";
   return <OrderAlert>{heading + figures(credit)}</OrderAlert>;
 }

@@ -214,10 +214,13 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     readFailure || !query.isFetchedAfterMount ? undefined : query.data;
   const [openedEditor, setOpenedEditor] = useState(false);
   const isDraft = order?.status === "DRAFT";
+  // Only the seller who owns the order edits it; when the server does not say,
+  // the credit rule alone applies and the server decides on each save.
   const canEdit =
     role === "SELLER" &&
     order !== undefined &&
     order.credit !== null &&
+    order.isOwner !== false &&
     (isDraft || openedEditor);
   if (canEdit && !openedEditor) setOpenedEditor(true);
   const products = useQuery(
@@ -365,6 +368,11 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   // Once a send from this page takes the order out of draft, the editor gives
   // way to the detail; a refusal brings the order, and the editor, back.
   const leftBySending = submission.startedHere && order.status !== "DRAFT";
+  const refusal =
+    submission.outcome?.kind === "failed" &&
+    submission.outcome.problem.kind === "erp-refused"
+      ? submission.outcome.problem
+      : null;
 
   if (!canEdit || order.credit === null || leftBySending) {
     return (
@@ -401,6 +409,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         recovering={recovering}
         sendLocked={sendBusy}
         notSentNotice={!submissionOn}
+        refusedCodes={refusal?.productCodes}
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
         error={

@@ -3,7 +3,7 @@ import {
   onlineManager,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -441,23 +441,26 @@ describe("T05 blocked by credit", () => {
         screen.queryByRole("button", { name: /Enviar|Encaminhar/ }),
       ).not.toBeInTheDocument(),
     );
-    expect(pageText()).not.toContain("Bloqueado por crédito. Hoje:");
+    expect(pageText()).not.toContain("Bloqueado por crédito no envio.");
   });
 
   it.each([
     [
       { availableCents: 2_500_000, exceedsCents: 180_000 },
-      "Bloqueado por crédito. Hoje: disponível R$ 25.000,00 · pedido R$ 26.800,00 · passou R$ 1.800,00",
+      "Bloqueado por crédito no envio. Crédito de hoje, sem os pedidos em trânsito: disponível R$ 25.000,00 · pedido R$ 26.800,00 · passou R$ 1.800,00",
     ],
     [
       { availableCents: 3_000_000, exceedsCents: 0 },
-      "Bloqueado por crédito. Hoje: disponível R$ 30.000,00 · pedido R$ 26.800,00",
+      "Bloqueado por crédito no envio. Crédito de hoje, sem os pedidos em trânsito: disponível R$ 30.000,00 · pedido R$ 26.800,00",
     ],
   ])("explains a blocked order opened later", async (credit, text) => {
     serve(detail({ status: "CREDIT_BLOCKED", totalCents: 2_680_000, credit }));
     renderOrder();
 
     expect(await screen.findByText(text)).toBeVisible();
+    expect(
+      screen.getByText("O bloqueio usou o crédito do momento do envio."),
+    ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: /Enviar|Encaminhar/ }),
     ).not.toBeInTheDocument();
@@ -568,6 +571,63 @@ describe("T07 send error and retry", () => {
     await waitFor(() => expect(api.reads).toBeGreaterThan(reads));
     expect(screen.getByText(sentText)).toBeVisible();
     expect(api.posts.map((post) => post.action)).toEqual(["submit", "retry"]);
+  });
+
+  describe("after a recent send error", () => {
+    const failedAt = "2026-12-04T11:00:00-03:00";
+    const waitText = "Aguarde alguns segundos para tentar de novo.";
+
+    function failedOrder() {
+      return serve(
+        detail({
+          status: "SEND_ERROR",
+          history: [
+            created,
+            {
+              ...change("SENDING", "SEND_ERROR", null),
+              changedAt: failedAt,
+            },
+          ],
+        }),
+      );
+    }
+
+    it("keeps Tentar de novo off until 30 seconds have passed", async () => {
+      const api = failedOrder();
+      fakeTime();
+      vi.setSystemTime(new Date("2026-12-04T11:00:10-03:00"));
+      renderOrder();
+
+      expect(await findButton("Tentar de novo")).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(screen.getByText(waitText)).toBeVisible();
+
+      await pass(19_000);
+      expect(usable("Tentar de novo")).toBe(false);
+      await pass(1_000);
+
+      await waitFor(() => expect(usable("Tentar de novo")).toBe(true));
+      expect(screen.queryByText(waitText)).not.toBeInTheDocument();
+      expect(api.posts).toEqual([]);
+    });
+
+    it("waits no more than 30 seconds when the device clock is behind", async () => {
+      const api = failedOrder();
+      fakeTime();
+      vi.setSystemTime(new Date("2026-12-04T10:50:00-03:00"));
+      renderOrder();
+
+      expect(await findButton("Tentar de novo")).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      await pass(30_000);
+
+      await waitFor(() => expect(usable("Tentar de novo")).toBe(true));
+      expect(api.posts).toEqual([]);
+    });
   });
 
   it("brings the editor back with the reason of a refused retry", async () => {
@@ -709,6 +769,41 @@ describe("T09 refusals", () => {
     expect(usable(removeItem)).toBe(true);
   });
 
+  it("marks the products the ERP refused in their lines", async () => {
+    const other = {
+      ...line,
+      productCode: "P00099",
+      description: "Fio de outro teste",
+    };
+    const api = serve(detail({ items: [line, other] }));
+    api.answers.push(
+      after(
+        api,
+        { history: refusedHistory },
+        refuses(422, "order-refused-by-erp", {
+          detail: reason,
+          productCodes: ["P00012"],
+        }),
+      ),
+    );
+    renderOrder();
+    const user = userEvent.setup();
+
+    await user.click(await findButton("Enviar ao ERP"));
+
+    await screen.findByText(`Observação: ${reason}`);
+    const refusedLine = screen
+      .getByText("Cabo de teste")
+      .closest("li") as HTMLElement;
+    const otherLine = screen
+      .getByText("Fio de outro teste")
+      .closest("li") as HTMLElement;
+    expect(within(refusedLine).getByText("Recusado pelo ERP")).toBeVisible();
+    expect(
+      within(otherLine).queryByText("Recusado pelo ERP"),
+    ).not.toBeInTheDocument();
+  });
+
   it("recalls the last refusal after a reload", async () => {
     serve(detail({ history: refusedHistory }));
     renderOrder();
@@ -815,6 +910,21 @@ describe("T10 who controls sending", () => {
     renderOrder();
 
     expect(await findButton("Enviar ao ERP")).toBeVisible();
+  });
+
+  it("does not open the editor for a seller who is not the owner", async () => {
+    const api = serve(detail({ isOwner: false }));
+    renderOrder();
+    await loaded();
+
+    expect(
+      screen.queryByRole("heading", { name: "Pedido em montagem" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Quantidade de P00012"),
+    ).not.toBeInTheDocument();
+    expect(button(removeItem)).not.toBeInTheDocument();
+    expect(api.posts).toEqual([]);
   });
 
   it("explains a refused permission without server text", async () => {
@@ -1398,6 +1508,31 @@ describe("T13 sending for too long", () => {
     await elapse(127_000);
     return { api, user };
   }
+
+  it("counts the wait from when the send started", async () => {
+    const api = serve(
+      detail({
+        status: "SENDING",
+        history: [
+          created,
+          {
+            ...change("DRAFT", "SENDING", null),
+            changedAt: "2026-12-04T11:00:00-03:00",
+          },
+        ],
+      }),
+    );
+    fakeTime();
+    vi.setSystemTime(new Date("2026-12-04T11:05:00-03:00"));
+    renderOrder();
+
+    expect(await screen.findByText(tooLong)).toBeVisible();
+    expect(usable("Tentar de novo")).toBe(true);
+    const settled = api.reads;
+    await elapse(20_000);
+    expect(api.reads).toBe(settled);
+    expect(api.posts).toEqual([]);
+  });
 
   it("stops reading and offers a read and a manual retry", async () => {
     const { api, user } = await stuck();

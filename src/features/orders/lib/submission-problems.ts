@@ -27,7 +27,7 @@ export type SubmissionProblem =
       quote: string;
     }
   | { kind: "being-sent" }
-  | { kind: "erp-refused"; detail: string }
+  | { kind: "erp-refused"; detail: string; productCodes: string[] }
   | { kind: "refused"; message: string; reread: boolean }
   | { kind: "send-failed" }
   | { kind: "unconfirmed"; message: string; unexpectedStatus?: number }
@@ -94,7 +94,11 @@ function broken(error: ApiError): SubmissionProblem {
   if (problem?.type === "order-refused-by-erp") {
     const refusal = erpRefusalSchema.safeParse(error.body);
     return refusal.success
-      ? { kind: "erp-refused", detail: refusal.data.detail }
+      ? {
+          kind: "erp-refused",
+          detail: refusal.data.detail,
+          productCodes: refusal.data.productCodes ?? [],
+        }
       : unexpected(error.status);
   }
   const codes = problem?.productCodes.join(", ");

@@ -123,6 +123,18 @@ describe("submission problems", () => {
     expect(submissionProblem(error)).toStrictEqual({
       kind: "erp-refused",
       detail,
+      productCodes: ["P00099"],
+    });
+  });
+
+  it("reads an ERP refusal without product codes as refusing none", () => {
+    const detail = "O ERP recusou o pedido.";
+    const error = failure(422, "order-refused-by-erp", { detail });
+
+    expect(submissionProblem(error)).toStrictEqual({
+      kind: "erp-refused",
+      detail,
+      productCodes: [],
     });
   });
 
