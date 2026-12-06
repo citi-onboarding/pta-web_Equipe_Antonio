@@ -53,7 +53,7 @@ describe("public variables in the portal build", () => {
     await expect(build).rejects.toThrow(
       "Use a positive whole number of minutes, up to 1440 (one day).",
     );
-  }, 30_000);
+  });
 
   it("stops the build for an unknown sales dashboard source, naming the variable", async () => {
     stubPublicVariables({ VITE_SALES_DASHBOARD_SOURCE: "real" });
@@ -61,7 +61,7 @@ describe("public variables in the portal build", () => {
     await expect(resolveFor("build")).rejects.toThrow(
       "VITE_SALES_DASHBOARD_SOURCE",
     );
-  }, 30_000);
+  });
 
   it("builds with a valid value for every public variable", async () => {
     stubPublicVariables();
@@ -69,7 +69,7 @@ describe("public variables in the portal build", () => {
     const config = await resolveFor("build");
 
     expect(config.env).toMatchObject(validValues);
-  }, 30_000);
+  });
 
   // The dev server, the preview and the test runner keep the page-load check.
   it("leaves an invalid value to the page-load check outside the build", async () => {
@@ -78,5 +78,5 @@ describe("public variables in the portal build", () => {
     const config = await resolveFor("serve");
 
     expect(config.env.VITE_ERP_SYNC_INTERVAL_MINUTES).toBe("3600");
-  }, 30_000);
+  });
 });
