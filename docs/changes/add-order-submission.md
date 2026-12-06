@@ -48,15 +48,15 @@ Let a seller send an order draft to the ERP from the portal and always see the r
 
 ## Validations executed
 
-Run on 2026-12-05 with Node 22 on the code of this change.
+Run on 2026-12-05 with Node 22 on the code of this change, before the review: `pnpm verify` with 1265 tests, coverage 97.73% statements, `CI=true pnpm test:e2e` with 176 passed.
+
+Run again on 2026-12-06 with Node 22 after the review corrections, on the base with `develop` at `dda091d`:
 
 - `pnpm format:check`: `All matched files use Prettier code style!`
-- `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, `openspec validate --all --strict`, skills check): `Test Files 90 passed (90)`, `Tests 1265 passed (1265)`, `Totals: 9 passed, 0 failed (9 items)` with the change still active, and 8 of 8 after it was archived.
-- `pnpm test:coverage --maxWorkers=2`: `Tests 1265 passed (1265)`; all files 97.73% statements, 95.18% branches, 98.21% functions, 98.4% lines.
-- `pnpm build`: passed (`✓ built`), with the existing warning about chunks above 500 kB.
-- `CI=true pnpm test:e2e`: `176 passed (6.3m)`, no flaky test.
-- `openspec validate add-order-submission --strict`: `Change 'add-order-submission' is valid`.
-- Screenshots of the sample send paths at 390 px and 1280 px in light and dark schemes were reviewed.
+- `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, `openspec validate --all --strict`, skills check): `Test Files 94 passed (94)`, `Tests 1415 passed (1415)`, `Totals: 8 passed, 0 failed (8 items)`.
+- `pnpm test:coverage --maxWorkers=2`: `Tests 1415 passed (1415)`; all files 97.22% statements, 95.01% branches, 97.89% functions, 98.14% lines.
+- `pnpm build` with `VITE_ORDER_SUBMISSION` absent, `off` and `on`: passed each time (`✓ built`), with the existing warning about chunks above 500 kB.
+- `CI=true pnpm exec playwright test --project=chromium --retries=0`, one file at a time: `e2e/order-submission.spec.ts` 8 passed (each test twice), `e2e/order-editor.spec.ts` 5 passed, `e2e/order-list.spec.ts` 8 passed.
 
 ## Related artifacts
 

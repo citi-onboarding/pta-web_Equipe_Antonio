@@ -29,14 +29,19 @@ async function draftWith(
   await page.keyboard.press("Tab");
   await expect(add).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("button", { name: "Enviar ao ERP" }),
-  ).not.toHaveAttribute("aria-disabled", "true");
+  await expectUsable(page, "Enviar ao ERP");
+}
+
+/** Takes clicks: neither unavailable nor waiting for a save (busy). */
+async function expectUsable(page: Page, name: string) {
+  const button = page.getByRole("button", { name });
+  await expect(button).not.toHaveAttribute("aria-disabled", "true");
+  await expect(button).not.toHaveAttribute("aria-busy", "true");
+  return button;
 }
 
 async function activate(page: Page, name: string) {
-  const button = page.getByRole("button", { name });
-  await expect(button).not.toHaveAttribute("aria-disabled", "true");
+  const button = await expectUsable(page, name);
   await button.focus();
   await page.keyboard.press("Enter");
 }
@@ -68,6 +73,9 @@ for (const width of [390, 1280]) {
         dialogs.push(dialog.type());
         void dialog.dismiss();
       });
+      // The retry after a send error waits 30 seconds; the test moves the
+      // page's clock instead of waiting.
+      await page.clock.install();
       await startSignedIn(page, "SELLER");
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme });
@@ -102,7 +110,14 @@ for (const width of [390, 1280]) {
       await draftWith(page, "disjuntor", "Disjuntor de demonstração", "1");
       await activate(page, "Enviar ao ERP");
       await expect(focused).toContainText("Erro de envio");
+      await expect(
+        page.getByRole("button", { name: "Tentar de novo" }),
+      ).toHaveAttribute("aria-disabled", "true");
+      await expect(
+        page.getByText("Aguarde alguns segundos para tentar de novo."),
+      ).toBeVisible();
       await check(page, testInfo, "send-error");
+      await page.clock.fastForward(30_000);
       await activate(page, "Tentar de novo");
       await expect(focused).toContainText("Enviado ao ERP · nº");
       await check(page, testInfo, "sent-after-retry");
