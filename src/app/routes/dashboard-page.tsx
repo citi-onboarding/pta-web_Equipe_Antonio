@@ -12,7 +12,7 @@ import {
   RevenueBreakdowns,
   RevenueCards,
 } from "@/features/sales-dashboard/components/weekly-revenue-view";
-import { EARLIEST_WEEK_START } from "@/features/sales-dashboard/lib/week-limits";
+import { isWeekNotCovered } from "@/features/sales-dashboard/lib/week-coverage";
 import {
   overdueCustomersQueryOptions,
   weeklyRevenueQueryOptions,
@@ -44,6 +44,9 @@ export function DashboardPage() {
     weeklyRevenueQueryOptions(source, selection.weekStart),
   );
   const overdue = useQuery(overdueCustomersQueryOptions(source, "all"));
+  // The source's answer for the selected week decides how far back to go:
+  // a week without data stops Semana anterior, with no fixed date here.
+  const notCovered = weekly.isError && isWeekNotCovered(weekly.error);
 
   const shownWeekStart = selection.weekStart ?? weekly.data?.week.start;
   // Without a selection, the latest answer is the authority: a week that
@@ -94,10 +97,10 @@ export function DashboardPage() {
         <TabPanel idPrefix={idPrefix} id="week" selected={tab === "week"}>
           <div className="flex flex-col gap-4">
             <WeekNavigation
-              weekStart={weekly.isError ? undefined : shownWeekStart}
-              previousDisabled={
-                !shownWeekStart || shownWeekStart <= EARLIEST_WEEK_START
+              weekStart={
+                weekly.isError && !notCovered ? undefined : shownWeekStart
               }
+              previousDisabled={!shownWeekStart || notCovered}
               nextDisabled={
                 !selection.weekStart || selection.weekStart === latest
               }
@@ -105,7 +108,11 @@ export function DashboardPage() {
               onNext={goToNextWeek}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <QueryResult query={weekly} stateClassName="sm:col-span-2">
+              <QueryResult
+                query={weekly}
+                noData={notCovered}
+                stateClassName="sm:col-span-2"
+              >
                 {(revenue) => <RevenueCards revenue={revenue} />}
               </QueryResult>
             </div>
