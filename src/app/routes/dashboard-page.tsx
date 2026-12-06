@@ -67,6 +67,22 @@ export function DashboardPage() {
     <div className="flex flex-col gap-6">
       <PageHeading title={navigation.dashboard.label} />
       {source.kind === "example" ? <SampleDataNotice /> : null}
+      {/* Today's position, outside the week tabs: the API counts overdue
+          customers on the current date, whatever week is selected. */}
+      <Card title="Clientes em atraso hoje" className="sm:max-w-sm">
+        <QueryResult query={overdue}>
+          {(list) => (
+            <>
+              <p className="text-2xl font-semibold tabular-nums">
+                {list.customers.length}
+              </p>
+              <p className="text-ink-muted mt-1 text-sm">
+                Posição em {formatCivilDate(list.asOf)}
+              </p>
+            </>
+          )}
+        </QueryResult>
+      </Card>
       <div>
         <Tabs
           label="Painel do comercial"
@@ -88,24 +104,10 @@ export function DashboardPage() {
               onPrevious={goToPreviousWeek}
               onNext={goToNextWeek}
             />
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <QueryResult query={weekly} stateClassName="sm:col-span-2">
                 {(revenue) => <RevenueCards revenue={revenue} />}
               </QueryResult>
-              <Card title="Clientes em atraso">
-                <QueryResult query={overdue}>
-                  {(list) => (
-                    <>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {list.customers.length}
-                      </p>
-                      <p className="text-ink-muted mt-1 text-sm">
-                        Posição em {formatCivilDate(list.asOf)}
-                      </p>
-                    </>
-                  )}
-                </QueryResult>
-              </Card>
             </div>
             {weekly.data && !weekly.isError ? (
               <RevenueBreakdowns revenue={weekly.data} />
