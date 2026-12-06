@@ -6,6 +6,7 @@ import {
   getExampleOverdueCustomers,
   getExampleWeeklyRevenue,
 } from "../lib/example-sales-dashboard";
+import { isWeekNotCovered, WeekNotCoveredError } from "../lib/week-coverage";
 import {
   overdueCustomersSchema,
   weeklyRevenueSchema,
@@ -25,8 +26,8 @@ describe("example weekly revenue", () => {
     });
   });
 
-  it("answers every supported week in the API's validated shape", async () => {
-    for (const weekStart of ["2026-10-12", "2026-11-02", "2026-11-23"]) {
+  it("answers every covered week in the API's validated shape", async () => {
+    for (const weekStart of ["2026-11-02", "2026-11-09", "2026-11-23"]) {
       const revenue = await getExampleWeeklyRevenue(weekStart, now);
 
       expect(weeklyRevenueSchema.parse(revenue)).toEqual(revenue);
@@ -58,6 +59,42 @@ describe("example weekly revenue", () => {
 
     expect(second.previousTotalCents).toBe(first.totalCents);
     expect(second.totalCents).not.toBe(first.totalCents);
+  });
+});
+
+describe("example weekly coverage", () => {
+  // Monday 2026-11-30 00:00 in Recife: the last closed week starts 2026-11-23,
+  // so the sample covers the weeks from 2026-11-02 to 2026-11-23.
+  const mondayInRecife = Date.UTC(2026, 10, 30, 3, 0);
+
+  it("starts on the third week before the last closed week, compared with zero", async () => {
+    const revenue = await getExampleWeeklyRevenue("2026-11-02", mondayInRecife);
+
+    expect(weeklyRevenueSchema.parse(revenue)).toEqual(revenue);
+    expect(revenue.totalCents).toBeGreaterThan(0);
+    expect(revenue.previousTotalCents).toBe(0);
+    for (const row of [...revenue.bySeller, ...revenue.byState])
+      expect(row.previousTotalCents).toBe(0);
+  });
+
+  it("refuses the week before its first week as a week without data", async () => {
+    const failure = await getExampleWeeklyRevenue(
+      "2026-10-26",
+      mondayInRecife,
+    ).then(
+      () => undefined,
+      (error: unknown) => error as Error,
+    );
+
+    expect(failure).toBeInstanceOf(WeekNotCoveredError);
+    expect(failure && isWeekNotCovered(failure)).toBe(true);
+  });
+
+  it("keeps the second covered week chained to the first", async () => {
+    const first = await getExampleWeeklyRevenue("2026-11-02", mondayInRecife);
+    const second = await getExampleWeeklyRevenue("2026-11-09", mondayInRecife);
+
+    expect(second.previousTotalCents).toBe(first.totalCents);
   });
 });
 
