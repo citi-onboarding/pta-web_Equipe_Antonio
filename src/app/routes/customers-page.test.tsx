@@ -45,7 +45,7 @@ const second = {
   seller: "Nilo Serafim",
 };
 
-function renderPage(role: PortalRole = "MANAGER") {
+function renderPage(role: PortalRole = "MANAGER", path = "/clientes") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } },
   });
@@ -57,7 +57,7 @@ function renderPage(role: PortalRole = "MANAGER") {
   const view = render(
     <QueryClientProvider client={queryClient}>
       <PortalClientsContext.Provider value={{ protectedClient, publicClient }}>
-        <MemoryRouter initialEntries={["/clientes"]}>
+        <MemoryRouter initialEntries={[path]}>
           <LocationProbe />
           <CustomersPage role={role} />
         </MemoryRouter>
@@ -70,10 +70,15 @@ function renderPage(role: PortalRole = "MANAGER") {
 function LocationProbe() {
   const location = useLocation();
   return (
-    <output data-testid="router-location">
-      {location.pathname}
-      {location.search}
-    </output>
+    <>
+      <output data-testid="router-location">
+        {location.pathname}
+        {location.search}
+      </output>
+      <output data-testid="router-state">
+        {JSON.stringify(location.state ?? null)}
+      </output>
+    </>
   );
 }
 
@@ -115,8 +120,8 @@ describe("customer search page", () => {
       expect(screen.getByText(caption)).toBeVisible();
       expect(screen.getByPlaceholderText(placeholder)).toHaveAccessibleName();
       expect(
-        screen.getByText("Digite ao menos 2 caracteres para buscar."),
-      ).toBeVisible();
+        screen.queryByText("Digite ao menos 2 caracteres para buscar."),
+      ).not.toBeInTheDocument();
     },
   );
 
@@ -161,6 +166,9 @@ describe("customer search page", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
     expect(requests).toHaveLength(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     expect(
       screen.getByText("Digite ao menos 2 caracteres para buscar."),
     ).toBeVisible();
@@ -218,8 +226,8 @@ describe("customer search page", () => {
     expect(requests[0].url).toBe(`${url}?search=ab`);
     await user.clear(input);
     expect(
-      screen.getByText("Digite ao menos 2 caracteres para buscar."),
-    ).toBeVisible();
+      screen.queryByText("Digite ao menos 2 caracteres para buscar."),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(requests).toHaveLength(1);
   });
@@ -356,22 +364,88 @@ describe("customer search page", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it("does not persist the search in the route or browser storage", async () => {
+  it("keeps the search in the list address but never in browser storage", async () => {
     serve({ customers: [first] });
     renderPage();
-    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    const user = userEvent.setup();
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.type(input, "pitanga");
 
     expect(
       await screen.findByRole("link", { name: first.companyName }),
     ).toBeVisible();
     expect(screen.getByTestId("router-location")).toHaveTextContent(
-      "/clientes",
-    );
-    expect(screen.getByTestId("router-location")).not.toHaveTextContent(
-      "pitanga",
+      /^\/clientes\?busca=pitanga$/,
     );
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+
+    await user.clear(input);
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      /^\/clientes$/,
+    );
+  });
+
+  it("fills the field from the list address and searches it", async () => {
+    const requests = serve({ customers: [first] });
+    renderPage("SELLER", "/clientes?busca=pitanga");
+
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(requests.map((request) => request.url)).toEqual([
+      `${url}?search=pitanga`,
+    ]);
+  });
+
+  it("limits a search taken from the address to 100 characters", () => {
+    renderPage("SELLER", `/clientes?busca=${"a".repeat(130)}`);
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue(
+      "a".repeat(100),
+    );
+  });
+
+  it("shows the short-search hint under the field only after a pause on one character", async () => {
+    vi.useFakeTimers();
+    renderPage();
+    const input = screen.getByPlaceholderText(placeholder);
+    const hint = "Digite ao menos 2 caracteres para buscar.";
+
+    fireEvent.change(input, { target: { value: "a" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(599);
+    });
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-describedby");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(input).toHaveAccessibleDescription(hint);
+
+    fireEvent.change(input, { target: { value: "ab" } });
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  it("links each result with the list search so the record can return to it", async () => {
+    serve({ customers: [first] });
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    await userEvent.click(
+      await screen.findByRole("link", { name: first.companyName }),
+    );
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      /^\/clientes\/EX-C-9001$/,
+    );
+    expect(screen.getByTestId("router-state")).toHaveTextContent(
+      JSON.stringify({ listSearch: "?busca=pitanga" }),
+    );
   });
 
   it("never replaces an API failure with matching example data", async () => {

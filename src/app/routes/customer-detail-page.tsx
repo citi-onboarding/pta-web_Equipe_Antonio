@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
@@ -34,6 +34,9 @@ function recordErrorMessage(error: Error): string | undefined {
 
 export function CustomerDetailPage({ role }: { role: PortalRole }) {
   const { code } = useParams<{ code: string }>();
+  const { state } = useLocation();
+  // The search the record was opened from, so the back link returns to it.
+  const listSearch: unknown = state?.listSearch;
   const source = useCustomerLookupSource(role);
   const orderSource = useOrdersSource();
   const cache = useQueryClient();
@@ -75,7 +78,13 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
     <div className="grid min-w-0 gap-6">
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
       <Link
-        to={navigation.customers.path}
+        to={{
+          pathname: navigation.customers.path,
+          search:
+            typeof listSearch === "string" && listSearch.startsWith("?")
+              ? listSearch
+              : "",
+        }}
         className="text-azul w-fit font-semibold underline underline-offset-4"
       >
         ← Clientes

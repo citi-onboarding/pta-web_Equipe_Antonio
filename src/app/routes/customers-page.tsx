@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
@@ -10,6 +11,10 @@ import {
   CustomerSampleNotice,
 } from "@/features/customer-lookup/components/customer-search-states";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import {
+  SHORT_SEARCH_HINT,
+  useShortSearchHint,
+} from "@/shared/lib/use-short-search-hint";
 import { PageHeading } from "@/shared/ui/page-heading";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
@@ -21,11 +26,13 @@ function CustomerSearch({
   source,
   text,
   settledText,
+  listSearch,
 }: {
   role: PortalRole;
   source: CustomerLookupSource;
   text: string;
   settledText: string;
+  listSearch: string;
 }) {
   // The last term that answered: its results stay on screen while a newer
   // search is pending. Only the term is kept; the data stays in the query cache.
@@ -76,17 +83,55 @@ function CustomerSearch({
         <CustomerResultsList
           customers={data.customers}
           showSeller={role !== "SELLER"}
+          linkState={{ listSearch }}
         />
       </div>
     </div>
   );
 }
 
+const SEARCH_PARAM = "busca";
+const MAX_SEARCH_LENGTH = 100;
+
+function listSearchFor(text: string): string {
+  return text ? `?${new URLSearchParams({ [SEARCH_PARAM]: text })}` : "";
+}
+
 export function CustomersPage({ role }: { role: PortalRole }) {
-  const [search, setSearch] = useState("");
+  // The list address keeps the search, so a record's back link and the
+  // browser back button return to it. The field owns the text while typing;
+  // an address change it did not make (the menu link, a pasted address)
+  // replaces the text.
+  const [params, setParams] = useSearchParams();
+  const addressSearch = (params.get(SEARCH_PARAM) ?? "").slice(
+    0,
+    MAX_SEARCH_LENGTH,
+  );
+  const [search, setSearch] = useState(addressSearch);
+  const [writtenSearch, setWrittenSearch] = useState(addressSearch);
+  if (addressSearch !== writtenSearch) {
+    setWrittenSearch(addressSearch);
+    setSearch(addressSearch);
+  }
   const debouncedSearch = useDebouncedValue(search, 300);
   const source = useCustomerLookupSource(role);
   const trimmedSearch = search.trim();
+  const showHint = useShortSearchHint(search);
+
+  function changeSearch(text: string) {
+    setSearch(text);
+    setWrittenSearch(text);
+    // One history entry for the list, whatever is typed.
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (text) next.set(SEARCH_PARAM, text);
+        else next.delete(SEARCH_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+  }
 
   return (
     <div className="grid gap-6">
@@ -107,21 +152,25 @@ export function CustomersPage({ role }: { role: PortalRole }) {
         <input
           id="customer-search"
           type="search"
-          maxLength={100}
+          maxLength={MAX_SEARCH_LENGTH}
           value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+          aria-describedby={showHint ? "customer-search-hint" : undefined}
+          onChange={(event) => changeSearch(event.currentTarget.value)}
           placeholder="Buscar por nome, código ou CNPJ (com ou sem pontuação)"
           className="bg-surface text-ink border-line-forte placeholder:text-ink-muted min-h-12 min-w-0 rounded-md border px-4 [&::-webkit-search-cancel-button]:appearance-none"
         />
+        {/* Always mounted, so the hint is announced when it appears. */}
+        <p id="customer-search-hint" role="status" className="empty:hidden">
+          {showHint ? SHORT_SEARCH_HINT : ""}
+        </p>
       </div>
-      {trimmedSearch.length < 2 ? (
-        <p>Digite ao menos 2 caracteres para buscar.</p>
-      ) : (
+      {trimmedSearch.length < 2 ? null : (
         <CustomerSearch
           role={role}
           source={source}
           text={trimmedSearch}
           settledText={debouncedSearch.trim()}
+          listSearch={listSearchFor(search)}
         />
       )}
     </div>

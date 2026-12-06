@@ -78,6 +78,35 @@ describe("Button", () => {
     },
   );
 
+  it.each(variants)(
+    "draws an unavailable %s button of size %s in the muted style, not its own colors",
+    (variant, size) => {
+      render(
+        <Button variant={variant} size={size} disabled>
+          + Novo pedido
+        </Button>,
+      );
+
+      const button = screen.getByRole("button");
+      expect(button).toHaveClass(
+        "bg-surface-alt",
+        "text-ink-muted",
+        "border-line",
+        "cursor-not-allowed",
+      );
+      expect(button).not.toHaveClass("bg-azul");
+      expect(button).not.toHaveClass("text-on-azul");
+      expect(button).not.toHaveClass("opacity-50");
+    },
+  );
+
+  it("keeps the primary colors on an available button", () => {
+    render(<Button>+ Novo pedido</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass("bg-azul", "text-on-azul");
+    expect(screen.getByRole("button")).not.toHaveClass("bg-surface-alt");
+  });
+
   it("does not submit a form when an unavailable action is activated", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
