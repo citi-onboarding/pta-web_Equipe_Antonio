@@ -32,6 +32,6 @@ None.
 ## Impact
 
 - Business: fewer clicks for sellers; clearer credit restriction and overdue signals; the admin no longer waits for the scheduler after a fix in the ERP.
-- Security and privacy: the password never enters the URL, storage or console, and is masked again after each attempt. The customer search text (a name, code or CNPJ of a customer company) stays out of the URL, copied links and local or session storage; it lives only in the state of the tab's history entry and goes away when the tab is closed.
+- Security and privacy: the password never enters the URL, storage or console, and is masked again after each attempt. The customer search text (a name, code or CNPJ of a customer company) stays out of the URL, copied links and local or session storage; it lives only in the state of the tab's history entry, can come back when the browser restores the tab, and never applies to another user (see `fix-portal-review-findings`).
 - API contract: no change. Uses `POST /api/v1/erp-sync/run` (200 completed/interrupted/cooling_down, 409 already_running, 502 failed, 401, 403) and `GET /api/v1/erp-sync/runs` as published by the API.
 - Code: `src/features/auth`, `src/features/customer-lookup`, `src/features/orders`, `src/features/erp-sync-status`, `src/features/sales-dashboard`, `src/shared` (button unavailable style, short-search hint), and the matching routes in `src/app/routes`.

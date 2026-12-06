@@ -38,7 +38,7 @@ Remove the friction the project manager found when testing the portal by hand on
 ## Impact
 
 - API contract: none; uses routes the API already publishes.
-- Privacy: the password never enters the URL, storage or console. The customer search term (a name, code or CNPJ of a customer company) never enters the address, copied links or local or session storage; it stays in the tab's history state, survives a reload of the same tab and goes away when the tab is closed.
+- Privacy: the password never enters the URL, storage or console. The customer search term (a name, code or CNPJ of a customer company) never enters the address, copied links or local or session storage; it stays in the tab's history state, survives a reload of the same tab and can come back when the browser restores the tab or session. It never applies to another user: each entry carries the signed-in user's id ([fix-portal-review-findings](fix-portal-review-findings.md)).
 - Every unavailable `Button` in the portal now uses the muted style.
 - Out of scope (need API work): customers listed before typing, the overdue badge in search results, overdue counts per week.
 

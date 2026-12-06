@@ -30,7 +30,7 @@ Fix two frictions the project manager found in the second manual test of PR #36:
 
 ## Impact
 
-- Privacy: the position and the opened customer's code stay in the tab's history state with the search term; nothing enters the address, copied links or local or session storage.
+- Privacy: the position and the opened customer's code stay in the tab's history state with the search term; nothing enters the address, copied links or local or session storage. The browser can bring them back when it restores the tab; they never apply to another user ([fix-portal-review-findings](fix-portal-review-findings.md)).
 - API contract: none.
 
 ## Validations executed

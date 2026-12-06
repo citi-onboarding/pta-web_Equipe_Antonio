@@ -23,7 +23,7 @@ See proposal.md (Why). All items are web-only and read contracts already publish
 
 ## Risks / Trade-offs
 
-- [The term survives a reload of the same tab, because browsers keep history state] → Wanted: it is the same tab's memory; it never reaches the address, a link or storage, and goes away when the tab is closed.
+- [The term survives a reload of the same tab, and can come back when the browser restores a closed tab or a previous session, because browsers keep history state] → Wanted for the same person: it is the tab's memory and never reaches the address, a link or storage. It never applies to another user: each entry carries the signed-in user's id (change `fix-portal-review-findings`).
 - [Automatic save sends more replacements than the button did] → Debounce of 600 ms, skip when unchanged, one request in flight, latest value wins.
 - [Status applied on each keyboard arrow press in some browsers] → Each change is a cheap list read and replaces the history entry only through the router's normal navigation; acceptable.
 - [A sync round can exceed 5 minutes] → The page then shows the generic failure and re-reads status and runs, which reveal the real outcome.

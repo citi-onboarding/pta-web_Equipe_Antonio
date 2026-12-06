@@ -20,6 +20,6 @@ None.
 
 ## Impact
 
-- Privacy: the scroll position and the opened customer's code join the search term in the tab's history state only; they never reach the address, copied links or local or session storage, and go away when the tab is closed.
+- Privacy: the scroll position and the opened customer's code join the search term in the tab's history state only; they never reach the address, copied links or local or session storage. They can come back when the browser restores the tab and never apply to another user (see `fix-portal-review-findings`).
 - API contract: none.
 - Code: `src/app/customer-search-memory.ts`, `src/app/routes/customers-page.tsx`, `src/app/routes/customer-detail-page.tsx`, `src/features/customer-lookup/components/customer-results-list.tsx`, `src/features/orders/components/order-items-table.tsx`, and the jsdom scroll stubs in `src/shared/testing/setup.ts`.
