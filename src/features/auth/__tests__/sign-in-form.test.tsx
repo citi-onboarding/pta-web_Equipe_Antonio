@@ -74,7 +74,7 @@ describe("SignInForm keyboard use", () => {
     }
   });
 
-  it("moves from E-mail to Senha to Entrar with Tab", async () => {
+  it("moves from E-mail to Senha to Mostrar senha to Entrar with Tab", async () => {
     const user = userEvent.setup();
     const { email, password } = renderForm();
 
@@ -82,6 +82,8 @@ describe("SignInForm keyboard use", () => {
     expect(email()).toHaveFocus();
     await user.tab();
     expect(password()).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Mostrar senha" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: "Entrar" })).toHaveFocus();
   });
@@ -214,6 +216,66 @@ describe("SignInForm progress and messages", () => {
       <SignInForm onSubmit={onSubmit} message="E-mail ou senha incorretos" />,
     );
 
+    expect(screen.getByRole("alert")).toHaveFocus();
+  });
+});
+
+describe("SignInForm password visibility", () => {
+  it("shows and hides the password with a toggle that never submits", async () => {
+    const user = userEvent.setup();
+    const { password, onSubmit } = renderForm();
+
+    await user.type(password(), "segredo");
+    const toggle = screen.getByRole("button", { name: "Mostrar senha" });
+    expect(toggle).toHaveAttribute("type", "button");
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(toggle).toHaveAttribute("aria-controls", password().id);
+
+    await user.click(toggle);
+    expect(password()).toHaveAttribute("type", "text");
+    expect(password()).toHaveValue("segredo");
+    expect(toggle).toHaveAccessibleName("Ocultar senha");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(password()).toHaveAttribute("type", "password");
+    expect(toggle).toHaveAccessibleName("Mostrar senha");
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    await user.keyboard(" ");
+    expect(password()).toHaveAttribute("type", "text");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("masks the password again when the form is submitted", async () => {
+    const user = userEvent.setup();
+    const { email, password, onSubmit } = renderForm();
+
+    await user.type(email(), "fernanda@distrilux.com.br");
+    await user.type(password(), "segredo");
+    await user.click(screen.getByRole("button", { name: "Mostrar senha" }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(password()).toHaveAttribute("type", "password");
+    expect(
+      screen.getByRole("button", { name: "Mostrar senha" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("keeps the typed password when a failure message arrives", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const { rerender } = render(<SignInForm onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText("Senha"), "errada");
+    rerender(
+      <SignInForm onSubmit={onSubmit} message="E-mail ou senha incorretos" />,
+    );
+
+    expect(screen.getByLabelText("Senha")).toHaveValue("errada");
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("type", "password");
     expect(screen.getByRole("alert")).toHaveFocus();
   });
 });

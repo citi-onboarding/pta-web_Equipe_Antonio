@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { FormEvent, Ref } from "react";
+import type { FormEvent, ReactNode, Ref } from "react";
 
 import { Logo } from "@/shared/ui/logo";
 
@@ -20,11 +20,33 @@ type SignInFieldProps = {
   id: string;
   label: string;
   name: keyof SignInValues;
-  type: "email" | "password";
+  type: "email" | "password" | "text";
   autoComplete: string;
   spellCheck?: boolean;
   error?: string;
+  /** A control drawn inside the field, after it in the keyboard order. */
+  trailing?: ReactNode;
 };
+
+function EyeIcon({ crossed }: { crossed: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {crossed ? <path d="M3 3l18 18" /> : null}
+    </svg>
+  );
+}
 
 function SignInField({
   ref,
@@ -35,6 +57,7 @@ function SignInField({
   autoComplete,
   spellCheck,
   error,
+  trailing,
 }: SignInFieldProps) {
   const errorId = `${id}-error`;
 
@@ -46,17 +69,20 @@ function SignInField({
       >
         {label}
       </label>
-      <input
-        ref={ref}
-        id={id}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        spellCheck={spellCheck}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        className="border-line-forte bg-surface text-ink focus:border-azul h-12 rounded-md border px-4"
-      />
+      <div className="relative flex">
+        <input
+          ref={ref}
+          id={id}
+          name={name}
+          type={type}
+          autoComplete={autoComplete}
+          spellCheck={spellCheck}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className={`border-line-forte bg-surface text-ink focus:border-azul h-12 w-full min-w-0 rounded-md border px-4 ${trailing ? "pr-14" : ""}`}
+        />
+        {trailing}
+      </div>
       {error ? (
         <p id={errorId} className="text-bad">
           {error}
@@ -77,18 +103,19 @@ export function SignInForm({
   const passwordRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [showPassword, setShowPassword] = useState(false);
 
+  // A failed attempt keeps what was typed; only the person erases it.
   useEffect(() => {
     if (message) {
-      if (passwordRef.current) {
-        passwordRef.current.value = "";
-      }
       alertRef.current?.focus();
     }
   }, [message]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Every attempt masks the password again, so a failure never leaves it on screen.
+    setShowPassword(false);
 
     const data = new FormData(event.currentTarget);
     const result = signInFormSchema.safeParse({
@@ -163,9 +190,21 @@ export function SignInForm({
         id={`${id}-password`}
         label="Senha"
         name="password"
-        type="password"
+        type={showPassword ? "text" : "password"}
         autoComplete="current-password"
         error={errors.password}
+        trailing={
+          <button
+            type="button"
+            aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            aria-pressed={showPassword}
+            aria-controls={`${id}-password`}
+            onClick={() => setShowPassword((shown) => !shown)}
+            className="text-ink-muted hover:text-ink hover:bg-surface-alt absolute inset-y-1 right-1 inline-flex w-11 items-center justify-center rounded-md"
+          >
+            <EyeIcon crossed={showPassword} />
+          </button>
+        }
       />
 
       <button
