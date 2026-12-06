@@ -16,9 +16,12 @@ const order = "0f104afd-213b-4d73-a857-d24f8c047f7a";
 const other = "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e";
 const seller = "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70";
 const key = "distrilux-order-sends";
+const draft = { status: "DRAFT", history: 1, refusals: 1 };
+// Each page has its own query cache: a reload starts another one.
+const page = {};
 
-function current(id = order, userId = seller) {
-  return rememberedSend(sendMemorySnapshot(), id, userId);
+function current(id = order, userId = seller, reader: object = page) {
+  return rememberedSend(sendMemorySnapshot(), reader, id, userId);
 }
 
 afterEach(() => {
@@ -29,72 +32,65 @@ afterEach(() => {
 
 describe("send memory", () => {
   it("keeps a send for the user who activated it only", () => {
-    const since = rememberSend(order, {
-      userId: seller,
-      statusBefore: "DRAFT",
-      historyBefore: 1,
-      refusalsBefore: 1,
-    });
+    const since = rememberSend(page, order, seller, draft);
 
     expect(current()).toEqual({
       userId: seller,
       since,
-      statusBefore: "DRAFT",
-      historyBefore: 1,
-      refusalsBefore: 1,
-      sawSending: false,
-      answered: false,
+      notes: { before: draft, sawSending: false, answered: false },
     });
     expect(current(order, "another-user")).toBeNull();
     expect(current(order, "")).toBeNull();
     expect(current(other)).toBeNull();
   });
 
-  it("keeps nothing without a user", () => {
-    rememberSend(order, {
-      userId: "",
-      statusBefore: "DRAFT",
-      historyBefore: 1,
-      refusalsBefore: 0,
+  it("keeps only the order id, the user and the time in the tab", () => {
+    const since = rememberSend(page, order, seller, draft);
+    markRememberedSending(page, order, since);
+
+    expect(JSON.parse(sessionStorage.getItem(key) ?? "")).toEqual({
+      [order]: { userId: seller, since },
     });
+  });
+
+  it("loses what the page saw on a reload, keeping the send", () => {
+    const since = rememberSend(page, order, seller, draft);
+    markRememberedSending(page, order, since);
+
+    expect(current(order, seller, {})).toEqual({
+      userId: seller,
+      since,
+      notes: { sawSending: false, answered: false },
+    });
+  });
+
+  it("keeps nothing without a user", () => {
+    rememberSend(page, order, "", draft);
 
     expect(sessionStorage.getItem(key)).toBeNull();
   });
 
   it("lets an answer change only the send started with it", () => {
-    const first = rememberSend(
-      order,
-      {
-        userId: seller,
-        statusBefore: "DRAFT",
-        historyBefore: 1,
-        refusalsBefore: 0,
-      },
-      1,
-    );
-    const second = rememberSend(
-      order,
-      {
-        userId: seller,
-        statusBefore: "DRAFT",
-        historyBefore: 1,
-        refusalsBefore: 0,
-      },
-      2,
-    );
+    const first = rememberSend(page, order, seller, draft, 1);
+    const second = rememberSend(page, order, seller, draft, 2);
 
-    markRememberedSending(order, first);
+    markRememberedSending(page, order, first);
     forgetRememberedSend(order, first);
-    expect(current()).toMatchObject({ since: second, sawSending: false });
+    expect(current()).toMatchObject({
+      since: second,
+      notes: { sawSending: false },
+    });
 
-    markRememberedSending(order, second);
-    expect(current()).toMatchObject({ since: second, sawSending: true });
+    markRememberedSending(page, order, second);
+    expect(current()).toMatchObject({
+      since: second,
+      notes: { sawSending: true },
+    });
     vi.spyOn(Date, "now").mockReturnValue(50);
-    restartRememberedSend(order, second);
+    restartRememberedSend(page, order, second);
     expect(current()).toMatchObject({
       since: 50,
-      sawSending: true,
-      answered: true,
+      notes: { before: draft, sawSending: true, answered: true },
     });
 
     forgetRememberedSend(order, 50);
@@ -102,27 +98,9 @@ describe("send memory", () => {
   });
 
   it("drops the sends whose follow-up time is over", () => {
-    rememberSend(
-      other,
-      {
-        userId: seller,
-        statusBefore: "DRAFT",
-        historyBefore: 1,
-        refusalsBefore: 0,
-      },
-      1_000,
-    );
+    rememberSend(page, other, seller, draft, 1_000);
 
-    rememberSend(
-      order,
-      {
-        userId: seller,
-        statusBefore: "DRAFT",
-        historyBefore: 1,
-        refusalsBefore: 0,
-      },
-      1_000 + sendFollowUpMs,
-    );
+    rememberSend(page, order, seller, draft, 1_000 + sendFollowUpMs);
 
     expect(current(other)).toBeNull();
     expect(current()).not.toBeNull();
@@ -131,6 +109,12 @@ describe("send memory", () => {
   it.each([
     ["text that is not JSON", "{"],
     ["an entry outside the shape", JSON.stringify({ [order]: { since: "x" } })],
+    [
+      "an entry with more than the user and the time",
+      JSON.stringify({
+        [order]: { userId: seller, since: 1, status: "DRAFT" },
+      }),
+    ],
   ])("ignores %s", (_name, value) => {
     sessionStorage.setItem(key, value);
 
@@ -143,23 +127,14 @@ describe("send memory", () => {
     const listener = vi.fn();
     const leave = subscribeToSendMemory(listener);
 
-    const since = rememberSend(order, {
-      userId: seller,
-      statusBefore: "DRAFT",
-      historyBefore: 1,
-      refusalsBefore: 0,
-    });
+    const since = rememberSend(page, order, seller, draft);
+    markRememberedSending(page, order, since);
     forgetRememberedSend(order, since);
     forgetRememberedSends();
     leave();
-    rememberSend(order, {
-      userId: seller,
-      statusBefore: "DRAFT",
-      historyBefore: 1,
-      refusalsBefore: 0,
-    });
+    rememberSend(page, order, seller, draft);
 
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener).toHaveBeenCalledTimes(3);
   });
 
   it("keeps the sends in the page when the browser blocks storage", () => {
@@ -170,12 +145,7 @@ describe("send memory", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(blocked);
 
-    const since = rememberSend(order, {
-      userId: seller,
-      statusBefore: "DRAFT",
-      historyBefore: 1,
-      refusalsBefore: 0,
-    });
+    const since = rememberSend(page, order, seller, draft);
     expect(current()).toMatchObject({ since });
 
     forgetRememberedSends();

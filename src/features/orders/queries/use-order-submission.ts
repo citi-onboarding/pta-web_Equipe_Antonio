@@ -99,8 +99,8 @@ export function useOrderSubmission(
     sendMemorySnapshot,
   );
   const remembered = useMemo(
-    () => rememberedSend(memory, id, userId),
-    [memory, id, userId],
+    () => rememberedSend(memory, cache, id, userId),
+    [memory, cache, id, userId],
   );
   const lockedAt = useSyncExternalStore(
     useCallback(
@@ -140,7 +140,8 @@ export function useOrderSubmission(
       const problem = submissionProblem(error);
       // Already being sent: the follow-up starts again from this answer.
       // Any other answer says how this send ended.
-      if (problem.kind === "being-sent") restartRememberedSend(id, since);
+      if (problem.kind === "being-sent")
+        restartRememberedSend(cache, id, since);
       else forgetRememberedSend(id, since);
       // The error and its body stay here: only the status is reported.
       if ("unexpectedStatus" in problem && problem.unexpectedStatus)
@@ -183,11 +184,10 @@ export function useOrderSubmission(
     wantsFocus.current = true;
     const order = cache.getQueryData<OrderDetail>(orderKey);
     refusalsAtClick.current = order ? countRefusals(order) : 0;
-    const since = rememberSend(id, {
-      userId,
-      statusBefore: order?.status ?? "DRAFT",
-      historyBefore: order?.history.length ?? 0,
-      refusalsBefore: refusalsAtClick.current,
+    const since = rememberSend(cache, id, userId, {
+      status: order?.status ?? "DRAFT",
+      history: order?.history.length ?? 0,
+      refusals: refusalsAtClick.current,
     });
     setStartedHere(true);
     setOutcome(null);

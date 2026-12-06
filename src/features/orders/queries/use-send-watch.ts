@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { countRefusals } from "../lib/order-refusals";
@@ -15,17 +16,27 @@ type Verdict = "follow" | "saw-sending" | "settled";
 type Expired = { since: number; reads: number | undefined };
 
 /** What a read made since the follow-up started says about the send. */
-function judge(send: RememberedSend, order: OrderDetail): Verdict {
+function judge({ notes }: RememberedSend, order: OrderDetail): Verdict {
   if (order.status === "SENDING")
-    return send.sawSending ? "follow" : "saw-sending";
-  if (send.sawSending) return "settled";
-  // After "already being sent", a draft that has not moved yet may still be
-  // the send the server holds. Before any answer, an order still as it was
-  // at the activation may be one the server is still checking.
-  const unmoved = send.answered
-    ? order.status === "DRAFT" && countRefusals(order) <= send.refusalsBefore
-    : order.status === send.statusBefore &&
-      order.history.length <= send.historyBefore;
+    return notes.sawSending ? "follow" : "saw-sending";
+  if (notes.sawSending) return "settled";
+  const { before } = notes;
+  let unmoved: boolean;
+  if (!before)
+    // After a reload the tab knows only when the send started: a draft, or
+    // an order in "Erro de envio" waiting for a retry, may still be the one
+    // the server is checking, so it is followed until the time runs out.
+    unmoved = order.status === "DRAFT" || order.status === "SEND_ERROR";
+  else if (notes.answered)
+    // After "already being sent", a draft that has not moved yet may still
+    // be the send the server holds.
+    unmoved =
+      order.status === "DRAFT" && countRefusals(order) <= before.refusals;
+  // Before any answer, an order still as it was at the activation may be one
+  // the server is still checking.
+  else
+    unmoved =
+      order.status === before.status && order.history.length <= before.history;
   return unmoved ? "follow" : "settled";
 }
 
@@ -47,6 +58,7 @@ export function useSendWatch(
   read: { order: OrderDetail | undefined; at: number },
   limitMs: number,
 ) {
+  const cache = useQueryClient();
   // While this page waits for the answer, the request says it all.
   const send = sending ? null : remembered;
   const since = send?.since ?? null;
@@ -59,8 +71,8 @@ export function useSendWatch(
   useEffect(() => {
     if (since === null || verdict === "follow") return;
     if (verdict === "settled") forgetRememberedSend(id, since);
-    else markRememberedSending(id, since);
-  }, [id, since, verdict]);
+    else markRememberedSending(cache, id, since);
+  }, [cache, id, since, verdict]);
 
   const [expired, setExpired] = useState<Expired | null>(null);
   if (expired && remembered && remembered.since !== expired.since)

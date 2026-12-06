@@ -1837,8 +1837,9 @@ describe("T11 following an order that is being sent", () => {
       await beingSentOn(api);
 
       const kept = sessionStorage.getItem(memoryKey) ?? "";
-      expect(kept).toContain(id);
-      expect(kept).toContain(sellerId);
+      expect(JSON.parse(kept)).toEqual({
+        [id]: { userId: sellerId, since: expect.any(Number) as number },
+      });
       for (const text of [
         "Elétrica Suape",
         "C0007",
