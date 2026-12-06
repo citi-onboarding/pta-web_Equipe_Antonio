@@ -22,7 +22,6 @@ type SignInFieldProps = {
   name: keyof SignInValues;
   type: "email" | "password" | "text";
   autoComplete: string;
-  spellCheck?: boolean;
   error?: string;
   /** A control drawn inside the field, after it in the keyboard order. */
   trailing?: ReactNode;
@@ -55,7 +54,6 @@ function SignInField({
   name,
   type,
   autoComplete,
-  spellCheck,
   error,
   trailing,
 }: SignInFieldProps) {
@@ -76,7 +74,11 @@ function SignInField({
           name={name}
           type={type}
           autoComplete={autoComplete}
-          spellCheck={spellCheck}
+          // Credentials never go to a spelling service or a keyboard
+          // dictionary, and are never capitalized, even with the password shown.
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={`border-line-forte bg-surface text-ink focus:border-azul h-12 w-full min-w-0 rounded-md border ${trailing ? "pr-12 pl-4" : "px-4"}`}
@@ -182,7 +184,6 @@ export function SignInForm({
         name="email"
         type="email"
         autoComplete="username"
-        spellCheck={false}
         error={errors.email}
       />
       <SignInField

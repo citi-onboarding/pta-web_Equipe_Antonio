@@ -248,6 +248,22 @@ describe("SignInForm password visibility", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("keeps a visible password away from spelling, correction and capitalization", async () => {
+    const user = userEvent.setup();
+    const { email, password } = renderForm();
+    const unassisted = (field: HTMLElement) => {
+      expect(field).toHaveAttribute("spellcheck", "false");
+      expect(field).toHaveAttribute("autocapitalize", "none");
+      expect(field).toHaveAttribute("autocorrect", "off");
+    };
+
+    unassisted(email());
+    unassisted(password());
+    await user.click(screen.getByRole("button", { name: "Mostrar senha" }));
+    expect(password()).toHaveAttribute("type", "text");
+    unassisted(password());
+  });
+
   it("masks the password again when the form is submitted", async () => {
     const user = userEvent.setup();
     const { email, password, onSubmit } = renderForm();
