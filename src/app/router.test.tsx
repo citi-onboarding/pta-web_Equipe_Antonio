@@ -142,6 +142,7 @@ const pagesWithContent = new Set([
   "/carga-do-historico",
   "/sincronizacao",
   "/contratos",
+  "/fila-do-financeiro",
 ]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
