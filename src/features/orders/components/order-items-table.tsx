@@ -124,9 +124,10 @@ function OrderItemRow({
         <Button
           variant="secondary"
           disabled={busy}
+          aria-label={`Remover item: ${item.description}`}
           onClick={() => onRemove(item.productCode)}
         >
-          Remover {item.productCode}
+          Remover item
         </Button>
       </div>
     </li>

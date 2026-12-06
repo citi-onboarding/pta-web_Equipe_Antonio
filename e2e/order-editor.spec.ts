@@ -112,8 +112,11 @@ for (const width of [390, 1280]) {
       ).toHaveCount(0);
 
       await page.keyboard.press("Tab");
-      const remove = page.getByRole("button", { name: "Remover EX-P-001" });
+      const remove = page.getByRole("button", {
+        name: "Remover item: Cabo de demonstração",
+      });
       await expect(remove).toBeFocused();
+      await expect(remove).toHaveText("Remover item");
       await expect(remove).not.toHaveAttribute("aria-disabled", "true");
       await page.keyboard.press("Enter");
       await expect(page.getByText("Nenhum item no pedido.")).toBeVisible();

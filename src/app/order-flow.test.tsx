@@ -289,9 +289,12 @@ describe("order flow", () => {
     await userEvent.type(editQuantity, "1");
     await userEvent.tab();
     expect(await screen.findAllByText("R$ 18,90")).toHaveLength(3);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remover P00012" }),
-    );
+    const remove = screen.getByRole("button", {
+      name: "Remover item: Cabo de teste",
+    });
+    // The visible text is generic; the accessible name names the product.
+    expect(remove).toHaveTextContent(/^Remover item$/);
+    await userEvent.click(remove);
     expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
     expect(writes.at(-1)).toEqual({ items: [] });
   });
@@ -806,7 +809,9 @@ describe("order flow after review", () => {
         renderPortal("SELLER", `/pedidos/${id}`);
         await screen.findByText(other.description);
         await userEvent.click(
-          screen.getByRole("button", { name: `Remover ${other.code}` }),
+          screen.getByRole("button", {
+            name: `Remover item: ${other.description}`,
+          }),
         );
         expect(await screen.findByRole("alert")).toHaveTextContent(message);
         await waitFor(() => expect(reads).toBe(2));
@@ -969,7 +974,7 @@ describe("order flow after review", () => {
       screen.getByRole("spinbutton", { name: "Quantidade de P00012" }),
     ).toHaveValue(41);
     await userEvent.click(
-      screen.getByRole("button", { name: "Remover P00012" }),
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
     );
     expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
     expect(document.activeElement).toHaveTextContent("Nenhum item no pedido.");
