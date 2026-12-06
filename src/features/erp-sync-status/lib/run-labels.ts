@@ -1,4 +1,8 @@
-import { formatRecifeTime } from "@/shared/lib/datetime";
+import {
+  formatRecifeDateTime,
+  formatRecifeTime,
+  isSameRecifeDay,
+} from "@/shared/lib/datetime";
 
 import type {
   ErpSyncRunOutcome,
@@ -12,6 +16,9 @@ const failureReasons: Record<string, string> = {
   timeout: "o ERP demorou demais para responder",
   invalid_payload: "o ERP enviou dados fora do formato",
   lease_lost: "outra execução assumiu a rodada",
+  unexpected: "erro inesperado no servidor",
+  not_found: "o ERP não encontrou o recurso",
+  invalid_request: "o ERP recusou a consulta",
 };
 
 /** A failure kind in Portuguese; an unknown code shows only when it is safe. */
@@ -25,7 +32,17 @@ export function describeFailureKind(kind: string | null): string {
 
 export type RunMessage = { text: string; problem: boolean };
 
-export function describeRunOutcome(outcome: ErpSyncRunOutcome): RunMessage {
+/** The end of a pause: only the time today, with the date on a later day. */
+function pauseEnd(until: number, now: number): string {
+  return isSameRecifeDay(until, now)
+    ? formatRecifeTime(until)
+    : formatRecifeDateTime(until);
+}
+
+export function describeRunOutcome(
+  outcome: ErpSyncRunOutcome,
+  now: number = Date.now(),
+): RunMessage {
   switch (outcome.kind) {
     case "completed":
       return { text: "Sincronização concluída.", problem: false };
@@ -39,7 +56,7 @@ export function describeRunOutcome(outcome: ErpSyncRunOutcome): RunMessage {
         text:
           outcome.until === null
             ? "O ERP pediu uma pausa. Aguarde alguns minutos para sincronizar de novo."
-            : `O ERP pediu uma pausa. Aguarde até ${formatRecifeTime(outcome.until)} para sincronizar de novo.`,
+            : `O ERP pediu uma pausa. Aguarde até ${pauseEnd(outcome.until, now)} para sincronizar de novo.`,
         problem: true,
       };
     case "already_running":

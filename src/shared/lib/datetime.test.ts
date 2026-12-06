@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatRecifeDateTime,
   formatRecifeTime,
+  isSameRecifeDay,
   parseAbsolute,
   parseWallClock,
 } from "./datetime";
@@ -56,5 +57,18 @@ describe("formatRecifeTime", () => {
     ["2026-12-05T02:59:00Z", "23:59"],
   ])("shows %s as %s in Recife", (instant, time) => {
     expect(formatRecifeTime(parseAbsolute(instant))).toBe(time);
+  });
+});
+
+describe("isSameRecifeDay", () => {
+  it.each([
+    ["2026-12-05T03:00:00Z", "2026-12-06T02:59:00Z", true],
+    ["2026-12-05T02:59:00Z", "2026-12-05T03:00:00Z", false],
+    ["2026-12-05T18:40:00Z", "2026-12-06T12:00:00Z", false],
+    ["2026-12-31T12:00:00Z", "2027-12-31T12:00:00Z", false],
+  ])("compares %s and %s on the Recife calendar", (first, second, same) => {
+    expect(isSameRecifeDay(parseAbsolute(first), parseAbsolute(second))).toBe(
+      same,
+    );
   });
 });
