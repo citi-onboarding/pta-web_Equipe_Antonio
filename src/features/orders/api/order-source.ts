@@ -2,7 +2,12 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { ApiError } from "@/shared/lib/api/errors";
+import { approveOrder } from "./approve-order";
 import { createOrder } from "./create-order";
+import { createExampleFinance } from "./example-finance";
+import { forwardOrder } from "./forward-order";
+import { getFinanceQueue } from "./get-finance-queue";
+import { rejectOrder } from "./reject-order";
 import { getOrder } from "./get-order";
 import { exampleOrders, exampleSeller } from "./example-orders";
 import { retryExample, submitExample } from "./example-sending";
@@ -27,6 +32,11 @@ import type {
   Product,
   ProductSearch,
 } from "../types/order";
+import type {
+  FinanceQueue,
+  OrderAwaitingFinance,
+  OrderRejected,
+} from "../types/finance";
 import type { OrderSent } from "../types/order-submission";
 
 import type { OrderItemInput } from "./update-order-items";
@@ -46,6 +56,10 @@ export type OrderSource = {
   searchProducts(search: string): Promise<ProductSearch>;
   submit(id: string, priceQuote?: string): Promise<OrderSent>;
   retry(id: string): Promise<OrderSent>;
+  forward(id: string, justification: string): Promise<OrderAwaitingFinance>;
+  financeQueue(signal?: AbortSignal): Promise<FinanceQueue>;
+  approve(id: string, authorizedBy?: string): Promise<OrderSent>;
+  reject(id: string, reason: string): Promise<OrderRejected>;
 };
 
 export function createApiOrderSource(client: ApiClient): OrderSource {
@@ -58,6 +72,10 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     searchProducts: (search) => searchProducts(client, search),
     submit: (id, priceQuote) => submitOrder(client, id, priceQuote),
     retry: (id) => retryOrder(client, id),
+    forward: (id, justification) => forwardOrder(client, id, justification),
+    financeQueue: (signal) => getFinanceQueue(client, signal),
+    approve: (id, authorizedBy) => approveOrder(client, id, authorizedBy),
+    reject: (id, reason) => rejectOrder(client, id, reason),
   };
 }
 
@@ -123,6 +141,7 @@ export function createExampleOrderSource(
     if (!order || !canRead(exampleSeller)) throw notFound(id);
     return order;
   };
+  const finance = createExampleFinance(role, store, read);
   return {
     kind: "example",
     async createDraft(customerCode, customer) {
@@ -255,6 +274,18 @@ export function createExampleOrderSource(
     },
     async retry(id) {
       return retryExample(read(id), store.write, store.nextNumber);
+    },
+    async forward(id, justification) {
+      return finance.forward(id, justification);
+    },
+    async financeQueue() {
+      return finance.financeQueue();
+    },
+    async approve(id, authorizedBy) {
+      return finance.approve(id, authorizedBy);
+    },
+    async reject(id, reason) {
+      return finance.reject(id, reason);
     },
     async searchProducts(search) {
       const text = normalize(search.trim());
