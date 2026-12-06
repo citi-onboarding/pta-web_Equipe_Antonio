@@ -33,6 +33,8 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 const url = "http://localhost:3001/api/v1/customers";
+const userId = "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70";
+const otherUserId = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 const notice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
 const placeholder = "Buscar por nome, código ou CNPJ (com ou sem pontuação)";
@@ -62,7 +64,7 @@ function renderPage(
       <PortalClientsContext.Provider value={{ protectedClient, publicClient }}>
         <MemoryRouter initialEntries={[path]}>
           <LocationProbe />
-          <CustomersPage role={role} />
+          <CustomersPage role={role} userId={userId} />
         </MemoryRouter>
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
@@ -389,7 +391,11 @@ describe("customer search page", () => {
       "pitanga",
     );
     expect(screen.getByTestId("router-state")).toHaveTextContent(
-      JSON.stringify({ customerSearch: "pitanga", typedInField: true }),
+      JSON.stringify({
+        customerSearch: "pitanga",
+        userId,
+        typedInField: true,
+      }),
     );
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
@@ -415,7 +421,7 @@ describe("customer search page", () => {
     const requests = serve({ customers: [first] });
     renderPage("SELLER", {
       pathname: "/clientes",
-      state: { customerSearch: "pitanga" },
+      state: { customerSearch: "pitanga", userId },
     });
 
     expect(screen.getByPlaceholderText(placeholder)).toHaveValue("pitanga");
@@ -431,7 +437,7 @@ describe("customer search page", () => {
     const requests = serve({ customers: [] });
     renderPage("SELLER", {
       pathname: "/clientes",
-      state: { customerSearch: "a".repeat(130) },
+      state: { customerSearch: "a".repeat(130), userId },
     });
     expect(screen.getByPlaceholderText(placeholder)).toHaveValue(
       "a".repeat(100),
@@ -440,13 +446,17 @@ describe("customer search page", () => {
     expect(requests[0].url).toBe(`${url}?search=${"a".repeat(100)}`);
   });
 
-  it.each([{ customerSearch: 42 }, "pitanga", null])(
-    "starts empty when the history entry holds %j",
-    (state) => {
-      renderPage("SELLER", { pathname: "/clientes", state });
-      expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
-    },
-  );
+  it.each([
+    { customerSearch: 42, userId },
+    { customerSearch: "pitanga" },
+    { customerSearch: "pitanga", userId: otherUserId },
+    { customerSearch: "pitanga", userId: "" },
+    "pitanga",
+    null,
+  ])("starts empty when the history entry holds %j", (state) => {
+    renderPage("SELLER", { pathname: "/clientes", state });
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
+  });
 
   it("shows the short-search hint under the field only after a pause on one character", async () => {
     vi.useFakeTimers();
@@ -490,6 +500,7 @@ describe("customer search page", () => {
     expect(screen.getByTestId("router-state")).toHaveTextContent(
       JSON.stringify({
         customerSearch: "pitanga",
+        userId,
         scrollY: 640,
         openedCode: "EX-C-9001",
       }),
@@ -508,7 +519,11 @@ describe("customer search page", () => {
       /^\/clientes$/,
     );
     expect(screen.getByTestId("router-state")).toHaveTextContent(
-      JSON.stringify({ customerSearch: "pitanga", typedInField: true }),
+      JSON.stringify({
+        customerSearch: "pitanga",
+        userId,
+        typedInField: true,
+      }),
     );
   });
 
@@ -528,6 +543,7 @@ describe("customer search page", () => {
       pathname: "/clientes",
       state: {
         customerSearch: "pitanga",
+        userId,
         scrollY: 640,
         openedCode: first.code,
       },
@@ -552,7 +568,7 @@ describe("customer search page", () => {
     const scrollTo = vi.spyOn(window, "scrollTo");
     renderPage("SELLER", {
       pathname: "/clientes",
-      state: { customerSearch: "pitanga", openedCode: first.code },
+      state: { customerSearch: "pitanga", userId, openedCode: first.code },
     });
     const link = await screen.findByRole("link", { name: first.companyName });
     expect(link).toHaveFocus();
@@ -560,6 +576,29 @@ describe("customer search page", () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView.mock.contexts[0]).toBe(link);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+  });
+
+  it("ignores the search and position another user left in the history entry", async () => {
+    const requests = serve({ customers: [first] });
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: {
+        customerSearch: "pitanga",
+        userId: otherUserId,
+        scrollY: 640,
+        openedCode: first.code,
+      },
+    });
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+    expect(requests).toEqual([]);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(screen.queryByText(first.companyName)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -572,7 +611,7 @@ describe("customer search page", () => {
     const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
     renderPage("SELLER", {
       pathname: "/clientes",
-      state: { customerSearch: "pitanga", ...position },
+      state: { customerSearch: "pitanga", userId, ...position },
     });
     expect(
       await screen.findByRole("link", { name: first.companyName }),

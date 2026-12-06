@@ -6,7 +6,10 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
-import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
+import {
+  customerRecordFixture,
+  customerSummaryFixture,
+} from "@/features/customer-lookup/__tests__/customer-fixtures";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -347,6 +350,83 @@ describe("application router", () => {
     ).toHaveFocus();
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenCalledWith({ top: 480, left: 0 });
+  });
+
+  it("never shows user A's customer search to user B who signs in after A in the same tab", async () => {
+    customerSource.kind = "api";
+    const customerRequests: string[] = [];
+    const userB = {
+      id: "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e",
+      email: "fernanda.b@example.test",
+      // Another landing page, so going back mounts the customer list afresh.
+      role: "MANAGER",
+    };
+    server.use(
+      http.get(`${apiOrigin}/api/v1/customers`, ({ request }) => {
+        customerRequests.push(request.url);
+        return HttpResponse.json({ customers: [customerSummaryFixture()] });
+      }),
+      http.get(customerRecordUrl, ({ request }) => {
+        customerRequests.push(request.url);
+        return HttpResponse.json(customerRecordFixture());
+      }),
+      http.post(
+        `${apiOrigin}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post(`${apiOrigin}/api/v1/auth/login`, () =>
+        HttpResponse.json({ token: "token-user-b", user: userB }),
+      ),
+      http.get(`${apiOrigin}/api/v1/auth/me`, () => HttpResponse.json(userB)),
+    );
+    const router = renderPortal(cases[0], "/clientes");
+    const user = userEvent.setup();
+    const scrollTo = vi.spyOn(window, "scrollTo");
+
+    // User A searches, opens a record and signs out from it.
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Obras Pitanga Ltda",
+    });
+    await user.click(screen.getByRole("button", { name: "Sair" }));
+    await screen.findByRole("heading", { name: "Entrar no portal" });
+
+    // User B signs in in the same tab and goes back.
+    await user.type(screen.getByLabelText("E-mail"), userB.email);
+    await user.type(
+      screen.getByLabelText("Senha", { exact: true }),
+      "senha-do-bruno",
+    );
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Painel" }),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe("/painel");
+    customerRequests.length = 0;
+    scrollTo.mockClear();
+
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(
+      (router.state.location.state as { userId?: string } | null)?.userId,
+    ).toBe("3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70");
+    expect(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+    ).toHaveValue("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
+    expect(screen.getByRole("main")).not.toHaveTextContent("pitanga");
+    expect(customerRequests).toEqual([]);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("never puts the customer search in the address while typing or opening a record", async () => {

@@ -37,12 +37,19 @@ function recordErrorMessage(error: Error): string | undefined {
   return undefined;
 }
 
-export function CustomerDetailPage({ role }: { role: PortalRole }) {
+export function CustomerDetailPage({
+  role,
+  userId,
+}: {
+  role: PortalRole;
+  /** The signed-in user: a search written for anyone else is ignored. */
+  userId: string;
+}) {
   const { code } = useParams<{ code: string }>();
   const { state } = useLocation();
   // The search the record was opened from, so the back link brings it back.
-  const listSearch = customerSearchFromState(state);
-  const listPosition = customerListReturnFromState(state);
+  const listSearch = customerSearchFromState(state, userId);
+  const listPosition = customerListReturnFromState(state, userId);
   const source = useCustomerLookupSource(role);
   const orderSource = useOrdersSource();
   const cache = useQueryClient();
@@ -85,7 +92,7 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
       <Link
         to={navigation.customers.path}
-        state={customerSearchState(listSearch, listPosition)}
+        state={customerSearchState(listSearch, userId, listPosition)}
         className="text-azul w-fit font-semibold underline underline-offset-4"
       >
         ← Clientes

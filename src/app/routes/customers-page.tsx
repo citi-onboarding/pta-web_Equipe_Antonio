@@ -76,6 +76,7 @@ function CustomerSearch({
   text,
   settledText,
   search,
+  userId,
   restore,
   onRestored,
   onOpen,
@@ -85,6 +86,7 @@ function CustomerSearch({
   text: string;
   settledText: string;
   search: string;
+  userId: string;
   /** A list position to bring back once the current results are shown. */
   restore: CustomerListReturn | null;
   onRestored: () => void;
@@ -148,7 +150,7 @@ function CustomerSearch({
         <CustomerResultsList
           customers={data.customers}
           showSeller={role !== "SELLER"}
-          linkState={customerSearchState(search)}
+          linkState={customerSearchState(search, userId)}
           onOpen={onOpen}
         />
       </div>
@@ -156,26 +158,37 @@ function CustomerSearch({
   );
 }
 
-export function CustomersPage({ role }: { role: PortalRole }) {
+export function CustomersPage({
+  role,
+  userId,
+}: {
+  role: PortalRole;
+  /** The signed-in user: history entries written for anyone else are ignored. */
+  userId: string;
+}) {
   // The search is remembered in the state of the list's history entry, so a
   // record's back link and the browser back button return to it while the
   // address stays /clientes. The field owns the text while typing; a
   // navigation it did not make (the menu link, the back link) replaces it.
   const location = useLocation();
   const navigate = useNavigate();
-  const rememberedSearch = customerSearchFromState(location.state);
+  const rememberedSearch = customerSearchFromState(location.state, userId);
   const [search, setSearch] = useState(rememberedSearch);
   // Where the list was when a record was opened, brought back once.
   const [pendingReturn, setPendingReturn] = useState(() =>
-    rememberedSearch ? customerListReturnFromState(location.state) : null,
+    rememberedSearch
+      ? customerListReturnFromState(location.state, userId)
+      : null,
   );
   const [seenEntry, setSeenEntry] = useState(location.key);
   if (location.key !== seenEntry) {
     setSeenEntry(location.key);
-    if (!wasTypedInField(location.state)) {
+    if (!wasTypedInField(location.state, userId)) {
       setSearch(rememberedSearch);
       setPendingReturn(
-        rememberedSearch ? customerListReturnFromState(location.state) : null,
+        rememberedSearch
+          ? customerListReturnFromState(location.state, userId)
+          : null,
       );
     }
   }
@@ -191,7 +204,7 @@ export function CustomersPage({ role }: { role: PortalRole }) {
     // One history entry for the list, whatever is typed.
     void navigate(
       { pathname: location.pathname },
-      { replace: true, state: typedCustomerSearchState(text) },
+      { replace: true, state: typedCustomerSearchState(text, userId) },
     );
   }
 
@@ -203,7 +216,7 @@ export function CustomersPage({ role }: { role: PortalRole }) {
     if (!isPlainClick(event)) return;
     event.preventDefault();
     const position = { scrollY: window.scrollY, openedCode: code };
-    const listEntry = customerSearchState(search, position);
+    const listEntry = customerSearchState(search, userId, position);
     void Promise.resolve(
       navigate(
         { pathname: location.pathname },
@@ -255,6 +268,7 @@ export function CustomersPage({ role }: { role: PortalRole }) {
           text={trimmedSearch}
           settledText={debouncedSearch.trim()}
           search={search}
+          userId={userId}
           restore={pendingReturn}
           onRestored={clearPendingReturn}
           onOpen={openRecord}
