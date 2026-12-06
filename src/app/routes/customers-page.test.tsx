@@ -399,11 +399,14 @@ describe("customer search page", () => {
     ]);
   });
 
-  it("limits a search taken from the address to 100 characters", () => {
+  it("limits a search taken from the address to 100 characters", async () => {
+    const requests = serve({ customers: [] });
     renderPage("SELLER", `/clientes?busca=${"a".repeat(130)}`);
     expect(screen.getByPlaceholderText(placeholder)).toHaveValue(
       "a".repeat(100),
     );
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0].url).toBe(`${url}?search=${"a".repeat(100)}`);
   });
 
   it("shows the short-search hint under the field only after a pause on one character", async () => {

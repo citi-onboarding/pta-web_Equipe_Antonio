@@ -79,7 +79,7 @@ function SignInField({
           spellCheck={spellCheck}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`border-line-forte bg-surface text-ink focus:border-azul h-12 w-full min-w-0 rounded-md border px-4 ${trailing ? "pr-14" : ""}`}
+          className={`border-line-forte bg-surface text-ink focus:border-azul h-12 w-full min-w-0 rounded-md border ${trailing ? "pr-12 pl-4" : "px-4"}`}
         />
         {trailing}
       </div>

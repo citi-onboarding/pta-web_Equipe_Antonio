@@ -42,7 +42,7 @@ export function SyncRunsList({
             return (
               <li
                 key={run.id}
-                className="border-line grid min-w-0 gap-2 rounded-md border p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                className="border-line flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border p-3"
               >
                 <div className="grid min-w-0 gap-1">
                   <p className="font-semibold">{runKindLabels[run.kind]}</p>
