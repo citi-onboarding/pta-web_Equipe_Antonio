@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseAbsolute } from "@/shared/lib/datetime";
 
-const orderTimestampSchema = z.iso
+export const orderTimestampSchema = z.iso
   .datetime({ offset: true })
   .transform((value, context) => {
     // The shared parser uses millisecond precision.
