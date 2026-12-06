@@ -60,6 +60,7 @@ const roleRoutes = [
       "/painel",
       "/clientes-em-risco",
       "/contratos",
+      "/fila-do-financeiro",
     ],
   },
   {

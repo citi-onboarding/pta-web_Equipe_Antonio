@@ -53,7 +53,7 @@ export const navigation = {
   financeQueue: {
     path: "/fila-do-financeiro",
     label: "Fila do financeiro",
-    roles: ["FINANCE"],
+    roles: ["FINANCE", "MANAGER"],
   },
   users: {
     path: "/usuarios",

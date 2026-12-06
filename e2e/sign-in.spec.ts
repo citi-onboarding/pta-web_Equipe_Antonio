@@ -34,6 +34,7 @@ const menuByRole = {
     "Painel",
     "Clientes em risco",
     "Contratos",
+    "Fila do financeiro",
   ],
   FINANCE: ["Clientes", "Pedidos", "Painel", "Fila do financeiro"],
   ADMIN: ["Usuários", "Carga do histórico", "Sincronização"],

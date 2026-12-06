@@ -102,6 +102,7 @@ const cases = [
       ["Painel", "/painel"],
       ["Clientes em risco", "/clientes-em-risco"],
       ["Contratos", "/contratos"],
+      ["Fila do financeiro", "/fila-do-financeiro"],
     ],
   },
   {
@@ -1135,11 +1136,11 @@ describe("application router", () => {
       restrictedPath: "/contratos",
       destinationTitle: "Contratos",
     },
-    {
-      ...cases[1],
+    ...[cases[0], cases[3]].map((user) => ({
+      ...user,
       restrictedPath: "/fila-do-financeiro",
       destinationTitle: "Fila do financeiro",
-    },
+    })),
     {
       ...cases[2],
       restrictedPath: "/contratos",
