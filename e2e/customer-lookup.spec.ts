@@ -81,6 +81,38 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   expect(customerRequests).toEqual([]);
 });
 
+test("returning from a record puts the list back where it was", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  await page.getByRole("searchbox", { name: "Buscar cliente" }).fill("quila");
+  const opened = page.getByRole("link", { name: "Ateliê Quila 15 Ltda" });
+  await opened.scrollIntoViewIfNeeded();
+  const listScroll = await page.evaluate(() => window.scrollY);
+  expect(listScroll).toBeGreaterThan(0);
+  const scrollY = () => page.evaluate(() => window.scrollY);
+
+  await opened.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Ateliê Quila 15 Ltda" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "← Clientes" }).click();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(opened).toBeFocused();
+  await expect.poll(scrollY).toBe(listScroll);
+  await expect(opened).toBeInViewport();
+
+  await opened.click();
+  await expect(page).toHaveURL(/\/clientes\/EX-C-9114$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(opened).toBeFocused();
+  await expect.poll(scrollY).toBe(listScroll);
+  await expect(opened).toBeInViewport();
+});
+
 test("a manager sees the seller in customer results", async ({ page }) => {
   await startSignedIn(page, "MANAGER");
   await page.goto("/clientes");

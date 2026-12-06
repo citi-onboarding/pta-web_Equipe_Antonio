@@ -19,6 +19,7 @@ import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
 import { orderQueryKey } from "@/features/orders/queries/order-queries";
 
 import {
+  customerListReturnFromState,
   customerSearchFromState,
   customerSearchState,
 } from "../customer-search-memory";
@@ -41,6 +42,7 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
   const { state } = useLocation();
   // The search the record was opened from, so the back link brings it back.
   const listSearch = customerSearchFromState(state);
+  const listPosition = customerListReturnFromState(state);
   const source = useCustomerLookupSource(role);
   const orderSource = useOrdersSource();
   const cache = useQueryClient();
@@ -83,7 +85,7 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
       <Link
         to={navigation.customers.path}
-        state={customerSearchState(listSearch)}
+        state={customerSearchState(listSearch, listPosition)}
         className="text-azul w-fit font-semibold underline underline-offset-4"
       >
         ← Clientes

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -19,14 +20,55 @@ import { PageHeading } from "@/shared/ui/page-heading";
 
 import {
   MAX_CUSTOMER_SEARCH_LENGTH,
+  customerListReturnFromState,
   customerSearchFromState,
   customerSearchState,
   typedCustomerSearchState,
   wasTypedInField,
 } from "../customer-search-memory";
 import { useCustomerLookupSource } from "../customer-lookup-source";
+import type { CustomerListReturn } from "../customer-search-memory";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
+
+function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+  return (
+    event.button === 0 &&
+    !event.defaultPrevented &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.shiftKey
+  );
+}
+
+function isInViewport(element: Element): boolean {
+  const { top, bottom } = element.getBoundingClientRect();
+  return top >= 0 && bottom <= window.innerHeight;
+}
+
+/**
+ * Puts the list back where it was when the record was opened: the opened
+ * customer's link gets focus and the page its scroll position. When that
+ * position no longer shows the customer, the page scrolls to the customer.
+ */
+function restoreListPosition(
+  container: HTMLElement,
+  { scrollY, openedCode }: CustomerListReturn,
+) {
+  const href =
+    openedCode === null ? null : `/clientes/${encodeURIComponent(openedCode)}`;
+  const link =
+    href === null
+      ? undefined
+      : [...container.querySelectorAll("a")].find(
+          (anchor) => anchor.getAttribute("href") === href,
+        );
+  link?.focus({ preventScroll: true });
+  if (scrollY !== null) window.scrollTo({ top: scrollY, left: 0 });
+  if (link && (scrollY === null || !isInViewport(link)))
+    link.scrollIntoView({ block: "center" });
+}
 
 function CustomerSearch({
   role,
@@ -34,12 +76,19 @@ function CustomerSearch({
   text,
   settledText,
   search,
+  restore,
+  onRestored,
+  onOpen,
 }: {
   role: PortalRole;
   source: CustomerLookupSource;
   text: string;
   settledText: string;
   search: string;
+  /** A list position to bring back once the current results are shown. */
+  restore: CustomerListReturn | null;
+  onRestored: () => void;
+  onOpen: (event: MouseEvent<HTMLAnchorElement>, code: string) => void;
 }) {
   // The last term that answered: its results stay on screen while a newer
   // search is pending. Only the term is kept; the data stays in the query cache.
@@ -55,6 +104,15 @@ function CustomerSearch({
     currentTerm === null ? undefined : queries[terms.indexOf(currentTerm)];
   const shown =
     shownTerm === null ? undefined : queries[terms.indexOf(shownTerm)];
+  const results = useRef<HTMLDivElement>(null);
+  const currentShown = current?.data !== undefined;
+
+  // Runs after the current results are in the page and before it is painted.
+  useLayoutEffect(() => {
+    if (restore === null || !currentShown || results.current === null) return;
+    restoreListPosition(results.current, restore);
+    onRestored();
+  }, [restore, currentShown, onRestored]);
 
   // State adjusted during render; both branches settle on the next pass.
   if (current?.isSuccess) {
@@ -83,7 +141,7 @@ function CustomerSearch({
       >
         {updating ? "Atualizando…" : ""}
       </p>
-      <div aria-busy={updating} className="grid gap-4">
+      <div ref={results} aria-busy={updating} className="grid gap-4">
         {data.customers.length === 20 ? (
           <p>Mostrando os 20 primeiros. Refine a busca.</p>
         ) : null}
@@ -91,6 +149,7 @@ function CustomerSearch({
           customers={data.customers}
           showSeller={role !== "SELLER"}
           linkState={customerSearchState(search)}
+          onOpen={onOpen}
         />
       </div>
     </div>
@@ -106,11 +165,21 @@ export function CustomersPage({ role }: { role: PortalRole }) {
   const navigate = useNavigate();
   const rememberedSearch = customerSearchFromState(location.state);
   const [search, setSearch] = useState(rememberedSearch);
+  // Where the list was when a record was opened, brought back once.
+  const [pendingReturn, setPendingReturn] = useState(() =>
+    rememberedSearch ? customerListReturnFromState(location.state) : null,
+  );
   const [seenEntry, setSeenEntry] = useState(location.key);
   if (location.key !== seenEntry) {
     setSeenEntry(location.key);
-    if (!wasTypedInField(location.state)) setSearch(rememberedSearch);
+    if (!wasTypedInField(location.state)) {
+      setSearch(rememberedSearch);
+      setPendingReturn(
+        rememberedSearch ? customerListReturnFromState(location.state) : null,
+      );
+    }
   }
+  const clearPendingReturn = useCallback(() => setPendingReturn(null), []);
   const debouncedSearch = useDebouncedValue(search, 300);
   const source = useCustomerLookupSource(role);
   const trimmedSearch = search.trim();
@@ -118,10 +187,33 @@ export function CustomersPage({ role }: { role: PortalRole }) {
 
   function changeSearch(text: string) {
     setSearch(text);
+    setPendingReturn(null);
     // One history entry for the list, whatever is typed.
     void navigate(
       { pathname: location.pathname },
       { replace: true, state: typedCustomerSearchState(text) },
+    );
+  }
+
+  // Opening a record first writes the list position into the list's own
+  // history entry, so the browser back button finds it, then opens the
+  // record with the same position for its back link. Clicks that open a new
+  // tab or window keep the link's default behavior.
+  function openRecord(event: MouseEvent<HTMLAnchorElement>, code: string) {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    const position = { scrollY: window.scrollY, openedCode: code };
+    const listEntry = customerSearchState(search, position);
+    void Promise.resolve(
+      navigate(
+        { pathname: location.pathname },
+        {
+          replace: true,
+          state: listEntry && { ...listEntry, typedInField: true },
+        },
+      ),
+    ).then(() =>
+      navigate(`/clientes/${encodeURIComponent(code)}`, { state: listEntry }),
     );
   }
 
@@ -163,6 +255,9 @@ export function CustomersPage({ role }: { role: PortalRole }) {
           text={trimmedSearch}
           settledText={debouncedSearch.trim()}
           search={search}
+          restore={pendingReturn}
+          onRestored={clearPendingReturn}
+          onOpen={openRecord}
         />
       )}
     </div>

@@ -49,6 +49,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   dashboardSource.kind = "example";
   customerSource.kind = "example";
   historySource.kind = "example";
@@ -312,6 +313,40 @@ describe("application router", () => {
     expect(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     ).toBeVisible();
+  });
+
+  it("returns to the scroll position and the opened customer by the back link and the browser back button", async () => {
+    const router = renderPortal(cases[0], "/clientes");
+    const user = userEvent.setup();
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(480);
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    expect(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    ).toHaveFocus();
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 480, left: 0 });
+    expect(router.state.location.search).toBe("");
+
+    scrollTo.mockClear();
+    await user.click(screen.getByRole("link", { name: "Obras Pitanga Ltda" }));
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Obras Pitanga Ltda",
+    });
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    ).toHaveFocus();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 480, left: 0 });
   });
 
   it("never puts the customer search in the address while typing or opening a record", async () => {

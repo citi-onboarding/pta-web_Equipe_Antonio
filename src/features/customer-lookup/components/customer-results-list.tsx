@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Link } from "react-router-dom";
 
 import type { CustomerSummary } from "../types/customer-lookup";
@@ -9,11 +10,14 @@ export function CustomerResultsList({
   customers,
   showSeller,
   linkState,
+  onOpen,
 }: {
   customers: CustomerSummary[];
   showSeller: boolean;
   /** Navigation state each record link carries, such as the list search. */
   linkState?: unknown;
+  /** Called when a record link is activated, before it navigates. */
+  onOpen?: (event: MouseEvent<HTMLAnchorElement>, code: string) => void;
 }) {
   if (customers.length === 0) {
     return <p>Nenhum cliente encontrado na sua busca.</p>;
@@ -32,6 +36,9 @@ export function CustomerResultsList({
               <Link
                 to={`/clientes/${encodeURIComponent(customer.code)}`}
                 state={linkState}
+                onClick={
+                  onOpen ? (event) => onOpen(event, customer.code) : undefined
+                }
                 className="text-azul underline underline-offset-4"
               >
                 {customer.companyName}

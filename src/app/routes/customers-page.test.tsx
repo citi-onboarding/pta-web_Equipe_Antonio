@@ -104,9 +104,14 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
 });
+
+function scrollPageTo(top: number) {
+  vi.spyOn(window, "scrollY", "get").mockReturnValue(top);
+}
 
 describe("customer search page", () => {
   it.each([
@@ -470,19 +475,110 @@ describe("customer search page", () => {
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
 
-  it("links each result with the list search so the record can return to it", async () => {
+  it("links each result with the list search and position so the record can return to it", async () => {
     serve({ customers: [first] });
     renderPage();
     await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
-    await userEvent.click(
-      await screen.findByRole("link", { name: first.companyName }),
-    );
-    expect(screen.getByTestId("router-location")).toHaveTextContent(
-      /^\/clientes\/EX-C-9001$/,
+    const link = await screen.findByRole("link", { name: first.companyName });
+    scrollPageTo(640);
+    await userEvent.click(link);
+    await waitFor(() =>
+      expect(screen.getByTestId("router-location")).toHaveTextContent(
+        /^\/clientes\/EX-C-9001$/,
+      ),
     );
     expect(screen.getByTestId("router-state")).toHaveTextContent(
-      JSON.stringify({ customerSearch: "pitanga" }),
+      JSON.stringify({
+        customerSearch: "pitanga",
+        scrollY: 640,
+        openedCode: "EX-C-9001",
+      }),
     );
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("leaves a click that opens a new tab to the browser", async () => {
+    serve({ customers: [first] });
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    const link = await screen.findByRole("link", { name: first.companyName });
+    fireEvent.click(link, { ctrlKey: true });
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      /^\/clientes$/,
+    );
+    expect(screen.getByTestId("router-state")).toHaveTextContent(
+      JSON.stringify({ customerSearch: "pitanga", typedInField: true }),
+    );
+  });
+
+  it("restores the scroll position and focuses the opened customer only after the results render", async () => {
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get(url, async () => {
+        await answered;
+        return HttpResponse.json({ customers: [second, first] });
+      }),
+    );
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: {
+        customerSearch: "pitanga",
+        scrollY: 640,
+        openedCode: first.code,
+      },
+    });
+    expect(await screen.findByText("Carregando…")).toBeVisible();
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    answer();
+    const link = await screen.findByRole("link", { name: first.companyName });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 640, left: 0 });
+    expect(link).toHaveFocus();
+
+    // Typing afterwards never jumps back to the old position.
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "s");
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("scrolls to the opened customer when the history entry has no position", async () => {
+    serve({ customers: [second, first] });
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "pitanga", openedCode: first.code },
+    });
+    const link = await screen.findByRole("link", { name: first.companyName });
+    expect(link).toHaveFocus();
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(link);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+  });
+
+  it.each([
+    { scrollY: -5, openedCode: 7 },
+    { scrollY: "640", openedCode: "" },
+    { scrollY: Number.NaN, openedCode: "x".repeat(101) },
+  ])("ignores an invalid list position %j", async (position) => {
+    serve({ customers: [first] });
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "pitanga", ...position },
+    });
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).not.toHaveFocus();
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("never replaces an API failure with matching example data", async () => {
