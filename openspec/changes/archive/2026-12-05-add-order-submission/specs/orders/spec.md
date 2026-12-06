@@ -297,26 +297,30 @@ Failed or malformed order reads MUST show no order details, with one exception: 
 
 ### Requirement: Explicit sample and API sources
 
-`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab. `VITE_ORDER_SUBMISSION` SHALL accept only `off` and `on` and default to `off`; any other value SHALL fail the configuration. It SHALL apply to API orders only: example orders always demonstrate sending, since nothing reaches the server. While it is `off` for API orders, the portal SHALL offer no send, confirm or retry control and no send follow-up, and SHALL tell the seller, as plain text and not as a note, `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` in the editor while the order is a draft and next to `+ Novo pedido` on the customer record; orders outside `DRAFT`, and MANAGER or FINANCE users SHALL NOT see it. While it is `on`, that text SHALL NOT appear and sending SHALL follow the requirements below.
+`VITE_ORDERS_SOURCE` SHALL accept only `api` and `example` and default to `api`. API mode MUST use the protected portal API and validate every successful response; it MUST NOT fall back to examples. Example orders SHALL be used only when both `VITE_ORDERS_SOURCE` and `VITE_CUSTOMER_LOOKUP_SOURCE` are `example`; any other combination MUST use the API order source. Example mode SHALL show a sample notice, use invented data in the same contract shape and send no order or product HTTP requests. Example drafts are for demonstration and are not guaranteed to survive a closed tab. Only the server SHALL decide whether API orders are sent: sending SHALL be on for an API order only when its detail carries `submissionEnabled` `true`; `false`, or no `submissionEnabled` as from a server that does not send it yet, SHALL mean off. A saved item replacement, whose answer does not carry it, SHALL keep the value of the last read. Example orders SHALL carry `submissionEnabled` `true` and always demonstrate sending, since nothing reaches the server. While sending is off for an API order, the portal SHALL offer no send, confirm or retry control and no send follow-up, and SHALL tell the seller, as plain text and not as a note, `Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.` in the editor while the order is a draft. The customer record does not carry `submissionEnabled`, so for API orders it SHALL show the seller the same text next to `+ Novo pedido` whatever the server does with orders. Orders outside `DRAFT`, and MANAGER or FINANCE users SHALL NOT see it. While the detail says sending is on, that text SHALL NOT appear in the editor and sending SHALL follow the requirements below.
 
-#### Scenario: Drafts are not sent while order submission is off
+#### Scenario: Drafts are not sent while the server does not send orders
 
-- **WHEN** `VITE_ORDER_SUBMISSION` is absent or `off` and a seller opens a customer record or a draft in API mode
-- **THEN** the not-sent notice appears next to `+ Novo pedido` and in the draft editor, and neither `Enviar ao ERP` nor `Tentar de novo` appears, also on an order in `SEND_ERROR`
+- **WHEN** a seller in API mode opens a draft whose detail has `submissionEnabled` `false` or no `submissionEnabled`
+- **THEN** the not-sent notice appears in the draft editor, and neither `Enviar ao ERP` nor `Tentar de novo` appears, also on an order in `SEND_ERROR`
+- **WHEN** a seller in API mode opens a customer record
+- **THEN** the not-sent notice appears next to `+ Novo pedido`, whatever the server does with orders
 - **WHEN** the order is outside `DRAFT`, or a manager or finance user opens the customer record
 - **THEN** the not-sent notice is absent
 
 #### Scenario: T17 Order submission on
 
-- **WHEN** `VITE_ORDER_SUBMISSION` is `on` and a seller in API mode opens Meus pedidos, an eligible customer record or a draft
-- **THEN** no text says that the draft is not yet sent to DistriLux, and the draft offers `Enviar ao ERP`
-- **WHEN** the orders are examples, with the setting `off`
+- **WHEN** a seller in API mode opens a draft whose detail has `submissionEnabled` `true`
+- **THEN** the editor shows no text saying that the draft is not yet sent to DistriLux and offers `Enviar ao ERP`, and an order in `SEND_ERROR` offers `Tentar de novo`
+- **WHEN** the seller then saves an item change, whose answer does not carry `submissionEnabled`
+- **THEN** the draft still offers `Enviar ao ERP`
+- **WHEN** the orders are examples
 - **THEN** the sample draft offers `Enviar ao ERP` without the not-sent notice
 
-#### Scenario: Order submission setting
+#### Scenario: Order submission flag outside the contract
 
-- **WHEN** `VITE_ORDER_SUBMISSION` is `ON`, `true`, `1` or empty
-- **THEN** the configuration fails
+- **WHEN** the order detail carries a `submissionEnabled` that is not `true` or `false`
+- **THEN** the response is outside the contract and the order is not shown
 
 #### Scenario: Source selection
 
@@ -340,7 +344,7 @@ Failed or malformed order reads MUST show no order details, with one exception: 
 
 ### Requirement: List and filter visible orders
 
-The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. Each customer name SHALL be a button named `Filtrar pedidos de {cliente}`, and a plain-text line above the rows SHALL read `Escolha o nome de um cliente para ver só os pedidos dele.` only while rows are shown. It SHALL preserve the list URL when returning from detail. With API orders and `VITE_ORDER_SUBMISSION` `off`, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel; MANAGER, FINANCE, example orders and the setting `on` SHALL NOT show it.
+The portal SHALL show orders in server order with customer, Recife date and time, total in reais, Portuguese status, and ERP number or an accessible missing-number label. For MANAGER and FINANCE it SHALL also show a `Vendedor` column with each order's seller code; a seller's own list SHALL NOT. Each customer name SHALL be a button named `Filtrar pedidos de {cliente}`, and a plain-text line above the rows SHALL read `Escolha o nome de um cliente para ver só os pedidos dele.` only while rows are shown. It SHALL preserve the list URL when returning from detail. With API orders, Meus pedidos SHALL show the seller, at its top and as plain text, that drafts are saved but not yet sent to DistriLux and must go through the usual channel, since the list does not carry `submissionEnabled`; MANAGER, FINANCE and example orders SHALL NOT show it.
 
 #### Scenario: T01 Drafts are not sent while order submission is off
 

@@ -49,3 +49,4 @@
 - [x] 8.4 Refused products marked in their lines; the credit of a block opened later explained
 - [x] 8.5 No editor for a seller reported as not the owner
 - [x] 8.6 Leaving with a pending quantity waits for the save; a quantity decided directly leaves the queue
+- [x] 8.7 Only the back-end decides: `submissionEnabled` of the order detail (back PR #46) replaces `VITE_ORDER_SUBMISSION`; absent counts as off
