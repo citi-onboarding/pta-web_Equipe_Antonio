@@ -1,18 +1,21 @@
 import type { ComponentProps } from "react";
 
 type ButtonProps = ComponentProps<"button"> & {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "success";
   size?: "md" | "sm";
 };
 
 const variants = {
   primary: "border-azul bg-azul text-on-azul",
   secondary: "border-line-forte bg-transparent text-ink",
+  // A done action, such as a product already added: pair it with text.
+  success: "border-ok bg-ok-bg text-ok",
 };
 
 const hovers = {
   primary: "hover:border-azul-hover hover:bg-azul-hover",
   secondary: "hover:bg-surface-alt",
+  success: "hover:border-ink",
 };
 
 // Unavailable actions drop their own colors: a faded primary blue still read

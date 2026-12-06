@@ -5,28 +5,71 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
 
+import { parseQuantity } from "../lib/order-lines";
 import type { OrderItem } from "../types/order";
+
+/** How long a typed quantity waits before it is saved on its own. */
+export const QUANTITY_SAVE_DELAY_MS = 600;
 
 function OrderItemRow({
   item,
   onQuantity,
   onRemove,
   busy,
+  locked,
   failedSaves,
 }: {
   item: OrderItem;
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
   busy: boolean;
+  /** No edit can be saved now: the draft is being checked or was sent. */
+  locked: boolean;
   failedSaves: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  // The row stays mounted so keyboard focus survives a confirmed change; only
-  // the field follows the quantity the server confirmed, also after the
-  // server refuses or cannot confirm a replacement.
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // The text last handed over for saving and not yet confirmed.
+  const handedOver = useRef<string | null>(null);
+  const seenFailures = useRef(failedSaves);
+
+  // The row stays mounted so keyboard focus survives a confirmed change. The
+  // field follows the confirmed quantity unless the seller typed a newer one
+  // that is still waiting: a confirmation of 5 never overwrites a typed 7.
+  // After a refused or unconfirmed save every field returns to the draft.
   useEffect(() => {
-    if (input.current) input.current.value = String(item.quantity);
+    const field = input.current;
+    if (!field) return;
+    const failed = seenFailures.current !== failedSaves;
+    seenFailures.current = failedSaves;
+    if (!failed) {
+      if (timer.current !== undefined) return;
+      const waiting =
+        handedOver.current === null ? null : parseQuantity(handedOver.current);
+      if (waiting !== null && waiting !== item.quantity) return;
+    }
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    handedOver.current = null;
+    field.value = String(item.quantity);
   }, [item.quantity, failedSaves]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function commit() {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    const value = input.current?.value ?? "";
+    if (locked || value === handedOver.current) return;
+    handedOver.current = value;
+    onQuantity(item.productCode, value);
+  }
+  // A delayed save must use the draft confirmed by then, not the one shown
+  // when the seller typed: the timer calls the latest commit.
+  const latestCommit = useRef(commit);
+  useEffect(() => {
+    latestCommit.current = commit;
+  });
 
   return (
     <li className="border-line grid min-w-0 gap-3 border-b pb-4 last:border-0 last:pb-0">
@@ -45,14 +88,7 @@ function OrderItemRow({
       <p className="tabular-nums">
         Subtotal: <strong>{formatCents(item.subtotalCents)}</strong>
       </p>
-      <form
-        noValidate
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onQuantity(item.productCode, input.current?.value ?? "");
-        }}
-      >
+      <div className="flex flex-wrap items-end gap-2">
         <label className="font-display text-ink-muted grid gap-1 font-semibold">
           Quantidade de {item.productCode}
           <input
@@ -62,13 +98,29 @@ function OrderItemRow({
             min={1}
             max={9999}
             step={1}
+            inputMode="numeric"
+            readOnly={locked}
             defaultValue={item.quantity}
-            className="border-line-forte bg-surface text-ink min-h-12 w-28 rounded-md border px-3 tabular-nums"
+            onChange={() => {
+              if (locked) return;
+              clearTimeout(timer.current);
+              timer.current = setTimeout(
+                () => latestCommit.current(),
+                QUANTITY_SAVE_DELAY_MS,
+              );
+            }}
+            onBlur={() => {
+              if (timer.current !== undefined) commit();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commit();
+              }
+            }}
+            className="border-line-forte bg-surface text-ink read-only:bg-surface-alt min-h-12 w-28 rounded-md border px-3 tabular-nums"
           />
         </label>
-        <Button variant="secondary" type="submit" disabled={busy}>
-          Atualizar {item.productCode}
-        </Button>
         <Button
           variant="secondary"
           disabled={busy}
@@ -76,7 +128,7 @@ function OrderItemRow({
         >
           Remover {item.productCode}
         </Button>
-      </form>
+      </div>
     </li>
   );
 }
@@ -86,12 +138,14 @@ export function OrderItemsTable({
   onQuantity,
   onRemove,
   busy,
+  locked,
   failedSaves,
 }: {
   items: OrderItem[];
   onQuantity: (code: string, quantity: string) => void;
   onRemove: (code: string) => void;
   busy: boolean;
+  locked: boolean;
   failedSaves: number;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -117,6 +171,7 @@ export function OrderItemsTable({
                 key={item.productCode}
                 item={item}
                 busy={busy}
+                locked={locked}
                 failedSaves={failedSaves}
                 onQuantity={onQuantity}
                 onRemove={(code) => {

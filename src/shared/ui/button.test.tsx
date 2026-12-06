@@ -10,6 +10,8 @@ const variants = [
   ["primary", "sm"],
   ["secondary", "md"],
   ["secondary", "sm"],
+  ["success", "md"],
+  ["success", "sm"],
 ] as const;
 
 describe("Button", () => {
@@ -105,6 +107,16 @@ describe("Button", () => {
 
     expect(screen.getByRole("button")).toHaveClass("bg-azul", "text-on-azul");
     expect(screen.getByRole("button")).not.toHaveClass("bg-surface-alt");
+  });
+
+  it("draws a done action in the success tone", () => {
+    render(<Button variant="success">Adicionado ✓</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass(
+      "border-ok",
+      "bg-ok-bg",
+      "text-ok",
+    );
   });
 
   it("does not submit a form when an unavailable action is activated", async () => {

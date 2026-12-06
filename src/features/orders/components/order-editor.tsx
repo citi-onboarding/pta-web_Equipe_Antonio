@@ -24,6 +24,7 @@ export function OrderEditor({
   recovering,
   failedSaves,
   error,
+  addedMessage,
 }: {
   order: Order;
   sample: boolean;
@@ -40,8 +41,10 @@ export function OrderEditor({
   recovering: boolean;
   failedSaves: number;
   error: string | null;
+  addedMessage: string | null;
 }) {
-  const busy = saving || recovering || order.status !== "DRAFT";
+  const locked = recovering || order.status !== "DRAFT";
+  const busy = saving || locked;
   return (
     <div className="grid min-w-0 gap-6">
       <Link
@@ -78,6 +81,8 @@ export function OrderEditor({
         onRetry={onRetrySearch}
         onAdd={onAdd}
         busy={busy}
+        orderCodes={order.items.map((item) => item.productCode)}
+        addedMessage={addedMessage}
       />
       {error ? <p role="alert">{error}</p> : null}
       {recovering ? (
@@ -90,6 +95,7 @@ export function OrderEditor({
         onQuantity={onQuantity}
         onRemove={onRemove}
         busy={busy}
+        locked={locked}
         failedSaves={failedSaves}
       />
       <CreditSummary order={order} />

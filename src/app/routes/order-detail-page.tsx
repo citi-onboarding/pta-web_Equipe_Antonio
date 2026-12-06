@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
@@ -108,6 +108,12 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   // to the confirmed draft even when the confirmed quantity did not change.
   const [failedSaves, setFailedSaves] = useState(0);
   const saving = useRef(false);
+  // Quantities typed while a replacement is pending: the latest one per
+  // product is sent once that replacement is confirmed.
+  const queuedQuantities = useRef(new Map<string, number>());
+  // The product whose add is being saved, announced once confirmed.
+  const adding = useRef<Product | null>(null);
+  const [addedMessage, setAddedMessage] = useState<string | null>(null);
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
@@ -121,8 +127,14 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       }));
       setRecovery(null);
       setInputError(null);
+      if (adding.current)
+        setAddedMessage(`${adding.current.description} adicionado ao pedido.`);
+      adding.current = null;
     },
     onError: (error) => {
+      // Fields return to the confirmed draft, so queued edits are dropped.
+      queuedQuantities.current.clear();
+      adding.current = null;
       setFailedSaves((count) => count + 1);
       const accessError = isOrderAccessError(error) ? error : null;
       if (accessError || isUnconfirmedReplacement(error)) {
@@ -160,7 +172,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
-  function save(items: OrderItemInput[]) {
+  function save(items: OrderItemInput[]): boolean {
     if (
       !canEdit ||
       saving.current ||
@@ -168,11 +180,28 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       !order ||
       order.status !== "DRAFT"
     )
-      return;
+      return false;
     saving.current = true;
     setInputError(null);
     mutation.mutate(items);
+    return true;
   }
+  const flushQueuedQuantities = useEffectEvent(() => {
+    const queued = queuedQuantities.current;
+    if (queued.size === 0 || saving.current) return;
+    queuedQuantities.current = new Map();
+    let changed = false;
+    const items = currentItems().map((line) => {
+      const quantity = queued.get(line.productCode);
+      if (quantity === undefined || quantity === line.quantity) return line;
+      changed = true;
+      return { ...line, quantity };
+    });
+    if (changed) save(items);
+  });
+  useEffect(() => {
+    if (!mutation.isPending) flushQueuedQuantities();
+  }, [mutation.isPending, order]);
   function currentItems() {
     return (
       order?.items.map(({ productCode, quantity }) => ({
@@ -192,12 +221,24 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       setInputError(lineError(next.reason));
       return;
     }
-    save(next.items);
+    if (save(next.items)) adding.current = product;
   }
   function changeQuantity(code: string, text: string) {
     const quantity = parseQuantity(text);
     if (quantity === null) {
       setInputError(lineError("invalid-quantity"));
+      return;
+    }
+    if (!canEdit || recovering || !order || order.status !== "DRAFT") return;
+    if (saving.current) {
+      // Saved after the pending replacement, from the draft it confirms.
+      queuedQuantities.current.set(code, quantity);
+      setInputError(null);
+      return;
+    }
+    const confirmed = order.items.find((line) => line.productCode === code);
+    if (confirmed?.quantity === quantity) {
+      setInputError(null);
       return;
     }
     const next = setLineQuantity(currentItems(), code, quantity);
@@ -260,6 +301,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
           inputError ??
           (mutation.error ? saveErrorMessage(mutation.error) : null)
         }
+        addedMessage={addedMessage}
       />
       <OrderHistory history={order.history} />
     </>
