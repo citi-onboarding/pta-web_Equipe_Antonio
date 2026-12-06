@@ -48,7 +48,7 @@ The portal MUST discard the previous user's customer cache, search text and rend
 
 ### Requirement: The sign-in page is public and outside the portal layout
 
-The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the prototype, the page SHALL show the heading `Entrar no portal` and the instruction `Use o e-mail e a senha da DistriLux.`, and SHALL contain an `E-mail` field, a `Senha` field whose value is masked, and an `Entrar` button, each with an accessible name, in that keyboard order. Pressing Enter in either field SHALL submit the form. The `Entrar` button SHALL stand out from the fields as the page's primary action, filled with the foreground color, in light and dark color schemes. Above the heading, the page SHALL show the DistriLux logo with its tagline as a single image named `DistriLux, materiais elétricos`: the light-surface version in the light color scheme and the dark-surface version in the dark one, at least 120 px wide, with its proportion kept and no added effect. If the page fails to render, the portal SHALL show its own error page in Brazilian Portuguese instead of the router's default screen.
+The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the prototype, the page SHALL show the heading `Entrar no portal` and the instruction `Use o e-mail e a senha da DistriLux.`, and SHALL contain an `E-mail` field, a `Senha` field whose value is masked, a password visibility toggle, and an `Entrar` button, each with an accessible name, in that keyboard order. The toggle SHALL be a button that never submits the form, named `Mostrar senha` while the password is masked and `Ocultar senha` while it is shown, and SHALL expose its pressed state. Pressing Enter in either field SHALL submit the form. The `Entrar` button SHALL stand out from the fields as the page's primary action, filled with the foreground color, in light and dark color schemes. Above the heading, the page SHALL show the DistriLux logo with its tagline as a single image named `DistriLux, materiais elétricos`: the light-surface version in the light color scheme and the dark-surface version in the dark one, at least 120 px wide, with its proportion kept and no added effect. If the page fails to render, the portal SHALL show its own error page in Brazilian Portuguese instead of the router's default screen.
 
 #### Scenario: The sign-in page shows the DistriLux logo
 
@@ -63,11 +63,17 @@ The portal SHALL provide a sign-in page at `/entrar` that is reachable without a
 #### Scenario: A visitor opens the sign-in page
 
 - **WHEN** a visitor without a session opens `/entrar`
-- **THEN** the page shows the heading `Entrar no portal`, the instruction `Use o e-mail e a senha da DistriLux.`, the `E-mail` field, the masked `Senha` field, and the `Entrar` button, and the portal menu and `Sair` control are absent.
+- **THEN** the page shows the heading `Entrar no portal`, the instruction `Use o e-mail e a senha da DistriLux.`, the `E-mail` field, the masked `Senha` field, the `Mostrar senha` toggle, and the `Entrar` button, and the portal menu and `Sair` control are absent.
+
+#### Scenario: A visitor shows and hides the password
+
+- **WHEN** a visitor types a password and activates `Mostrar senha` with the pointer or the keyboard
+- **THEN** the `Senha` field shows the typed text, the toggle is named `Ocultar senha` and is pressed, and no sign-in request is sent
+- **AND** activating `Ocultar senha` masks the field again and the toggle returns to `Mostrar senha`, not pressed.
 
 #### Scenario: A visitor signs in with the keyboard only
 
-- **WHEN** a visitor tabs from `E-mail` to `Senha` to `Entrar`, typing valid credentials, and presses Enter in the `Senha` field
+- **WHEN** a visitor tabs from `E-mail` to `Senha` to `Mostrar senha` to `Entrar`, typing valid credentials, and presses Enter in the `Senha` field
 - **THEN** the sign-in request is sent once with the typed e-mail and password.
 
 #### Scenario: Enter in the e-mail field submits the form
@@ -144,7 +150,7 @@ While a sign-in request is pending, the portal SHALL show `Entrando…` on the b
 
 ### Requirement: Sign-in errors are distinguished without revealing accounts
 
-When sign-in fails, the portal SHALL stay on `/entrar`, keep no token (neither one from the failed attempt nor an earlier one the tab still held), keep the typed e-mail, clear the password, announce one message to assistive technology, and move keyboard focus to that message:
+When sign-in fails, the portal SHALL stay on `/entrar`, keep no token (neither one from the failed attempt nor an earlier one the tab still held), keep the typed e-mail, keep the typed password masked in its field until the visitor changes it, announce one message to assistive technology, and move keyboard focus to that message:
 
 | Situation                                                                                                              | Message                                                        |
 | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -167,7 +173,12 @@ The message SHALL NOT include the API's raw error text, a status code, or techni
 #### Scenario: Wrong password and unknown e-mail look the same
 
 - **WHEN** a visitor signs in with a wrong password, and later with an e-mail that has no account
-- **THEN** both attempts show `E-mail ou senha incorretos`, the `E-mail` field keeps its value, the `Senha` field is empty, and keyboard focus moves to the message.
+- **THEN** both attempts show `E-mail ou senha incorretos`, the `E-mail` field keeps its value, the `Senha` field keeps the typed password masked, and keyboard focus moves to the message.
+
+#### Scenario: The visitor corrects the kept password
+
+- **WHEN** a sign-in failed with 401 after the visitor had shown the password
+- **THEN** the `Senha` field still holds the typed password, masked, the toggle reads `Mostrar senha`, and the visitor can edit or erase it and submit again.
 
 #### Scenario: Too many attempts
 
@@ -186,12 +197,12 @@ The message SHALL NOT include the API's raw error text, a status code, or techni
 
 ### Requirement: The password never leaves the form
 
-The password SHALL be sent only in the body of the sign-in request. It SHALL NOT appear in an address, in the browser console, or in the page after a failed attempt.
+The password SHALL be sent only in the body of the sign-in request. It SHALL NOT appear in an address, in browser storage, in the browser console, or as visible page text after a failed attempt: the field that keeps it SHALL be masked again after every attempt.
 
 #### Scenario: The password is not exposed
 
-- **WHEN** a visitor submits a password and the sign-in fails with 401 or succeeds
-- **THEN** the address contains neither the password nor a `password` parameter, the browser console shows no text containing the password, and after the failure the `Senha` field is empty.
+- **WHEN** a visitor submits a password, with or without showing it first, and the sign-in fails with 401 or succeeds
+- **THEN** the address contains neither the password nor a `password` parameter, the browser console and storage hold no text containing the password, and after the failure the `Senha` field is masked and the password is not page text.
 
 ### Requirement: Protected API calls carry the session token
 

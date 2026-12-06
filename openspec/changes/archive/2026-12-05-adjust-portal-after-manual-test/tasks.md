@@ -26,4 +26,4 @@
 
 - [x] 5.1 Review the interface with citi-distrilux-design tokens in light and dark color schemes
 - [x] 5.2 Run lint, typecheck, tests with coverage, build and `openspec validate --strict`
-- [ ] 5.3 Archive after the manager's explicit confirmation (with `docs/changes/adjust-portal-after-manual-test.md`)
+- [x] 5.3 Archive after the manager's explicit confirmation (given on 05/12/2026) (with `docs/changes/adjust-portal-after-manual-test.md`)
