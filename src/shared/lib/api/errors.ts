@@ -4,6 +4,7 @@ type ApiErrorOptions = {
   status: number;
   url: string;
   body: unknown;
+  headers?: Headers;
   cause?: unknown;
 };
 
@@ -11,6 +12,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly url: string;
   readonly body: unknown;
+  readonly headers: Headers;
 
   constructor(message: string, options: ApiErrorOptions) {
     super(message, { cause: options.cause });
@@ -18,6 +20,7 @@ export class ApiError extends Error {
     this.status = options.status;
     this.url = options.url;
     this.body = options.body;
+    this.headers = options.headers ?? new Headers();
   }
 }
 

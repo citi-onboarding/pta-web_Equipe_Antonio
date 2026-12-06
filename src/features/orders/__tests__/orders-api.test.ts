@@ -74,7 +74,11 @@ describe("orders API", () => {
   });
 
   it("reads a draft using an encoded relative path", async () => {
-    const detail = { ...order, history: [history[0]] };
+    const detail = {
+      ...order,
+      history: [history[0]],
+      submissionEnabled: false,
+    };
     const paths: string[] = [];
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, ({ request }) => {
@@ -92,6 +96,7 @@ describe("orders API", () => {
       status: "AWAITING_FINANCE",
       credit: null,
       history,
+      submissionEnabled: true,
     };
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(detail)),
@@ -214,5 +219,54 @@ describe("orders API", () => {
     await expect(getOrder(client(), orderId)).rejects.toMatchObject({
       status: 403,
     } satisfies Partial<ApiError>);
+  });
+});
+
+describe("order detail submission fields", () => {
+  const detail = { ...order, history: [history[0]] };
+
+  function answer(body: object) {
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(body)),
+    );
+  }
+
+  it.each([
+    ["an ERP number", { erpOrderNumber: 70001 }],
+    ["a null ERP number", { erpOrderNumber: null }],
+    ["no ERP number", {}],
+    ["the owner flag on", { isOwner: true }],
+    ["the owner flag off", { isOwner: false }],
+    ["sending on", { submissionEnabled: true }],
+    ["sending off", { submissionEnabled: false }],
+  ])("keeps an order with %s", async (_name, extra) => {
+    answer({ ...detail, ...extra });
+
+    await expect(getOrder(client(), orderId)).resolves.toStrictEqual({
+      submissionEnabled: false,
+      ...detail,
+      ...extra,
+    });
+  });
+
+  it("treats an order without the sending flag as sending off", async () => {
+    answer(detail);
+
+    await expect(getOrder(client(), orderId)).resolves.toMatchObject({
+      submissionEnabled: false,
+    });
+  });
+
+  it.each([
+    ["a zero ERP number", { erpOrderNumber: 0 }],
+    ["a text owner flag", { isOwner: "yes" }],
+    ["a text sending flag", { submissionEnabled: "on" }],
+    ["a null sending flag", { submissionEnabled: null }],
+  ])("rejects an order with %s", async (_name, extra) => {
+    answer({ ...detail, ...extra });
+
+    await expect(getOrder(client(), orderId)).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
   });
 });

@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
-import { ApiContractError } from "@/shared/lib/api/errors";
+import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { server } from "@/shared/testing/msw/server";
 
@@ -56,6 +56,7 @@ describe("order sources", () => {
       customer: { code: "EX-C-9005" },
       items: [],
       history: [{ fromStatus: null, toStatus: "DRAFT" }],
+      submissionEnabled: true,
     });
     const updated = await source.replaceItems(created.id, [
       { productCode: products.products[0].code, quantity: 2 },
@@ -63,6 +64,7 @@ describe("order sources", () => {
     expect(updated).toMatchObject({
       items: [{ quantity: 2 }],
       totalCents: products.products[0].listPriceCents * 2,
+      submissionEnabled: true,
     });
     const reader = createExampleOrderSource(cache);
     const initialDetail = await reader.getOrder(created.id);
@@ -270,6 +272,10 @@ describe("order list sources", () => {
     await expect(seller.getOrder(privateSeed!.id)).rejects.toMatchObject({
       status: 404,
     });
+    // Sample orders always demonstrate sending, since nothing reaches the ERP.
+    await expect(seller.getOrder(visibleSeed!.id)).resolves.toMatchObject({
+      submissionEnabled: true,
+    });
     await expect(
       seller.listOrders({ seller: "Marina Teixeira", page: 1 }),
     ).rejects.toMatchObject({ status: 400 });
@@ -295,5 +301,213 @@ describe("order list sources", () => {
     expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
     const timestamps = rows.map((row) => row.createdAt);
     expect(timestamps).toEqual([...timestamps].sort().reverse());
+  });
+});
+
+describe("sending through the order sources", () => {
+  const base = "https://node-boilerplate.dev/problems/";
+
+  function sampleSource() {
+    const requests: string[] = [];
+    server.use(
+      http.all("http://localhost:3001/*", ({ request }) => {
+        requests.push(request.url);
+        return HttpResponse.error();
+      }),
+    );
+    const source = createExampleOrderSource(new QueryClient());
+    return { source, requests };
+  }
+
+  async function draftWith(
+    source: ReturnType<typeof createExampleOrderSource>,
+    items: { productCode: string; quantity: number }[],
+  ) {
+    const { id } = await source.createDraft("EX-C-9005");
+    await source.replaceItems(id, items);
+    return id;
+  }
+
+  async function row(
+    source: ReturnType<typeof createExampleOrderSource>,
+    id: string,
+  ) {
+    const { orders } = await source.listOrders({ page: 1 });
+    return orders.find((order) => order.id === id);
+  }
+
+  it("submits and retries through the protected API", async () => {
+    const paths: string[] = [];
+    const sent = {
+      status: "SENT",
+      erpOrderNumber: 70001,
+      valuesChanged: false,
+    };
+    server.use(
+      http.post(
+        "http://localhost:3001/api/v1/orders/:id/:action",
+        ({ request }) => {
+          paths.push(new URL(request.url).pathname);
+          return HttpResponse.json(sent);
+        },
+      ),
+    );
+    const source = createApiOrderSource(
+      createApiClient({ baseUrl: "http://localhost:3001" }),
+    );
+
+    await expect(source.submit("one")).resolves.toEqual(sent);
+    await expect(source.retry("one")).resolves.toEqual(sent);
+    expect(paths).toEqual([
+      "/api/v1/orders/one/submit",
+      "/api/v1/orders/one/retry",
+    ]);
+  });
+
+  it("T15 sends sample drafts with numbers from 70002", async () => {
+    const { source, requests } = sampleSource();
+    const first = await draftWith(source, [
+      { productCode: "EX-P-001", quantity: 2 },
+    ]);
+    const second = await draftWith(source, [
+      { productCode: "EX-P-001", quantity: 3 },
+    ]);
+
+    await expect(source.submit(first)).resolves.toEqual({
+      status: "SENT",
+      erpOrderNumber: 70002,
+      valuesChanged: false,
+    });
+    await expect(source.submit(second)).resolves.toMatchObject({
+      erpOrderNumber: 70003,
+    });
+    const detail = await source.getOrder(first);
+    expect(detail).toMatchObject({ status: "SENT", erpOrderNumber: 70002 });
+    expect(detail.history.at(-1)).toMatchObject({
+      fromStatus: "DRAFT",
+      toStatus: "SENT",
+    });
+    await expect(row(source, first)).resolves.toMatchObject({
+      status: "SENT",
+      erpOrderNumber: 70002,
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("T15 asks to confirm a changed price before sending", async () => {
+    const { source, requests } = sampleSource();
+    const id = await draftWith(source, [
+      { productCode: "EX-P-002", quantity: 10 },
+    ]);
+
+    const conflict: unknown = await source
+      .submit(id)
+      .catch((reason: unknown) => reason);
+
+    expect(conflict).toMatchObject({
+      status: 409,
+      body: {
+        type: `${base}order-prices-changed`,
+        items: [
+          {
+            productCode: "EX-P-002",
+            oldUnitPriceCents: 1890,
+            newUnitPriceCents: 1940,
+          },
+        ],
+        newTotalCents: 19_400,
+      },
+    });
+    expect((conflict as ApiError).headers.get("Order-Price-Quote")).toBe(
+      "example-quote",
+    );
+    await expect(source.getOrder(id)).resolves.toMatchObject({
+      status: "DRAFT",
+      totalCents: 18_900,
+    });
+
+    await expect(source.submit(id, "example-quote")).resolves.toMatchObject({
+      status: "SENT",
+    });
+    await expect(source.getOrder(id)).resolves.toMatchObject({
+      status: "SENT",
+      totalCents: 19_400,
+      items: [{ unitPriceCents: 1940, subtotalCents: 19_400 }],
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("T15 blocks a sample order above the available credit", async () => {
+    const { source, requests } = sampleSource();
+    const id = await draftWith(source, [
+      { productCode: "EX-P-001", quantity: 4000 },
+    ]);
+
+    await expect(source.submit(id)).rejects.toMatchObject({
+      status: 409,
+      body: {
+        type: `${base}order-submit-blocked`,
+        reasons: ["CREDIT_LIMIT"],
+        credit: {
+          availableCents: 3_200_000,
+          totalCents: 4_000_000,
+          exceedsCents: 800_000,
+        },
+      },
+    });
+    const detail = await source.getOrder(id);
+    expect(detail.status).toBe("CREDIT_BLOCKED");
+    expect(detail.history.at(-1)).toMatchObject({
+      fromStatus: "DRAFT",
+      toStatus: "CREDIT_BLOCKED",
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("T15 fails a sample delivery once and sends it on retry", async () => {
+    const { source, requests } = sampleSource();
+    const id = await draftWith(source, [
+      { productCode: "EX-P-003", quantity: 1 },
+    ]);
+
+    await expect(source.submit(id)).rejects.toMatchObject({
+      status: 503,
+      body: { type: `${base}order-send-failed` },
+    });
+    await expect(source.getOrder(id)).resolves.toMatchObject({
+      status: "SEND_ERROR",
+    });
+    await expect(source.retry(id)).resolves.toMatchObject({
+      status: "SENT",
+      erpOrderNumber: 70002,
+    });
+    const detail = await source.getOrder(id);
+    expect(detail.history.map((change) => change.toStatus)).toEqual([
+      "DRAFT",
+      "SEND_ERROR",
+      "SENT",
+    ]);
+    expect(requests).toEqual([]);
+  });
+
+  it("T15 refuses to send or retry a sample order in the wrong status", async () => {
+    const { source, requests } = sampleSource();
+    const draft = await draftWith(source, [
+      { productCode: "EX-P-001", quantity: 1 },
+    ]);
+    const sentSeed = "1a3ae241-de8f-4973-8f2d-20e6ecebe001";
+
+    await expect(source.submit(sentSeed)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}order-not-draft` },
+    });
+    await expect(source.retry(draft)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}order-not-retryable` },
+    });
+    await expect(source.getOrder(sentSeed)).resolves.toMatchObject({
+      erpOrderNumber: 70001,
+    });
+    expect(requests).toEqual([]);
   });
 });

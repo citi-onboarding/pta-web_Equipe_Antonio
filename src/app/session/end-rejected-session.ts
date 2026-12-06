@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { NavigateFunction } from "react-router-dom";
 
+import { forgetRememberedSends } from "@/features/orders/lib/send-memory";
 import {
   clearSessionToken,
   readSessionToken,
@@ -15,6 +16,7 @@ export function endRejectedSession({
 }) {
   if (readSessionToken() === null) return;
   clearSessionToken();
+  forgetRememberedSends();
   queryClient.clear();
   void navigate("/entrar", { replace: true });
 }

@@ -26,6 +26,10 @@ export function OrderEditor({
   failedSaves,
   error,
   addedMessage,
+  sendLocked = false,
+  notSentNotice = false,
+  refusedCodes,
+  onUnsaved,
 }: {
   order: Order;
   sample: boolean;
@@ -44,10 +48,17 @@ export function OrderEditor({
   failedSaves: number;
   error: string | null;
   addedMessage: string | null;
+  /** No item changes while the order is being sent. */
+  sendLocked?: boolean;
+  /** Sending from the portal is off: tell the seller to use the usual channel. */
+  notSentNotice?: boolean;
+  /** Products the ERP refused in the last send, marked in their lines. */
+  refusedCodes?: readonly string[];
+  onUnsaved: (code: string, unsaved: boolean) => void;
 }) {
   // Locked: no edit can be saved, so the actions look unavailable. A save in
   // progress only makes them wait, without changing their look.
-  const locked = recovering || order.status !== "DRAFT";
+  const locked = recovering || order.status !== "DRAFT" || sendLocked;
   return (
     <div className="grid min-w-0 gap-6">
       <Link
@@ -63,7 +74,9 @@ export function OrderEditor({
         {order.customer.companyName} ·{" "}
         <span className="tabular-nums">{order.customer.code}</span>
       </p>
-      {order.status === "DRAFT" && !sample ? <p>{draftNotSentNotice}</p> : null}
+      {order.status === "DRAFT" && notSentNotice ? (
+        <p>{draftNotSentNotice}</p>
+      ) : null}
       {sample ? (
         <p
           role="note"
@@ -105,6 +118,8 @@ export function OrderEditor({
         busy={saving}
         locked={locked}
         failedSaves={failedSaves}
+        refusedCodes={refusedCodes}
+        onUnsaved={onUnsaved}
       />
       <CreditSummary order={order} />
     </div>

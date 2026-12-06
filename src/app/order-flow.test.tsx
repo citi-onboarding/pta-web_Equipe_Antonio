@@ -1116,7 +1116,7 @@ describe("order flow after the manager review", () => {
   });
 });
 
-describe("draft not sent notice", () => {
+describe("draft not sent notice while the server does not send orders", () => {
   const notice =
     "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
 
@@ -1154,14 +1154,49 @@ describe("draft not sent notice", () => {
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
-  it("shows the notice in a server draft", async () => {
-    server.use(
-      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
-    );
-    renderPortal("SELLER", `/pedidos/${id}`);
-    await screen.findByRole("heading", { name: "Pedido em montagem" });
-    expect(screen.getByText(notice)).toBeVisible();
-  });
+  // A back-end older than the sending flag does not send it: sending is off.
+  it.each([
+    ["says sending is off", { submissionEnabled: false }],
+    ["does not say whether it sends", {}],
+  ])(
+    "shows the notice and no send in a server draft when the server %s",
+    async (_name, flag) => {
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, () =>
+          HttpResponse.json({ ...order([item(2)]), ...flag }),
+        ),
+      );
+      renderPortal("SELLER", `/pedidos/${id}`);
+      await screen.findByRole("heading", { name: "Pedido em montagem" });
+      expect(screen.getByText(notice)).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Enviar ao ERP" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ["says sending is off", { submissionEnabled: false }],
+    ["does not say whether it sends", {}],
+  ])(
+    "offers no retry on an order that failed to send when the server %s",
+    async (_name, flag) => {
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, () =>
+          HttpResponse.json({
+            ...order([item(2)]),
+            status: "SEND_ERROR",
+            ...flag,
+          }),
+        ),
+      );
+      renderPortal("SELLER", `/pedidos/${id}`);
+      await screen.findByRole("heading", { name: "Histórico" });
+      expect(
+        screen.queryByRole("button", { name: "Tentar de novo" }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("does not show the notice in an order outside DRAFT", async () => {
     server.use(
@@ -1183,6 +1218,54 @@ describe("draft not sent notice", () => {
     );
     await screen.findByRole("heading", { name: "Pedido em montagem" });
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeInTheDocument();
+  });
+
+  describe("once the server sends orders", () => {
+    // The customer record does not say whether the server sends orders, so it
+    // keeps the notice; the draft, which says it, decides.
+    it("still tells a seller on a customer record", async () => {
+      server.use(
+        http.get(`${origin}/api/v1/customers/C0007`, () =>
+          HttpResponse.json(customer),
+        ),
+      );
+      renderPortal("SELLER", "/clientes/C0007");
+      await screen.findByRole("button", { name: "+ Novo pedido" });
+      expect(screen.getByText(notice)).toBeVisible();
+    });
+
+    it("offers sending in a server draft without the notice", async () => {
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, () =>
+          HttpResponse.json({ ...order([item(2)]), submissionEnabled: true }),
+        ),
+      );
+      renderPortal("SELLER", `/pedidos/${id}`);
+      await screen.findByRole("heading", { name: "Pedido em montagem" });
+      expect(
+        await screen.findByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeVisible();
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    });
+
+    it("offers a retry on an order that failed to send", async () => {
+      server.use(
+        http.get(`${origin}/api/v1/orders/:id`, () =>
+          HttpResponse.json({
+            ...order([item(2)]),
+            status: "SEND_ERROR",
+            submissionEnabled: true,
+          }),
+        ),
+      );
+      renderPortal("SELLER", `/pedidos/${id}`);
+      expect(
+        await screen.findByRole("button", { name: "Tentar de novo" }),
+      ).toBeVisible();
+    });
   });
 });
 
