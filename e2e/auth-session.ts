@@ -77,6 +77,19 @@ export async function installErpStatusApi(
       cooldownUntil: null,
     });
   });
+  // The admin's synchronization page lists recent runs; none by default.
+  await page.route("**/api/v1/erp-sync/runs**", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: apiCorsHeaders(route) });
+      return;
+    }
+    await fulfillApi(route, 200, {
+      items: [],
+      page: 1,
+      pageSize: 10,
+      total: 0,
+    });
+  });
   return authorization;
 }
 

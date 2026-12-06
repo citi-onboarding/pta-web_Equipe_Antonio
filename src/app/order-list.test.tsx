@@ -219,22 +219,22 @@ describe("orders routes", () => {
     expect(requests).toEqual([{ page: "1" }]);
   });
 
-  it("keeps apply focused while the list refreshes and lets Tab reach the results", async () => {
+  it("applies a status when chosen, keeps it focused and lets Tab reach the results", async () => {
     const requests = mockList();
-    renderPortal("SELLER", "/pedidos");
+    const { router } = renderPortal("SELLER", "/pedidos");
     const user = userEvent.setup();
 
     await screen.findByRole("table");
+    expect(
+      screen.queryByRole("button", { name: "Aplicar filtros" }),
+    ).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Status"), "SENT");
-    const apply = screen.getByRole("button", { name: "Aplicar filtros" });
-    await user.click(apply);
     await waitFor(() =>
       expect(requests.at(-1)).toEqual({ status: "SENT", page: "1" }),
     );
+    expect(router.state.location.search).toBe("?status=SENT");
     const table = await screen.findByRole("table");
-    expect(
-      screen.getByRole("button", { name: "Aplicar filtros" }),
-    ).toHaveFocus();
+    expect(screen.getByLabelText("Status")).toHaveFocus();
     await user.tab();
     expect(
       screen.getByRole("button", { name: "Limpar filtros" }),
@@ -319,15 +319,23 @@ describe("orders routes", () => {
         ).sort();
       expect(suggestions()).toEqual(["Juliana Freitas", "Marina Teixeira"]);
       await user.type(seller, "Juliana Freitas");
-      await user.selectOptions(screen.getByLabelText("Status"), "SEND_ERROR");
-      await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
-      await waitFor(() =>
-        expect(requests.at(-1)).toEqual({
-          seller: "Juliana Freitas",
-          status: "SEND_ERROR",
-          page: "1",
-        }),
+      // No request carries a seller that is still being typed.
+      expect(requests.some((params) => params.seller !== undefined)).toBe(
+        false,
       );
+      await user.selectOptions(screen.getByLabelText("Status"), "SEND_ERROR");
+      await waitFor(
+        () =>
+          expect(requests.at(-1)).toEqual({
+            seller: "Juliana Freitas",
+            status: "SEND_ERROR",
+            page: "1",
+          }),
+        { timeout: 2000 },
+      );
+      expect(requests.filter((params) => params.seller !== undefined)).toEqual([
+        { seller: "Juliana Freitas", status: "SEND_ERROR", page: "1" },
+      ]);
       await user.click(
         await screen.findByRole("button", {
           name: `Filtrar pedidos de ${second.customer.companyName}`,
@@ -344,8 +352,10 @@ describe("orders routes", () => {
       expect(suggestions()).toEqual(["Juliana Freitas", "Marina Teixeira"]);
       await user.clear(screen.getByLabelText("Vendedor"));
       await user.type(screen.getByLabelText("Vendedor"), "Nilo Serafim");
-      await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
-      await waitFor(() => expect(requests.at(-1)?.seller).toBe("Nilo Serafim"));
+      await waitFor(
+        () => expect(requests.at(-1)?.seller).toBe("Nilo Serafim"),
+        { timeout: 2000 },
+      );
       await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
       await waitFor(() => expect(requests.at(-1)).toEqual({ page: "1" }));
       expect(router.state.location.search).toBe("");
@@ -385,7 +395,6 @@ describe("orders routes", () => {
         screen.getByLabelText("Status"),
         "AWAITING_FINANCE",
       );
-      await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
       await waitFor(() =>
         expect(requests.at(-1)).toEqual({
           customer: "C0008",
@@ -429,7 +438,6 @@ describe("orders routes", () => {
     ).toBeVisible();
     expect(screen.getByRole("table")).toBeVisible();
     await user.selectOptions(screen.getByLabelText("Status"), "SENT");
-    await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
     await waitFor(() =>
       expect(requests.at(-1)).toEqual({ status: "SENT", page: "1" }),
     );
@@ -448,10 +456,13 @@ describe("orders routes", () => {
     await user.click(await findCustomerSuggestion(/Oficina Cambará/));
     await user.type(screen.getByLabelText("Vendedor"), "Marina Teixeira");
     await user.selectOptions(screen.getByLabelText("Status"), "SENT");
-    await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
-    expect(
-      within(await screen.findByRole("table")).getAllByRole("row"),
-    ).toHaveLength(2);
+    await waitFor(
+      () =>
+        expect(
+          within(screen.getByRole("table")).getAllByRole("row"),
+        ).toHaveLength(2),
+      { timeout: 2000 },
+    );
     expect(requests).toEqual([]);
     expect(searches).toEqual([]);
   });
@@ -580,7 +591,6 @@ describe("orders routes", () => {
         screen.getByLabelText("Status"),
         "AWAITING_FINANCE",
       );
-      await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
       expect(
         await within(await screen.findByRole("table")).findByText(
           second.customer.companyName,
@@ -605,7 +615,6 @@ describe("orders routes", () => {
         second.customer.companyName,
       ),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
     expect(router.state.location.search).toBe("?status=AWAITING_FINANCE");
     expect(screen.getByLabelText("Status")).toHaveValue("AWAITING_FINANCE");
   });
@@ -819,50 +828,64 @@ describe("seller column", () => {
   });
 });
 
-describe("unapplied filters", () => {
-  async function typeFilters(user: ReturnType<typeof userEvent.setup>) {
+describe("filters applied on change", () => {
+  async function chooseFilters(user: ReturnType<typeof userEvent.setup>) {
     await user.selectOptions(screen.getByLabelText("Status"), "SENT");
     await user.type(screen.getByLabelText("Vendedor"), "Nilo");
   }
 
-  function expectTypedFilters() {
+  function expectChosenFilters() {
     expect(screen.getByLabelText("Status")).toHaveValue("SENT");
     expect(screen.getByLabelText("Vendedor")).toHaveValue("Nilo");
   }
 
-  it("keeps typed status and seller when a customer is chosen by search", async () => {
+  async function expectSellerApplied(
+    requests: Record<string, string>[],
+    expected: Record<string, string>,
+  ) {
+    await waitFor(
+      () =>
+        expect(requests).toContainEqual({
+          status: "SENT",
+          seller: "Nilo",
+          ...expected,
+        }),
+      { timeout: 2000 },
+    );
+  }
+
+  it("applies a seller after a pause and keeps it when a customer is chosen by search", async () => {
     const requests = mockList();
     mockCustomerSearch();
     renderPortal("MANAGER", "/pedidos");
     const user = userEvent.setup();
     await screen.findByRole("table");
-    await typeFilters(user);
+    await chooseFilters(user);
     await user.type(screen.getByLabelText("Buscar cliente"), "Suape");
     await user.click(await findCustomerSuggestion(/Elétrica Suape/));
-    await waitFor(() =>
-      expect(requests.at(-1)).toEqual({ customer: "C0008", page: "1" }),
-    );
-    expectTypedFilters();
+    expectChosenFilters();
+    await expectSellerApplied(requests, { customer: "C0008", page: "1" });
+    expectChosenFilters();
   });
 
-  it("keeps typed status and seller when a customer name in the table is chosen", async () => {
+  it("keeps the chosen status and seller when a customer name in the table is chosen", async () => {
     const requests = mockList();
     renderPortal("MANAGER", "/pedidos");
     const user = userEvent.setup();
-    const table = await screen.findByRole("table");
-    await typeFilters(user);
+    await screen.findByRole("table");
+    await chooseFilters(user);
+    // The rows reload when the seller applies, so find them again.
     await user.click(
-      within(table).getByRole("button", {
+      within(await screen.findByRole("table")).getByRole("button", {
         name: new RegExp(first.customer.companyName),
       }),
     );
-    await waitFor(() =>
-      expect(requests.at(-1)).toEqual({ customer: "C0007", page: "1" }),
-    );
-    expectTypedFilters();
+    expectChosenFilters();
+    await expectSellerApplied(requests, { customer: "C0007", page: "1" });
+    expectChosenFilters();
   });
 
-  it("keeps typed status and seller when the page changes", async () => {
+  it("keeps the chosen status and seller when the page changes", async () => {
     const requests = mockList((params) =>
       HttpResponse.json({
         orders: [first],
@@ -873,10 +896,48 @@ describe("unapplied filters", () => {
     renderPortal("MANAGER", "/pedidos");
     const user = userEvent.setup();
     await screen.findByRole("table");
-    await typeFilters(user);
+    await chooseFilters(user);
     await user.click(screen.getByRole("button", { name: "Próxima" }));
-    await waitFor(() => expect(requests.at(-1)).toEqual({ page: "2" }));
-    expectTypedFilters();
+    await waitFor(() =>
+      expect(requests).toContainEqual(
+        expect.objectContaining({ status: "SENT", page: "2" }),
+      ),
+    );
+    expectChosenFilters();
+    await waitFor(
+      () =>
+        expect(requests).toContainEqual(
+          expect.objectContaining({ status: "SENT", seller: "Nilo" }),
+        ),
+      { timeout: 2000 },
+    );
+    expectChosenFilters();
+  });
+
+  it("applies a typed seller at once with Enter", async () => {
+    const requests = mockList();
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await user.type(screen.getByLabelText("Vendedor"), "Nilo{Enter}");
+    expect(requests.at(-1)).toEqual({ seller: "Nilo", page: "1" });
+  });
+
+  it("restores the previous status with the browser back button", async () => {
+    const requests = mockList();
+    const { router } = renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    await user.selectOptions(screen.getByLabelText("Status"), "SEND_ERROR");
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({ status: "SEND_ERROR", page: "1" }),
+    );
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(router.state.location.search).toBe("?status=SENT");
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
   });
 });
 

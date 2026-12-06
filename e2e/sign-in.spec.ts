@@ -51,7 +51,7 @@ async function fillSignIn(
   password = authPassword,
 ) {
   await page.getByRole("textbox", { name: "E-mail" }).fill(email);
-  await page.getByLabel("Senha").fill(password);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
 }
 
 async function expectNoHorizontalOverflow(
@@ -149,7 +149,13 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(
       authUsers.SELLER.email,
     );
-    await expect(page.getByLabel("Senha")).toHaveValue("");
+    await expect(page.getByLabel("Senha", { exact: true })).toHaveValue(
+      "wrong-password",
+    );
+    await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+      "type",
+      "password",
+    );
     await expectNoHorizontalOverflow(page);
     await expectAccessible(page);
     await page.screenshot({
@@ -177,7 +183,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(button).not.toBe(
       await backgroundOf(page.getByRole("textbox", { name: "E-mail" })),
     );
-    expect(button).not.toBe(await backgroundOf(page.getByLabel("Senha")));
+    expect(button).not.toBe(
+      await backgroundOf(page.getByLabel("Senha", { exact: true })),
+    );
     await expectAccessible(page);
   });
 }
@@ -232,7 +240,11 @@ test("shows a distinct focused 429 error", async ({ page }) => {
     "Muitas tentativas. Tente novamente em alguns minutos.",
   );
   await expect(alert).toBeFocused();
-  await expect(page.getByLabel("Senha")).toHaveValue("");
+  await expect(page.getByLabel("Senha", { exact: true })).not.toHaveValue("");
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+    "type",
+    "password",
+  );
   await expect(page.getByText("private rate-limit detail")).toHaveCount(0);
 });
 
@@ -377,7 +389,8 @@ test("keeps controls visible with keyboard focus and a 200% zoom equivalent", as
   await page.goto("/entrar");
   for (const control of [
     page.getByRole("textbox", { name: "E-mail" }),
-    page.getByLabel("Senha"),
+    page.getByLabel("Senha", { exact: true }),
+    page.getByRole("button", { name: "Mostrar senha" }),
     page.getByRole("button", { name: "Entrar" }),
   ]) {
     await page.keyboard.press("Tab");

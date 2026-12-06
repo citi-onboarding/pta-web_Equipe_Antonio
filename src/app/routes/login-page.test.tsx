@@ -76,6 +76,17 @@ async function fillAndSubmit(password: string) {
   await user.click(screen.getByRole("button", { name: "Entrar" }));
 }
 
+/** After a failed attempt the typed password stays in its field, masked. */
+function expectKeptPassword(password: string) {
+  const field = screen.getByLabelText("Senha");
+  expect(field).toHaveValue(password);
+  expect(field).toHaveAttribute("type", "password");
+  expect(screen.getByRole("button", { name: "Mostrar senha" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+}
+
 function holdResponse() {
   let release: () => void = () => undefined;
   const pending = new Promise<void>((resolve) => {
@@ -252,7 +263,7 @@ describe("sign-in page", () => {
     expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue(
       signedInUser.email,
     );
-    expect(screen.getByLabelText("Senha")).toHaveValue("");
+    expectKeptPassword("wrong-password");
     expect(readSessionToken()).toBeNull();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(document.body).not.toHaveTextContent("private upstream detail");
@@ -284,7 +295,7 @@ describe("sign-in page", () => {
     expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue(
       signedInUser.email,
     );
-    expect(screen.getByLabelText("Senha")).toHaveValue("");
+    expectKeptPassword("secret");
     expect(readSessionToken()).toBeNull();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(document.body).not.toHaveTextContent("private throttle detail");
@@ -447,7 +458,7 @@ describe("sign-in page", () => {
       expect(screen.getByRole("textbox", { name: "E-mail" })).toHaveValue(
         signedInUser.email,
       );
-      expect(screen.getByLabelText("Senha")).toHaveValue("");
+      expectKeptPassword("secret");
       expect(readSessionToken()).toBeNull();
       expect(router.state.location.pathname).toBe("/entrar");
       expect(document.body).not.toHaveTextContent("private failure detail");
@@ -474,6 +485,7 @@ describe("sign-in page", () => {
     const email = screen.getByRole("textbox", { name: "E-mail" });
     await user.clear(email);
     await user.type(email, "unknown@example.test");
+    await user.clear(screen.getByLabelText("Senha"));
     await user.type(screen.getByLabelText("Senha"), "secret");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
@@ -482,7 +494,7 @@ describe("sign-in page", () => {
     expect(alert).toHaveTextContent(/^E-mail ou senha incorretos$/);
     expect(alert).toHaveFocus();
     expect(email).toHaveValue("unknown@example.test");
-    expect(screen.getByLabelText("Senha")).toHaveValue("");
+    expectKeptPassword("secret");
   });
 
   it.each([401, 429, 503])(
@@ -547,7 +559,7 @@ describe("sign-in page", () => {
             "E-mail ou senha incorretos",
           );
           expect(readSessionToken()).toBeNull();
-          expect(screen.getByLabelText("Senha")).toHaveValue("");
+          expectKeptPassword(password);
         }
         const address =
           router.state.location.pathname +

@@ -82,7 +82,7 @@ test("a manager reads the week and the overdue list with the keyboard", async ({
     page.getByRole("region", { name: /^Semana anterior \(\d/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Clientes em atraso" }),
+    page.getByRole("region", { name: "Clientes em atraso hoje" }),
   ).toContainText(/Posição em \d{2}\/\d{2}\/\d{4}/);
   await expectLinkedTabs(page, "Semana");
   await expect(
