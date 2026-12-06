@@ -9,7 +9,14 @@ const syncIntervalMinutes = z
   .string()
   .regex(/^[1-9]\d*$/, "Use a positive whole number of minutes.")
   .transform(Number)
-  .pipe(z.number().max(1440))
+  .pipe(
+    z
+      .number()
+      .max(
+        1440,
+        "Use a positive whole number of minutes, up to 1440 (one day).",
+      ),
+  )
   .default(60);
 
 export const envSchema = z.object({

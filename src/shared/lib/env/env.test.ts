@@ -86,6 +86,18 @@ describe("environment", () => {
     ).toThrow("Invalid environment variables");
   });
 
+  // A value above one day, such as seconds typed as minutes, says what to type.
+  it.each(["1441", "3600"])(
+    "rejects the ERP sync interval %s with the whole-minutes message",
+    (minutes) => {
+      expect(() =>
+        parseEnvironment({ VITE_ERP_SYNC_INTERVAL_MINUTES: minutes }),
+      ).toThrow(
+        "Use a positive whole number of minutes, up to 1440 (one day).",
+      );
+    },
+  );
+
   it("rejects an unknown sales dashboard source, naming the setting", () => {
     expect(() =>
       parseEnvironment({ VITE_SALES_DASHBOARD_SOURCE: "real" }),

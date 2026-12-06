@@ -1224,7 +1224,7 @@ describe("order editor after the manual test", () => {
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
     await userEvent.type(search, "c");
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
-    const shown = await screen.findByText(hint, {}, { timeout: 2000 });
+    const shown = await screen.findByText(hint);
     expect(search).toHaveAccessibleDescription(hint);
     const quantity = screen.getByRole("spinbutton", {
       name: "Quantidade para adicionar",
@@ -1382,7 +1382,7 @@ describe("order editor after the manual test", () => {
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "12");
     expect(writes).toHaveLength(0);
-    await waitFor(() => expect(writes).toHaveLength(1), { timeout: 2000 });
+    await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toEqual({
       items: [{ productCode: "P00012", quantity: 12 }],
     });
@@ -1399,7 +1399,7 @@ describe("order editor after the manual test", () => {
     });
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "12");
-    await waitFor(() => expect(writes).toHaveLength(1), { timeout: 2000 });
+    await waitFor(() => expect(writes).toHaveLength(1));
     await screen.findAllByText("R$ 226,80");
     await userEvent.tab();
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -1443,11 +1443,7 @@ describe("order editor after the manual test", () => {
     });
     await userEvent.clear(quantity);
     expect(
-      await screen.findByText(
-        "Informe uma quantidade inteira de 1 a 9.999.",
-        {},
-        { timeout: 2000 },
-      ),
+      await screen.findByText("Informe uma quantidade inteira de 1 a 9.999."),
     ).toBeVisible();
     expect(quantity).toHaveValue(null);
     await userEvent.type(quantity, "0");
