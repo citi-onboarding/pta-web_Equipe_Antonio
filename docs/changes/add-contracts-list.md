@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio]
 tags: [contracts, portal, accessibility]
 related_adrs: []
-openspec_change: openspec/changes/add-contracts-list/
+openspec_change: openspec/changes/archive/2026-12-06-add-contracts-list/
 ---
 
 # S2-16 Contracts list in the portal
@@ -85,10 +85,10 @@ After merging `develop` `0abfcc4` (2026-12-05): conflicts in the environment fil
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/add-contracts-list/proposal.md`
-- Specs: `openspec/changes/add-contracts-list/specs/contracts/spec.md`, `openspec/changes/add-contracts-list/specs/portal-navigation/spec.md`
-- Design: `openspec/changes/add-contracts-list/design.md`
-- Tasks: `openspec/changes/add-contracts-list/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-06-add-contracts-list/proposal.md`
+- Specs: `openspec/changes/archive/2026-12-06-add-contracts-list/specs/contracts/spec.md`, `openspec/changes/archive/2026-12-06-add-contracts-list/specs/portal-navigation/spec.md`
+- Design: `openspec/changes/archive/2026-12-06-add-contracts-list/design.md`
+- Tasks: `openspec/changes/archive/2026-12-06-add-contracts-list/tasks.md`
 - Screenshots: `docs/changes/screenshots/add-contracts-list/` (390 and 1280 px, light and dark)
 - ADR: Not applicable. The change adds a feature that reads an existing API contract, a public build setting that follows the established `VITE_*_SOURCE` pattern, reusing the existing neutral status-chip tone. None of these changes a durable boundary or data contract, adds a dependency or provider, or sets a security, privacy or compatibility invariant. Each is local and reversible, so no ADR trigger in `docs/adr/README.md` applies.
 

@@ -144,15 +144,13 @@ The portal SHALL show a not-found page in Portuguese for unknown addresses.
 
 ### Requirement: Destinations without content yet display placeholder titles
 
-The portal SHALL provide the following addresses whose page content consists of a title.
+The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` is not one either: it runs and lists the ERP synchronizations (capability `erp-sync-status`).
 
 | Address               | Page title         |
 | --------------------- | ------------------ |
 | `/clientes-em-risco`  | Clientes em risco  |
-| `/contratos`          | Contratos          |
 | `/fila-do-financeiro` | Fila do financeiro |
 | `/usuarios`           | Usuários           |
-| `/sincronizacao`      | Sincronização      |
 
 The orders address SHALL keep its role-dependent menu label and title.
 
@@ -175,6 +173,11 @@ The orders address SHALL keep its role-dependent menu label and title.
 
 - **WHEN** a manager or finance user selects Pedidos
 - **THEN** the address is `/pedidos` and the title is Pedidos.
+
+#### Scenario: A manager opens Contratos from the menu
+
+- **WHEN** a manager selects Contratos
+- **THEN** the address is `/contratos`, the title is Contratos, and the page shows more than the title.
 
 ### Requirement: Triage results share the triage page authorization
 

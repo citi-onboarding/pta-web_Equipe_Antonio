@@ -30,4 +30,4 @@
 - [x] 5.1 Review the page with `citi-distrilux-design` in light and dark schemes at 390 px and 1280 px; copy the screenshots to `docs/changes/screenshots/add-contracts-list/`.
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, the Docker image build, and `pnpm exec openspec validate add-contracts-list --strict --no-interactive`.
 - [x] 5.3 Write `docs/changes/add-contracts-list.md` from `docs/templates/change.md` and record the ADR evaluation.
-- [ ] 5.4 Obtain the Gate 2 verdict from an independent reviewer; push, pull request and archive only on Kaio's explicit request.
+- [x] 5.4 Obtain the Gate 2 verdict from an independent reviewer; push, pull request and archive only on explicit request (review of 2026-12-06; Antonio confirmed the archive).
