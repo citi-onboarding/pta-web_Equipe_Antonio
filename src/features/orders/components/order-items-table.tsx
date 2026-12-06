@@ -5,13 +5,11 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
 
-import { parseQuantity } from "../lib/order-lines";
+import { INVALID_QUANTITY_MESSAGE, parseQuantity } from "../lib/order-lines";
 import type { OrderItem } from "../types/order";
 
 /** How long a typed quantity waits before it is saved on its own. */
 export const QUANTITY_SAVE_DELAY_MS = 600;
-
-const INVALID_QUANTITY = "Informe uma quantidade inteira de 1 a 9.999.";
 
 function OrderItemRow({
   item,
@@ -143,7 +141,7 @@ function OrderItemRow({
       </div>
       {invalid ? (
         <p id={errorId} role="alert" className="text-bad">
-          {INVALID_QUANTITY}
+          {INVALID_QUANTITY_MESSAGE}
         </p>
       ) : null}
     </li>

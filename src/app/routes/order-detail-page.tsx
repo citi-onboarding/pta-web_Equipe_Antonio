@@ -8,6 +8,7 @@ import { OrderHistory } from "@/features/orders/components/order-history";
 import { OrderView } from "@/features/orders/components/order-view";
 import {
   addLine,
+  INVALID_QUANTITY_MESSAGE,
   parseQuantity,
   removeLine,
   setLineQuantity,
@@ -57,7 +58,7 @@ function lineError(
   if (reason === "too-many-items") return "Um pedido tem até 50 itens";
   if (reason === "quantity-too-large")
     return "A quantidade total do produto passa de 9.999.";
-  return "Informe uma quantidade inteira de 1 a 9.999.";
+  return INVALID_QUANTITY_MESSAGE;
 }
 
 export function OrderDetailPage({ role }: { role: PortalRole }) {
