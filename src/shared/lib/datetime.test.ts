@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatRecifeDateTime,
+  formatRecifeTime,
   parseAbsolute,
   parseWallClock,
 } from "./datetime";
@@ -46,4 +47,14 @@ describe("formatRecifeDateTime", () => {
       );
     },
   );
+});
+
+describe("formatRecifeTime", () => {
+  it.each([
+    ["2026-12-05T18:40:00Z", "15:40"],
+    ["2026-12-05T03:05:00Z", "00:05"],
+    ["2026-12-05T02:59:00Z", "23:59"],
+  ])("shows %s as %s in Recife", (instant, time) => {
+    expect(formatRecifeTime(parseAbsolute(instant))).toBe(time);
+  });
 });

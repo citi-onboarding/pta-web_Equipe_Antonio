@@ -33,6 +33,8 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 const url = "http://localhost:3001/api/v1/customers";
+const userId = "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70";
+const otherUserId = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 const notice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
 const placeholder = "Buscar por nome, código ou CNPJ (com ou sem pontuação)";
@@ -45,7 +47,10 @@ const second = {
   seller: "Nilo Serafim",
 };
 
-function renderPage(role: PortalRole = "MANAGER") {
+function renderPage(
+  role: PortalRole = "MANAGER",
+  path: string | { pathname: string; state: unknown } = "/clientes",
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } },
   });
@@ -57,9 +62,9 @@ function renderPage(role: PortalRole = "MANAGER") {
   const view = render(
     <QueryClientProvider client={queryClient}>
       <PortalClientsContext.Provider value={{ protectedClient, publicClient }}>
-        <MemoryRouter initialEntries={["/clientes"]}>
+        <MemoryRouter initialEntries={[path]}>
           <LocationProbe />
-          <CustomersPage role={role} />
+          <CustomersPage role={role} userId={userId} />
         </MemoryRouter>
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
@@ -70,10 +75,15 @@ function renderPage(role: PortalRole = "MANAGER") {
 function LocationProbe() {
   const location = useLocation();
   return (
-    <output data-testid="router-location">
-      {location.pathname}
-      {location.search}
-    </output>
+    <>
+      <output data-testid="router-location">
+        {location.pathname}
+        {location.search}
+      </output>
+      <output data-testid="router-state">
+        {JSON.stringify(location.state ?? null)}
+      </output>
+    </>
   );
 }
 
@@ -96,9 +106,14 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
 });
+
+function scrollPageTo(top: number) {
+  vi.spyOn(window, "scrollY", "get").mockReturnValue(top);
+}
 
 describe("customer search page", () => {
   it.each([
@@ -115,8 +130,8 @@ describe("customer search page", () => {
       expect(screen.getByText(caption)).toBeVisible();
       expect(screen.getByPlaceholderText(placeholder)).toHaveAccessibleName();
       expect(
-        screen.getByText("Digite ao menos 2 caracteres para buscar."),
-      ).toBeVisible();
+        screen.queryByText("Digite ao menos 2 caracteres para buscar."),
+      ).not.toBeInTheDocument();
     },
   );
 
@@ -161,6 +176,9 @@ describe("customer search page", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
     expect(requests).toHaveLength(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     expect(
       screen.getByText("Digite ao menos 2 caracteres para buscar."),
     ).toBeVisible();
@@ -218,8 +236,8 @@ describe("customer search page", () => {
     expect(requests[0].url).toBe(`${url}?search=ab`);
     await user.clear(input);
     expect(
-      screen.getByText("Digite ao menos 2 caracteres para buscar."),
-    ).toBeVisible();
+      screen.queryByText("Digite ao menos 2 caracteres para buscar."),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(requests).toHaveLength(1);
   });
@@ -356,22 +374,250 @@ describe("customer search page", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it("does not persist the search in the route or browser storage", async () => {
+  it("keeps the search in the history entry, never in the address or browser storage", async () => {
     serve({ customers: [first] });
     renderPage();
-    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    const user = userEvent.setup();
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.type(input, "pitanga");
 
     expect(
       await screen.findByRole("link", { name: first.companyName }),
     ).toBeVisible();
     expect(screen.getByTestId("router-location")).toHaveTextContent(
-      "/clientes",
+      /^\/clientes$/,
     );
     expect(screen.getByTestId("router-location")).not.toHaveTextContent(
       "pitanga",
     );
+    expect(screen.getByTestId("router-state")).toHaveTextContent(
+      JSON.stringify({
+        customerSearch: "pitanga",
+        userId,
+        typedInField: true,
+      }),
+    );
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+
+    await user.clear(input);
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      /^\/clientes$/,
+    );
+    expect(screen.getByTestId("router-state")).toHaveTextContent("null");
+  });
+
+  it("ignores a search written in the address", async () => {
+    const requests = serve({ customers: [first] });
+    renderPage("SELLER", "/clientes?busca=pitanga");
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("fills the field from the history entry and searches it", async () => {
+    const requests = serve({ customers: [first] });
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "pitanga", userId },
+    });
+
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(requests.map((request) => request.url)).toEqual([
+      `${url}?search=pitanga`,
+    ]);
+  });
+
+  it("limits a search taken from the history entry to 100 characters", async () => {
+    const requests = serve({ customers: [] });
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "a".repeat(130), userId },
+    });
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue(
+      "a".repeat(100),
+    );
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0].url).toBe(`${url}?search=${"a".repeat(100)}`);
+  });
+
+  it.each([
+    { customerSearch: 42, userId },
+    { customerSearch: "pitanga" },
+    { customerSearch: "pitanga", userId: otherUserId },
+    { customerSearch: "pitanga", userId: "" },
+    "pitanga",
+    null,
+  ])("starts empty when the history entry holds %j", (state) => {
+    renderPage("SELLER", { pathname: "/clientes", state });
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
+  });
+
+  it("shows the short-search hint under the field only after a pause on one character", async () => {
+    vi.useFakeTimers();
+    renderPage();
+    const input = screen.getByPlaceholderText(placeholder);
+    const hint = "Digite ao menos 2 caracteres para buscar.";
+
+    fireEvent.change(input, { target: { value: "a" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(599);
+    });
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-describedby");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(input).toHaveAccessibleDescription(hint);
+
+    fireEvent.change(input, { target: { value: "ab" } });
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  it("links each result with the list search and position so the record can return to it", async () => {
+    serve({ customers: [first] });
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    const link = await screen.findByRole("link", { name: first.companyName });
+    scrollPageTo(640);
+    await userEvent.click(link);
+    await waitFor(() =>
+      expect(screen.getByTestId("router-location")).toHaveTextContent(
+        /^\/clientes\/EX-C-9001$/,
+      ),
+    );
+    expect(screen.getByTestId("router-state")).toHaveTextContent(
+      JSON.stringify({
+        customerSearch: "pitanga",
+        userId,
+        scrollY: 640,
+        openedCode: "EX-C-9001",
+      }),
+    );
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("leaves a click that opens a new tab to the browser", async () => {
+    serve({ customers: [first] });
+    renderPage();
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    const link = await screen.findByRole("link", { name: first.companyName });
+    fireEvent.click(link, { ctrlKey: true });
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      /^\/clientes$/,
+    );
+    expect(screen.getByTestId("router-state")).toHaveTextContent(
+      JSON.stringify({
+        customerSearch: "pitanga",
+        userId,
+        typedInField: true,
+      }),
+    );
+  });
+
+  it("restores the scroll position and focuses the opened customer only after the results render", async () => {
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get(url, async () => {
+        await answered;
+        return HttpResponse.json({ customers: [second, first] });
+      }),
+    );
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: {
+        customerSearch: "pitanga",
+        userId,
+        scrollY: 640,
+        openedCode: first.code,
+      },
+    });
+    expect(await screen.findByText("Carregando…")).toBeVisible();
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    answer();
+    const link = await screen.findByRole("link", { name: first.companyName });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 640, left: 0 });
+    expect(link).toHaveFocus();
+
+    // Typing afterwards never jumps back to the old position.
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "s");
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("scrolls to the opened customer when the history entry has no position", async () => {
+    serve({ customers: [second, first] });
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "pitanga", userId, openedCode: first.code },
+    });
+    const link = await screen.findByRole("link", { name: first.companyName });
+    expect(link).toHaveFocus();
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(link);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+  });
+
+  it("ignores the search and position another user left in the history entry", async () => {
+    const requests = serve({ customers: [first] });
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: {
+        customerSearch: "pitanga",
+        userId: otherUserId,
+        scrollY: 640,
+        openedCode: first.code,
+      },
+    });
+    expect(screen.getByPlaceholderText(placeholder)).toHaveValue("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+    expect(requests).toEqual([]);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(screen.queryByText(first.companyName)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { scrollY: -5, openedCode: 7 },
+    { scrollY: "640", openedCode: "" },
+    { scrollY: Number.NaN, openedCode: "x".repeat(101) },
+  ])("ignores an invalid list position %j", async (position) => {
+    serve({ customers: [first] });
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    renderPage("SELLER", {
+      pathname: "/clientes",
+      state: { customerSearch: "pitanga", userId, ...position },
+    });
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).not.toHaveFocus();
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("never replaces an API failure with matching example data", async () => {

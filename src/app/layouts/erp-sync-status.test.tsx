@@ -25,7 +25,11 @@ const fresh = "Atualizado em 24/11 às 10h40";
 const loading = "Consultando sincronização do ERP…";
 const unavailable = "Não foi possível consultar a sincronização do ERP";
 const empty = "Nenhuma sincronização do ERP concluída";
-const seller: PortalUser = { role: "SELLER", email: "seller@example.test" };
+const seller: PortalUser = {
+  id: "7d9f6c2a-1b3e-4f5a-8c7d-6e5f4a3b2c1d",
+  role: "SELLER",
+  email: "seller@example.test",
+};
 const roles = ["SELLER", "MANAGER", "FINANCE", "ADMIN"] as const;
 
 function status(lastSucceededAt: string | null = timestamp) {
@@ -218,7 +222,7 @@ describe("ERP synchronization in the portal header", () => {
         }),
       );
 
-      renderPortal({ user: { email: "user@example.test", role } });
+      renderPortal({ user: { ...seller, email: "user@example.test", role } });
 
       expect(await header().findByText(fresh)).toBeVisible();
       expect(header().getAllByText(fresh)).toHaveLength(1);

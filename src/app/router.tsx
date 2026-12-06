@@ -26,7 +26,7 @@ import { SessionIndex, SessionPage } from "./session/session-route-pages";
 
 const pages = {
   [navigation.customers.path]: (user: PortalUser) => (
-    <CustomersPage role={user.role} />
+    <CustomersPage role={user.role} userId={user.id} />
   ),
   [navigation.orders.path]: (user: PortalUser) => (
     <OrdersPage role={user.role} />
@@ -66,7 +66,9 @@ function createProtectedChildren(): RouteObject[] {
       element: (
         <SessionPage
           path={navigation.customers.path}
-          createPage={(user) => <CustomerDetailPage role={user.role} />}
+          createPage={(user) => (
+            <CustomerDetailPage role={user.role} userId={user.id} />
+          )}
         />
       ),
     },
