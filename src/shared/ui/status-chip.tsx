@@ -3,6 +3,9 @@ type StatusChipProps = {
   label: string;
 };
 
+// `neutral` marks a state without a color alert, such as a draft or an
+// expired contract; its glyph tells it apart from the other tones, never
+// color alone.
 const tones = {
   ok: "bg-ok-bg text-ok",
   warn: "bg-warn-bg text-warn",

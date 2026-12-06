@@ -31,6 +31,7 @@ export default defineConfig({
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
       VITE_TRIAGE_SOURCE: "example",
       VITE_HISTORY_LOAD_SOURCE: "example",
+      VITE_CONTRACTS_SOURCE: "example",
     },
     url: `${previewURL}/health.json`,
     reuseExistingServer: !process.env.CI,

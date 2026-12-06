@@ -6,6 +6,8 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
+import { createApiContractsSource } from "@/features/contracts/api/contracts-source";
+import { contractsQueryOptions } from "@/features/contracts/queries/contracts-queries";
 import {
   customerRecordFixture,
   customerSummaryFixture,
@@ -35,6 +37,9 @@ const customerSource = vi.hoisted(() => ({
 const historySource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
+const contractsSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -50,6 +55,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_HISTORY_LOAD_SOURCE() {
         return historySource.kind;
       },
+      get VITE_CONTRACTS_SOURCE() {
+        return contractsSource.kind;
+      },
       VITE_ORDERS_SOURCE: "example",
     },
   };
@@ -60,10 +68,12 @@ afterEach(() => {
   dashboardSource.kind = "example";
   customerSource.kind = "example";
   historySource.kind = "example";
+  contractsSource.kind = "example";
 });
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
+const contractsUrl = `${apiOrigin}/api/v1/contracts`;
 const customerRecordUrl = `${apiOrigin}/api/v1/customers/EX-C-9001`;
 
 const cases = [
@@ -121,7 +131,7 @@ const cases = [
 
 // Destinations with content of their own; every other destination is still
 // a title-only placeholder (portal-navigation, add-sales-dashboard,
-// add-document-triage).
+// add-document-triage, erp-sync-status, add-contracts-list).
 const pagesWithContent = new Set([
   "/pedidos",
   "/painel",
@@ -130,6 +140,7 @@ const pagesWithContent = new Set([
   "/triagem",
   "/carga-do-historico",
   "/sincronizacao",
+  "/contratos",
 ]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
@@ -1087,6 +1098,11 @@ describe("application router", () => {
             : "Clientes de todas as carteiras.",
         );
       }
+      if (path === "/contratos") {
+        expect(
+          await within(content).findByText(/^Situação em \d{2}\/\d{2}\/\d{4}$/),
+        ).toBeInTheDocument();
+      }
       if (!pagesWithContent.has(path)) {
         expect(content.textContent).toBe(heading.textContent);
       }
@@ -1126,6 +1142,11 @@ describe("application router", () => {
     },
     {
       ...cases[2],
+      restrictedPath: "/contratos",
+      destinationTitle: "Contratos",
+    },
+    {
+      ...cases[3],
       restrictedPath: "/contratos",
       destinationTitle: "Contratos",
     },
@@ -1245,6 +1266,59 @@ describe("application router", () => {
       },
     );
   });
+});
+
+describe("contracts address with the real API", () => {
+  function countContractsRequests() {
+    const requests: (string | null)[] = [];
+    server.use(
+      http.get(contractsUrl, ({ request }) => {
+        requests.push(request.headers.get("Authorization"));
+        return HttpResponse.json({ asOf: "2026-12-04", contracts: [] });
+      }),
+    );
+    return requests;
+  }
+
+  // The key the page would create in API mode, from the feature's own query
+  // options. Building it sends no request.
+  const contractsQueryKey = contractsQueryOptions(
+    createApiContractsSource(createApiClient({ baseUrl: apiOrigin })),
+  ).queryKey;
+
+  it("loads the contracts for the manager with the session token", async () => {
+    contractsSource.kind = "api";
+    const requests = countContractsRequests();
+    renderPortal(cases[1], "/contratos");
+
+    expect(
+      await screen.findByText("Nenhum contrato cadastrado"),
+    ).toBeInTheDocument();
+    expect(requests).toEqual([`Bearer ${tokenFor(cases[1])}`]);
+  });
+
+  it.each([cases[0], cases[2], cases[3]])(
+    "sends no contracts request for $role",
+    async (user) => {
+      contractsSource.kind = "api";
+      const requests = countContractsRequests();
+      const queryClient = createQueryClient();
+      renderPortal(user, "/contratos", queryClient);
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      // The denial is committed once its heading is found, and the page
+      // creates its query when it mounts: no query means it never asked.
+      expect(
+        queryClient.getQueryCache().find({ queryKey: contractsQueryKey }),
+      ).toBeUndefined();
+      expect(requests).toEqual([]);
+    },
+  );
 });
 
 describe("history load address with the real API", () => {

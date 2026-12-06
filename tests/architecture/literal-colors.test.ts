@@ -15,6 +15,7 @@ const sourceTargets = [
   "src/app/routes/login-page.tsx",
   "src/features/sales-dashboard",
   "src/features/customer-lookup",
+  "src/features/contracts",
   "src/app/routes/dashboard-page.tsx",
   "src/app/routes/overdue-customers-page.tsx",
   "src/app/routes/customers-page.tsx",
@@ -24,6 +25,8 @@ const sourceTargets = [
   "src/app/routes/document-triage-page.tsx",
   "src/app/routes/document-triage-detail-page.tsx",
   "src/app/document-triage-source.ts",
+  "src/app/routes/contracts-page.tsx",
+  "src/app/contracts-source.ts",
   "src/shared/ui/card.tsx",
   "src/shared/ui/status-chip.tsx",
   "src/shared/ui/button.tsx",
@@ -69,6 +72,8 @@ describe("new auth screens use only semantic colors", () => {
         path.join(
           "src/features/erp-sync-status/components/erp-sync-status-badge.tsx",
         ),
+        path.join("src/features/contracts/components/contracts-table.tsx"),
+        path.join("src/app/routes/contracts-page.tsx"),
       ]),
     );
     const violations = files.flatMap((file) =>
