@@ -79,6 +79,17 @@ describe("forward order API", () => {
     });
   });
 
+  it("sends accents, dashes and emoji unchanged", async () => {
+    const text = "Cliente paga na sexta – confirmado por telefone 🙂👍";
+    const requests = answer("post", "/api/v1/orders/:id/forward", {
+      status: "AWAITING_FINANCE",
+    });
+
+    await forwardOrder(client(), id, text);
+
+    expect(JSON.parse(requests[0].body)).toEqual({ justification: text });
+  });
+
   it("rejects an answer with another status", async () => {
     answer("post", "/api/v1/orders/:id/forward", { status: "SENT" });
 

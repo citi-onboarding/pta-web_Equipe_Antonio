@@ -527,6 +527,39 @@ describe("T13 an order that was already decided", () => {
     },
   );
 
+  it.each(["order-not-awaiting-finance", "order-being-sent"] as const)(
+    "tells the later of two approvers, answered %s, that it was decided",
+    async (type) => {
+      const api = serve();
+      // The first approval is delivered; the one made at the same moment on
+      // the other order finds it taken, as when two approvers act on one order.
+      api.answers.push(
+        decided(api, 1, () => sent()),
+        decided(api, 2, refuses(409, type)),
+      );
+      renderQueue();
+      const user = userEvent.setup();
+
+      await openApprove(user, 1, "Diretoria");
+      await user.click(await findButton("Confirmar aprovação"));
+      await screen.findByText(/aprovado e enviado ao ERP/);
+      await openApprove(user, 2, "Diretoria");
+      await user.click(await findButton("Confirmar aprovação"));
+
+      expect(
+        await screen.findByText("Este pedido já foi decidido."),
+      ).toBeVisible();
+      expect(
+        Boolean(screen.queryByText("Ele está sendo enviado ao ERP agora.")),
+      ).toBe(type === "order-being-sent");
+      await waitFor(() =>
+        expect(screen.queryByText("Cliente 2")).not.toBeInTheDocument(),
+      );
+      expect(api.posts.map((post) => post.id)).toEqual([row(1).id, row(2).id]);
+      expect(pageText()).not.toMatch(/SERVER-|order-/);
+    },
+  );
+
   it("lists one line per reason when the customer cannot be approved", async () => {
     const api = serve();
     api.answers.push(

@@ -512,28 +512,38 @@ describe("T16 the finance status is visible to every reader", () => {
     },
   );
 
-  it.each([
-    [
-      "Cliente com título vencido há 40 dias",
-      "Recusado pelo financeiro: Cliente com título vencido há 40 dias",
-    ],
-    ["<b>x</b> & motivo", "Recusado pelo financeiro: <b>x</b> & motivo"],
-    [null, "Recusado pelo financeiro."],
-  ])("shows the reason %j of a rejection as plain text", async (note, text) => {
-    serve(
-      detail({
-        status: "REJECTED",
-        history: [
-          created,
-          change("CREDIT_BLOCKED", "AWAITING_FINANCE", "Análise"),
-          change("AWAITING_FINANCE", "REJECTED", note),
-        ],
-      }),
-    );
-    renderOrder();
+  it.each(
+    (["SELLER", "MANAGER"] as const).flatMap((role) => [
+      [
+        role,
+        "Cliente com título vencido há 40 dias",
+        "Recusado pelo financeiro: Cliente com título vencido há 40 dias",
+      ],
+      [
+        role,
+        "<b>x</b> & motivo",
+        "Recusado pelo financeiro: <b>x</b> & motivo",
+      ],
+      [role, null, "Recusado pelo financeiro."],
+    ]),
+  )(
+    "shows a %s the reason %j of a rejection as plain text",
+    async (role, note, text) => {
+      serve(
+        detail({
+          status: "REJECTED",
+          history: [
+            created,
+            change("CREDIT_BLOCKED", "AWAITING_FINANCE", "Análise"),
+            change("AWAITING_FINANCE", "REJECTED", note),
+          ],
+        }),
+      );
+      renderOrder(role);
 
-    const alert = await screen.findByText(text);
-    expect(alert.closest('[role="alert"]')).not.toBeNull();
-    expect(document.querySelector("b")).toBeNull();
-  });
+      const alert = await screen.findByText(text);
+      expect(alert.closest('[role="alert"]')).not.toBeNull();
+      expect(document.querySelector("b")).toBeNull();
+    },
+  );
 });

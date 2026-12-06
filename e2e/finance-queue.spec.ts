@@ -194,6 +194,10 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("button", { name: "Encaminhar ao financeiro" }),
       ).toHaveCount(0);
+      // The blocked-send alert of this page is gone: the order moved on.
+      await expect(
+        page.getByText(/^Bloqueado por crédito: disponível/),
+      ).toHaveCount(0);
       await check(page, testInfo, "forward-waiting");
     });
   }
