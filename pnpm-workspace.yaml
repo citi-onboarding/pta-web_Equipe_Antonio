@@ -7,3 +7,13 @@ allowBuilds:
   # Copies the service worker into the public directory when
   # "msw.workerDirectory" is set in package.json.
   msw: true
+# Security fixes for development tools only (pnpm audit, 2026-12-06). Nothing
+# here reaches the published portal. @fission-ai/openspec pins cross-spawn to
+# 7.0.6 (command injection on Windows, fixed in 7.1.x); brace-expansion is
+# pulled in by eslint and typescript-eslint (denial of service, fixed in 1.1.21
+# and 5.0.12). minimatch 10 stays: the fix is only in 11, a major version that
+# typescript-eslint does not accept.
+overrides:
+  cross-spawn: ^7.1.2
+  "brace-expansion@<1.1.21": ^1.1.22
+  "brace-expansion@>=4.0.0 <5.0.12": ^5.0.13
