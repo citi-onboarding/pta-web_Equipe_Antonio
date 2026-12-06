@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio]
 tags: [sales-dashboard, navigation]
 related_adrs: []
-openspec_change: openspec/changes/follow-revenue-week-coverage/
+openspec_change: openspec/changes/archive/2026-12-06-follow-revenue-week-coverage/
 ---
 
 # Follow the API's week coverage on the dashboard
@@ -61,10 +61,10 @@ Run on 2026-12-05 with Node 22 (logs in the task folder, `tasks/S2-22/`):
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/follow-revenue-week-coverage/proposal.md`
-- Design: `openspec/changes/follow-revenue-week-coverage/design.md`
-- Specs: `openspec/changes/follow-revenue-week-coverage/specs/sales-dashboard/spec.md`
-- Tasks: `openspec/changes/follow-revenue-week-coverage/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-06-follow-revenue-week-coverage/proposal.md`
+- Design: `openspec/changes/archive/2026-12-06-follow-revenue-week-coverage/design.md`
+- Specs: `openspec/changes/archive/2026-12-06-follow-revenue-week-coverage/specs/sales-dashboard/spec.md`
+- Tasks: `openspec/changes/archive/2026-12-06-follow-revenue-week-coverage/tasks.md`
 - ADR: not applicable. The decision is local to the sales-dashboard feature and reversible, and it applies the 2026-11-29 decision that clients read `reason` (design, "ADR evaluation").
 
 ## Usage
