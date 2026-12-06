@@ -149,6 +149,7 @@ export function createExampleOrderSource(
           availableCents: customer?.availableCents ?? 3_200_000,
           exceedsCents: 0,
         },
+        submissionEnabled: true,
       });
       return store.addDraft(order);
     },

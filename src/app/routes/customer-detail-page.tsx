@@ -24,7 +24,7 @@ import {
   customerSearchState,
 } from "../customer-search-memory";
 import { useCustomerLookupSource } from "../customer-lookup-source";
-import { orderSubmissionEnabled, useOrdersSource } from "../orders-source";
+import { useOrdersSource } from "../orders-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
 
@@ -105,8 +105,10 @@ export function CustomerDetailPage({
           <NewOrderBlock
             customer={record}
             canCreate={role === "SELLER"}
+            // The record does not say whether the server sends orders (only
+            // the order detail does), so real orders keep the notice here.
             notice={
-              role === "SELLER" && !orderSubmissionEnabled(orderSource)
+              role === "SELLER" && orderSource.kind === "api"
                 ? draftNotSentNotice
                 : null
             }

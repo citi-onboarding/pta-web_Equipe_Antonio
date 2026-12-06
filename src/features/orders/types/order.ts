@@ -90,6 +90,9 @@ export const orderDetailSchema = orderSchema.extend({
   // Optional so a back-end that does not send them yet keeps the order screen.
   erpOrderNumber: z.number().int().positive().nullable().optional(),
   isOwner: z.boolean().optional(),
+  // Only the server decides whether orders are sent (ERP_ORDER_WRITES): a
+  // back-end that does not say so yet does not send them.
+  submissionEnabled: z.boolean().default(false),
 });
 
 export type OrderStatus = z.infer<typeof orderStatusSchema>;

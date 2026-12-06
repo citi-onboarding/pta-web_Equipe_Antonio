@@ -27,6 +27,8 @@ function seed(summary: OrderSummary, history: OrderStatusChange[]) {
     ],
     credit: { availableCents: 3200000, exceedsCents: 0 },
     history,
+    // Sample orders always demonstrate sending; nothing reaches the ERP.
+    submissionEnabled: true,
   };
   return { summary, detail };
 }

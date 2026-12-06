@@ -20,7 +20,7 @@ import { PageHeading } from "@/shared/ui/page-heading";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { navigation, navigationLabel, type PortalRole } from "../navigation";
-import { orderSubmissionEnabled, useOrdersSource } from "../orders-source";
+import { useOrdersSource } from "../orders-source";
 
 export function OrdersPage({ role }: { role: PortalRole }) {
   const source = useOrdersSource(role);
@@ -97,7 +97,9 @@ export function OrdersPage({ role }: { role: PortalRole }) {
       <PageHeading title={navigationLabel(navigation.orders, role)} />
       {source.kind === "example" ? (
         <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
-      ) : role === "SELLER" && !orderSubmissionEnabled(source) ? (
+      ) : role === "SELLER" ? (
+        // The list does not say whether the server sends orders (only the
+        // order detail does), so real orders keep the notice here.
         <p>{draftNotSentNotice}</p>
       ) : null}
       <OrdersFilters

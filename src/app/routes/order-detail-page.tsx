@@ -40,7 +40,7 @@ import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 
 import { navigation, navigationLabel, type PortalRole } from "../navigation";
-import { orderSubmissionEnabled, useOrdersSource } from "../orders-source";
+import { useOrdersSource } from "../orders-source";
 
 /** The server answers 400 to an id that is not a UUID; no read can fix it. */
 function isInvalidOrderId(error: Error): boolean {
@@ -159,9 +159,11 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     mutationFn: (items: OrderItemInput[]) => source.replaceItems(id, items),
     onSuccess: async (confirmed) => {
       await cache.cancelQueries({ queryKey: orderKey });
+      // The replacement answers neither the history nor the sending flag.
       cache.setQueryData<OrderDetail>(orderKey, (previous) => ({
         ...confirmed,
         history: previous?.history ?? [],
+        submissionEnabled: previous?.submissionEnabled ?? false,
       }));
       setRecovery(null);
       setInputError(null);
@@ -363,9 +365,10 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   }
 
   // Anyone may read a slow send again; only the seller who owns the order
-  // gets the controls, and the server decides once more. While sending from
-  // the portal is off nothing is sent, so there is nothing to show or follow.
-  const submissionOn = orderSubmissionEnabled(source);
+  // gets the controls, and the server decides once more. Only the server says
+  // whether it sends orders; while it does not, there is nothing to show or
+  // follow.
+  const submissionOn = order.submissionEnabled;
   const sendArea = submissionOn ? (
     <>
       <FollowUpNotice
