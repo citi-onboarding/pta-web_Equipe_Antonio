@@ -77,7 +77,9 @@ function createProtectedChildren(): RouteObject[] {
       element: (
         <SessionPage
           path={navigation.orders.path}
-          createPage={(user) => <OrderDetailPage role={user.role} />}
+          createPage={(user) => (
+            <OrderDetailPage role={user.role} userId={user.id} />
+          )}
         />
       ),
     },

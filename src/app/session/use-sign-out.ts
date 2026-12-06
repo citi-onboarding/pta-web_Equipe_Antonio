@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { logout } from "@/features/auth/api/logout";
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import type { SessionUser } from "@/features/auth/types/session";
+import { forgetRememberedSends } from "@/features/orders/lib/send-memory";
 import { clearSessionToken } from "@/shared/lib/session-token";
 
 import { usePortalClients } from "./portal-clients";
@@ -43,6 +44,7 @@ export function useSignOut() {
     // cache afterwards cannot trigger a new request about the old user.
     onSettled: (_data, _error, options) => {
       clearSessionToken();
+      forgetRememberedSends();
       queryClient.clear();
       inFlight.current = false;
       if (signingOutUserId.current && !options.fromOtherTab) {

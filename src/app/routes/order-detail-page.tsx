@@ -67,7 +67,13 @@ function lineError(
   return INVALID_QUANTITY_MESSAGE;
 }
 
-export function OrderDetailPage({ role }: { role: PortalRole }) {
+export function OrderDetailPage({
+  role,
+  userId,
+}: {
+  role: PortalRole;
+  userId: string;
+}) {
   const { id = "" } = useParams<{ id: string }>();
   const { state } = useLocation();
   const search: unknown = state?.listSearch;
@@ -86,7 +92,7 @@ export function OrderDetailPage({ role }: { role: PortalRole }) {
         ← {navigationLabel(navigation.orders, role)}
       </Link>
       {validId ? (
-        <OrderDraft key={id} id={id} role={role} />
+        <OrderDraft key={id} id={id} role={role} userId={userId} />
       ) : (
         <div className="grid gap-4">
           <PageHeading title="Pedido" />
@@ -97,11 +103,19 @@ export function OrderDetailPage({ role }: { role: PortalRole }) {
   );
 }
 
-function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
+function OrderDraft({
+  id,
+  role,
+  userId,
+}: {
+  id: string;
+  role: PortalRole;
+  userId: string;
+}) {
   const source = useOrdersSource(role);
   const cache = useQueryClient();
   const orderKey = orderQueryKey(source, id);
-  const submission = useOrderSubmission(source, id);
+  const submission = useOrderSubmission(source, id, userId);
   const followUp = useFollowedOrder(source, id, submission);
   const { query } = followUp;
   const quantities = useUnsavedQuantities();

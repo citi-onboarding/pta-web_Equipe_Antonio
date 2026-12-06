@@ -190,33 +190,60 @@ function after(
   };
 }
 
+const sellerId = "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70";
+
+type Page = {
+  router: ReturnType<typeof createMemoryRouter>;
+  /** Reloads the tab: a new page with what the tab keeps, and nothing else. */
+  reload: (userId?: string) => Page;
+};
+
 function renderOrder(
   role: "SELLER" | "MANAGER" | "FINANCE" = "SELLER",
   path = `/pedidos/${id}`,
-) {
+  userId = sellerId,
+): Page {
   const cache = createQueryClient();
   cache.setQueryData(sessionQueryKey, {
-    id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
+    id: userId,
     email: "seller@example.test",
     role,
   });
   writeSessionToken("seller-token");
+  // A reload ends the page: an answer to a request it made never arrives.
+  let open = true;
+  const untilReload: typeof fetch = (input, init) =>
+    new Promise((resolve, reject: (reason: unknown) => void) => {
+      globalThis.fetch(input, init).then(
+        (response) => open && resolve(response),
+        (reason: unknown) => open && reject(reason),
+      );
+    });
   const clients = {
     publicClient: createApiClient({ baseUrl: origin }),
     protectedClient: createApiClient({
       baseUrl: origin,
       getAuthHeaders: sessionAuthHeaders,
+      fetch: untilReload,
     }),
   };
   const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
-  render(
+  const view = render(
     <QueryClientProvider client={cache}>
       <PortalClientsContext.Provider value={clients}>
         <RouterProvider router={router} />
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
   );
-  return { router };
+  return {
+    router,
+    reload: (nextUserId = userId) => {
+      open = false;
+      const current = router.state.location.pathname;
+      view.unmount();
+      return renderOrder(role, current, nextUserId);
+    },
+  };
 }
 
 function fakeTime() {
@@ -1003,6 +1030,42 @@ describe("T12 uncertain and unavailable answers", () => {
     expect(api.posts).toHaveLength(1);
   });
 
+  it("gives up at 90 seconds on an answer whose body stalls", async () => {
+    const api = serve();
+    const held = gate();
+    api.answers.push(() => {
+      api.holdReads = held.wait;
+      const stalled = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"status":"SE'));
+        },
+      });
+      return new HttpResponse(stalled, {
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    const user = fakeTime();
+    renderOrder();
+    await user.click(await findButton("Enviar ao ERP"));
+
+    await pass(89_000);
+    expect(screen.getByText("Enviando…")).toBeVisible();
+    await pass(2_000);
+
+    expect(await screen.findByText(uncertain)).toBeVisible();
+    expect(usable("Enviar ao ERP")).toBe(false);
+    expect(usable(removeItem)).toBe(false);
+    await pass(30_000);
+    expect(usable("Enviar ao ERP")).toBe(false);
+
+    await act(async () => held.open());
+    await user.click(screen.getByRole("button", { name: "Atualizar status" }));
+
+    await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+    await pass(300_000);
+    expect(api.posts).toHaveLength(1);
+  });
+
   it("never keeps an offline click to send later", async () => {
     const api = serve();
     api.answers.push(() => HttpResponse.error());
@@ -1584,6 +1647,165 @@ describe("T11 following an order that is being sent", () => {
     await elapse(20_000);
     expect(api.reads).toBe(settled);
     expect(api.posts).toHaveLength(1);
+  });
+  describe("across leaving and reloading the tab", () => {
+    const memoryKey = "distrilux-order-sends";
+
+    async function beingSentOn(api: Api) {
+      api.answers.push(refuses(409, "order-being-sent"));
+      const user = fakeTime();
+      const page = renderOrder();
+      await user.click(await findButton("Enviar ao ERP"));
+      await screen.findByText("Enviando…");
+      await pass(100);
+      return { user, page };
+    }
+
+    async function heldOn(api: Api) {
+      api.answers.push(() => new Promise<Response>(() => undefined));
+      const user = fakeTime();
+      const page = renderOrder();
+      await user.click(await findButton("Enviar ao ERP"));
+      await screen.findByText("Enviando…");
+      return { user, page };
+    }
+
+    async function settlesAsSent(api: Api) {
+      const reads = api.reads;
+      await pass(5_000);
+      await waitFor(() => expect(api.reads).toBeGreaterThan(reads));
+      expectFollowing();
+      api.order = { ...api.order, status: "SENDING" };
+      await pass(5_000);
+      expect(screen.getByText("Enviando…")).toBeVisible();
+      api.order = { ...api.order, status: "SENT", erpOrderNumber: 70001 };
+      await pass(5_000);
+      expect(await screen.findByText(sentText)).toBeVisible();
+      const settled = api.reads;
+      await elapse(20_000);
+      expect(api.reads).toBe(settled);
+      expect(api.posts).toHaveLength(1);
+      expect(sessionStorage.getItem(memoryKey)).toBeNull();
+    }
+
+    it("keeps following after the seller leaves and returns", async () => {
+      const api = serve();
+      const { page } = await beingSentOn(api);
+
+      await leaveAndReturn(page.router);
+      await loaded();
+
+      expectFollowing();
+      await settlesAsSent(api);
+    });
+
+    it("keeps following after a reload, for 125 seconds from the answer", async () => {
+      const api = serve();
+      const { user, page } = await beingSentOn(api);
+      await elapse(60_000);
+
+      page.reload();
+      await loaded();
+
+      expectFollowing();
+      await elapse(59_000);
+      expectFollowing();
+      await elapse(8_000);
+      expect(screen.getByText(tooLong)).toBeVisible();
+      expect(button("Tentar de novo")).not.toBeInTheDocument();
+      expect(usable("Enviar ao ERP")).toBe(false);
+      expect(usable(removeItem)).toBe(false);
+      const settled = api.reads;
+      await elapse(20_000);
+      expect(api.reads).toBe(settled);
+
+      await user.click(
+        screen.getByRole("button", { name: "Atualizar status" }),
+      );
+
+      await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+      expect(screen.queryByText(tooLong)).not.toBeInTheDocument();
+      await pass(300_000);
+      expect(api.posts).toHaveLength(1);
+    });
+
+    it("keeps the lock after a reload while the server checks the send", async () => {
+      const api = serve();
+      const { page } = await heldOn(api);
+
+      page.reload();
+      await loaded();
+
+      expectFollowing();
+      await settlesAsSent(api);
+    });
+
+    it("gives up on a send that never shows, without sending again", async () => {
+      const api = serve();
+      const { user, page } = await heldOn(api);
+      await pass(2_000);
+
+      page.reload();
+      await loaded();
+      expectFollowing();
+      await elapse(127_000);
+
+      expect(screen.getByText(tooLong)).toBeVisible();
+      expect(usable("Enviar ao ERP")).toBe(false);
+      await user.click(
+        screen.getByRole("button", { name: "Atualizar status" }),
+      );
+      await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+      await pass(300_000);
+      expect(api.posts).toHaveLength(1);
+      expect(sessionStorage.getItem(memoryKey)).toBeNull();
+    });
+
+    it("keeps only the order, the user and the time in the tab", async () => {
+      const api = serve();
+      await beingSentOn(api);
+
+      const kept = sessionStorage.getItem(memoryKey) ?? "";
+      expect(kept).toContain(id);
+      expect(kept).toContain(sellerId);
+      for (const text of [
+        "Elétrica Suape",
+        "C0007",
+        "P00012",
+        "order-being-sent",
+      ])
+        expect(kept).not.toContain(text);
+      expect(Object.keys(sessionStorage).sort()).toEqual(
+        ["distrilux-session-token", memoryKey].sort(),
+      );
+    });
+
+    it("ignores a send another user left in the tab", async () => {
+      const api = serve();
+      const { page } = await beingSentOn(api);
+
+      page.reload("8a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+      await loaded();
+
+      await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+      expect(screen.queryByText("Enviando…")).not.toBeInTheDocument();
+      expect(api.posts).toHaveLength(1);
+    });
+
+    it("forgets a follow-up whose time ran out while the seller was away", async () => {
+      const api = serve();
+      const { page } = await beingSentOn(api);
+      await act(() => page.router.navigate("/pedidos"));
+      await elapse(130_000);
+
+      await act(() => page.router.navigate(`/pedidos/${id}`));
+      await loaded();
+
+      await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+      expect(screen.queryByText(tooLong)).not.toBeInTheDocument();
+      expect(sessionStorage.getItem(memoryKey)).toBeNull();
+      expect(api.posts).toHaveLength(1);
+    });
   });
 });
 

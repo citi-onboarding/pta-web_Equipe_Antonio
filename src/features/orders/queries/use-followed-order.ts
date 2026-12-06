@@ -5,12 +5,13 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
 import type { OrderSource } from "../api/order-source";
 import { lastEnteredAt, remainingWait } from "../lib/order-history";
+import { sendFollowUpMs } from "../lib/send-memory";
 import { orderQueryOptions } from "./order-queries";
-import { useBeingSentWatch } from "./use-being-sent-watch";
+import { useSendWatch } from "./use-send-watch";
 import type { OrderSubmission } from "./use-order-submission";
 
 export const orderPollIntervalMs = 5_000;
-export const orderWatchLimitMs = 125_000;
+export const orderWatchLimitMs = sendFollowUpMs;
 
 function isTransient(error: Error) {
   if (error instanceof ApiContractError) return false;
@@ -38,9 +39,10 @@ export function useFollowedOrder(
   const order = query.isFetchedAfterMount ? query.data : undefined;
   const isSending = order?.status === "SENDING";
 
-  const { following, expired } = useBeingSentWatch(
+  const { following, expired } = useSendWatch(
+    id,
     submission,
-    order,
+    { order, at: query.dataUpdatedAt },
     orderWatchLimitMs,
   );
 

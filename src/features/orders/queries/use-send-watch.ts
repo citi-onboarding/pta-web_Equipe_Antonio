@@ -1,71 +1,85 @@
 import { useEffect, useState } from "react";
 
 import { countRefusals } from "../lib/order-refusals";
+import {
+  forgetRememberedSend,
+  markRememberedSending,
+  type RememberedSend,
+} from "../lib/send-memory";
 import type { OrderDetail } from "../types/order";
 import type { OrderSubmission } from "./use-order-submission";
 
-type Failure = Extract<OrderSubmission["outcome"], { kind: "failed" }>;
+type Verdict = "follow" | "saw-sending" | "settled";
 
-type Watch = {
-  /** The answer that opened it; a new answer is a new watch. */
-  of: Failure;
-  sawSending: boolean;
-  /** `reads` is the count when the time ran out. */
-  over: null | "settled" | { reads: number | undefined };
-};
+/** The follow-up whose time ran out, with the reads made until then. */
+type Expired = { since: number; reads: number | undefined };
 
-/** What a watch learns from a read made after the server said it is sending. */
-function afterRead(watch: Watch, order: OrderDetail): Watch {
+/** What a read made since the follow-up started says about the send. */
+function judge(send: RememberedSend, order: OrderDetail): Verdict {
   if (order.status === "SENDING")
-    return watch.sawSending ? watch : { ...watch, sawSending: true };
+    return send.sawSending ? "follow" : "saw-sending";
   // A draft that has not moved yet may still be the send the server holds.
   const unmoved =
     order.status === "DRAFT" &&
-    !watch.sawSending &&
-    countRefusals(order) <= watch.of.refusalsBefore;
-  return unmoved ? watch : { ...watch, over: "settled" };
+    !send.sawSending &&
+    countRefusals(order) <= send.refusalsBefore;
+  return unmoved ? "follow" : "settled";
 }
 
 /**
- * Follows a send the server says is already running, for a limited time,
- * believing it over a read that still shows a draft.
+ * Follows the send remembered in the tab, for a limited time, believing it
+ * over a read that still shows a draft. The tab remembers each activation and
+ * each answer that the order was already being sent, so the follow-up goes on
+ * after leaving or reloading the page. It only reads and forgets: it never
+ * sends.
  */
-export function useBeingSentWatch(
-  { outcome, readCount, countReads }: OrderSubmission,
-  order: OrderDetail | undefined,
+export function useSendWatch(
+  id: string,
+  {
+    remembered,
+    sending,
+    countReads,
+  }: Pick<OrderSubmission, "remembered" | "sending" | "countReads">,
+  /** The order this page read, and when that read answered. */
+  read: { order: OrderDetail | undefined; at: number },
   limitMs: number,
 ) {
-  const answer =
-    outcome?.kind === "failed" && outcome.problem.kind === "being-sent"
-      ? outcome
-      : null;
-  const [watch, setWatch] = useState<Watch | null>(null);
-  const current = answer && watch?.of === answer ? watch : null;
-  if (answer && !current)
-    setWatch({ of: answer, sawSending: false, over: null });
-  if (current?.over === null && order && readCount !== current.of.reads) {
-    const next = afterRead(current, order);
-    if (next !== current) setWatch(next);
-  }
+  // While this page waits for the answer, the request says it all.
+  const send = sending ? null : remembered;
+  const since = send?.since ?? null;
+  // Only a read that answered since the follow-up started says anything.
+  const verdict: Verdict =
+    send && read.order && read.at >= send.since
+      ? judge(send, read.order)
+      : "follow";
 
   useEffect(() => {
-    if (!answer) return;
-    const timer = setTimeout(
-      () =>
-        setWatch((open) =>
-          open?.of === answer && open.over === null
-            ? { ...open, over: { reads: countReads() } }
-            : open,
-        ),
-      limitMs,
-    );
-    return () => clearTimeout(timer);
-  }, [answer, countReads, limitMs]);
+    if (since === null || verdict === "follow") return;
+    if (verdict === "settled") forgetRememberedSend(id, since);
+    else markRememberedSending(id, since);
+  }, [id, since, verdict]);
 
-  const over = current?.over ?? null;
+  const [expired, setExpired] = useState<Expired | null>(null);
+  if (expired && remembered && remembered.since !== expired.since)
+    setExpired(null);
+  useEffect(() => {
+    if (since === null) return;
+    const left = since + limitMs - Date.now();
+    // Over before this page saw it: the fresh read alone decides.
+    if (left <= 0) {
+      forgetRememberedSend(id, since);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setExpired({ since, reads: countReads() });
+      forgetRememberedSend(id, since);
+    }, left);
+    return () => clearTimeout(timer);
+  }, [id, since, limitMs, countReads]);
+
   return {
-    following: answer !== null && over === null,
+    following: send !== null && verdict !== "settled",
     /** Set once the time ran out, with the reads made until then. */
-    expired: typeof over === "object" ? over : null,
+    expired: expired ? { reads: expired.reads } : null,
   };
 }

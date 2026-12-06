@@ -3,7 +3,13 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { reportError } from "@/shared/lib/report-error";
 
@@ -13,11 +19,22 @@ import {
   type SubmissionProblem,
 } from "../lib/submission-problems";
 import { countRefusals } from "../lib/order-refusals";
+import {
+  forgetRememberedSend,
+  rememberedSend,
+  rememberSend,
+  restartRememberedSend,
+  sendMemorySnapshot,
+  subscribeToSendMemory,
+} from "../lib/send-memory";
 import type { OrderDetail } from "../types/order";
 import { orderQueryKey } from "./order-queries";
 
 export type SendRequest =
   { action: "submit"; quote?: string } | { action: "retry" };
+
+/** A request, with when its activation was remembered in the tab. */
+type Activation = { request: SendRequest; since: number };
 
 type Outcome =
   | { kind: "sent"; valuesChanged: boolean }
@@ -41,9 +58,15 @@ const waitsForRead: ReadonlySet<SubmissionProblem["kind"]> = new Set([
 /**
  * Sends and retries one order. It lives in the page, not in the panel, so the
  * outcome survives the switch between the editor and the read-only detail.
+ * Each activation is remembered in the tab until its answer, or a read, says
+ * how it ended, so leaving or reloading the page keeps the send followed.
  * Nothing here sends without a call from a click.
  */
-export function useOrderSubmission(source: OrderSource, id: string) {
+export function useOrderSubmission(
+  source: OrderSource,
+  id: string,
+  userId: string,
+) {
   const cache = useQueryClient();
   const orderKey = orderQueryKey(source, id);
   const mutationKey = ["orders", source.kind, "send", id];
@@ -68,6 +91,17 @@ export function useOrderSubmission(source: OrderSource, id: string) {
     ),
     countReads,
   );
+  const memory = useSyncExternalStore(
+    subscribeToSendMemory,
+    sendMemorySnapshot,
+  );
+  const remembered = useMemo(
+    () => rememberedSend(memory, id, userId),
+    [memory, id, userId],
+  );
+  // A send remembered when the page opened was started before it: from here
+  // on, the page treats it as its own.
+  const [resumed] = useState(remembered !== null);
 
   const mutation = useMutation({
     mutationKey,
@@ -76,11 +110,12 @@ export function useOrderSubmission(source: OrderSource, id: string) {
     retry: false,
     // A read sent before the send may answer after it with the older order.
     onMutate: () => cache.cancelQueries({ queryKey: orderKey }),
-    mutationFn: (request: SendRequest) =>
+    mutationFn: ({ request }: Activation) =>
       request.action === "retry"
         ? source.retry(id)
         : source.submit(id, request.quote),
-    onSuccess: async ({ erpOrderNumber, valuesChanged }) => {
+    onSuccess: async ({ erpOrderNumber, valuesChanged }, { since }) => {
+      forgetRememberedSend(id, since);
       await cache.cancelQueries({ queryKey: orderKey });
       cache.setQueryDefaults(numberKey, { gcTime: Infinity });
       cache.setQueryData(numberKey, erpOrderNumber);
@@ -91,8 +126,12 @@ export function useOrderSubmission(source: OrderSource, id: string) {
       setOutcome({ kind: "sent", valuesChanged });
       void cache.invalidateQueries({ queryKey: orderKey });
     },
-    onError: (error, { action }) => {
+    onError: (error, { request: { action }, since }) => {
       const problem = submissionProblem(error);
+      // Already being sent: the follow-up starts again from this answer.
+      // Any other answer says how this send ended.
+      if (problem.kind === "being-sent") restartRememberedSend(id, since);
+      else forgetRememberedSend(id, since);
       // The error and its body stay here: only the status is reported.
       if ("unexpectedStatus" in problem && problem.unexpectedStatus)
         void reportError(
@@ -119,15 +158,26 @@ export function useOrderSubmission(source: OrderSource, id: string) {
   const locked = lockedAt !== null && lockedAt.reads === readCount;
 
   function send(request: SendRequest) {
-    if (inFlight.current || locked || cache.isMutating({ mutationKey })) return;
+    // A send the tab still follows is not sent again, whatever the screen shows.
+    if (
+      inFlight.current ||
+      locked ||
+      remembered !== null ||
+      cache.isMutating({ mutationKey })
+    )
+      return;
     inFlight.current = true;
     wantsFocus.current = true;
     const order = cache.getQueryData<OrderDetail>(orderKey);
     refusalsAtClick.current = order ? countRefusals(order) : 0;
+    const since = rememberSend(id, {
+      userId,
+      refusalsBefore: refusalsAtClick.current,
+    });
     setStartedHere(true);
     setOutcome(null);
     setLockedAt(null);
-    mutation.mutate(request);
+    mutation.mutate({ request, since });
   }
 
   return {
@@ -140,7 +190,9 @@ export function useOrderSubmission(source: OrderSource, id: string) {
     readCount,
     countReads,
     outcome,
-    startedHere,
+    startedHere: startedHere || resumed,
+    /** The send remembered in the tab for this order and user, if any. */
+    remembered,
     sentNumber: cache.getQueryData<number>(numberKey),
     /** Whether the result of a send still has to receive the focus. */
     focusPending: useCallback(() => wantsFocus.current, []),
