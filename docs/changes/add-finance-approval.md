@@ -5,7 +5,7 @@ status: in-progress
 owners: ["Bruno Rodrigues"]
 tags: [orders, finance, credit, portal-navigation]
 related_adrs: []
-openspec_change: openspec/changes/add-finance-approval/
+openspec_change: openspec/changes/archive/2026-12-06-add-finance-approval/
 ---
 
 # S2-25 Forward a credit-blocked order to finance and decide it in the finance queue
@@ -64,10 +64,10 @@ Before the fix to the orders list, `pnpm test:coverage` failed on one test of th
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/add-finance-approval/proposal.md`
-- Specs: `openspec/changes/add-finance-approval/specs/orders/spec.md` and `specs/portal-navigation/spec.md`
-- Design: `openspec/changes/add-finance-approval/design.md`
-- Tasks: `openspec/changes/add-finance-approval/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-06-add-finance-approval/proposal.md`
+- Specs: `openspec/changes/archive/2026-12-06-add-finance-approval/specs/orders/spec.md` and `specs/portal-navigation/spec.md`
+- Design: `openspec/changes/archive/2026-12-06-add-finance-approval/design.md`
+- Tasks: `openspec/changes/archive/2026-12-06-add-finance-approval/tasks.md`
 - Related ADRs: Not applicable. The ADR decision was evaluated against `docs/adr/README.md`: the change adds no durable system boundary or data contract (the web consumes a contract the back already owns), no dependency or infrastructure provider, and no new security or compatibility invariant (locking after an uncertain answer and never showing a server body follow what the send flow already does); the one-decision-at-a-time rule is a local and reversible choice of this page, and no recurring disagreement was resolved. The choices are recorded above instead.
 
 ## Usage
