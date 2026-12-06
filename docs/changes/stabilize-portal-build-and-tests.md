@@ -79,7 +79,7 @@ Proof runs:
 - Design, with the measurements: `openspec/changes/archive/2026-12-06-stabilize-portal-build-and-tests/design.md`
 - Tasks: `openspec/changes/archive/2026-12-06-stabilize-portal-build-and-tests/tasks.md`
 - Specifications: Not applicable (`skip_specs: true`, no spec-level behaviour changes).
-- ADR: [ADR-0004](../adr/0004-erp-sync-interval-in-the-portal-build.md). This change closes the negative consequence it records, "An empty or invalid value fails … when the portal loads, not during the build".
+- ADR: [ADR-0004](../adr/0004-erp-sync-interval-in-the-portal-build.md). This change closes the negative consequence it recorded (an invalid value failed only when the portal loaded); the ADR now says `pnpm build` fails on an empty or invalid value.
 
 ## Usage
 
