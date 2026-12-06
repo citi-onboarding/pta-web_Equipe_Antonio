@@ -24,7 +24,6 @@ An order above the customer's credit limit was discussed by phone, with no recor
 - **Sources.** The four calls (`forward`, `financeQueue`, `approve`, `reject`) are methods of `OrderSource`, behind the existing `VITE_ORDERS_SOURCE`. The sample source answers in the shape of the API contract, with the same errors and roles, parsed with the same Zod schemas, and writes history entries without an approver name.
 - **Errors.** A failure becomes a fixed Portuguese message (`lib/finance-problems.ts`). The only server text that reaches the screen is the Portuguese `detail` of an ERP refusal; `reportError` receives only the status.
 - **Contract.** Written against the real back contract (back S2-07), read from its `openapi.json`: `200` bodies, typed `409`, `422`, `429` and `503`. No `202` exists.
-- **Related fix.** The orders list lost a filter when two controls changed the address before the page rendered again (a typed seller that settled as a customer was chosen). Filter changes now build on the latest filters instead of those of the last render (`orders-page.tsx`, `orders-filters.tsx`). It was a defect of S2-09 that the coverage run exposed; it is a separate commit and can be moved to its own pull request.
 
 ## Resulting behavior
 
@@ -46,21 +45,20 @@ An order above the customer's credit limit was discussed by phone, with no recor
 - **Environment:** no new variable and no new dependency.
 - **Compatibility:** no breaking change. The approver has no name in the order history (the back identifies FINANCE and MANAGER only by role), so the web shows the role.
 - **Risk:** high (credit approval). Mitigations: strict one-decision-at-a-time locking, no automatic retry, no server text on screen, console or error report, validated responses.
-- **Outside the change:** the orders list fix above touches `orders-page.tsx` and `orders-filters.tsx`.
 
 ## Validations executed
 
-Run with Node 22 and `VITEST_MAX_WORKERS=2`, on commit `192f2fd` unless stated.
+Run with Node 22 and `VITEST_MAX_WORKERS=2`, on commit `fb2b42c` (the code of this change; later commits only touch this document).
 
 - `pnpm format:check` → `All matched files use Prettier code style!`
-- `pnpm verify` (`tsc --noEmit`, `eslint .`, `vitest run`, `openspec validate --all --strict`, `skills:check`) → `Test Files 112 passed (112)`, `Tests 1735 passed (1735)`, `Totals: 10 passed, 0 failed (10 items)`, 17 skills mirrored, openspec skills in both targets.
-- `pnpm test:coverage` → `Test Files 112 passed (112)`, `Tests 1735 passed (1735)`; all files 97.51% statements, 94.93% branches, 98.22% functions, 98.24% lines.
-- `pnpm build` → `tsc --noEmit` and `✓ built in 1.12s`.
-- `openspec validate add-finance-approval --strict` → `Change 'add-finance-approval' is valid`.
-- `pnpm test:e2e` → `203 passed (8.1m)` on commit `2c96fde`. The later commit `192f2fd` changes the orders list; the end-to-end suite is rerun by the gate 2 checks before the pull request.
-- Visual check of a 500-character justification without spaces and a 96-character customer name at 390 and 1280 px, light and dark, against a temporary API-mode build with the API simulated by Playwright routes (not committed): no horizontal scroll, text wraps inside its column.
+- `pnpm verify` (`tsc --noEmit`, `eslint .`, `vitest run`, `openspec validate --all --strict`, `skills:check`) → `Test Files 112 passed (112)`, `Tests 1741 passed (1741)`, `Totals: 9 passed, 0 failed (9 items)`, 17 skills mirrored, openspec skills in both targets.
+- `pnpm test:coverage` → `Test Files 112 passed (112)`, `Tests 1741 passed (1741)`; all files 97.53% statements, 94.93% branches, 98.21% functions, 98.23% lines.
+- `pnpm build` → `tsc --noEmit` and `✓ built in 949ms`.
+- `pnpm test:e2e` → `203 passed (7.3m)`, including `e2e/finance-queue.spec.ts` (15 tests: axe `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` with no violation at 390 and 1280 px, light and dark, and no horizontal scroll).
+- `openspec validate add-finance-approval --strict` → `Change 'add-finance-approval' is valid` (before archiving); after archiving, `openspec validate --all --strict --no-interactive` → `Totals: 9 passed, 0 failed (9 items)`.
+- Visual check of a 500-character justification without spaces and a 96-character customer name at 390 and 1280 px, light and dark, against a temporary API-mode build with the API simulated by Playwright routes (not committed): no horizontal scroll, the text wraps inside its column. It ran before a fix to the cell classes, so the e2e screenshots of the final commit are the reference for the card layout.
 
-Before the fix to the orders list, `pnpm test:coverage` failed on one test of that list (`applies a seller after a pause…`), and it failed the same way on the base `a548292`; the regression test added by the fix reproduces the cause without depending on timing.
+Known unstable test, not part of this change: `order-list.test.tsx › applies a seller after a pause and keeps it when a customer is chosen by search` (S2-09) failed under `pnpm test:coverage` in three runs, also on the base `a548292`, and passed in the last one. Its cause was traced to two filter changes made before the list renders again overwriting each other in the address; a fix with a regression test exists in commit `192f2fd`, which was taken off this branch (`e87d8e1`) because the orders list is out of scope here. It should go to its own change and pull request.
 
 ## Related artifacts
 
