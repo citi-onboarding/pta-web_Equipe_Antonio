@@ -30,7 +30,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   const customer = page.getByRole("link", { name: "Obras Pitanga Ltda" });
   await expect(customer).toBeVisible();
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
-  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(page).toHaveURL(/\/clientes\?busca=pitanga$/);
   await search.focus();
   await page.keyboard.press("Tab");
   await expect(customer).toBeFocused();
@@ -57,6 +57,11 @@ test("a seller searches and opens a sample record with the keyboard", async ({
     session: Object.keys(sessionStorage),
   }));
   expect(storage).toEqual({ local: [], session: [sessionStorageKey] });
+  // The back link returns to the same search, with its results.
+  await page.getByRole("link", { name: "← Clientes" }).click();
+  await expect(page).toHaveURL(/\/clientes\?busca=pitanga$/);
+  await expect(search).toHaveValue("pitanga");
+  await expect(customer).toBeVisible();
   await page.goto("/clientes/EX-C-9999");
   await expect(
     page.getByText("Você não tem acesso a este cliente."),
