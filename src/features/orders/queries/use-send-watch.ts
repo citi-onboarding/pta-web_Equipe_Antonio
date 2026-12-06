@@ -18,11 +18,14 @@ type Expired = { since: number; reads: number | undefined };
 function judge(send: RememberedSend, order: OrderDetail): Verdict {
   if (order.status === "SENDING")
     return send.sawSending ? "follow" : "saw-sending";
-  // A draft that has not moved yet may still be the send the server holds.
-  const unmoved =
-    order.status === "DRAFT" &&
-    !send.sawSending &&
-    countRefusals(order) <= send.refusalsBefore;
+  if (send.sawSending) return "settled";
+  // After "already being sent", a draft that has not moved yet may still be
+  // the send the server holds. Before any answer, an order still as it was
+  // at the activation may be one the server is still checking.
+  const unmoved = send.answered
+    ? order.status === "DRAFT" && countRefusals(order) <= send.refusalsBefore
+    : order.status === send.statusBefore &&
+      order.history.length <= send.historyBefore;
   return unmoved ? "follow" : "settled";
 }
 
@@ -64,7 +67,8 @@ export function useSendWatch(
     setExpired(null);
   useEffect(() => {
     if (since === null) return;
-    const left = since + limitMs - Date.now();
+    // Never longer than the whole wait from now, whatever the device clock did.
+    const left = Math.min(limitMs, since + limitMs - Date.now());
     // Over before this page saw it: the fresh read alone decides.
     if (left <= 0) {
       forgetRememberedSend(id, since);

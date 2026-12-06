@@ -105,6 +105,8 @@ function renderSignedInManager({
   // An order send this tab is following when the session ends.
   rememberSend("0f104afd-213b-4d73-a857-d24f8c047f7a", {
     userId: manager.id,
+    statusBefore: "DRAFT",
+    historyBefore: 1,
     refusalsBefore: 0,
   });
   const clients = {

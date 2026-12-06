@@ -1790,6 +1790,48 @@ describe("T11 following an order that is being sent", () => {
       expect(api.posts).toHaveLength(1);
     });
 
+    it("keeps a retry locked after a reload while the server checks it", async () => {
+      const api = serve(detail({ status: "SEND_ERROR" }));
+      api.answers.push(() => new Promise<Response>(() => undefined));
+      const user = fakeTime();
+      const page = renderOrder();
+      await user.click(await findButton("Tentar de novo"));
+      await screen.findByText("Enviando…");
+
+      page.reload();
+      await loaded();
+
+      expect(screen.getByText("Enviando…")).toBeVisible();
+      expect(button("Tentar de novo")).not.toBeInTheDocument();
+      await elapse(10_000);
+      expect(button("Tentar de novo")).not.toBeInTheDocument();
+      const moved: Record<string, unknown> = {
+        status: "SENDING",
+        history: [created, change("SEND_ERROR", "SENDING", null)],
+      };
+      api.order = { ...api.order, ...moved };
+      await pass(5_000);
+      api.order = { ...api.order, status: "SENT", erpOrderNumber: 70001 };
+      await pass(5_000);
+      expect(await screen.findByText(sentText)).toBeVisible();
+      await pass(300_000);
+      expect(api.posts).toHaveLength(1);
+    });
+
+    it("bounds the follow-up when the device clock went back before a reload", async () => {
+      const api = serve();
+      const { page } = await beingSentOn(api);
+      vi.setSystemTime(Date.now() - 600_000);
+
+      page.reload();
+      await loaded();
+      expectFollowing();
+      await elapse(127_000);
+
+      expect(screen.getByText(tooLong)).toBeVisible();
+      expect(api.posts).toHaveLength(1);
+    });
+
     it("keeps only the order, the user and the time in the tab", async () => {
       const api = serve();
       await beingSentOn(api);

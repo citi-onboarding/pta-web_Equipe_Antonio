@@ -185,6 +185,8 @@ export function useOrderSubmission(
     refusalsAtClick.current = order ? countRefusals(order) : 0;
     const since = rememberSend(id, {
       userId,
+      statusBefore: order?.status ?? "DRAFT",
+      historyBefore: order?.history.length ?? 0,
       refusalsBefore: refusalsAtClick.current,
     });
     setStartedHere(true);

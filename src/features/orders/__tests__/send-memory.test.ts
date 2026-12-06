@@ -29,13 +29,21 @@ afterEach(() => {
 
 describe("send memory", () => {
   it("keeps a send for the user who activated it only", () => {
-    const since = rememberSend(order, { userId: seller, refusalsBefore: 1 });
+    const since = rememberSend(order, {
+      userId: seller,
+      statusBefore: "DRAFT",
+      historyBefore: 1,
+      refusalsBefore: 1,
+    });
 
     expect(current()).toEqual({
       userId: seller,
       since,
+      statusBefore: "DRAFT",
+      historyBefore: 1,
       refusalsBefore: 1,
       sawSending: false,
+      answered: false,
     });
     expect(current(order, "another-user")).toBeNull();
     expect(current(order, "")).toBeNull();
@@ -43,16 +51,35 @@ describe("send memory", () => {
   });
 
   it("keeps nothing without a user", () => {
-    rememberSend(order, { userId: "", refusalsBefore: 0 });
+    rememberSend(order, {
+      userId: "",
+      statusBefore: "DRAFT",
+      historyBefore: 1,
+      refusalsBefore: 0,
+    });
 
     expect(sessionStorage.getItem(key)).toBeNull();
   });
 
   it("lets an answer change only the send started with it", () => {
-    const first = rememberSend(order, { userId: seller, refusalsBefore: 0 }, 1);
+    const first = rememberSend(
+      order,
+      {
+        userId: seller,
+        statusBefore: "DRAFT",
+        historyBefore: 1,
+        refusalsBefore: 0,
+      },
+      1,
+    );
     const second = rememberSend(
       order,
-      { userId: seller, refusalsBefore: 0 },
+      {
+        userId: seller,
+        statusBefore: "DRAFT",
+        historyBefore: 1,
+        refusalsBefore: 0,
+      },
       2,
     );
 
@@ -64,18 +91,36 @@ describe("send memory", () => {
     expect(current()).toMatchObject({ since: second, sawSending: true });
     vi.spyOn(Date, "now").mockReturnValue(50);
     restartRememberedSend(order, second);
-    expect(current()).toMatchObject({ since: 50, sawSending: true });
+    expect(current()).toMatchObject({
+      since: 50,
+      sawSending: true,
+      answered: true,
+    });
 
     forgetRememberedSend(order, 50);
     expect(sessionStorage.getItem(key)).toBeNull();
   });
 
   it("drops the sends whose follow-up time is over", () => {
-    rememberSend(other, { userId: seller, refusalsBefore: 0 }, 1_000);
+    rememberSend(
+      other,
+      {
+        userId: seller,
+        statusBefore: "DRAFT",
+        historyBefore: 1,
+        refusalsBefore: 0,
+      },
+      1_000,
+    );
 
     rememberSend(
       order,
-      { userId: seller, refusalsBefore: 0 },
+      {
+        userId: seller,
+        statusBefore: "DRAFT",
+        historyBefore: 1,
+        refusalsBefore: 0,
+      },
       1_000 + sendFollowUpMs,
     );
 
@@ -98,11 +143,21 @@ describe("send memory", () => {
     const listener = vi.fn();
     const leave = subscribeToSendMemory(listener);
 
-    const since = rememberSend(order, { userId: seller, refusalsBefore: 0 });
+    const since = rememberSend(order, {
+      userId: seller,
+      statusBefore: "DRAFT",
+      historyBefore: 1,
+      refusalsBefore: 0,
+    });
     forgetRememberedSend(order, since);
     forgetRememberedSends();
     leave();
-    rememberSend(order, { userId: seller, refusalsBefore: 0 });
+    rememberSend(order, {
+      userId: seller,
+      statusBefore: "DRAFT",
+      historyBefore: 1,
+      refusalsBefore: 0,
+    });
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
@@ -115,7 +170,12 @@ describe("send memory", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(blocked);
 
-    const since = rememberSend(order, { userId: seller, refusalsBefore: 0 });
+    const since = rememberSend(order, {
+      userId: seller,
+      statusBefore: "DRAFT",
+      historyBefore: 1,
+      refusalsBefore: 0,
+    });
     expect(current()).toMatchObject({ since });
 
     forgetRememberedSends();

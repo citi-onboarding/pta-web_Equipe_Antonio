@@ -16,10 +16,14 @@ const rememberedSendSchema = z.object({
   userId: z.string().min(1),
   /** When the follow-up started: the activation, or the answer that the order was already being sent. */
   since: z.number(),
-  /** Refusals in the order history when the send was activated. */
+  /** The status, history entries and refusals of the order at the activation. */
+  statusBefore: z.string().min(1),
+  historyBefore: z.number().int().min(0),
   refusalsBefore: z.number().int().min(0),
   /** Whether a read showed the order `SENDING` since then. */
   sawSending: z.boolean(),
+  /** Whether the server answered that the order was already being sent. */
+  answered: z.boolean(),
 });
 
 const memorySchema = z.record(z.string(), rememberedSendSchema);
@@ -83,18 +87,23 @@ export function rememberedSend(
  */
 export function rememberSend(
   orderId: string,
-  send: Omit<RememberedSend, "since" | "sawSending">,
+  send: Omit<RememberedSend, "since" | "sawSending" | "answered">,
   since = Date.now(),
 ): number {
   if (!send.userId) return since;
-  const kept = Object.entries(parse(sendMemorySnapshot())).filter(
-    ([id, entry]) => id !== orderId && since - entry.since < sendFollowUpMs,
-  );
+  const kept = current(since).filter(([id]) => id !== orderId);
   write({
     ...Object.fromEntries(kept),
-    [orderId]: { ...send, since, sawSending: false },
+    [orderId]: { ...send, since, sawSending: false, answered: false },
   });
   return since;
+}
+
+/** The entries whose follow-up time is not over. */
+function current(now: number) {
+  return Object.entries(parse(sendMemorySnapshot())).filter(
+    ([, entry]) => Math.abs(now - entry.since) < sendFollowUpMs,
+  );
 }
 
 function change(
@@ -107,13 +116,17 @@ function change(
   // Only the send started then: an older answer never touches a newer one.
   if (send?.since !== since) return;
   const changed = next(send);
-  const rest = Object.entries(memory).filter(([id]) => id !== orderId);
+  const rest = current(Date.now()).filter(([id]) => id !== orderId);
   write(Object.fromEntries(changed ? [...rest, [orderId, changed]] : rest));
 }
 
 /** The server says the order is already being sent: follow it from now. */
 export function restartRememberedSend(orderId: string, since: number): void {
-  change(orderId, since, (send) => ({ ...send, since: Date.now() }));
+  change(orderId, since, (send) => ({
+    ...send,
+    since: Date.now(),
+    answered: true,
+  }));
 }
 
 /** A read showed the order `SENDING`. */
