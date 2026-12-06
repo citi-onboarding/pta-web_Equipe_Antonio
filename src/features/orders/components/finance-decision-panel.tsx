@@ -64,6 +64,7 @@ export function FinanceDecisionPanel({
       <div className="flex flex-wrap gap-3">
         <Button
           size="sm"
+          variant="secondary"
           aria-label={`Aprovar pedido de ${customer}`}
           aria-expanded={open === "approve"}
           disabled={busy}
