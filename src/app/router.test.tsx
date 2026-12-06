@@ -6,6 +6,8 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
+import { createApiContractsSource } from "@/features/contracts/api/contracts-source";
+import { contractsQueryOptions } from "@/features/contracts/queries/contracts-queries";
 import {
   customerRecordFixture,
   customerSummaryFixture,
@@ -145,8 +147,11 @@ function tokenFor(user: TestUser) {
 
 // Mounts the production route tree with a session the API already confirmed,
 // so the guard renders the layout without a new GET /api/v1/auth/me.
-function renderPortal(user: TestUser, path = "/") {
-  const queryClient = createQueryClient();
+function renderPortal(
+  user: TestUser,
+  path = "/",
+  queryClient = createQueryClient(),
+) {
   queryClient.setDefaultOptions({
     queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
   });
@@ -1256,6 +1261,12 @@ describe("contracts address with the real API", () => {
     return requests;
   }
 
+  // The key the page would create in API mode, from the feature's own query
+  // options. Building it sends no request.
+  const contractsQueryKey = contractsQueryOptions(
+    createApiContractsSource(createApiClient({ baseUrl: apiOrigin })),
+  ).queryKey;
+
   it("loads the contracts for the manager with the session token", async () => {
     contractsSource.kind = "api";
     const requests = countContractsRequests();
@@ -1272,7 +1283,8 @@ describe("contracts address with the real API", () => {
     async (user) => {
       contractsSource.kind = "api";
       const requests = countContractsRequests();
-      renderPortal(user, "/contratos");
+      const queryClient = createQueryClient();
+      renderPortal(user, "/contratos", queryClient);
 
       expect(
         await screen.findByRole("heading", {
@@ -1280,7 +1292,11 @@ describe("contracts address with the real API", () => {
           name: "Você não tem acesso a esta página",
         }),
       ).toBeInTheDocument();
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      // The denial is committed once its heading is found, and the page
+      // creates its query when it mounts: no query means it never asked.
+      expect(
+        queryClient.getQueryCache().find({ queryKey: contractsQueryKey }),
+      ).toBeUndefined();
       expect(requests).toEqual([]);
     },
   );
