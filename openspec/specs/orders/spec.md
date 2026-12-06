@@ -47,7 +47,7 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 
 ### Requirement: Search products and edit quantities without sending prices
 
-The portal SHALL search active products by a trimmed code or description of 2 to 100 characters and show code, description, unit and table price, with the table price as the most prominent figure of each result. `Digite ao menos 2 caracteres para buscar.` SHALL appear right below the product search field, and only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters. A seller SHALL be able to add, change and remove lines. Each result's add button SHALL read `Adicionar` with the product description in its accessible name; once the product is in the confirmed draft, the button SHALL read `Adicionado ✓` in the success tone, keep offering to add more, and a status message SHALL announce `<descrição> adicionado ao pedido.` after each confirmed add. A line quantity SHALL be saved on its own 600 ms after the seller stops typing, or at once when the field loses focus, without a separate update button; only the latest typed quantity of a line SHALL be kept when edits overlap a save in progress. A quantity MUST be an integer from 1 to 9,999; the same product MUST occupy one line with summed quantity; a draft MUST have at most 50 distinct lines. The browser MUST send only product codes and quantities, never price, subtotal, total or discount. The displayed line subtotals and total SHALL come from the confirmed order response and use reais formatting.
+The portal SHALL search active products by a trimmed code or description of 2 to 100 characters and show code, description, unit and table price, with the table price as the most prominent figure of each result. `Digite ao menos 2 caracteres para buscar.` SHALL appear right below the product search field, and only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters. A seller SHALL be able to add, change and remove lines. Each result's add button SHALL read `Adicionar` with the product description in its accessible name; once the product is in the confirmed draft, the button SHALL read `Adicionado ✓` in the success tone, keep offering to add more, and a status message SHALL announce `<descrição> adicionado ao pedido.` after each confirmed add, including the same product added twice in a row. A line quantity SHALL be saved on its own 600 ms after the seller stops typing, or at once when the field loses focus, without a separate update button; only the latest typed quantity of a line SHALL be kept when edits overlap a save in progress. A quantity MUST be an integer from 1 to 9,999; the same product MUST occupy one line with summed quantity; a draft MUST have at most 50 distinct lines. The browser MUST send only product codes and quantities, never price, subtotal, total or discount. The displayed line subtotals and total SHALL come from the confirmed order response and use reais formatting.
 
 #### Scenario: Search and add a product
 
@@ -108,6 +108,11 @@ The portal SHALL search active products by a trimmed code or description of 2 to
 
 - **WHEN** a seller empties a line's quantity field or types 0 and pauses or leaves the field
 - **THEN** `Informe uma quantidade inteira de 1 a 9.999.` appears, the typed value stays for correction, and no replacement is sent
+
+#### Scenario: Each add is announced
+
+- **WHEN** a seller adds `Cabo de teste` and, after it is confirmed, adds it again
+- **THEN** the status region changes its content on each confirmed add and reads `Cabo de teste adicionado ao pedido.` both times
 
 ### Requirement: Show credit and review information beside the total
 
@@ -203,7 +208,7 @@ Failed or malformed order reads MUST show no order details. Forbidden and missin
 
 ### Requirement: Order editor remains usable across themes and widths
 
-The editor SHALL have labelled controls, text alongside status colors, keyboard access and no horizontal scrolling at phone and desktop widths in light and dark color schemes. Each line's remove button SHALL read `Remover item`, and its accessible name SHALL start with that visible text and name the product: `Remover item: <descrição>`.
+The editor SHALL have labelled controls, text alongside status colors, keyboard access and no horizontal scrolling at phone and desktop widths in light and dark color schemes. Each line's remove button SHALL read `Remover item`, and its accessible name SHALL start with that visible text and name the product: `Remover item: <descrição>`. While a save is in progress, the add and remove buttons SHALL keep their look, expose `aria-busy="true"`, ignore activation and send no request; they SHALL use the unavailable style only when no edit can be saved (the draft is being checked or is no longer a draft).
 
 #### Scenario: Keyboard and accessibility
 
@@ -219,6 +224,11 @@ The editor SHALL have labelled controls, text alongside status colors, keyboard 
 
 - **WHEN** a seller's draft has a line for product `P00012` described as `Cabo de teste`
 - **THEN** the line's button shows `Remover item`, without the product code, and its accessible name is `Remover item: Cabo de teste`
+
+#### Scenario: Buttons wait without flashing during a save
+
+- **WHEN** a quantity save is in progress and the seller activates `Adicionado ✓` or `Remover item`
+- **THEN** both keep their success and secondary looks, nothing is sent until the save ends, and after it ends `Remover item` sends one replacement
 
 ### Requirement: List and filter visible orders
 
