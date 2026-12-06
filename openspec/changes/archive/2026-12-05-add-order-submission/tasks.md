@@ -55,3 +55,4 @@
 
 - [x] 9.1 Remember each activation and each answer that the order is already being sent in the tab, so the follow-up and its lock survive leaving and reloading the order; ignored for another user, cleared when the session ends
 - [x] 9.2 The 90-second limit of the JSON client covers reading the body (ADR-0011)
+- [x] 9.3 Independent check: a retry from `SEND_ERROR` stays followed after a reload, the lock of an uncertain answer is shared by a reopened page, the follow-up never outlasts 125 s from now, and a `401` whose body stalls still ends the session
