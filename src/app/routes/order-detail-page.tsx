@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
@@ -10,6 +10,7 @@ import { OrderView } from "@/features/orders/components/order-view";
 import { SubmitPanel } from "@/features/orders/components/submit-panel";
 import {
   addLine,
+  INVALID_QUANTITY_MESSAGE,
   parseQuantity,
   removeLine,
   setLineQuantity,
@@ -62,7 +63,7 @@ function lineError(
   if (reason === "too-many-items") return "Um pedido tem até 50 itens";
   if (reason === "quantity-too-large")
     return "A quantidade total do produto passa de 9.999.";
-  return "Informe uma quantidade inteira de 1 a 9.999.";
+  return INVALID_QUANTITY_MESSAGE;
 }
 
 export function OrderDetailPage({ role }: { role: PortalRole }) {
@@ -120,6 +121,36 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     submission.locked ||
     followUp.send.following ||
     followUp.send.awaitingRead;
+  // Quantities typed while a replacement is pending: the latest one per
+  // product is sent once that replacement is confirmed.
+  const queuedQuantities = useRef(new Map<string, number>());
+  // Each line's latest typed quantity that is queued or being saved and still
+  // differs from the confirmed draft. A line's field follows the confirmed
+  // quantity only when nothing is wanted for it, so a code leaves this map as
+  // soon as its quantity is confirmed, dropped or equal to the draft.
+  const [wantedQuantities, setWantedQuantities] = useState<
+    ReadonlyMap<string, number>
+  >(() => new Map());
+  function forgetWanted(settled: (code: string, quantity: number) => boolean) {
+    setWantedQuantities((previous) => {
+      const next = new Map(previous);
+      for (const [code, quantity] of previous)
+        if (settled(code, quantity)) next.delete(code);
+      return next.size === previous.size ? previous : next;
+    });
+  }
+  function rememberWanted(code: string, quantity: number) {
+    setWantedQuantities((previous) => new Map(previous).set(code, quantity));
+  }
+  // The product whose add is being saved, announced once confirmed.
+  const adding = useRef<Product | null>(null);
+  // Each confirmed add is announced, even the same product twice in a row:
+  // the count changes the region's text, which a repeated message would not.
+  const [added, setAdded] = useState<{ text: string; count: number } | null>(
+    null,
+  );
+  const addedMessage =
+    added === null ? null : `${added.text}${added.count % 2 ? "" : "\u00a0"}`;
   const mutation = useMutation({
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
@@ -133,8 +164,27 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       }));
       setRecovery(null);
       setInputError(null);
+      const queued = new Set(queuedQuantities.current.keys());
+      forgetWanted((code, quantity) => {
+        if (queued.has(code)) return false;
+        const line = confirmed.items.find(
+          (entry) => entry.productCode === code,
+        );
+        return line === undefined || line.quantity === quantity;
+      });
+      const product = adding.current;
+      if (product)
+        setAdded((previous) => ({
+          text: `${product.description} adicionado ao pedido.`,
+          count: (previous?.count ?? 0) + 1,
+        }));
+      adding.current = null;
     },
     onError: (error) => {
+      // Fields return to the confirmed draft, so queued edits are dropped.
+      queuedQuantities.current.clear();
+      setWantedQuantities(new Map());
+      adding.current = null;
       setFailedSaves((count) => count + 1);
       const accessError = isOrderAccessError(error) ? error : null;
       if (accessError || isUnconfirmedReplacement(error)) {
@@ -173,7 +223,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
-  function save(items: OrderItemInput[]) {
+  function save(items: OrderItemInput[]): boolean {
     if (
       !canEdit ||
       saving.current ||
@@ -182,12 +232,42 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       !order ||
       order.status !== "DRAFT"
     )
-      return;
+      return false;
     saving.current = true;
     setInputError(null);
     submission.clear();
     mutation.mutate(items);
+    return true;
   }
+  const flushQueuedQuantities = useEffectEvent(() => {
+    const queued = queuedQuantities.current;
+    if (queued.size === 0 || saving.current) return;
+    queuedQuantities.current = new Map();
+    const changed = new Set<string>();
+    const items = currentItems().map((line) => {
+      const quantity = queued.get(line.productCode);
+      if (quantity === undefined || quantity === line.quantity) return line;
+      changed.add(line.productCode);
+      return { ...line, quantity };
+    });
+    // A queued quantity equal to the draft, or for a line no longer in it,
+    // needs no save, so its field follows the draft again.
+    const saved = changed.size > 0 && save(items);
+    if (changed.size > 0 && !saved) {
+      // Nothing can be saved now (the draft is being checked or sent): the
+      // changed quantities wait for the next confirmed draft instead of
+      // being dropped without a word, and their fields keep the typed value.
+      for (const [code, quantity] of queued)
+        if (changed.has(code) && !queuedQuantities.current.has(code))
+          queuedQuantities.current.set(code, quantity);
+      forgetWanted((code) => queued.has(code) && !changed.has(code));
+      return;
+    }
+    forgetWanted((code) => queued.has(code) && !(saved && changed.has(code)));
+  });
+  useEffect(() => {
+    if (!mutation.isPending) flushQueuedQuantities();
+  }, [mutation.isPending, order]);
   function currentItems() {
     return (
       order?.items.map(({ productCode, quantity }) => ({
@@ -207,12 +287,28 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       setInputError(lineError(next.reason));
       return;
     }
-    save(next.items);
+    if (save(next.items)) adding.current = product;
   }
-  function changeQuantity(code: string, text: string) {
-    const quantity = parseQuantity(text);
-    if (quantity === null) {
-      setInputError(lineError("invalid-quantity"));
+  function changeQuantity(code: string, quantity: number) {
+    if (
+      !canEdit ||
+      recovering ||
+      sendBusy ||
+      !order ||
+      order.status !== "DRAFT"
+    )
+      return;
+    if (saving.current) {
+      // Saved after the pending replacement, from the draft it confirms.
+      queuedQuantities.current.set(code, quantity);
+      rememberWanted(code, quantity);
+      setInputError(null);
+      return;
+    }
+    const confirmed = order.items.find((line) => line.productCode === code);
+    if (confirmed?.quantity === quantity) {
+      forgetWanted((wanted) => wanted === code);
+      setInputError(null);
       return;
     }
     const next = setLineQuantity(currentItems(), code, quantity);
@@ -220,7 +316,7 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       setInputError(lineError(next.reason));
       return;
     }
-    save(next.items);
+    if (save(next.items)) rememberWanted(code, quantity);
   }
 
   if (!order) {
@@ -296,17 +392,19 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
         searchError={searchReady && products.isError}
         onRetrySearch={() => void products.refetch()}
         onAdd={add}
+        wantedQuantities={wantedQuantities}
         onQuantity={changeQuantity}
         onRemove={(code) => save(removeLine(currentItems(), code))}
         saving={mutation.isPending}
         recovering={recovering}
-        locked={sendBusy}
+        sendLocked={sendBusy}
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
         error={
           inputError ??
           (mutation.error ? saveErrorMessage(mutation.error) : null)
         }
+        addedMessage={addedMessage}
       />
       {sendArea}
       <OrderHistory history={order.history} />

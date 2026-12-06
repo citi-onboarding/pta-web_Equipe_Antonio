@@ -130,7 +130,9 @@ function renderSignedInManager({
             element: (
               <SessionPage
                 path="/clientes"
-                createPage={(user) => <CustomersPage role={user.role} />}
+                createPage={(user) => (
+                  <CustomersPage role={user.role} userId={user.id} />
+                )}
               />
             ),
           },

@@ -273,7 +273,9 @@ describe("order flow", () => {
     await userEvent.clear(addQuantity);
     await userEvent.type(addQuantity, "2");
     await userEvent.click(
-      screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
+      screen.getByRole("button", {
+        name: "Adicionado: Cabo de teste. Adicionar mais",
+      }),
     );
     expect(await screen.findAllByText("R$ 793,80")).toHaveLength(2);
     expect(writes).toEqual([
@@ -285,13 +287,14 @@ describe("order flow", () => {
     });
     await userEvent.clear(editQuantity);
     await userEvent.type(editQuantity, "1");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Atualizar P00012" }),
-    );
+    await userEvent.tab();
     expect(await screen.findAllByText("R$ 18,90")).toHaveLength(3);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remover P00012" }),
-    );
+    const remove = screen.getByRole("button", {
+      name: "Remover item: Cabo de teste",
+    });
+    // The visible text is generic; the accessible name names the product.
+    expect(remove).toHaveTextContent(/^Remover item$/);
+    await userEvent.click(remove);
     expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
     expect(writes.at(-1)).toEqual({ items: [] });
   });
@@ -470,9 +473,7 @@ describe("order flow", () => {
     });
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "41");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Atualizar P00012" }),
-    );
+    await userEvent.tab();
     expect(await screen.findByText("Acima do limite disponível")).toBeVisible();
     expect(screen.getByText("Disponível:").parentElement).toHaveTextContent(
       "R$ 756,00",
@@ -482,9 +483,7 @@ describe("order flow", () => {
     });
     await userEvent.clear(updatedQuantity);
     await userEvent.type(updatedQuantity, "40");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Atualizar P00012" }),
-    );
+    await userEvent.tab();
     expect(await screen.findAllByText("R$ 756,00")).toHaveLength(3);
     expect(
       screen.queryByText("Acima do limite disponível"),
@@ -587,9 +586,7 @@ describe("order flow", () => {
     });
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "0");
-    await userEvent.click(
-      screen.getByRole("button", { name: `Atualizar ${product.code}` }),
-    );
+    await userEvent.tab();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Informe uma quantidade inteira",
     );
@@ -812,7 +809,9 @@ describe("order flow after review", () => {
         renderPortal("SELLER", `/pedidos/${id}`);
         await screen.findByText(other.description);
         await userEvent.click(
-          screen.getByRole("button", { name: `Remover ${other.code}` }),
+          screen.getByRole("button", {
+            name: `Remover item: ${other.description}`,
+          }),
         );
         expect(await screen.findByRole("alert")).toHaveTextContent(message);
         await waitFor(() => expect(reads).toBe(2));
@@ -946,7 +945,7 @@ describe("order flow after review", () => {
     expect(screen.getByText(/excede o limite em R\$ 50,00/)).toBeVisible();
   });
 
-  it("keeps focus on update and moves it to the list after removal", async () => {
+  it("keeps focus on the quantity field while it saves and moves it to the list after removal", async () => {
     let current = order([item(40)]);
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(current)),
@@ -963,18 +962,19 @@ describe("order flow after review", () => {
       name: "Quantidade de P00012",
     });
     await userEvent.clear(quantity);
-    await userEvent.type(quantity, "41");
-    const update = screen.getByRole("button", { name: "Atualizar P00012" });
-    await userEvent.click(update);
+    await userEvent.type(quantity, "41{Enter}");
     expect(await screen.findAllByText("R$ 774,90")).toHaveLength(2);
     expect(
-      screen.getByRole("button", { name: "Atualizar P00012" }),
+      screen.queryByRole("button", { name: /^Atualizar/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantidade de P00012" }),
     ).toHaveFocus();
     expect(
       screen.getByRole("spinbutton", { name: "Quantidade de P00012" }),
     ).toHaveValue(41);
     await userEvent.click(
-      screen.getByRole("button", { name: "Remover P00012" }),
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
     );
     expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
     expect(document.activeElement).toHaveTextContent("Nenhum item no pedido.");
@@ -1039,9 +1039,7 @@ describe("order flow after the manager review", () => {
     });
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "41");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Atualizar P00012" }),
-    );
+    await userEvent.tab();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Não foi possível salvar o pedido.",
     );
@@ -1078,9 +1076,7 @@ describe("order flow after the manager review", () => {
     });
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "60");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Atualizar P00012" }),
-    );
+    await userEvent.tab();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Produto indisponível para pedido: P00012.",
     );
@@ -1092,10 +1088,8 @@ describe("order flow after the manager review", () => {
 
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "0");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Atualizar P00012" }),
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    await userEvent.tab();
+    expect(quantity).toHaveAccessibleDescription(
       "Informe uma quantidade inteira de 1 a 9.999.",
     );
     expect(quantity).toHaveValue(0);
@@ -1156,5 +1150,448 @@ describe("removed draft not sent notice", () => {
     await screen.findByRole("heading", { name: "Pedido em montagem" });
     expect(screen.getByRole("note")).toHaveTextContent("Dados de exemplo");
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+});
+
+describe("order editor after the manual test", () => {
+  function serveDraft(initial: Item[] = [], holdWrites = false) {
+    let current = order(initial);
+    const writes: { items: { productCode: string; quantity: number }[] }[] = [];
+    const releases: (() => void)[] = [];
+    server.use(
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(current)),
+      http.get(`${origin}/api/v1/products`, () =>
+        HttpResponse.json({ products: [product, other] }),
+      ),
+      http.put(`${origin}/api/v1/orders/:id/items`, async ({ request }) => {
+        const body = (await request.json()) as (typeof writes)[number];
+        writes.push(body);
+        if (holdWrites) await new Promise<void>((go) => releases.push(go));
+        current = order(
+          body.items.map((entry) =>
+            item(
+              entry.quantity,
+              entry.productCode === other.code ? other : product,
+            ),
+          ),
+        );
+        return HttpResponse.json(current);
+      }),
+    );
+    return { writes, releases };
+  }
+
+  it("shows the short-search hint right under the product search after a pause", async () => {
+    serveDraft();
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    const search = screen.getByRole("searchbox", { name: "Buscar produto" });
+    const hint = "Digite ao menos 2 caracteres para buscar.";
+
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    await userEvent.type(search, "c");
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    const shown = await screen.findByText(hint, {}, { timeout: 2000 });
+    expect(search).toHaveAccessibleDescription(hint);
+    const quantity = screen.getByRole("spinbutton", {
+      name: "Quantidade para adicionar",
+    });
+    expect(
+      search.compareDocumentPosition(shown) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      shown.compareDocumentPosition(quantity) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await userEvent.type(search, "a");
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  it("shows the table price as the result's main figure", async () => {
+    serveDraft();
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    const price = await screen.findByText("R$ 18,90");
+    expect(price).toHaveClass("text-xl", "font-bold", "text-ink");
+    expect(screen.getByText("P00012 · M")).toHaveClass("text-sm");
+  });
+
+  it("confirms an added product on its button and announces it", async () => {
+    serveDraft();
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    const add = await screen.findByRole("button", {
+      name: "Adicionar Cabo de teste",
+    });
+    expect(add).toHaveTextContent(/^Adicionar$/);
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      "3",
+    );
+    await userEvent.click(add);
+
+    const added = await screen.findByRole("button", {
+      name: "Adicionado: Cabo de teste. Adicionar mais",
+    });
+    expect(added).toHaveTextContent(/^Adicionado ✓$/);
+    expect(added.querySelector("[aria-hidden='true']")).toHaveTextContent("✓");
+    expect(added).toHaveClass("bg-ok-bg", "text-ok");
+    expect(
+      screen.getByRole("button", { name: "Adicionar Disjuntor de teste" }),
+    ).toHaveTextContent(/^Adicionar$/);
+    expect(
+      screen
+        .getAllByRole("status")
+        .some(
+          (region) =>
+            region.textContent === "Cabo de teste adicionado ao pedido.",
+        ),
+    ).toBe(true);
+  });
+
+  it("announces each add, even the same product twice in a row", async () => {
+    const { writes } = serveDraft();
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    const message = "Cabo de teste adicionado ao pedido.";
+    const announcement = () =>
+      screen
+        .getAllByRole("status")
+        .find((region) => region.textContent?.trim() === message);
+    await userEvent.type(
+      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
+      "2",
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Adicionar Cabo de teste" }),
+    );
+    await waitFor(() => expect(announcement()).toBeDefined());
+    const region = announcement();
+    const first = region?.textContent;
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Adicionado: Cabo de teste. Adicionar mais",
+      }),
+    );
+    await waitFor(() => expect(writes).toHaveLength(2));
+    await waitFor(() => expect(region?.textContent).not.toBe(first));
+    expect(region?.textContent?.trim()).toBe(message);
+    expect(announcement()).toBe(region);
+  });
+
+  it("keeps the add and remove buttons' look during a save and ignores their clicks", async () => {
+    const { writes, releases } = serveDraft([item(40)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Buscar produto" }),
+      "cabo",
+    );
+    const added = await screen.findByRole("button", {
+      name: "Adicionado: Cabo de teste. Adicionar mais",
+    });
+    const remove = screen.getByRole("button", {
+      name: "Remover item: Cabo de teste",
+    });
+
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "5{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(screen.getByText("Salvando pedido…")).toBeVisible();
+    for (const button of [added, remove]) {
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).not.toHaveAttribute("aria-disabled");
+      expect(button).not.toHaveClass("bg-surface-alt", "text-ink-muted");
+    }
+    expect(added).toHaveClass("bg-ok-bg", "text-ok");
+    expect(remove).toHaveClass("border-line-forte", "text-ink");
+    await userEvent.click(added);
+    await userEvent.click(remove);
+    expect(writes).toHaveLength(1);
+
+    releases.shift()?.();
+    await waitFor(() => expect(remove).not.toHaveAttribute("aria-busy"));
+    expect(writes).toHaveLength(1);
+    await userEvent.click(remove);
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1]).toEqual({ items: [] });
+    releases.shift()?.();
+    expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
+  });
+
+  it("saves a typed quantity on its own after a pause, without an update button", async () => {
+    const { writes } = serveDraft([item(40)]);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    expect(
+      screen.queryByRole("button", { name: /^Atualizar/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "12");
+    expect(writes).toHaveLength(0);
+    await waitFor(() => expect(writes).toHaveLength(1), { timeout: 2000 });
+    expect(writes[0]).toEqual({
+      items: [{ productCode: "P00012", quantity: 12 }],
+    });
+    expect(await screen.findAllByText("R$ 226,80")).toHaveLength(2);
+    expect(quantity).toHaveFocus();
+    expect(quantity).toHaveValue(12);
+  });
+
+  it("does not save the same quantity twice when the field loses focus after the pause", async () => {
+    const { writes } = serveDraft([item(40)]);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "12");
+    await waitFor(() => expect(writes).toHaveLength(1), { timeout: 2000 });
+    await screen.findAllByText("R$ 226,80");
+    await userEvent.tab();
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(writes).toHaveLength(1);
+  });
+
+  it("announces the save and sends the latest quantity typed while a save is pending", async () => {
+    const { writes, releases } = serveDraft([item(40)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "5{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(screen.getByText("Salvando pedido…")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "7{Enter}");
+    expect(writes).toHaveLength(1);
+
+    releases.shift()?.();
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(quantity).toHaveValue(7);
+    expect(writes[1]).toEqual({
+      items: [{ productCode: "P00012", quantity: 7 }],
+    });
+    releases.shift()?.();
+    expect(await screen.findAllByText("R$ 132,30")).toHaveLength(2);
+    expect(quantity).toHaveValue(7);
+  });
+
+  it("keeps an invalid quantity for correction and saves nothing after the pause", async () => {
+    const { writes } = serveDraft([item(40)]);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    expect(
+      await screen.findByText(
+        "Informe uma quantidade inteira de 1 a 9.999.",
+        {},
+        { timeout: 2000 },
+      ),
+    ).toBeVisible();
+    expect(quantity).toHaveValue(null);
+    await userEvent.type(quantity, "0");
+    await userEvent.tab();
+    expect(
+      screen.getByText("Informe uma quantidade inteira de 1 a 9.999."),
+    ).toBeVisible();
+    expect(quantity).toHaveValue(0);
+    expect(writes).toHaveLength(0);
+  });
+
+  async function addCableFromSearch(quantity: string) {
+    const search = screen.getByRole("searchbox", { name: "Buscar produto" });
+    if (search instanceof HTMLInputElement && search.value === "")
+      await userEvent.type(search, "cabo");
+    const addQuantity = screen.getByRole("spinbutton", {
+      name: "Quantidade para adicionar",
+    });
+    await userEvent.clear(addQuantity);
+    await userEvent.type(addQuantity, quantity);
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Adicionado: Cabo de teste. Adicionar mais",
+      }),
+    );
+  }
+
+  it("follows a later add after Enter in an unchanged quantity field", async () => {
+    const { writes } = serveDraft([item(3)]);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.type(quantity, "{Enter}");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(writes).toHaveLength(0);
+
+    await addCableFromSearch("5");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toEqual({
+      items: [{ productCode: "P00012", quantity: 8 }],
+    });
+    expect(await screen.findAllByText("R$ 151,20")).toHaveLength(2);
+    expect(quantity).toHaveValue(8);
+  });
+
+  it("follows a later add after a quantity typed during another save returns to the saved one", async () => {
+    const { writes, releases } = serveDraft([item(3), item(2, other)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const cable = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const breaker = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00031",
+    });
+    await userEvent.clear(breaker);
+    await userEvent.type(breaker, "4{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "4{Enter}");
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "3{Enter}");
+    releases.shift()?.();
+    await screen.findAllByText("R$ 200,00");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(writes).toHaveLength(1);
+
+    await addCableFromSearch("5");
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1]).toEqual({
+      items: [
+        { productCode: "P00012", quantity: 8 },
+        { productCode: "P00031", quantity: 4 },
+      ],
+    });
+    releases.shift()?.();
+    expect(await screen.findAllByText("R$ 151,20")).toHaveLength(1);
+    expect(cable).toHaveValue(8);
+  });
+
+  it("keeps a typed quantity when the previous one is confirmed and then saves it", async () => {
+    const { writes, releases } = serveDraft([item(3)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "5{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "3{Enter}");
+
+    releases.shift()?.();
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(quantity).toHaveValue(3);
+    expect(writes[1]).toEqual({
+      items: [{ productCode: "P00012", quantity: 3 }],
+    });
+    releases.shift()?.();
+    expect(await screen.findAllByText("R$ 56,70")).toHaveLength(2);
+    expect(quantity).toHaveValue(3);
+  });
+
+  it("follows the draft after paused edits during another save end where they started", async () => {
+    const { writes, releases } = serveDraft([item(3), item(2, other)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const cable = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const breaker = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00031",
+    });
+    await userEvent.clear(breaker);
+    await userEvent.type(breaker, "4{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "4");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "3");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    releases.shift()?.();
+    await screen.findAllByText("R$ 200,00");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(writes).toHaveLength(1);
+
+    await addCableFromSearch("5");
+    await waitFor(() => expect(writes).toHaveLength(2));
+    releases.shift()?.();
+    await screen.findAllByText("R$ 151,20");
+    expect(cable).toHaveValue(8);
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "9{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(3));
+    expect(writes[2]).toEqual({
+      items: [
+        { productCode: "P00012", quantity: 9 },
+        { productCode: "P00031", quantity: 4 },
+      ],
+    });
+    releases.shift()?.();
+    expect(await screen.findAllByText("R$ 170,10")).toHaveLength(1);
+    expect(cable).toHaveValue(9);
+  });
+
+  it("keeps an invalid quantity's message on its line while another line saves", async () => {
+    const { writes } = serveDraft([item(40), item(2, other)]);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const cable = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const breaker = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00031",
+    });
+    const message = "Informe uma quantidade inteira de 1 a 9.999.";
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "0");
+    await userEvent.tab();
+    expect(cable).toHaveAccessibleDescription(message);
+    expect(cable).toHaveAttribute("aria-invalid", "true");
+
+    await userEvent.clear(breaker);
+    await userEvent.type(breaker, "4{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(await screen.findAllByText("R$ 200,00")).toHaveLength(1);
+    expect(cable).toHaveValue(0);
+    expect(cable).toHaveAccessibleDescription(message);
+    expect(cable).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(message)).toBeVisible();
+    expect(breaker).not.toHaveAttribute("aria-invalid");
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "41");
+    expect(cable).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 });

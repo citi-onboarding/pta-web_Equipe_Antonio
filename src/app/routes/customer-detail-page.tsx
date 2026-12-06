@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
@@ -17,6 +17,11 @@ import { PageHeading } from "@/shared/ui/page-heading";
 import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
 import { orderQueryKey } from "@/features/orders/queries/order-queries";
 
+import {
+  customerListReturnFromState,
+  customerSearchFromState,
+  customerSearchState,
+} from "../customer-search-memory";
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { useOrdersSource } from "../orders-source";
 import { navigation } from "../navigation";
@@ -31,8 +36,19 @@ function recordErrorMessage(error: Error): string | undefined {
   return undefined;
 }
 
-export function CustomerDetailPage({ role }: { role: PortalRole }) {
+export function CustomerDetailPage({
+  role,
+  userId,
+}: {
+  role: PortalRole;
+  /** The signed-in user: a search written for anyone else is ignored. */
+  userId: string;
+}) {
   const { code } = useParams<{ code: string }>();
+  const { state } = useLocation();
+  // The search the record was opened from, so the back link brings it back.
+  const listSearch = customerSearchFromState(state, userId);
+  const listPosition = customerListReturnFromState(state, userId);
   const source = useCustomerLookupSource(role);
   const orderSource = useOrdersSource();
   const cache = useQueryClient();
@@ -75,6 +91,7 @@ export function CustomerDetailPage({ role }: { role: PortalRole }) {
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
       <Link
         to={navigation.customers.path}
+        state={customerSearchState(listSearch, userId, listPosition)}
         className="text-azul w-fit font-semibold underline underline-offset-4"
       >
         ← Clientes

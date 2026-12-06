@@ -1,12 +1,15 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
-import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
+import {
+  customerRecordFixture,
+  customerSummaryFixture,
+} from "@/features/customer-lookup/__tests__/customer-fixtures";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import {
@@ -49,6 +52,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   dashboardSource.kind = "example";
   customerSource.kind = "example";
   historySource.kind = "example";
@@ -121,6 +125,7 @@ const pagesWithContent = new Set([
   "/clientes-em-atraso",
   "/triagem",
   "/carga-do-historico",
+  "/sincronizacao",
 ]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
@@ -232,9 +237,13 @@ describe("application router", () => {
       expect(main).toHaveTextContent("R$ 6.000,00");
       expect(main).toHaveTextContent("R$ 26.000,00");
       expect(main).toHaveTextContent("12 dias");
-      expect(
-        within(main).getByRole("button", { name: "+ Novo pedido" }),
-      ).toHaveAttribute("aria-disabled", "true");
+      const newOrder = within(main).getByRole("button", {
+        name: "+ Novo pedido",
+      });
+      expect(newOrder).toHaveAttribute("aria-disabled", "true");
+      // Unavailable is drawn muted, never as the filled primary action.
+      expect(newOrder).toHaveClass("bg-surface-alt", "text-ink-muted");
+      expect(newOrder).not.toHaveClass("bg-azul");
       expect(main).toHaveTextContent(
         "Novo pedido indisponível: o cliente tem títulos vencidos.",
       );
@@ -243,6 +252,247 @@ describe("application router", () => {
       );
     },
   );
+
+  it("shows a Títulos vencidos badge beside the status only when the record has overdue titles", async () => {
+    renderPortal(cases[0], "/clientes/EX-C-9001");
+    const main = screen.getByRole("main");
+    await within(main).findByRole("heading", {
+      level: 1,
+      name: "Obras Pitanga Ltda",
+    });
+    const status = within(main).getByText("Ativo", { selector: "span" });
+    const badge = within(main).getByText("Títulos vencidos", {
+      selector: "span",
+    });
+    expect(badge.parentElement?.parentElement).toBe(
+      status.parentElement?.parentElement,
+    );
+    expect(badge.parentElement).toHaveTextContent("×Títulos vencidos");
+
+    cleanup();
+    renderPortal(cases[0], "/clientes/EX-C-9005");
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Oficina Cambará Ltda",
+    });
+    expect(
+      screen.queryByText("Títulos vencidos", { selector: "span" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("returns from a record to the same customer search by the back link and the browser back button", async () => {
+    const router = renderPortal(cases[0], "/clientes");
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    const back = await screen.findByRole("link", { name: "← Clientes" });
+    expect(back).toHaveAttribute("href", "/clientes");
+
+    await user.click(back);
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(router.state.location.search).toBe("");
+    expect(
+      screen.getByRole("searchbox", { name: "Buscar cliente" }),
+    ).toHaveValue("pitanga");
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Obras Pitanga Ltda",
+    });
+
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(router.state.location.search).toBe("");
+    expect(
+      screen.getByRole("searchbox", { name: "Buscar cliente" }),
+    ).toHaveValue("pitanga");
+    expect(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    ).toBeVisible();
+  });
+
+  it("returns to the scroll position and the opened customer by the back link and the browser back button", async () => {
+    const router = renderPortal(cases[0], "/clientes");
+    const user = userEvent.setup();
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(480);
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    expect(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    ).toHaveFocus();
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 480, left: 0 });
+    expect(router.state.location.search).toBe("");
+
+    scrollTo.mockClear();
+    await user.click(screen.getByRole("link", { name: "Obras Pitanga Ltda" }));
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Obras Pitanga Ltda",
+    });
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    ).toHaveFocus();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 480, left: 0 });
+  });
+
+  it("never shows user A's customer search to user B who signs in after A in the same tab", async () => {
+    customerSource.kind = "api";
+    const customerRequests: string[] = [];
+    const userB = {
+      id: "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e",
+      email: "fernanda.b@example.test",
+      // Another landing page, so going back mounts the customer list afresh.
+      role: "MANAGER",
+    };
+    server.use(
+      http.get(`${apiOrigin}/api/v1/customers`, ({ request }) => {
+        customerRequests.push(request.url);
+        return HttpResponse.json({ customers: [customerSummaryFixture()] });
+      }),
+      http.get(customerRecordUrl, ({ request }) => {
+        customerRequests.push(request.url);
+        return HttpResponse.json(customerRecordFixture());
+      }),
+      http.post(
+        `${apiOrigin}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post(`${apiOrigin}/api/v1/auth/login`, () =>
+        HttpResponse.json({ token: "token-user-b", user: userB }),
+      ),
+      http.get(`${apiOrigin}/api/v1/auth/me`, () => HttpResponse.json(userB)),
+    );
+    const router = renderPortal(cases[0], "/clientes");
+    const user = userEvent.setup();
+    const scrollTo = vi.spyOn(window, "scrollTo");
+
+    // User A searches, opens a record and signs out from it.
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Obras Pitanga Ltda",
+    });
+    await user.click(screen.getByRole("button", { name: "Sair" }));
+    await screen.findByRole("heading", { name: "Entrar no portal" });
+
+    // User B signs in in the same tab and goes back.
+    await user.type(screen.getByLabelText("E-mail"), userB.email);
+    await user.type(
+      screen.getByLabelText("Senha", { exact: true }),
+      "senha-do-bruno",
+    );
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Painel" }),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe("/painel");
+    customerRequests.length = 0;
+    scrollTo.mockClear();
+
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(
+      (router.state.location.state as { userId?: string } | null)?.userId,
+    ).toBe("3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70");
+    expect(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+    ).toHaveValue("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
+    expect(screen.getByRole("main")).not.toHaveTextContent("pitanga");
+    expect(customerRequests).toEqual([]);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("never puts the customer search in the address while typing or opening a record", async () => {
+    const router = renderPortal(cases[0], "/clientes");
+    const user = userEvent.setup();
+    const addresses: string[] = [];
+    const stop = router.subscribe((state) => {
+      addresses.push(
+        `${state.location.pathname}${state.location.search}${state.location.hash}`,
+      );
+    });
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    await user.click(
+      await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
+    );
+    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    stop();
+    expect(addresses.length).toBeGreaterThan(0);
+    for (const address of addresses) {
+      expect(address).not.toMatch(/pitanga|busca/i);
+    }
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("opens a record directly with a back link to the empty customer list", async () => {
+    const router = renderPortal(cases[0], "/clientes/EX-C-9001");
+    const back = await screen.findByRole("link", { name: "← Clientes" });
+    expect(back).toHaveAttribute("href", "/clientes");
+    await userEvent.click(back);
+    expect(router.state.location.state).toBeNull();
+    expect(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+    ).toHaveValue("");
+  });
+
+  it("replaces the list entry while typing instead of adding history entries", async () => {
+    const router = renderPortal(cases[0], "/clientes-em-atraso");
+    await act(() => router.navigate("/clientes"));
+    await userEvent.type(
+      await screen.findByRole("searchbox", { name: "Buscar cliente" }),
+      "pitanga",
+    );
+    expect(router.state.location.search).toBe("");
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/clientes-em-atraso");
+  });
+
+  it("follows the menu link back to an empty customer search", async () => {
+    const router = renderPortal(cases[0], "/clientes");
+    const search = await screen.findByRole("searchbox", {
+      name: "Buscar cliente",
+    });
+    await userEvent.type(search, "pitanga");
+    expect(search).toHaveValue("pitanga");
+    await userEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Menu principal" }),
+      ).getByRole("link", { name: "Clientes" }),
+    );
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(router.state.location.state).toBeNull();
+    expect(search).toHaveValue("");
+  });
 
   it.each(["/clientes", "/clientes/EX-C-9001"])(
     "denies ADMIN access to %s without requesting customers in API mode",

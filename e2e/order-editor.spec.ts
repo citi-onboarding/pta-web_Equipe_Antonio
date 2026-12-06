@@ -68,13 +68,17 @@ for (const width of [390, 1280]) {
       await expect(add).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page.getByText("Para revisão")).toBeVisible();
+      const addMore = page.getByRole("button", {
+        name: "Adicionado: Cabo de demonstração. Adicionar mais",
+      });
+      await expect(addMore).toHaveText("Adicionado ✓");
       await addQuantity.fill("0");
       await addQuantity.focus();
       await page.keyboard.press("Tab");
-      await expect(add).toBeFocused();
+      await expect(addMore).toBeFocused();
       // Button swallows a click while aria-disabled, and the save that just
       // ended keeps it disabled until the mutation settles.
-      await expect(add).not.toHaveAttribute("aria-disabled", "true");
+      await expect(addMore).not.toHaveAttribute("aria-disabled", "true");
       await page.keyboard.press("Enter");
       await expect(page.getByRole("alert")).toHaveText(
         "Informe uma quantidade inteira de 1 a 9.999.",
@@ -96,21 +100,23 @@ for (const width of [390, 1280]) {
       const editQuantity = page.getByRole("spinbutton", {
         name: "Quantidade de EX-P-001",
       });
+      // The quantity saves on its own: Enter saves at once, focus stays.
       await editQuantity.fill("3");
       await editQuantity.focus();
-      await page.keyboard.press("Tab");
-      const update = page.getByRole("button", { name: "Atualizar EX-P-001" });
-      await expect(update).toBeFocused();
-      await expect(update).not.toHaveAttribute("aria-disabled", "true");
       await page.keyboard.press("Enter");
       const summary = page.getByRole("region", { name: "Resumo do pedido" });
       await expect(summary).toContainText("R$ 30,00");
+      await expect(editQuantity).toBeFocused();
+      await expect(
+        page.getByRole("button", { name: /^Atualizar/ }),
+      ).toHaveCount(0);
 
-      await editQuantity.focus();
       await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
-      const remove = page.getByRole("button", { name: "Remover EX-P-001" });
+      const remove = page.getByRole("button", {
+        name: "Remover item: Cabo de demonstração",
+      });
       await expect(remove).toBeFocused();
+      await expect(remove).toHaveText("Remover item");
       await expect(remove).not.toHaveAttribute("aria-disabled", "true");
       await page.keyboard.press("Enter");
       await expect(page.getByText("Nenhum item no pedido.")).toBeVisible();
