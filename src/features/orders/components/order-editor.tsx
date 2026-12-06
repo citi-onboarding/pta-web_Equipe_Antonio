@@ -85,11 +85,14 @@ export function OrderEditor({
         addedMessage={addedMessage}
       />
       {error ? <p role="alert">{error}</p> : null}
-      {recovering ? (
-        <p role="status">Conferindo o rascunho salvo…</p>
-      ) : saving ? (
-        <p role="status">Salvando pedido…</p>
-      ) : null}
+      {/* Always mounted, so screen readers announce each save. */}
+      <p role="status" className="empty:hidden">
+        {recovering
+          ? "Conferindo o rascunho salvo…"
+          : saving
+            ? "Salvando pedido…"
+            : ""}
+      </p>
       <OrderItemsTable
         items={order.items}
         onQuantity={onQuantity}
