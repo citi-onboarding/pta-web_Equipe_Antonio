@@ -524,4 +524,76 @@ describe("createApiClient requestBlob", () => {
       client.requestBlob("documents/1/file", { timeoutMs: 20 }),
     ).rejects.toHaveProperty("name", "TimeoutError");
   }, 1_000);
+
+  it("gives up on a file whose body ignores the abort", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode("%PDF-"));
+            },
+          }),
+          { headers: { "Content-Type": "application/pdf" } },
+        ),
+      ),
+    });
+
+    await expect(
+      client.requestBlob("documents/1/file", { timeoutMs: 20 }),
+    ).rejects.toMatchObject({
+      name: "TimeoutError",
+      message: "API request timed out after 20 milliseconds.",
+    });
+  }, 1_000);
+
+  it("ends the session on a refused file whose 401 body stalls", async () => {
+    const onUnauthorized = vi.fn();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 20,
+      onUnauthorized,
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          new Response(new ReadableStream<Uint8Array>(), { status: 401 }),
+        ),
+    });
+
+    await expect(client.requestBlob("documents/1/file")).rejects.toHaveProperty(
+      "name",
+      "TimeoutError",
+    );
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+  }, 1_000);
+
+  it("leaves a slow unauthorized hook outside the timer of a file", async () => {
+    vi.useFakeTimers();
+    try {
+      const onUnauthorized = vi.fn(
+        () => new Promise<void>((resolve) => setTimeout(resolve, 50)),
+      );
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        timeoutMs: 20,
+        onUnauthorized,
+        fetch: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(
+            Response.json({ title: "Expired" }, { status: 401 }),
+          ),
+      });
+
+      const promise = client
+        .requestBlob("documents/1/file")
+        .catch((reason: unknown) => reason);
+      await vi.advanceTimersByTimeAsync(100);
+
+      await expect(promise).resolves.toMatchObject({ status: 401 });
+      expect(onUnauthorized).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

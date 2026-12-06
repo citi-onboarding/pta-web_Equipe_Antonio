@@ -303,15 +303,25 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       path: string,
       options: BlobRequestOptions = {},
     ): Promise<Blob> {
-      const { url, response, cleanup } = await send(path, options, "*/*");
+      const { url, response, signal, cleanup } = await send(
+        path,
+        options,
+        "*/*",
+      );
 
-      // The timer stays armed until the body arrives: a file can stall.
+      // The timer stays armed until the body arrives: a file can stall. A
+      // refusal is read like any answer, so a 401 ends the session outside
+      // the timer, even when its body never arrives.
+      if (!response.ok) {
+        throw apiError(
+          url,
+          response,
+          await readAnswer(response, { signal, cleanup }),
+        );
+      }
+
       try {
-        if (!response.ok) {
-          throw apiError(url, response, await readAnswer(response));
-        }
-
-        return await response.blob();
+        return await untilAborted(response.blob(), signal);
       } finally {
         cleanup();
       }
