@@ -217,6 +217,22 @@ describe("ContractsTable", () => {
     ).toBe(true);
   });
 
+  it("names every table part's role explicitly, so a phone layout that changes display keeps the semantics", () => {
+    const { container } = render(
+      <ContractsTable list={list([contract({ number: "CT-K" })])} />,
+    );
+
+    const roleOf = (selector: string) =>
+      Array.from(container.querySelectorAll(selector)).map((element) =>
+        element.getAttribute("role"),
+      );
+    expect(roleOf("table")).toEqual(["table"]);
+    expect(roleOf("thead, tbody")).toEqual(["rowgroup", "rowgroup"]);
+    expect(roleOf("tr")).toEqual(["row", "row"]);
+    expect(roleOf("th")).toEqual(Array(5).fill("columnheader"));
+    expect(roleOf("td")).toEqual(Array(5).fill("cell"));
+  });
+
   it("says there is no contract, without a table, for an empty list", () => {
     render(<ContractsTable list={list([])} />);
 

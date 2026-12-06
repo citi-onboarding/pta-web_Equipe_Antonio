@@ -27,9 +27,10 @@ Let the sales manager see every supply contract with its notice deadline and the
 - The table keeps table semantics at every width. Below `sm`:
   - the header row is visually hidden;
   - each row becomes a two-column block;
-  - each cell shows a visual label marked `aria-hidden`.
+  - each cell shows a visual label marked `aria-hidden`;
+  - the table, row groups, rows, column headers and cells carry explicit ARIA roles, because WebKit can drop the implicit table semantics when `display` changes. Still to check by hand: VoiceOver on an iPhone at 390 px reads each cell with its column name.
 - Environment: the schema, `env.ts`, `.env.example`, the `Dockerfile` build argument and `ENV`, the README table, and `playwright.config.ts` gain `VITE_CONTRACTS_SOURCE`. A delivery test now also checks the `ENV` instruction.
-- The `portal-navigation` delta removes `/contratos` from the title-only destinations.
+- The `portal-navigation` delta removes `/contratos` from the title-only destinations, and `/sincronizacao` too, which has had content since #36 (`erp-sync-status`).
 
 ## Resulting behavior
 

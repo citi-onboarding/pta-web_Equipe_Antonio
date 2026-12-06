@@ -8,6 +8,8 @@ import { SituationChip } from "./situation-chip";
 const headerClass = "py-2 pr-2 align-bottom font-semibold";
 // Below `sm` each row becomes a two-column block: the header row stays for
 // assistive technology (visually hidden) and each cell shows its own label.
+// Changing `display` can make WebKit drop the table semantics, so every part
+// names its role explicitly and the cells keep their column headers.
 const cellClass = "py-2 pr-2 align-top break-words max-sm:block max-sm:p-0";
 
 /** The column name above a value on narrow screens only. */
@@ -36,36 +38,43 @@ export function ContractsTable({ list }: { list: ContractList }) {
       {list.contracts.length === 0 ? (
         <p>Nenhum contrato cadastrado</p>
       ) : (
-        <table className="w-full border-collapse text-left text-sm max-sm:block">
-          <thead className="max-sm:sr-only">
-            <tr className="border-line border-b">
-              <th scope="col" className={headerClass}>
+        <table
+          role="table"
+          className="w-full border-collapse text-left text-sm max-sm:block"
+        >
+          <thead role="rowgroup" className="max-sm:sr-only">
+            <tr role="row" className="border-line border-b">
+              <th scope="col" role="columnheader" className={headerClass}>
                 Cliente
               </th>
-              <th scope="col" className={headerClass}>
+              <th scope="col" role="columnheader" className={headerClass}>
                 Número
               </th>
-              <th scope="col" className={headerClass}>
+              <th scope="col" role="columnheader" className={headerClass}>
                 Fim da vigência
               </th>
-              <th scope="col" className={headerClass}>
+              <th scope="col" role="columnheader" className={headerClass}>
                 Data limite de aviso
               </th>
-              <th scope="col" className={headerClass}>
+              <th scope="col" role="columnheader" className={headerClass}>
                 Situação
               </th>
             </tr>
           </thead>
-          <tbody className="max-sm:block">
+          <tbody role="rowgroup" className="max-sm:block">
             {list.contracts.map((contract) => (
               <tr
                 key={contract.number}
+                role="row"
                 className="border-line border-b max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-3 max-sm:py-4"
               >
-                <td className={`${cellClass} font-semibold max-sm:col-span-2`}>
+                <td
+                  role="cell"
+                  className={`${cellClass} font-semibold max-sm:col-span-2`}
+                >
                   {contract.customer.companyName}
                 </td>
-                <td className={cellClass}>
+                <td role="cell" className={cellClass}>
                   <MobileLabel>Número</MobileLabel>
                   <span className="flex flex-wrap items-center gap-1">
                     <span className="tabular-nums">{contract.number}</span>
@@ -76,15 +85,15 @@ export function ContractsTable({ list }: { list: ContractList }) {
                     ) : null}
                   </span>
                 </td>
-                <td className={`${cellClass} tabular-nums`}>
+                <td role="cell" className={`${cellClass} tabular-nums`}>
                   <MobileLabel>Fim da vigência</MobileLabel>
                   {formatCivilDate(contract.endsOn)}
                 </td>
-                <td className={`${cellClass} tabular-nums`}>
+                <td role="cell" className={`${cellClass} tabular-nums`}>
                   <MobileLabel>Data limite de aviso</MobileLabel>
                   {formatCivilDate(contract.noticeDeadline)}
                 </td>
-                <td className={cellClass}>
+                <td role="cell" className={cellClass}>
                   <MobileLabel>Situação</MobileLabel>
                   <SituationChip
                     situation={contract.situation}
