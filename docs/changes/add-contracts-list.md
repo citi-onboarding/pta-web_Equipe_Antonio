@@ -12,7 +12,7 @@ openspec_change: openspec/changes/archive/2026-12-06-add-contracts-list/
 
 ## Objective
 
-Let the sales manager see every supply contract with its notice deadline and the situation the server computed for it, so that each renewal decision is taken in time (PRD US-021, RN-11). The `/contratos` page showed only a title. The API route from pta-back S2-15 is on back `develop` (`8223132`), and its schema was checked against this screen on 2026-12-06. The screen still ships with labelled sample data: The default stays `example` until the back release is live in production and the contracts import there prints `Imported N contracts.`; then set `VITE_CONTRACTS_SOURCE=api` and redeploy. The real call is ready and tested.
+Let the sales manager see every supply contract with its notice deadline and the situation the server computed for it, so that each renewal decision is taken in time (PRD US-021, RN-11). The `/contratos` page showed only a title. The API route from pta-back S2-15 is on back `develop` (`8223132`), and its schema was checked against this screen on 2026-12-06. The screen still ships with labelled sample data: the default stays `example` until the back release is live in production and the contracts import there prints `Imported N contracts.`; then set `VITE_CONTRACTS_SOURCE=api` and redeploy. The real call is ready and tested.
 
 ## Change made
 
