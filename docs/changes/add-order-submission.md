@@ -58,6 +58,14 @@ Run again on 2026-12-06 with Node 22 after the review corrections, on the base w
 - `pnpm build` with the build switch of that review absent, `off` and `on`: passed each time (`✓ built`), with the existing warning about chunks above 500 kB.
 - `CI=true pnpm exec playwright test --project=chromium --retries=0`, one file at a time: `e2e/order-submission.spec.ts` 8 passed (each test twice), `e2e/order-editor.spec.ts` 5 passed, `e2e/order-list.spec.ts` 8 passed.
 
+Run again on 2026-12-06 with Node 22 after the decision that only the back-end turns sending on (`submissionEnabled`):
+
+- `pnpm format:check`: `All matched files use Prettier code style!`; `pnpm typecheck` and `pnpm lint`: no errors.
+- `pnpm test:coverage --maxWorkers=2`: `Test Files 101 passed (101)`, `Tests 1504 passed (1504)`; all files 97.21% statements, 94.95% branches, 97.95% functions, 98.1% lines.
+- `pnpm spec:validate`: `Totals: 9 passed, 0 failed (9 items)`; `pnpm skills:check`: passed.
+- `pnpm build`: `✓ built`, with the existing warning about chunks above 500 kB.
+- `CI=true pnpm exec playwright test --project=chromium --retries=0`, one file at a time: `e2e/order-submission.spec.ts` 4 passed, `e2e/order-editor.spec.ts` 5 passed, `e2e/order-list.spec.ts` 8 passed.
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/archive/2026-12-05-add-order-submission/proposal.md)
