@@ -3,6 +3,11 @@ import type { ComponentProps } from "react";
 type ButtonProps = ComponentProps<"button"> & {
   variant?: "primary" | "secondary" | "success";
   size?: "md" | "sm";
+  /**
+   * A short wait, such as a save in progress: clicks are ignored but the
+   * button keeps its look, so it does not flash as unavailable on each save.
+   */
+  busy?: boolean;
 };
 
 const variants = {
@@ -32,6 +37,7 @@ export function Button({
   variant = "primary",
   size = "md",
   disabled = false,
+  busy = false,
   type = "button",
   className = "",
   onClick,
@@ -42,9 +48,10 @@ export function Button({
       {...props}
       type={type}
       aria-disabled={disabled || undefined}
-      className={`font-display inline-flex items-center justify-center gap-2 rounded-md border font-bold ${sizes[size]} ${disabled ? unavailable : `${variants[variant]} ${hovers[variant]}`} ${className}`}
+      aria-busy={(!disabled && busy) || undefined}
+      className={`font-display inline-flex items-center justify-center gap-2 rounded-md border font-bold ${sizes[size]} ${disabled ? unavailable : busy ? `${variants[variant]} cursor-progress` : `${variants[variant]} ${hovers[variant]}`} ${className}`}
       onClick={(event) => {
-        if (disabled) {
+        if (disabled || busy) {
           event.preventDefault();
           return;
         }

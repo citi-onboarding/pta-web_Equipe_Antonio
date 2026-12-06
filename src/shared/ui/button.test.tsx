@@ -133,4 +133,44 @@ describe("Button", () => {
     await user.click(screen.getByRole("button", { name: "+ Novo pedido" }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it("ignores clicks while busy and keeps its own look", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <Button variant="success" busy onClick={onClick}>
+        Adicionado
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Adicionado" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).not.toHaveAttribute("aria-disabled");
+    expect(button).toHaveClass("bg-ok-bg", "text-ok", "cursor-progress");
+    expect(button).not.toHaveClass("bg-surface-alt", "hover:border-ink");
+    await user.click(button);
+    button.focus();
+    await user.keyboard("{Enter} ");
+    expect(onClick).not.toHaveBeenCalled();
+
+    rerender(
+      <Button variant="success" onClick={onClick}>
+        Adicionado
+      </Button>,
+    );
+    expect(button).not.toHaveAttribute("aria-busy");
+    await user.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks unavailable when both busy and unavailable", () => {
+    render(
+      <Button busy disabled>
+        Remover item
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Remover item" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toHaveAttribute("aria-busy");
+    expect(button).toHaveClass("bg-surface-alt", "text-ink-muted");
+  });
 });
