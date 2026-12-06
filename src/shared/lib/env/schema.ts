@@ -9,7 +9,14 @@ const syncIntervalMinutes = z
   .string()
   .regex(/^[1-9]\d*$/, "Use a positive whole number of minutes.")
   .transform(Number)
-  .pipe(z.number().max(1440))
+  .pipe(
+    z
+      .number()
+      .max(
+        1440,
+        "Use a positive whole number of minutes, up to 1440 (one day).",
+      ),
+  )
   .default(60);
 
 export const envSchema = z.object({
@@ -22,6 +29,7 @@ export const envSchema = z.object({
   VITE_ORDERS_SOURCE: z.enum(["example", "api"]).default("api"),
   VITE_TRIAGE_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_HISTORY_LOAD_SOURCE: z.enum(["example", "api"]).default("example"),
+  VITE_CONTRACTS_SOURCE: z.enum(["example", "api"]).default("example"),
 });
 
 export type Env = z.infer<typeof envSchema>;

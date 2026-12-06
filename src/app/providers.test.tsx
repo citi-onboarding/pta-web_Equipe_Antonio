@@ -334,8 +334,10 @@ describe("AppProviders", () => {
 
     await waitFor(() => expect(readSessionToken()).toBeNull());
     expect(requests).toBe(1);
+    // The token is cleared before the form replaces the loading state, so a
+    // busy machine can still show "Carregando…" here: wait for the form.
     expect(
-      screen.getByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
   });
