@@ -162,6 +162,36 @@ describe("T07 the queue rows", () => {
     );
   });
 
+  it("gives every cell its own classes, joined by spaces", async () => {
+    serve({ orders: [row(1)] });
+    renderQueue();
+
+    await screen.findByText("Cliente 1");
+    const [first] = rows();
+    const cellOf = (text: string) =>
+      within(first).getByText(text).closest("td");
+    // The wide cells span the card and may shrink; the long text wraps.
+    expect(cellOf("Cliente 1")).toHaveClass(
+      "col-span-2",
+      "min-w-0",
+      "break-words",
+    );
+    expect(cellOf("Justificativa do pedido 1")).toHaveClass(
+      "col-span-2",
+      "min-w-0",
+      "break-words",
+    );
+    expect(cellOf("Patrícia Lins")).toHaveClass("col-span-2", "min-w-0");
+    // The numbers line up with the headers on the table layout.
+    expect(cellOf("R$ 26.800,00")).toHaveClass(
+      "min-w-0",
+      "lg:p-2",
+      "tabular-nums",
+    );
+    for (const cell of first.querySelectorAll("td"))
+      expect(cell.className).not.toMatch(/\S(min-w-0|tabular-nums)/);
+  });
+
   it("renders fifty rows", async () => {
     serve({
       orders: Array.from({ length: 50 }, (_unused, index) => row(index + 1)),

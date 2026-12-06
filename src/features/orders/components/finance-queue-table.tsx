@@ -31,7 +31,9 @@ function Cell({
   return (
     <td
       role="cell"
-      className={`${wide ? "col-span-2" : ""}${cellClass}${numeric ? "tabular-nums" : ""}`}
+      className={[wide && "col-span-2", cellClass, numeric && "tabular-nums"]
+        .filter(Boolean)
+        .join(" ")}
     >
       <span aria-hidden="true" className={labelClass}>
         {label}
