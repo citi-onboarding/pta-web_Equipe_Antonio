@@ -29,7 +29,6 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       ...actual.env,
       VITE_ORDERS_SOURCE: "api",
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
-      VITE_ORDER_SUBMISSION: "on",
     },
   };
 });
@@ -75,6 +74,7 @@ function detail(overrides: Record<string, unknown> = {}) {
     totalCents: 75_600,
     credit: { availableCents: 2_000_000, exceedsCents: 0 },
     history: [created],
+    submissionEnabled: true,
     ...overrides,
   };
 }
@@ -124,7 +124,15 @@ function serve(initial = detail()) {
       }));
       const totalCents = lines.reduce((sum, l) => sum + l.subtotalCents, 0);
       api.order = detail({ items: lines, totalCents });
-      return HttpResponse.json(api.order);
+      // A replacement answers the order without its history or sending flag.
+      return HttpResponse.json({
+        id: api.order.id,
+        status: api.order.status,
+        customer: api.order.customer,
+        items: lines,
+        totalCents,
+        credit: api.order.credit,
+      });
     }),
     http.get(`${origin}/api/v1/orders`, () =>
       HttpResponse.json({ orders: [], page: 1, totalPages: 0 }),
@@ -1222,6 +1230,21 @@ describe("T04 locks before sending", () => {
     expect(screen.queryByText(dirtyText)).not.toBeInTheDocument();
     expect(api.order.items[0]?.quantity).toBe(60);
     expect(api.posts).toEqual([]);
+  });
+
+  it("keeps sending on after a saved change, whose answer has no flag", async () => {
+    const api = serve();
+    const user = userEvent.setup();
+    renderOrder();
+    await findButton("Enviar ao ERP");
+    const reads = api.reads;
+
+    await user.click(screen.getByRole("button", { name: removeItem }));
+
+    await waitFor(() => expect(api.order.items).toEqual([]));
+    await screen.findByText("Adicione um item para enviar.");
+    expect(button("Enviar ao ERP")).toBeInTheDocument();
+    expect(api.reads).toBe(reads);
   });
 
   it("keeps the lock on a 0 until the field is corrected", async () => {

@@ -56,6 +56,7 @@ describe("order sources", () => {
       customer: { code: "EX-C-9005" },
       items: [],
       history: [{ fromStatus: null, toStatus: "DRAFT" }],
+      submissionEnabled: true,
     });
     const updated = await source.replaceItems(created.id, [
       { productCode: products.products[0].code, quantity: 2 },
@@ -63,6 +64,7 @@ describe("order sources", () => {
     expect(updated).toMatchObject({
       items: [{ quantity: 2 }],
       totalCents: products.products[0].listPriceCents * 2,
+      submissionEnabled: true,
     });
     const reader = createExampleOrderSource(cache);
     const initialDetail = await reader.getOrder(created.id);
@@ -269,6 +271,10 @@ describe("order list sources", () => {
     });
     await expect(seller.getOrder(privateSeed!.id)).rejects.toMatchObject({
       status: 404,
+    });
+    // Sample orders always demonstrate sending, since nothing reaches the ERP.
+    await expect(seller.getOrder(visibleSeed!.id)).resolves.toMatchObject({
+      submissionEnabled: true,
     });
     await expect(
       seller.listOrders({ seller: "Marina Teixeira", page: 1 }),

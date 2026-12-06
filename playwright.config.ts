@@ -33,9 +33,6 @@ export default defineConfig({
       VITE_TRIAGE_SOURCE: "example",
       VITE_HISTORY_LOAD_SOURCE: "example",
       VITE_CONTRACTS_SOURCE: "example",
-      // Sample orders always show sending; "on" keeps the browser tests
-      // independent of that rule.
-      VITE_ORDER_SUBMISSION: "on",
     },
     url: `${previewURL}/health.json`,
     reuseExistingServer: !process.env.CI,

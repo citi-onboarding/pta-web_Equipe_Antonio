@@ -12,5 +12,4 @@ export const env = parseEnvironment({
   VITE_TRIAGE_SOURCE: import.meta.env.VITE_TRIAGE_SOURCE,
   VITE_HISTORY_LOAD_SOURCE: import.meta.env.VITE_HISTORY_LOAD_SOURCE,
   VITE_CONTRACTS_SOURCE: import.meta.env.VITE_CONTRACTS_SOURCE,
-  VITE_ORDER_SUBMISSION: import.meta.env.VITE_ORDER_SUBMISSION,
 });

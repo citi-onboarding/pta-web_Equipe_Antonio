@@ -20,7 +20,6 @@ describe("environment", () => {
       VITE_TRIAGE_SOURCE: "example",
       VITE_HISTORY_LOAD_SOURCE: "example",
       VITE_CONTRACTS_SOURCE: "example",
-      VITE_ORDER_SUBMISSION: "off",
     });
   });
 
@@ -37,7 +36,6 @@ describe("environment", () => {
         VITE_TRIAGE_SOURCE: "api",
         VITE_HISTORY_LOAD_SOURCE: "api",
         VITE_CONTRACTS_SOURCE: "api",
-        VITE_ORDER_SUBMISSION: "on",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -50,19 +48,7 @@ describe("environment", () => {
       VITE_TRIAGE_SOURCE: "api",
       VITE_HISTORY_LOAD_SOURCE: "api",
       VITE_CONTRACTS_SOURCE: "api",
-      VITE_ORDER_SUBMISSION: "on",
     });
-  });
-
-  it("keeps order submission off unless it is exactly on", () => {
-    expect(env.VITE_ORDER_SUBMISSION).toBe("off");
-    expect(
-      parseEnvironment({ VITE_ORDER_SUBMISSION: "off" }).VITE_ORDER_SUBMISSION,
-    ).toBe("off");
-    for (const value of ["ON", "true", "1", ""])
-      expect(() => parseEnvironment({ VITE_ORDER_SUBMISSION: value })).toThrow(
-        "Invalid environment variables",
-      );
   });
 
   it("rejects invalid public values", () => {
