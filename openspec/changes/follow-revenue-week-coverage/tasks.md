@@ -49,12 +49,12 @@ TDD runs without a pause between phases when every test passes (Kaio, 2026-12-05
 
 ## 4. Refactor
 
-- [ ] 4.1 Remove comments that mention 2026-10-12 or S1-16's limit. Keep the no-data state's markup next to the other states. Keep every test green.
+- [x] 4.1 Remove comments that mention 2026-10-12 or S1-16's limit. Keep the no-data state's markup next to the other states. Keep every test green.
 
 ## 5. Consolidation
 
 - [ ] 5.1 Review the no-data state with `citi-distrilux-design` in light and dark schemes at 390 and 1280 px.
 - [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`, and record the output lines.
-- [ ] 5.3 Run `openspec validate follow-revenue-week-coverage --strict`.
-- [ ] 5.4 Write `docs/changes/follow-revenue-week-coverage.md` from `docs/templates/change.md`, with the ADR evaluation, and add its index row.
+- [x] 5.3 Run `openspec validate follow-revenue-week-coverage --strict`.
+- [x] 5.4 Write `docs/changes/follow-revenue-week-coverage.md` from `docs/templates/change.md`, with the ADR evaluation, and add its index row.
 - [ ] 5.5 Pass gate 2 (independent review of the diff), then prepare the pull request body with the research plan and the back PR link.
