@@ -14,4 +14,10 @@ export const handlers: HttpHandler[] = [
       cooldownUntil: null,
     });
   }),
+  http.get("http://localhost:3001/api/v1/erp-sync/runs", ({ request }) => {
+    if (!request.headers.get("Authorization")?.startsWith("Bearer ")) {
+      return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+    }
+    return HttpResponse.json({ items: [], page: 1, pageSize: 10, total: 0 });
+  }),
 ];

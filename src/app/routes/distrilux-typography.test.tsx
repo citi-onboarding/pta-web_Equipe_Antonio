@@ -8,7 +8,7 @@ import type { CustomerSummary } from "@/features/customer-lookup/types/customer-
 import { NotFoundPage } from "./not-found-page";
 
 const customer: CustomerSummary = {
-  code: "C9001",
+  code: "EX-C-9001",
   companyName: "Obras Pitanga Ltda",
   cnpj: "12345678000199",
   city: "Recife",

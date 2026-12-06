@@ -257,7 +257,7 @@ describe("DashboardPage in api mode", () => {
     ).toBeInTheDocument();
     expect(within(previous).getByText(/^Alta de 14,5%/)).toBeInTheDocument();
     expect(
-      await within(region("Clientes em atraso")).findByText("3"),
+      await within(region("Clientes em atraso hoje")).findByText("3"),
     ).toBeInTheDocument();
 
     const sellers = within(region("Por vendedor")).getAllByRole("listitem");
@@ -466,6 +466,35 @@ describe("DashboardPage in api mode", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows today's overdue count above the tabs, outside the week panel and navigation", async () => {
+    const requests = serveDashboard();
+    const overdueReads = () =>
+      requests.filter(({ url }) => url.startsWith(overdueUrl)).length;
+    renderDashboard();
+    const card = region("Clientes em atraso hoje");
+    expect(await within(card).findByText("3")).toBeInTheDocument();
+    expect(within(card).getByText("Posição em 29/11/2026")).toBeVisible();
+    const tabs = screen.getByRole("tablist", { name: "Painel do comercial" });
+    expect(
+      card.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const panel = screen.getByRole("tabpanel", { name: "Semana" });
+    expect(panel).not.toContainElement(card);
+    expect(
+      within(panel).queryByRole("region", { name: /Clientes em atraso/ }),
+    ).not.toBeInTheDocument();
+
+    await screen.findByText("23/11/2026 a 29/11/2026");
+    const readsBefore = overdueReads();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    );
+    await screen.findByText("16/11/2026 a 22/11/2026");
+    expect(within(card).getByText("3")).toBeInTheDocument();
+    expect(within(card).getByText("Posição em 29/11/2026")).toBeVisible();
+    expect(overdueReads()).toBe(readsBefore);
+  });
+
   it("keeps the overdue position date independent of the selected revenue week", async () => {
     serveDashboard();
     renderDashboard();
@@ -474,7 +503,7 @@ describe("DashboardPage in api mode", () => {
       screen.getByRole("button", { name: "Semana anterior" }),
     );
     await screen.findByText("16/11/2026 a 22/11/2026");
-    const card = region("Clientes em atraso");
+    const card = region("Clientes em atraso hoje");
     expect(within(card).getByText("3")).toBeInTheDocument();
     expect(within(card).getByText("Posição em 29/11/2026")).toBeInTheDocument();
   });
@@ -609,7 +638,7 @@ describe("DashboardPage in api mode", () => {
     renderDashboard();
 
     expect(await screen.findByText("R$ 184.500,00")).toBeInTheDocument();
-    const count = region("Clientes em atraso");
+    const count = region("Clientes em atraso hoje");
     expect(
       await within(count).findByText("Não foi possível carregar os dados."),
     ).toBeInTheDocument();
@@ -657,7 +686,11 @@ describe("DashboardPage overdue tab", () => {
 
     const table = await openOverdueTab();
 
-    expect(screen.getByText("Posição em 29/11/2026")).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("tabpanel", { name: "Clientes em atraso" }),
+      ).getByText("Posição em 29/11/2026"),
+    ).toBeInTheDocument();
     expect(
       within(table)
         .getAllByRole("columnheader")
@@ -764,7 +797,7 @@ describe("DashboardPage overdue tab", () => {
 
     expect(
       await within(
-        await screen.findByRole("region", { name: "Clientes em atraso" }),
+        await screen.findByRole("region", { name: "Clientes em atraso hoje" }),
       ).findByText("0"),
     ).toBeInTheDocument();
     await userEvent.click(
@@ -799,13 +832,17 @@ describe("DashboardPage overdue tab", () => {
       ),
     );
     await refetch();
-    await screen.findByText("Posição em 30/11/2026");
+    await within(
+      screen.getByRole("tabpanel", { name: "Clientes em atraso" }),
+    ).findByText("Posição em 30/11/2026");
     expect(select).toHaveValue("");
     expect(rowNames(table)).toEqual(["Gamma Supplies Ltd", "Beta Works Ltd"]);
 
     server.use(http.get(overdueUrl, () => HttpResponse.json(overdue)));
     await refetch();
-    await screen.findByText("Posição em 29/11/2026");
+    await within(
+      screen.getByRole("tabpanel", { name: "Clientes em atraso" }),
+    ).findByText("Posição em 29/11/2026");
     expect(select).toHaveValue("");
     expect(rowNames(table)).toEqual([
       "Gamma Supplies Ltd",

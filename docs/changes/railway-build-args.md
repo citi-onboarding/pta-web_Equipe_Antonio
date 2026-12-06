@@ -5,7 +5,7 @@ status: in-progress
 owners: []
 tags: [deployment, docker, configuration]
 related_adrs: []
-openspec_change: openspec/changes/railway-build-args/
+openspec_change: openspec/changes/archive/2026-12-05-railway-build-args/
 ---
 
 # S1-15 Build arguments for the portal image
@@ -82,11 +82,11 @@ The gates ran locally on Node.js v24.12.0; CI uses Node.js 22.
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/railway-build-args/proposal.md)
+- [Proposal](../../openspec/changes/archive/2026-12-05-railway-build-args/proposal.md)
 - Specifications: Not applicable. The change sets `skip_specs: true` because no
   spec-level behavior changes.
-- [Design](../../openspec/changes/railway-build-args/design.md)
-- [Tasks](../../openspec/changes/railway-build-args/tasks.md)
+- [Design](../../openspec/changes/archive/2026-12-05-railway-build-args/design.md)
+- [Tasks](../../openspec/changes/archive/2026-12-05-railway-build-args/tasks.md)
 - ADR: Not applicable here. The cross-cutting decision to host the portal and
   the API on Railway is recorded in `pta-back` ADR-0005 ("Hosting on Railway and
   Supabase"). This change only implements its consequence for the portal image:

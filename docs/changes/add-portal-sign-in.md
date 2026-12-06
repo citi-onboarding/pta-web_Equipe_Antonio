@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio]
 tags: [authentication, portal, accessibility]
 related_adrs: [ADR-0002]
-openspec_change: openspec/changes/add-portal-sign-in/
+openspec_change: openspec/changes/archive/2026-12-05-add-portal-sign-in/
 ---
 
 # S1-04 Portal sign-in
@@ -76,11 +76,11 @@ Node.js 22.23.2 ran the installed local binaries directly because Corepack could
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-portal-sign-in/proposal.md)
-- [Authentication specification](../../openspec/changes/add-portal-sign-in/specs/auth/spec.md)
-- [Portal navigation delta](../../openspec/changes/add-portal-sign-in/specs/portal-navigation/spec.md)
-- [Design](../../openspec/changes/add-portal-sign-in/design.md)
-- [Implementation tasks](../../openspec/changes/add-portal-sign-in/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-05-add-portal-sign-in/proposal.md)
+- [Authentication specification](../../openspec/changes/archive/2026-12-05-add-portal-sign-in/specs/auth/spec.md)
+- [Portal navigation delta](../../openspec/changes/archive/2026-12-05-add-portal-sign-in/specs/portal-navigation/spec.md)
+- [Design](../../openspec/changes/archive/2026-12-05-add-portal-sign-in/design.md)
+- [Implementation tasks](../../openspec/changes/archive/2026-12-05-add-portal-sign-in/tasks.md)
 - [ADR-0002: tab-scoped portal session](../adr/0002-tab-scoped-portal-session.md)
 - [S1-01 API pull request](https://github.com/citi-onboarding/pta-back_Equipe-Antonio/pull/1)
 - [Sign-in error at 390 px, light](screenshots/add-portal-sign-in/wrong-password-light.png) and [dark](screenshots/add-portal-sign-in/wrong-password-dark.png)

@@ -10,6 +10,9 @@ import { isSyncOverdue, overdueAt } from "../lib/sync-overdue";
 
 const pollingInterval = 5 * 60_000;
 
+/** The header badge's status query, read again after a manual round. */
+export const erpSyncStatusQueryKey = ["erp-sync-status"] as const;
+
 /** The parts of the query state that tell when the API last answered. */
 type StatusCheck = {
   data?: { lastSucceededAt: number | null };
@@ -56,7 +59,7 @@ export function useErpSyncStatus(
   );
 
   const result = useQuery({
-    queryKey: ["erp-sync-status"],
+    queryKey: erpSyncStatusQueryKey,
     queryFn: ({ signal }) => getErpSyncStatus(client, signal),
     // The app clears the query cache on session transitions. Keep a 401 across remounts within the current session.
     gcTime: Infinity,

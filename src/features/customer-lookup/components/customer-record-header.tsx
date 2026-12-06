@@ -1,4 +1,4 @@
-import { formatCnpj } from "../lib/format-cnpj";
+import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import type { CustomerRecord } from "../types/customer-lookup";
 import { StatusChip } from "@/shared/ui/status-chip";
@@ -15,7 +15,12 @@ export function CustomerRecordHeader({
         <h1 className="font-display text-3xl font-semibold tracking-tight break-words">
           {customer.companyName}
         </h1>
-        <StatusChip tone={status.tone} label={status.label} />
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip tone={status.tone} label={status.label} />
+          {customer.overdueReceivables.length > 0 ? (
+            <StatusChip tone="bad" label="Títulos vencidos" />
+          ) : null}
+        </div>
       </div>
       <p className="break-words">
         <span className="tabular-nums">{customer.code}</span>

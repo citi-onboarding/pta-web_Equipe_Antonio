@@ -13,7 +13,7 @@ afterEach(() => {
 afterAll(() => server.close());
 
 // jsdom omits matchMedia. Playwright exercises real viewport changes.
-if (typeof window.matchMedia !== "function") {
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,
@@ -28,4 +28,21 @@ if (typeof window.matchMedia !== "function") {
       dispatchEvent: () => false,
     }),
   });
+}
+
+// jsdom does not scroll: its window.scrollTo only reports "not implemented"
+// and elements lack scrollIntoView. Tests spy on these no-ops.
+if (typeof window !== "undefined") {
+  Object.defineProperty(window, "scrollTo", {
+    configurable: true,
+    writable: true,
+    value: () => undefined,
+  });
+  if (typeof Element.prototype.scrollIntoView !== "function") {
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value: () => undefined,
+    });
+  }
 }

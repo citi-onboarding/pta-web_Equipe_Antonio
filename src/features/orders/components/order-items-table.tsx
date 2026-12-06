@@ -1,0 +1,207 @@
+import { useEffect, useId, useRef, useState } from "react";
+
+import { formatCents } from "@/shared/lib/currency";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { StatusChip } from "@/shared/ui/status-chip";
+
+import { INVALID_QUANTITY_MESSAGE, parseQuantity } from "../lib/order-lines";
+import type { OrderItem } from "../types/order";
+
+/** How long a typed quantity waits before it is saved on its own. */
+export const QUANTITY_SAVE_DELAY_MS = 600;
+
+function OrderItemRow({
+  item,
+  wanted,
+  onQuantity,
+  onRemove,
+  busy,
+  locked,
+  failedSaves,
+}: {
+  item: OrderItem;
+  /** The quantity the page still has to save for this line, if any. */
+  wanted: number | undefined;
+  onQuantity: (code: string, quantity: number) => void;
+  onRemove: (code: string) => void;
+  /** A save is in progress: removal waits without looking unavailable. */
+  busy: boolean;
+  /** No edit can be saved now: the draft is being checked or was sent. */
+  locked: boolean;
+  failedSaves: number;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const seenFailures = useRef(failedSaves);
+  const [invalid, setInvalid] = useState(false);
+  const errorId = useId();
+
+  // The row stays mounted so keyboard focus survives a confirmed change. The
+  // field follows the confirmed quantity unless the seller is typing or the
+  // page still has a different quantity to save for this line: a
+  // confirmation of 5 never overwrites a typed 7. After a refused or
+  // unconfirmed save every field returns to the draft.
+  useEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    const failed = seenFailures.current !== failedSaves;
+    seenFailures.current = failedSaves;
+    if (!failed) {
+      if (timer.current !== undefined) return;
+      if (wanted !== undefined && wanted !== item.quantity) return;
+    }
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    field.value = String(item.quantity);
+    setInvalid(false);
+  }, [item.quantity, wanted, failedSaves]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function commit() {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    if (locked) return;
+    const quantity = parseQuantity(input.current?.value ?? "");
+    // An invalid entry stays for correction with its message on this line.
+    setInvalid(quantity === null);
+    if (quantity !== null) onQuantity(item.productCode, quantity);
+  }
+  // A delayed save must use the draft confirmed by then, not the one shown
+  // when the seller typed: the timer calls the latest commit.
+  const latestCommit = useRef(commit);
+  useEffect(() => {
+    latestCommit.current = commit;
+  });
+
+  return (
+    <li className="border-line grid min-w-0 gap-3 border-b pb-4 last:border-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-semibold">{item.description}</p>
+          <p className="text-ink-muted text-sm tabular-nums">
+            {item.productCode} · {item.unit} ·{" "}
+            {formatCents(item.unitPriceCents)} por unidade
+          </p>
+        </div>
+        {item.needsReview ? (
+          <StatusChip tone="warn" label="Para revisão" />
+        ) : null}
+      </div>
+      <p className="tabular-nums">
+        Subtotal: <strong>{formatCents(item.subtotalCents)}</strong>
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="font-display text-ink-muted grid gap-1 font-semibold">
+          Quantidade de {item.productCode}
+          <input
+            ref={input}
+            name="quantity"
+            type="number"
+            min={1}
+            max={9999}
+            step={1}
+            inputMode="numeric"
+            readOnly={locked}
+            defaultValue={item.quantity}
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={invalid ? errorId : undefined}
+            onChange={(event) => {
+              if (locked) return;
+              if (parseQuantity(event.currentTarget.value) !== null)
+                setInvalid(false);
+              clearTimeout(timer.current);
+              timer.current = setTimeout(
+                () => latestCommit.current(),
+                QUANTITY_SAVE_DELAY_MS,
+              );
+            }}
+            onBlur={() => {
+              if (timer.current !== undefined) commit();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commit();
+              }
+            }}
+            className="border-line-forte bg-surface text-ink read-only:bg-surface-alt min-h-12 w-28 rounded-md border px-3 tabular-nums"
+          />
+        </label>
+        <Button
+          variant="secondary"
+          disabled={locked}
+          busy={busy}
+          aria-label={`Remover item: ${item.description}`}
+          onClick={() => onRemove(item.productCode)}
+        >
+          Remover item
+        </Button>
+      </div>
+      {invalid ? (
+        <p id={errorId} role="alert" className="text-bad">
+          {INVALID_QUANTITY_MESSAGE}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+export function OrderItemsTable({
+  items,
+  wantedQuantities,
+  onQuantity,
+  onRemove,
+  busy,
+  locked,
+  failedSaves,
+}: {
+  items: OrderItem[];
+  /** Quantities typed and not confirmed yet, by product code. */
+  wantedQuantities: ReadonlyMap<string, number>;
+  onQuantity: (code: string, quantity: number) => void;
+  onRemove: (code: string) => void;
+  busy: boolean;
+  locked: boolean;
+  failedSaves: number;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const removing = useRef<string | null>(null);
+  // After a confirmed removal the focused button is gone; move focus to the
+  // list so keyboard users continue from it.
+  useEffect(() => {
+    const code = removing.current;
+    removing.current = null;
+    if (code && !items.some((item) => item.productCode === code))
+      list.current?.focus();
+  }, [items]);
+
+  return (
+    <Card title="Itens do pedido">
+      <div ref={list} tabIndex={-1}>
+        {items.length === 0 ? (
+          <p>Nenhum item no pedido.</p>
+        ) : (
+          <ul className="grid gap-4">
+            {items.map((item) => (
+              <OrderItemRow
+                key={item.productCode}
+                item={item}
+                wanted={wantedQuantities.get(item.productCode)}
+                busy={busy}
+                locked={locked}
+                failedSaves={failedSaves}
+                onQuantity={onQuantity}
+                onRemove={(code) => {
+                  removing.current = code;
+                  onRemove(code);
+                }}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
+}

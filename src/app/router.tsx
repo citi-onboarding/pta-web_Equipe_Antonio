@@ -9,12 +9,14 @@ import { ContractsPage } from "./routes/contracts-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
 import { DashboardPage } from "./routes/dashboard-page";
+import { DocumentTriageDetailPage } from "./routes/document-triage-detail-page";
 import { DocumentTriagePage } from "./routes/document-triage-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
 import { HistoryImportPage } from "./routes/history-import-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrdersPage } from "./routes/orders-page";
+import { OrderDetailPage } from "./routes/order-detail-page";
 import { OverdueCustomersPage } from "./routes/overdue-customers-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SynchronizationPage } from "./routes/synchronization-page";
@@ -24,7 +26,7 @@ import { SessionIndex, SessionPage } from "./session/session-route-pages";
 
 const pages = {
   [navigation.customers.path]: (user: PortalUser) => (
-    <CustomersPage role={user.role} />
+    <CustomersPage role={user.role} userId={user.id} />
   ),
   [navigation.orders.path]: (user: PortalUser) => (
     <OrdersPage role={user.role} />
@@ -51,11 +53,31 @@ function createProtectedChildren(): RouteObject[] {
       element: <SessionPage path={path} createPage={createPage} />,
     })),
     {
+      path: "triagem/:id",
+      element: (
+        <SessionPage
+          path={navigation.triage.path}
+          createPage={() => <DocumentTriageDetailPage />}
+        />
+      ),
+    },
+    {
       path: "clientes/:code",
       element: (
         <SessionPage
           path={navigation.customers.path}
-          createPage={(user) => <CustomerDetailPage role={user.role} />}
+          createPage={(user) => (
+            <CustomerDetailPage role={user.role} userId={user.id} />
+          )}
+        />
+      ),
+    },
+    {
+      path: "pedidos/:id",
+      element: (
+        <SessionPage
+          path={navigation.orders.path}
+          createPage={(user) => <OrderDetailPage role={user.role} />}
         />
       ),
     },

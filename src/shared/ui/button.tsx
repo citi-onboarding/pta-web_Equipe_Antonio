@@ -1,19 +1,32 @@
 import type { ComponentProps } from "react";
 
 type ButtonProps = ComponentProps<"button"> & {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "success";
   size?: "md" | "sm";
+  /**
+   * A short wait, such as a save in progress: clicks are ignored but the
+   * button keeps its look, so it does not flash as unavailable on each save.
+   */
+  busy?: boolean;
 };
 
 const variants = {
   primary: "border-azul bg-azul text-on-azul",
   secondary: "border-line-forte bg-transparent text-ink",
+  // A done action, such as a product already added: pair it with text.
+  success: "border-ok bg-ok-bg text-ok",
 };
 
 const hovers = {
   primary: "hover:border-azul-hover hover:bg-azul-hover",
   secondary: "hover:bg-surface-alt",
+  success: "hover:border-ink",
 };
+
+// Unavailable actions drop their own colors: a faded primary blue still read
+// as available. ink-muted on surface-alt keeps at least 4.5:1 in both schemes.
+const unavailable =
+  "border-line bg-surface-alt text-ink-muted cursor-not-allowed";
 
 const sizes = {
   md: "min-h-12 px-6 py-3 text-base",
@@ -24,6 +37,7 @@ export function Button({
   variant = "primary",
   size = "md",
   disabled = false,
+  busy = false,
   type = "button",
   className = "",
   onClick,
@@ -34,9 +48,10 @@ export function Button({
       {...props}
       type={type}
       aria-disabled={disabled || undefined}
-      className={`font-display inline-flex items-center justify-center gap-2 rounded-md border font-bold ${variants[variant]} ${sizes[size]} ${disabled ? "opacity-50" : hovers[variant]} ${className}`}
+      aria-busy={(!disabled && busy) || undefined}
+      className={`font-display inline-flex items-center justify-center gap-2 rounded-md border font-bold ${sizes[size]} ${disabled ? unavailable : busy ? `${variants[variant]} cursor-progress` : `${variants[variant]} ${hovers[variant]}`} ${className}`}
       onClick={(event) => {
-        if (disabled) {
+        if (disabled || busy) {
           event.preventDefault();
           return;
         }
