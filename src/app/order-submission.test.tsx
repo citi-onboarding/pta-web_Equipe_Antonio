@@ -1761,6 +1761,35 @@ describe("T11 following an order that is being sent", () => {
       expect(sessionStorage.getItem(memoryKey)).toBeNull();
     });
 
+    it("keeps the lock when an uncertain answer arrives after leaving and returning", async () => {
+      const api = serve();
+      const answered = gate();
+      const held = gate();
+      api.answers.push(async () => {
+        await answered.wait;
+        api.holdReads = held.wait;
+        return refuses(500)();
+      });
+      const user = fakeTime();
+      const { router } = renderOrder();
+      await user.click(await findButton("Enviar ao ERP"));
+      await screen.findByText("Enviando…");
+      await leaveAndReturn(router);
+      await loaded();
+      expect(screen.getByText("Enviando…")).toBeVisible();
+
+      await act(async () => answered.open());
+      await pass(1_000);
+
+      expect(screen.queryByText("Enviando…")).not.toBeInTheDocument();
+      expect(usable("Enviar ao ERP")).toBe(false);
+      expect(usable(removeItem)).toBe(false);
+      await act(async () => held.open());
+      await waitFor(() => expect(usable("Enviar ao ERP")).toBe(true));
+      await pass(300_000);
+      expect(api.posts).toHaveLength(1);
+    });
+
     it("keeps only the order, the user and the time in the tab", async () => {
       const api = serve();
       await beingSentOn(api);

@@ -72,8 +72,11 @@ export function useOrderSubmission(
   const mutationKey = ["orders", source.kind, "send", id];
   // Kept apart from the order, so a reread without the number cannot erase it.
   const numberKey = ["orders", source.kind, "sent-number", id];
+  // The reads made when an answer locked sending until a new read. Kept in
+  // the cache, not in the page, so an answer that arrives after the seller
+  // left and reopened the order still locks the page now open.
+  const lockKey = ["orders", source.kind, "send-lock", id];
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [lockedAt, setLockedAt] = useState<{ reads?: number } | null>(null);
   const [startedHere, setStartedHere] = useState(false);
   const inFlight = useRef(false);
   const wantsFocus = useRef(false);
@@ -98,6 +101,13 @@ export function useOrderSubmission(
   const remembered = useMemo(
     () => rememberedSend(memory, id, userId),
     [memory, id, userId],
+  );
+  const lockedAt = useSyncExternalStore(
+    useCallback(
+      (onChange) => cache.getQueryCache().subscribe(onChange),
+      [cache],
+    ),
+    () => cache.getQueryData<{ reads: number | undefined }>(lockKey),
   );
   // A send remembered when the page opened was started before it: from here
   // on, the page treats it as its own.
@@ -146,7 +156,10 @@ export function useOrderSubmission(
         reads: countReads(),
         refusalsBefore: refusalsAtClick.current,
       });
-      if (waitsForRead.has(problem.kind)) setLockedAt({ reads: countReads() });
+      if (waitsForRead.has(problem.kind)) {
+        cache.setQueryDefaults(lockKey, { gcTime: Infinity });
+        cache.setQueryData(lockKey, { reads: countReads() });
+      }
       if (problem.kind !== "refused" || problem.reread)
         void cache.invalidateQueries({ queryKey: orderKey });
     },
@@ -155,7 +168,7 @@ export function useOrderSubmission(
     },
   });
   const running = useIsMutating({ mutationKey, exact: true }) > 0;
-  const locked = lockedAt !== null && lockedAt.reads === readCount;
+  const locked = lockedAt !== undefined && lockedAt.reads === readCount;
 
   function send(request: SendRequest) {
     // A send the tab still follows is not sent again, whatever the screen shows.
@@ -176,7 +189,7 @@ export function useOrderSubmission(
     });
     setStartedHere(true);
     setOutcome(null);
-    setLockedAt(null);
+    cache.removeQueries({ queryKey: lockKey, exact: true });
     mutation.mutate({ request, since });
   }
 
