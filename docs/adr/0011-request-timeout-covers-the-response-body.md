@@ -16,7 +16,7 @@ The shared client's `request` stopped its timer as soon as the response headers 
 
 ## Decision
 
-`request` keeps its timer, and the caller's abort signal, armed until the body is read, and stops them before the unauthorized hook runs. When the time runs out, or the caller aborts, during the body, the request rejects with the same `TimeoutError` or abort reason as before the headers, even if the body stream ignores the abort. Rules for later changes:
+`request` keeps its timer, and the caller's abort signal, armed until the body is read, and stops them before the unauthorized hook runs. `requestBlob` does the same for the body of a refused file, and its file body is bounded the same way. When the time runs out, or the caller aborts, during the body, the request rejects with the same `TimeoutError` or abort reason as before the headers, even if the body stream ignores the abort. Rules for later changes:
 
 - The timeout of a request covers the whole answer, headers and body, for `request` and `requestBlob`.
 - The unauthorized hook is never cut by the request timer, and a `401` runs it even when its body fails or stalls.
