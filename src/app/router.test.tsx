@@ -232,9 +232,13 @@ describe("application router", () => {
       expect(main).toHaveTextContent("R$ 6.000,00");
       expect(main).toHaveTextContent("R$ 26.000,00");
       expect(main).toHaveTextContent("12 dias");
-      expect(
-        within(main).getByRole("button", { name: "+ Novo pedido" }),
-      ).toHaveAttribute("aria-disabled", "true");
+      const newOrder = within(main).getByRole("button", {
+        name: "+ Novo pedido",
+      });
+      expect(newOrder).toHaveAttribute("aria-disabled", "true");
+      // Unavailable is drawn muted, never as the filled primary action.
+      expect(newOrder).toHaveClass("bg-surface-alt", "text-ink-muted");
+      expect(newOrder).not.toHaveClass("bg-azul");
       expect(main).toHaveTextContent(
         "Novo pedido indisponível: o cliente tem títulos vencidos.",
       );
