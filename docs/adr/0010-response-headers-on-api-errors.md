@@ -1,6 +1,6 @@
 ---
 title: ADR-0010
-status: proposed
+status: accepted
 date: 2026-12-05
 owners: [Bruno]
 tags: [api-client, errors, orders]
