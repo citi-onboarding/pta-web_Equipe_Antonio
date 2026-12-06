@@ -92,6 +92,18 @@ const recifeTime = new Intl.DateTimeFormat("pt-BR", {
   hourCycle: "h23",
 });
 
+const recifeDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Recife",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Whether two moments fall on the same calendar day in Recife. */
+export function isSameRecifeDay(first: number, second: number): boolean {
+  return recifeDay.format(first) === recifeDay.format(second);
+}
+
 /** `HH:MM` in Recife time, for a moment later the same day. */
 export function formatRecifeTime(timestamp: number): string {
   const parts = Object.fromEntries(

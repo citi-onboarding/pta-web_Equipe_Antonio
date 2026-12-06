@@ -1089,7 +1089,7 @@ describe("order flow after the manager review", () => {
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "0");
     await userEvent.tab();
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(quantity).toHaveAccessibleDescription(
       "Informe uma quantidade inteira de 1 a 9.999.",
     );
     expect(quantity).toHaveValue(0);
@@ -1457,5 +1457,174 @@ describe("order editor after the manual test", () => {
     ).toBeVisible();
     expect(quantity).toHaveValue(0);
     expect(writes).toHaveLength(0);
+  });
+
+  async function addCableFromSearch(quantity: string) {
+    const search = screen.getByRole("searchbox", { name: "Buscar produto" });
+    if (search instanceof HTMLInputElement && search.value === "")
+      await userEvent.type(search, "cabo");
+    const addQuantity = screen.getByRole("spinbutton", {
+      name: "Quantidade para adicionar",
+    });
+    await userEvent.clear(addQuantity);
+    await userEvent.type(addQuantity, quantity);
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Adicionado: Cabo de teste. Adicionar mais",
+      }),
+    );
+  }
+
+  it("follows a later add after Enter in an unchanged quantity field", async () => {
+    const { writes } = serveDraft([item(3)]);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.type(quantity, "{Enter}");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(writes).toHaveLength(0);
+
+    await addCableFromSearch("5");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toEqual({
+      items: [{ productCode: "P00012", quantity: 8 }],
+    });
+    expect(await screen.findAllByText("R$ 151,20")).toHaveLength(2);
+    expect(quantity).toHaveValue(8);
+  });
+
+  it("follows a later add after a quantity typed during another save returns to the saved one", async () => {
+    const { writes, releases } = serveDraft([item(3), item(2, other)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const cable = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const breaker = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00031",
+    });
+    await userEvent.clear(breaker);
+    await userEvent.type(breaker, "4{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "4{Enter}");
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "3{Enter}");
+    releases.shift()?.();
+    await screen.findAllByText("R$ 200,00");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(writes).toHaveLength(1);
+
+    await addCableFromSearch("5");
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1]).toEqual({
+      items: [
+        { productCode: "P00012", quantity: 8 },
+        { productCode: "P00031", quantity: 4 },
+      ],
+    });
+    releases.shift()?.();
+    expect(await screen.findAllByText("R$ 151,20")).toHaveLength(1);
+    expect(cable).toHaveValue(8);
+  });
+
+  it("keeps a typed quantity when the previous one is confirmed and then saves it", async () => {
+    const { writes, releases } = serveDraft([item(3)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "5{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "3{Enter}");
+
+    releases.shift()?.();
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(quantity).toHaveValue(3);
+    expect(writes[1]).toEqual({
+      items: [{ productCode: "P00012", quantity: 3 }],
+    });
+    releases.shift()?.();
+    expect(await screen.findAllByText("R$ 56,70")).toHaveLength(2);
+    expect(quantity).toHaveValue(3);
+  });
+
+  it("follows the draft after paused edits during another save end where they started", async () => {
+    const { writes, releases } = serveDraft([item(3), item(2, other)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const cable = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const breaker = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00031",
+    });
+    await userEvent.clear(breaker);
+    await userEvent.type(breaker, "4{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "4");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "3");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    releases.shift()?.();
+    await screen.findAllByText("R$ 200,00");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(writes).toHaveLength(1);
+
+    await addCableFromSearch("5");
+    await waitFor(() => expect(writes).toHaveLength(2));
+    releases.shift()?.();
+    await screen.findAllByText("R$ 151,20");
+    expect(cable).toHaveValue(8);
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "9{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(3));
+    expect(writes[2]).toEqual({
+      items: [
+        { productCode: "P00012", quantity: 9 },
+        { productCode: "P00031", quantity: 4 },
+      ],
+    });
+    releases.shift()?.();
+    expect(await screen.findAllByText("R$ 170,10")).toHaveLength(1);
+    expect(cable).toHaveValue(9);
+  });
+
+  it("keeps an invalid quantity's message on its line while another line saves", async () => {
+    const { writes } = serveDraft([item(40), item(2, other)]);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const cable = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const breaker = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00031",
+    });
+    const message = "Informe uma quantidade inteira de 1 a 9.999.";
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "0");
+    await userEvent.tab();
+    expect(cable).toHaveAccessibleDescription(message);
+    expect(cable).toHaveAttribute("aria-invalid", "true");
+
+    await userEvent.clear(breaker);
+    await userEvent.type(breaker, "4{Enter}");
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(await screen.findAllByText("R$ 200,00")).toHaveLength(1);
+    expect(cable).toHaveValue(0);
+    expect(cable).toHaveAccessibleDescription(message);
+    expect(cable).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(message)).toBeVisible();
+    expect(breaker).not.toHaveAttribute("aria-invalid");
+
+    await userEvent.clear(cable);
+    await userEvent.type(cable, "41");
+    expect(cable).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 });

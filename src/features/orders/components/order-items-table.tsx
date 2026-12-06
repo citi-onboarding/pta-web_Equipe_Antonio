@@ -1,11 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { formatCents } from "@/shared/lib/currency";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
 
-import { parseQuantity } from "../lib/order-lines";
+import { INVALID_QUANTITY_MESSAGE, parseQuantity } from "../lib/order-lines";
 import type { OrderItem } from "../types/order";
 
 /** How long a typed quantity waits before it is saved on its own. */
@@ -13,6 +13,7 @@ export const QUANTITY_SAVE_DELAY_MS = 600;
 
 function OrderItemRow({
   item,
+  wanted,
   onQuantity,
   onRemove,
   busy,
@@ -20,7 +21,9 @@ function OrderItemRow({
   failedSaves,
 }: {
   item: OrderItem;
-  onQuantity: (code: string, quantity: string) => void;
+  /** The quantity the page still has to save for this line, if any. */
+  wanted: number | undefined;
+  onQuantity: (code: string, quantity: number) => void;
   onRemove: (code: string) => void;
   /** A save is in progress: removal waits without looking unavailable. */
   busy: boolean;
@@ -30,14 +33,15 @@ function OrderItemRow({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // The text last handed over for saving and not yet confirmed.
-  const handedOver = useRef<string | null>(null);
   const seenFailures = useRef(failedSaves);
+  const [invalid, setInvalid] = useState(false);
+  const errorId = useId();
 
   // The row stays mounted so keyboard focus survives a confirmed change. The
-  // field follows the confirmed quantity unless the seller typed a newer one
-  // that is still waiting: a confirmation of 5 never overwrites a typed 7.
-  // After a refused or unconfirmed save every field returns to the draft.
+  // field follows the confirmed quantity unless the seller is typing or the
+  // page still has a different quantity to save for this line: a
+  // confirmation of 5 never overwrites a typed 7. After a refused or
+  // unconfirmed save every field returns to the draft.
   useEffect(() => {
     const field = input.current;
     if (!field) return;
@@ -45,25 +49,24 @@ function OrderItemRow({
     seenFailures.current = failedSaves;
     if (!failed) {
       if (timer.current !== undefined) return;
-      const waiting =
-        handedOver.current === null ? null : parseQuantity(handedOver.current);
-      if (waiting !== null && waiting !== item.quantity) return;
+      if (wanted !== undefined && wanted !== item.quantity) return;
     }
     clearTimeout(timer.current);
     timer.current = undefined;
-    handedOver.current = null;
     field.value = String(item.quantity);
-  }, [item.quantity, failedSaves]);
+    setInvalid(false);
+  }, [item.quantity, wanted, failedSaves]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function commit() {
     clearTimeout(timer.current);
     timer.current = undefined;
-    const value = input.current?.value ?? "";
-    if (locked || value === handedOver.current) return;
-    handedOver.current = value;
-    onQuantity(item.productCode, value);
+    if (locked) return;
+    const quantity = parseQuantity(input.current?.value ?? "");
+    // An invalid entry stays for correction with its message on this line.
+    setInvalid(quantity === null);
+    if (quantity !== null) onQuantity(item.productCode, quantity);
   }
   // A delayed save must use the draft confirmed by then, not the one shown
   // when the seller typed: the timer calls the latest commit.
@@ -102,8 +105,12 @@ function OrderItemRow({
             inputMode="numeric"
             readOnly={locked}
             defaultValue={item.quantity}
-            onChange={() => {
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={invalid ? errorId : undefined}
+            onChange={(event) => {
               if (locked) return;
+              if (parseQuantity(event.currentTarget.value) !== null)
+                setInvalid(false);
               clearTimeout(timer.current);
               timer.current = setTimeout(
                 () => latestCommit.current(),
@@ -132,12 +139,18 @@ function OrderItemRow({
           Remover item
         </Button>
       </div>
+      {invalid ? (
+        <p id={errorId} role="alert" className="text-bad">
+          {INVALID_QUANTITY_MESSAGE}
+        </p>
+      ) : null}
     </li>
   );
 }
 
 export function OrderItemsTable({
   items,
+  wantedQuantities,
   onQuantity,
   onRemove,
   busy,
@@ -145,7 +158,9 @@ export function OrderItemsTable({
   failedSaves,
 }: {
   items: OrderItem[];
-  onQuantity: (code: string, quantity: string) => void;
+  /** Quantities typed and not confirmed yet, by product code. */
+  wantedQuantities: ReadonlyMap<string, number>;
+  onQuantity: (code: string, quantity: number) => void;
   onRemove: (code: string) => void;
   busy: boolean;
   locked: boolean;
@@ -173,6 +188,7 @@ export function OrderItemsTable({
               <OrderItemRow
                 key={item.productCode}
                 item={item}
+                wanted={wantedQuantities.get(item.productCode)}
                 busy={busy}
                 locked={locked}
                 failedSaves={failedSaves}

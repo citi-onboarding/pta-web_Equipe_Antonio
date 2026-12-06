@@ -47,7 +47,7 @@ The portal SHALL let a seller start one draft from an eligible customer record a
 
 ### Requirement: Search products and edit quantities without sending prices
 
-The portal SHALL search active products by a trimmed code or description of 2 to 100 characters and show code, description, unit and table price, with the table price as the most prominent figure of each result. `Digite ao menos 2 caracteres para buscar.` SHALL appear right below the product search field, and only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters. A seller SHALL be able to add, change and remove lines. Each result's add button SHALL read `Adicionar` with the product description in its accessible name; once the product is in the confirmed draft, the button SHALL read `Adicionado ✓` in the success tone, keep offering to add more, and a status message SHALL announce `<descrição> adicionado ao pedido.` after each confirmed add, including the same product added twice in a row. A line quantity SHALL be saved on its own 600 ms after the seller stops typing, or at once when the field loses focus, without a separate update button; only the latest typed quantity of a line SHALL be kept when edits overlap a save in progress. A quantity MUST be an integer from 1 to 9,999; the same product MUST occupy one line with summed quantity; a draft MUST have at most 50 distinct lines. The browser MUST send only product codes and quantities, never price, subtotal, total or discount. The displayed line subtotals and total SHALL come from the confirmed order response and use reais formatting.
+The portal SHALL search active products by a trimmed code or description of 2 to 100 characters and show code, description, unit and table price, with the table price as the most prominent figure of each result. `Digite ao menos 2 caracteres para buscar.` SHALL appear right below the product search field, and only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters. A seller SHALL be able to add, change and remove lines. Each result's add button SHALL read `Adicionar` with the product description in its accessible name; once the product is in the confirmed draft, the button SHALL read `Adicionado ✓` in the success tone, keep offering to add more, and a status message SHALL announce `<descrição> adicionado ao pedido.` after each confirmed add, including the same product added twice in a row. A line quantity SHALL be saved on its own 600 ms after the seller stops typing, or at once when the field loses focus, without a separate update button; only the latest typed quantity of a line SHALL be kept when edits overlap a save in progress. A line's quantity field SHALL show the confirmed quantity whenever the seller is not typing in it and no different quantity typed in it is still waiting to be saved, so a later change of that line by another path, such as an add from the search, always appears in the field. An invalid line quantity SHALL keep its message under that line's field, tied to the field, until the field becomes valid or returns to the confirmed quantity, even while other lines or adds are saved. A quantity MUST be an integer from 1 to 9,999; the same product MUST occupy one line with summed quantity; a draft MUST have at most 50 distinct lines. The browser MUST send only product codes and quantities, never price, subtotal, total or discount. The displayed line subtotals and total SHALL come from the confirmed order response and use reais formatting.
 
 #### Scenario: Search and add a product
 
@@ -107,7 +107,29 @@ The portal SHALL search active products by a trimmed code or description of 2 to
 #### Scenario: An invalid quantity is not saved
 
 - **WHEN** a seller empties a line's quantity field or types 0 and pauses or leaves the field
-- **THEN** `Informe uma quantidade inteira de 1 a 9.999.` appears, the typed value stays for correction, and no replacement is sent
+- **THEN** `Informe uma quantidade inteira de 1 a 9.999.` appears under that field and describes it, the field is marked invalid, the typed value stays for correction, and no replacement is sent
+
+#### Scenario: An invalid quantity keeps its message while another line saves
+
+- **WHEN** a seller types 0 in line A, leaves the field, and then changes line B's quantity
+- **THEN** after line B's replacement is confirmed, line A still shows 0, is marked invalid and is described by `Informe uma quantidade inteira de 1 a 9.999.`
+- **AND** typing a valid quantity in line A removes the message and the invalid mark
+
+#### Scenario: An unchanged quantity follows a later add
+
+- **WHEN** a line shows the confirmed quantity 3, the seller presses Enter in its field without changing it, and then adds 5 of the same product from the search
+- **THEN** no replacement is sent for the Enter, one replacement with quantity 8 is sent for the add, and the field shows 8
+
+#### Scenario: A quantity typed back during another save follows a later add
+
+- **WHEN** a replacement for line B is pending and the seller types 4 and then 3 in line A, whose confirmed quantity is 3, either with Enter or by pausing
+- **THEN** after line B's replacement is confirmed no replacement is sent for line A, and a later add of 5 of line A's product makes its field show 8
+- **AND** a quantity typed in line A afterwards is saved as usual
+
+#### Scenario: A quantity typed back while its own save is pending is kept
+
+- **WHEN** a seller types 5 in a line whose confirmed quantity is 3, and types 3 again while the replacement for 5 is pending
+- **THEN** the field keeps showing 3 when the replacement for 5 is confirmed, and one more replacement with quantity 3 is sent
 
 #### Scenario: Each add is announced
 
@@ -372,8 +394,8 @@ The portal SHALL show items, totals, status, and ordered history. Credit is show
 
 - **WHEN** URL filters change or a route is reopened
 - **THEN** the fields and results track the URL, obsolete responses cannot replace current rows, and cached content waits for the fresh read
-- **WHEN** a user changes status or seller without applying them and then chooses a customer by search or from a row, or changes page
-- **THEN** the unapplied status and seller keep their values while the fields the user did not change follow the URL
+- **WHEN** a manager types a seller code that is not applied yet and then chooses a customer by search or from a row, or changes page
+- **THEN** the typed seller keeps its text while the other filters follow the URL, since a chosen status is applied at once
 - **WHEN** an open editor receives an order-not-draft conflict
 - **THEN** the conflict message and the order history are visible
 

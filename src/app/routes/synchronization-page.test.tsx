@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
@@ -121,7 +121,10 @@ function serveRun(body: unknown, status = 200, hold?: Promise<void>) {
   return posts;
 }
 
-afterEach(() => sessionStorage.clear());
+afterEach(() => {
+  sessionStorage.clear();
+  vi.useRealTimers();
+});
 
 describe("synchronization page", () => {
   it("lists the latest runs with kind, Recife start, result and saved records", async () => {
@@ -237,6 +240,11 @@ describe("synchronization page", () => {
       "Não foi possível sincronizar agora. Tente novamente em instantes.",
     ],
   ])("explains the answer %o (%i)", async (body, status, message) => {
+    // Noon in Recife on the day of the pause; only the clock is fixed.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-05T15:00:00Z"),
+    });
     const runReads = serveRuns();
     serveRun(body, status);
     renderSync();

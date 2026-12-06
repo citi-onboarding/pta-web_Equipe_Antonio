@@ -14,7 +14,10 @@ describe("describeFailureKind", () => {
     ["timeout", "o ERP demorou demais para responder"],
     ["invalid_payload", "o ERP enviou dados fora do formato"],
     ["lease_lost", "outra execução assumiu a rodada"],
-    ["unexpected", "erro inesperado (código unexpected)"],
+    ["unexpected", "erro inesperado no servidor"],
+    ["not_found", "o ERP não encontrou o recurso"],
+    ["invalid_request", "o ERP recusou a consulta"],
+    ["brand_new_kind", "erro inesperado (código brand_new_kind)"],
     [null, "erro inesperado"],
     ["<script>", "erro inesperado"],
     ["a".repeat(41), "erro inesperado"],
@@ -24,6 +27,9 @@ describe("describeFailureKind", () => {
     expect(describeFailureKind(kind)).toBe(text);
   });
 });
+
+// Noon in Recife on 05/12/2026.
+const now = Date.parse("2026-12-05T15:00:00Z");
 
 describe("describeRunOutcome", () => {
   it.each([
@@ -39,6 +45,27 @@ describe("describeRunOutcome", () => {
         until: Date.parse("2026-12-05T18:40:00Z"),
       } as const,
       "O ERP pediu uma pausa. Aguarde até 15:40 para sincronizar de novo.",
+      true,
+    ],
+    [
+      {
+        kind: "cooling_down",
+        until: Date.parse("2026-12-06T12:00:00Z"),
+      } as const,
+      "O ERP pediu uma pausa. Aguarde até 06/12 às 09h00 para sincronizar de novo.",
+      true,
+    ],
+    [
+      {
+        kind: "cooling_down",
+        until: Date.parse("2026-12-06T02:30:00Z"),
+      } as const,
+      "O ERP pediu uma pausa. Aguarde até 23:30 para sincronizar de novo.",
+      true,
+    ],
+    [
+      { kind: "cooling_down", until: null } as const,
+      "O ERP pediu uma pausa. Aguarde alguns minutos para sincronizar de novo.",
       true,
     ],
     [
@@ -62,7 +89,7 @@ describe("describeRunOutcome", () => {
       true,
     ],
   ])("explains %o", (outcome, text, problem) => {
-    expect(describeRunOutcome(outcome)).toEqual({ text, problem });
+    expect(describeRunOutcome(outcome, now)).toEqual({ text, problem });
   });
 });
 

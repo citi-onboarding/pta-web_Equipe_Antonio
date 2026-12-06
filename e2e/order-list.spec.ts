@@ -75,10 +75,13 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         });
         await expect(status).toBeFocused();
         await page.keyboard.press("Home");
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
-        await expect(status).toHaveValue("SENT");
+        // Each step applies at once and the field follows the URL, so the
+        // next key waits for the status just applied.
+        for (const value of ["DRAFT", "SENDING", "SENT"]) {
+          await page.keyboard.press("ArrowDown");
+          await expect(status).toHaveValue(value);
+          await expect(page).toHaveURL(new RegExp(`status=${value}`));
+        }
         // The status applies when chosen, without an apply button.
         await expect(page).toHaveURL(/customer=EX-C-9005&status=SENT/);
         await expect(status).toBeFocused();
