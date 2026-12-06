@@ -27,6 +27,7 @@ export default defineConfig({
     env: {
       VITE_API_URL: "http://localhost:3001",
       VITE_ERP_SYNC_INTERVAL_MINUTES: "60",
+      VITE_SALES_DASHBOARD_SOURCE: "example",
       VITE_ORDERS_SOURCE: "example",
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
       VITE_TRIAGE_SOURCE: "example",
