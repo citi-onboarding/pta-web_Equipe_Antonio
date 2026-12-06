@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio Ruan da Silva Barros]
 tags: [build, testing, ci, environment]
 related_adrs: [ADR-0004]
-openspec_change: openspec/changes/stabilize-portal-build-and-tests/
+openspec_change: openspec/changes/archive/2026-12-06-stabilize-portal-build-and-tests/
 ---
 
 # S2-24 A validated portal build and a stable test suite
@@ -75,9 +75,9 @@ Proof runs:
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/stabilize-portal-build-and-tests/proposal.md`
-- Design, with the measurements: `openspec/changes/stabilize-portal-build-and-tests/design.md`
-- Tasks: `openspec/changes/stabilize-portal-build-and-tests/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-06-stabilize-portal-build-and-tests/proposal.md`
+- Design, with the measurements: `openspec/changes/archive/2026-12-06-stabilize-portal-build-and-tests/design.md`
+- Tasks: `openspec/changes/archive/2026-12-06-stabilize-portal-build-and-tests/tasks.md`
 - Specifications: Not applicable (`skip_specs: true`, no spec-level behaviour changes).
 - ADR: [ADR-0004](../adr/0004-erp-sync-interval-in-the-portal-build.md). This change closes the negative consequence it records, "An empty or invalid value fails … when the portal loads, not during the build".
 
