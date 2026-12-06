@@ -506,6 +506,7 @@ describe("DashboardPage in api mode", () => {
 
   it.each([
     ["reason open", { status: 400, reason: "open" }],
+    ["reason not-covered", { status: 400, reason: "not-covered" }],
     [
       "no reason, even when the detail says the week is not covered",
       { status: 400, detail: "not_covered: the ERP does not cover this week." },
