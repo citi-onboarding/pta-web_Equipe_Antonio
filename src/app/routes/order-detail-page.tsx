@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useBlocker, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
+import { FinanceArea } from "@/features/orders/components/finance-area";
 import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
 import { LeaveWhileSavingNotice } from "@/features/orders/components/leave-while-saving-notice";
 import { OrderEditor } from "@/features/orders/components/order-editor";
@@ -26,6 +27,7 @@ import {
   orderQueryKey,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
+import { useForwardOrder } from "@/features/orders/queries/use-forward-order";
 import { useFollowedOrder } from "@/features/orders/queries/use-followed-order";
 import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
 import { useUnsavedQuantities } from "@/features/orders/queries/use-unsaved-quantities";
@@ -116,6 +118,8 @@ function OrderDraft({
   const cache = useQueryClient();
   const orderKey = orderQueryKey(source, id);
   const submission = useOrderSubmission(source, id, userId);
+  // A forward ends the blocked-send alert of this page: the order moved on.
+  const forwarding = useForwardOrder(source, id, submission.clear);
   const followUp = useFollowedOrder(source, id, submission);
   const { query } = followUp;
   const quantities = useUnsavedQuantities();
@@ -401,6 +405,9 @@ function OrderDraft({
       ) : null}
     </>
   ) : null;
+  const financeArea = (
+    <FinanceArea order={order} role={role} forwarding={forwarding} />
+  );
   // Once a send from this page takes the order out of draft, the editor gives
   // way to the detail; a refusal brings the order, and the editor, back.
   const leftBySending = submission.startedHere && order.status !== "DRAFT";
@@ -415,7 +422,12 @@ function OrderDraft({
       <OrderView
         order={order}
         sample={source.kind === "example"}
-        actions={sendArea}
+        actions={
+          <>
+            {sendArea}
+            {financeArea}
+          </>
+        }
       />
     );
   }
@@ -462,6 +474,7 @@ function OrderDraft({
         addedMessage={addedMessage}
       />
       {sendArea}
+      {financeArea}
       <OrderHistory history={order.history} />
     </>
   );
