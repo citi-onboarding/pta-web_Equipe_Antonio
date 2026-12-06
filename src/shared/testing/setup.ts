@@ -33,3 +33,20 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
     }),
   });
 }
+
+// jsdom does not scroll: its window.scrollTo only reports "not implemented"
+// and elements lack scrollIntoView. Tests spy on these no-ops.
+if (typeof window !== "undefined") {
+  Object.defineProperty(window, "scrollTo", {
+    configurable: true,
+    writable: true,
+    value: () => undefined,
+  });
+  if (typeof Element.prototype.scrollIntoView !== "function") {
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value: () => undefined,
+    });
+  }
+}

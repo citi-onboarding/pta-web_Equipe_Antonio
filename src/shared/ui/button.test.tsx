@@ -10,6 +10,8 @@ const variants = [
   ["primary", "sm"],
   ["secondary", "md"],
   ["secondary", "sm"],
+  ["success", "md"],
+  ["success", "sm"],
 ] as const;
 
 describe("Button", () => {
@@ -78,6 +80,45 @@ describe("Button", () => {
     },
   );
 
+  it.each(variants)(
+    "draws an unavailable %s button of size %s in the muted style, not its own colors",
+    (variant, size) => {
+      render(
+        <Button variant={variant} size={size} disabled>
+          + Novo pedido
+        </Button>,
+      );
+
+      const button = screen.getByRole("button");
+      expect(button).toHaveClass(
+        "bg-surface-alt",
+        "text-ink-muted",
+        "border-line",
+        "cursor-not-allowed",
+      );
+      expect(button).not.toHaveClass("bg-azul");
+      expect(button).not.toHaveClass("text-on-azul");
+      expect(button).not.toHaveClass("opacity-50");
+    },
+  );
+
+  it("keeps the primary colors on an available button", () => {
+    render(<Button>+ Novo pedido</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass("bg-azul", "text-on-azul");
+    expect(screen.getByRole("button")).not.toHaveClass("bg-surface-alt");
+  });
+
+  it("draws a done action in the success tone", () => {
+    render(<Button variant="success">Adicionado ✓</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass(
+      "border-ok",
+      "bg-ok-bg",
+      "text-ok",
+    );
+  });
+
   it("does not submit a form when an unavailable action is activated", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
@@ -91,5 +132,45 @@ describe("Button", () => {
     await user.keyboard("{Enter} ");
     await user.click(screen.getByRole("button", { name: "+ Novo pedido" }));
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("ignores clicks while busy and keeps its own look", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <Button variant="success" busy onClick={onClick}>
+        Adicionado
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Adicionado" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).not.toHaveAttribute("aria-disabled");
+    expect(button).toHaveClass("bg-ok-bg", "text-ok", "cursor-progress");
+    expect(button).not.toHaveClass("bg-surface-alt", "hover:border-ink");
+    await user.click(button);
+    button.focus();
+    await user.keyboard("{Enter} ");
+    expect(onClick).not.toHaveBeenCalled();
+
+    rerender(
+      <Button variant="success" onClick={onClick}>
+        Adicionado
+      </Button>,
+    );
+    expect(button).not.toHaveAttribute("aria-busy");
+    await user.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks unavailable when both busy and unavailable", () => {
+    render(
+      <Button busy disabled>
+        Remover item
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Remover item" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toHaveAttribute("aria-busy");
+    expect(button).toHaveClass("bg-surface-alt", "text-ink-muted");
   });
 });

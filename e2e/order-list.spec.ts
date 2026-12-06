@@ -75,26 +75,32 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         });
         await expect(status).toBeFocused();
         await page.keyboard.press("Home");
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
-        await expect(status).toHaveValue("SENT");
+        // Each step applies at once and the field follows the URL, so the
+        // next key waits for the status just applied.
+        for (const value of ["DRAFT", "SENDING", "SENT"]) {
+          await page.keyboard.press("ArrowDown");
+          await expect(status).toHaveValue(value);
+          await expect(page).toHaveURL(new RegExp(`status=${value}`));
+        }
+        // The status applies when chosen, without an apply button.
+        await expect(page).toHaveURL(/customer=EX-C-9005&status=SENT/);
+        await expect(status).toBeFocused();
+        await expect(
+          page.getByRole("button", { name: "Aplicar filtros" }),
+        ).toHaveCount(0);
 
         const seller = page.getByLabel("Vendedor", { exact: true });
-        const apply = page.getByRole("button", { name: "Aplicar filtros" });
-        await page.keyboard.press("Tab");
         if (role === "MANAGER") {
+          await page.keyboard.press("Tab");
           await expect(seller).toBeFocused();
           await page.keyboard.type("Marina Teixeira");
           await page.keyboard.press("Escape");
-          await page.keyboard.press("Tab");
+          // The seller applies after a pause.
+          await expect(page).toHaveURL(/seller=Marina\+Teixeira/);
+          await expect(seller).toBeFocused();
         } else {
           await expect(seller).toHaveCount(0);
         }
-        await expect(apply).toBeFocused();
-        await page.keyboard.press("Enter");
-        await expect(page).toHaveURL(/customer=EX-C-9005&status=SENT/);
-        await expect(apply).toBeFocused();
 
         const open = page.getByRole("link", {
           name: /Abrir pedido de Oficina Cambará/,

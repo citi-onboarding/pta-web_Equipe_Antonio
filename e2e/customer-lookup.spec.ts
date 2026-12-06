@@ -1,7 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { sessionStorageKey, startSignedIn } from "./auth-session";
+import {
+  authPassword,
+  authUsers,
+  sessionStorageKey,
+  startSignedIn,
+} from "./auth-session";
 
 const sampleNotice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
@@ -30,7 +35,9 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   const customer = page.getByRole("link", { name: "Obras Pitanga Ltda" });
   await expect(customer).toBeVisible();
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  // The search stays in the tab's history entry, never in the address.
   await expect(page).toHaveURL(/\/clientes$/);
+  expect(page.url()).not.toContain("pitanga");
   await search.focus();
   await page.keyboard.press("Tab");
   await expect(customer).toBeFocused();
@@ -57,6 +64,19 @@ test("a seller searches and opens a sample record with the keyboard", async ({
     session: Object.keys(sessionStorage),
   }));
   expect(storage).toEqual({ local: [], session: [sessionStorageKey] });
+  // The back link returns to the same search, with its results.
+  await page.getByRole("link", { name: "← Clientes" }).click();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(search).toHaveValue("pitanga");
+  await expect(customer).toBeVisible();
+  // So does the browser back button, with a clean address.
+  await customer.click();
+  await expect(page).toHaveURL(/\/clientes\/EX-C-9001$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(search).toHaveValue("pitanga");
+  await expect(customer).toBeVisible();
+  expect(page.url()).not.toContain("pitanga");
   await page.goto("/clientes/EX-C-9999");
   await expect(
     page.getByText("Você não tem acesso a este cliente."),
@@ -64,6 +84,65 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await page.goto("/clientes/C0000");
   await expect(page.getByText("Cliente não encontrado.")).toBeVisible();
   expect(customerRequests).toEqual([]);
+});
+
+test("returning from a record puts the list back where it was", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  await page.getByRole("searchbox", { name: "Buscar cliente" }).fill("quila");
+  const opened = page.getByRole("link", { name: "Ateliê Quila 15 Ltda" });
+  await opened.scrollIntoViewIfNeeded();
+  const listScroll = await page.evaluate(() => window.scrollY);
+  expect(listScroll).toBeGreaterThan(0);
+  const scrollY = () => page.evaluate(() => window.scrollY);
+
+  await opened.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Ateliê Quila 15 Ltda" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "← Clientes" }).click();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(opened).toBeFocused();
+  await expect.poll(scrollY).toBe(listScroll);
+  await expect(opened).toBeInViewport();
+
+  await opened.click();
+  await expect(page).toHaveURL(/\/clientes\/EX-C-9114$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(opened).toBeFocused();
+  await expect.poll(scrollY).toBe(listScroll);
+  await expect(opened).toBeInViewport();
+});
+
+test("the next user's back button never shows the previous user's search", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  const search = page.getByRole("searchbox", { name: "Buscar cliente" });
+  await search.fill("pitanga");
+  await page.getByRole("link", { name: "Obras Pitanga Ltda" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Obras Pitanga Ltda" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Entrar no portal" }),
+  ).toBeVisible();
+
+  await page.getByLabel("E-mail").fill(authUsers.MANAGER.email);
+  await page.getByLabel("Senha", { exact: true }).fill(authPassword);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/painel$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(search).toHaveValue("");
+  await expect(page.getByText("Obras Pitanga Ltda")).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText("pitanga");
 });
 
 test("a manager sees the seller in customer results", async ({ page }) => {

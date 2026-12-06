@@ -50,7 +50,7 @@ test("requests ERP status with the confirmed Bearer after signing in", async ({
   await page
     .getByRole("textbox", { name: "E-mail" })
     .fill(authUsers.SELLER.email);
-  await page.getByLabel("Senha").fill(authPassword);
+  await page.getByLabel("Senha", { exact: true }).fill(authPassword);
   try {
     await page.getByRole("button", { name: "Entrar" }).click();
     await loginStarted.promise;

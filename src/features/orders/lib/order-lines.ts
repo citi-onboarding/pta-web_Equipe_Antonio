@@ -11,6 +11,10 @@ function validQuantity(quantity: number): boolean {
   return Number.isInteger(quantity) && quantity >= 1 && quantity <= 9999;
 }
 
+/** Shown for a quantity that is not an integer from 1 to 9,999. */
+export const INVALID_QUANTITY_MESSAGE =
+  "Informe uma quantidade inteira de 1 a 9.999.";
+
 export function parseQuantity(text: string): number | null {
   const trimmed = text.trim();
   if (!/^\d+$/.test(trimmed)) return null;
