@@ -14,7 +14,7 @@ import { getContracts } from "../api/get-contracts";
 const apiOrigin = "http://localhost:3001";
 const contractsUrl = `${apiOrigin}/api/v1/contracts`;
 
-// Shape of `ContractList` in pta-back S2-15 (`contracts.schemas.ts`, 71b2c42).
+// Shape of `ContractList` in pta-back S2-15 (`contracts.schemas.ts`, develop 8223132).
 const contractList = {
   asOf: "2026-12-04",
   contracts: [

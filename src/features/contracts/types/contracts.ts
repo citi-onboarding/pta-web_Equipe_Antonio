@@ -2,8 +2,9 @@ import { z } from "zod";
 
 /**
  * Response of `GET /api/v1/contracts` (pta-back S2-15, `contracts.schemas.ts`
- * and `openapi.json` `ContractList` at 71b2c42, PR #25). The server computes
- * the notice deadline, the situation and the order; the portal only shows them.
+ * and `openapi.json` `ContractList` on back develop 8223132, PR #25). The
+ * server computes the notice deadline, the situation and the order; the
+ * portal only shows them.
  */
 const civilDateSchema = z.iso.date();
 

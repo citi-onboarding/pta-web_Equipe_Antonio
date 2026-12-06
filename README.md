@@ -81,7 +81,7 @@ All frontend environment values are public and embedded during `vite build`:
 
 `VITE_TRIAGE_SOURCE` accepts only `example` and `api`. Real document triage in Production needs `VITE_TRIAGE_SOURCE=api` in the Vercel project and a redeploy, with the API origin listed in `connect-src` as above.
 
-`VITE_CONTRACTS_SOURCE` accepts only `example` and `api` and defaults to `example`, because the contracts route (pta-back S2-15) reaches the API after this screen. Switch it to `api` and rebuild once that route is deployed; the API mode never falls back to samples after an error.
+`VITE_CONTRACTS_SOURCE` accepts only `example` and `api` and defaults to `example`. The contracts route (pta-back S2-15) is on back `develop` (`8223132`), but production has no contracts until the back release is live and the contracts import there prints `Imported N contracts.`. Keep `example` in production until then, then switch it to `api` and redeploy; the API mode never falls back to samples after an error.
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 

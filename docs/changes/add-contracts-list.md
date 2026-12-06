@@ -12,7 +12,7 @@ openspec_change: openspec/changes/add-contracts-list/
 
 ## Objective
 
-Let the sales manager see every supply contract with its notice deadline and the situation the server computed for it, so that each renewal decision is taken in time (PRD US-021, RN-11). The `/contratos` page showed only a title. The API route from pta-back S2-15 is not yet on back `develop`, so the screen ships with labelled sample data. The real call is ready and tested.
+Let the sales manager see every supply contract with its notice deadline and the situation the server computed for it, so that each renewal decision is taken in time (PRD US-021, RN-11). The `/contratos` page showed only a title. The API route from pta-back S2-15 is on back `develop` (`8223132`), and its schema was checked against this screen on 2026-12-06. The screen still ships with labelled sample data: The default stays `example` until the back release is live in production and the contracts import there prints `Imported N contracts.`; then set `VITE_CONTRACTS_SOURCE=api` and redeploy. The real call is ready and tested.
 
 ## Change made
 
@@ -48,14 +48,14 @@ Let the sales manager see every supply contract with its notice deadline and the
 
   `Tentar de novo` repeats the request.
 
-- In `example` mode the page shows `Dados de exemplo · os números reais entram quando o servidor estiver pronto` and sends no contracts request.
+- In `example` mode the page shows `Contratos inventados · a lista real ainda não está ligada.` and sends no contracts request.
 - Sellers, finance users and admins see the no-access page at `/contratos`, and no contracts request is sent.
 
 ## Impact
 
 - **Routes and navigation:** `/contratos` is no longer a title-only page. Access is unchanged: MANAGER only in the portal, and MANAGER only again on the server.
-- **API contract:** consumes the S2-15 contract (`contracts.schemas.ts` and `openapi.json` at pta-back `71b2c42`, PR #25) without changes. Before switching to `api`, compare the merged `openapi.json` on back `develop` with `src/features/contracts/types/contracts.ts`.
-- **Merge order:** `CONTRIBUTING.md` asks the API to merge first. This pull request should merge after pta-back PR #25.
+- **API contract:** consumes the S2-15 contract (`contracts.schemas.ts` and `openapi.json` on pta-back `develop` `8223132`, PR #25) without changes; the schema was checked field by field on 2026-12-06.
+- **Merge order:** `CONTRIBUTING.md` asks the API to merge first; pta-back PR #25 is on back `develop` (`8223132`). The default stays `example` until the back release is live in production and the contracts import there prints `Imported N contracts.`; then set `VITE_CONTRACTS_SOURCE=api` and redeploy.
 - **Environment and delivery:** a new public build setting. The image declares it as a build argument with default `example`, so a deployment without it keeps sample mode. Switching to real data takes a build argument (`VITE_CONTRACTS_SOURCE=api`) and a redeploy; rollback is setting it back to `example`.
 - **Shared code:** none changed in behaviour; `StatusChip` keeps the tones already on `develop`.
 - **OpenSpec:** the `portal-navigation` delta is a MODIFIED of the requirement now in `openspec/specs/portal-navigation/spec.md`, rewritten from the main spec after merging `develop`.
@@ -93,7 +93,7 @@ After merging `develop` `0abfcc4` (2026-12-05): conflicts in the environment fil
 
 ## Usage
 
-Build with `VITE_CONTRACTS_SOURCE=example` (the default) to show labelled samples. Once the S2-15 route is deployed, build with `VITE_CONTRACTS_SOURCE=api` and redeploy; changing a runtime variable alone does not update the browser bundle. Sign in as a manager and open `Contratos`.
+Build with `VITE_CONTRACTS_SOURCE=example` (the default) to show labelled samples. Once the back release is live in production and the contracts import there prints `Imported N contracts.`, build with `VITE_CONTRACTS_SOURCE=api` and redeploy; changing a runtime variable alone does not update the browser bundle. Sign in as a manager and open `Contratos`.
 
 ## Implementation notes
 

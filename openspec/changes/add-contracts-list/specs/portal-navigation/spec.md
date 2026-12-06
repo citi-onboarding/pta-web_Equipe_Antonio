@@ -2,14 +2,13 @@
 
 ### Requirement: Destinations without content yet display placeholder titles
 
-The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only.
+The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` is not one either: it runs and lists the ERP synchronizations (capability `erp-sync-status`).
 
 | Address               | Page title         |
 | --------------------- | ------------------ |
 | `/clientes-em-risco`  | Clientes em risco  |
 | `/fila-do-financeiro` | Fila do financeiro |
 | `/usuarios`           | Usuários           |
-| `/sincronizacao`      | Sincronização      |
 
 The orders address SHALL keep its role-dependent menu label and title.
 
