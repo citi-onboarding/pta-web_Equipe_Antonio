@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useBlocker, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
 import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
+import { LeaveWhileSavingNotice } from "@/features/orders/components/leave-while-saving-notice";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
 import { OrderView } from "@/features/orders/components/order-view";
@@ -308,6 +309,9 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
       setInputError(null);
       return;
     }
+    // Decided now, from the confirmed draft: a quantity still queued for this
+    // line from before must not be applied over it later.
+    queuedQuantities.current.delete(code);
     const confirmed = order.items.find((line) => line.productCode === code);
     if (confirmed?.quantity === quantity) {
       forgetWanted((wanted) => wanted === code);
@@ -316,11 +320,26 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
     }
     const next = setLineQuantity(currentItems(), code, quantity);
     if (!next.ok) {
+      // The refused entry stays in its field; nothing is waiting to be saved.
+      forgetWanted((wanted) => wanted === code);
       setInputError(lineError(next.reason));
       return;
     }
     if (save(next.items)) rememberWanted(code, quantity);
   }
+
+  // Leaving while a quantity is typed, queued or being saved waits for the
+  // save, or for the seller to choose; the page leaves on its own once
+  // nothing is pending.
+  const pendingEdits =
+    quantities.unsaved || wantedQuantities.size > 0 || mutation.isPending;
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      pendingEdits && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (blocker.state === "blocked" && !pendingEdits) blocker.proceed();
+  }, [blocker, pendingEdits]);
 
   if (!order) {
     return (
@@ -386,6 +405,12 @@ function OrderDraft({ id, role }: { id: string; role: PortalRole }) {
 
   return (
     <>
+      {blocker.state === "blocked" ? (
+        <LeaveWhileSavingNotice
+          onStay={() => blocker.reset()}
+          onLeave={() => blocker.proceed()}
+        />
+      ) : null}
       <OrderEditor
         order={{ ...order, credit: order.credit }}
         sample={source.kind === "example"}

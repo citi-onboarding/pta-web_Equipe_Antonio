@@ -1348,6 +1348,72 @@ describe("T04 locks before sending", () => {
   });
 });
 
+describe("leaving with a quantity not saved yet", () => {
+  const leaving = "Ainda estamos salvando o pedido.";
+
+  it("waits for the save and then leaves", async () => {
+    const api = serve();
+    const saved = gate();
+    server.use(
+      http.put(`${endpoint}/items`, async () => {
+        await saved.wait;
+        api.order = detail({
+          items: [{ ...line, quantity: 60, subtotalCents: 60 * 1890 }],
+          totalCents: 60 * 1890,
+        });
+        return HttpResponse.json(api.order);
+      }),
+    );
+    const user = fakeTime();
+    const { router } = renderOrder();
+    await findButton("Enviar ao ERP");
+    await typeQuantity(user, "60");
+    await pass(600);
+
+    await act(() => router.navigate("/pedidos"));
+
+    expect(router.state.location.pathname).toBe(`/pedidos/${id}`);
+    expect(screen.getByText(leaving)).toBeVisible();
+    await act(async () => saved.open());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/pedidos"),
+    );
+    expect(api.order.items[0]?.quantity).toBe(60);
+  });
+
+  it("lets the seller stay or leave without saving", async () => {
+    serve();
+    const user = userEvent.setup();
+    const { router } = renderOrder();
+    await findButton("Enviar ao ERP");
+    await typeQuantity(user, "0");
+
+    await act(() => router.navigate("/pedidos"));
+    expect(screen.getByText(leaving)).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Continuar no pedido" }),
+    );
+    expect(router.state.location.pathname).toBe(`/pedidos/${id}`);
+    expect(screen.queryByText(leaving)).not.toBeInTheDocument();
+
+    await act(() => router.navigate("/pedidos"));
+    await user.click(screen.getByRole("button", { name: "Sair sem salvar" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/pedidos"),
+    );
+  });
+
+  it("leaves at once with nothing to save", async () => {
+    serve();
+    const { router } = renderOrder();
+    await findButton("Enviar ao ERP");
+
+    await act(() => router.navigate("/pedidos"));
+
+    expect(router.state.location.pathname).toBe("/pedidos");
+  });
+});
+
 describe("T11 following an order that is being sent", () => {
   it.each([
     ["with its number", { erpOrderNumber: 70001 }, sentText],
