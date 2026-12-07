@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
@@ -66,10 +66,13 @@ export function OrdersPage({ role }: { role: PortalRole }) {
   // on this value and not on the filters of the last render.
   const latest = useRef(filters);
   const sent = useRef<string | null>(null);
-  useEffect(() => {
+  // Every finished navigation resets it, even one to the same address (the menu
+  // link can replace a change still on its way), and before the effects of the
+  // filters, which may apply a seller that settled in the same render.
+  useLayoutEffect(() => {
     latest.current = parseOrderListFilters(params, canFilterSeller);
     sent.current = null;
-  }, [params, canFilterSeller]);
+  }, [location, params, canFilterSeller]);
 
   function apply(change: (current: OrderListFilters) => OrderListFilters) {
     const next = change(latest.current);

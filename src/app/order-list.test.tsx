@@ -897,6 +897,27 @@ describe("filters applied on change", () => {
     expect(screen.getByLabelText("Status")).toHaveValue("SENT");
   });
 
+  it("applies a filter again after another navigation replaced it", async () => {
+    const requests = mockList();
+    const { router } = renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Status"), {
+        target: { value: "SENT" },
+      });
+      await router.navigate("/pedidos");
+    });
+    expect(router.state.location.search).toBe("");
+    expect(screen.getByLabelText("Status")).toHaveValue("");
+
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    await waitFor(() =>
+      expect(requests).toContainEqual({ status: "SENT", page: "1" }),
+    );
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
+  });
+
   it("keeps the chosen status and seller when a customer name in the table is chosen", async () => {
     const requests = mockList();
     renderPortal("MANAGER", "/pedidos");
