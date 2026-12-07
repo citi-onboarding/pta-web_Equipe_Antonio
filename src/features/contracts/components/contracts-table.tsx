@@ -66,7 +66,7 @@ export function ContractsTable({ list }: { list: ContractList }) {
               <tr
                 key={contract.number}
                 role="row"
-                className="border-line border-b max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-3 max-sm:py-4"
+                className="ui-list-item border-line border-b max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-3 max-sm:py-4"
               >
                 <td
                   role="cell"

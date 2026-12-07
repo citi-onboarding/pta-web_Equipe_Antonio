@@ -18,7 +18,7 @@ export function LoginPage() {
     return <SessionLoading />;
   }
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-8">
+    <main className="portal-enter bg-surface-alt grid min-h-dvh place-items-center px-4 py-8 sm:px-8 sm:py-12">
       <SignInForm {...signIn} />
     </main>
   );

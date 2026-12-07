@@ -49,7 +49,7 @@ export function Button({
       type={type}
       aria-disabled={disabled || undefined}
       aria-busy={(!disabled && busy) || undefined}
-      className={`font-display inline-flex items-center justify-center gap-2 rounded-md border font-bold ${sizes[size]} ${disabled ? unavailable : busy ? `${variants[variant]} cursor-progress` : `${variants[variant]} ${hovers[variant]}`} ${className}`}
+      className={`ui-interactive font-display inline-flex items-center justify-center gap-2 rounded-md border font-bold ${sizes[size]} ${disabled ? unavailable : busy ? `${variants[variant]} cursor-progress` : `${variants[variant]} ${hovers[variant]}`} ${className}`}
       onClick={(event) => {
         if (disabled || busy) {
           event.preventDefault();

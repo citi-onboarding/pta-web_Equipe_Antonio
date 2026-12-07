@@ -1,4 +1,5 @@
-import { Outlet } from "react-router-dom";
+import { useLayoutEffect, useRef } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 
 import { ErpSyncStatusBadge } from "@/features/erp-sync-status/components/erp-sync-status-badge";
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -42,9 +43,31 @@ export function AppLayout({
   signingOut,
   erpSyncClient,
 }: AppLayoutProps) {
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  const main = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+
+    // Replay the visual entry without remounting the route or moving focus.
+    const entry = main.current
+      ?.getAnimations?.()
+      .find(
+        (animation) =>
+          "animationName" in animation &&
+          animation.animationName === "portal-enter",
+      );
+    if (entry) {
+      entry.currentTime = 0;
+      entry.play();
+    }
+  }, [pathname]);
+
   return (
-    <div className="min-h-dvh">
-      <header className="border-line flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2 sm:px-6">
+    <div className="bg-surface-alt flex min-h-dvh flex-col">
+      <header className="border-line bg-surface flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <div className="md:hidden">
             <Drawer
@@ -69,17 +92,20 @@ export function AppLayout({
             type="button"
             aria-disabled={signingOut || undefined}
             onClick={signingOut ? undefined : onSignOut}
-            className="border-line-forte font-display text-ink-muted rounded-md border px-3 py-2 font-semibold"
+            className="ui-interactive border-line-forte font-display text-ink hover:bg-surface-alt min-h-11 rounded-md border px-3 py-2 font-semibold"
           >
             {signingOut ? "Saindo…" : "Sair"}
           </button>
         </div>
       </header>
-      <div className="md:grid md:min-h-[calc(100dvh-4rem)] md:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="border-line hidden border-r p-4 md:block">
+      <div className="flex-1 md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside className="border-line bg-surface hidden border-r px-3 py-6 md:block">
           <PortalMenu role={user.role} />
         </aside>
-        <main className="min-w-0 px-6 py-8 sm:px-8">
+        <main
+          ref={main}
+          className="portal-enter mx-auto w-full max-w-7xl min-w-0 px-4 pt-6 pb-12 sm:px-6 md:px-8 md:pt-8 xl:px-12"
+        >
           <Outlet context={user} />
         </main>
       </div>

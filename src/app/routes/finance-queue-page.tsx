@@ -33,9 +33,13 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
   }, [outcome]);
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-6">
       <PageHeading title={navigation.financeQueue.label} />
-      <div ref={result} tabIndex={-1} className="grid min-w-0 gap-3">
+      <div
+        ref={result}
+        tabIndex={-1}
+        className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4 empty:hidden sm:p-6"
+      >
         {outcome ? <FinanceResultNotice outcome={outcome} /> : null}
       </div>
       {queue.isError ? (
@@ -46,7 +50,9 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
           </Button>
         </div>
       ) : orders === undefined ? (
-        <p role="status">Carregando a fila…</p>
+        <p role="status" className="ui-loading-status text-ink-muted">
+          Carregando a fila…
+        </p>
       ) : (
         <>
           <Button

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 export function NotFoundPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-16">
+    <main className="portal-enter mx-auto flex min-h-dvh max-w-2xl flex-col items-start justify-center px-6 py-12 sm:px-8">
       <p className="text-azul text-sm font-semibold">404</p>
       <h1 className="font-display text-ink mt-3 text-4xl font-semibold">
         Página não encontrada

@@ -90,7 +90,7 @@ export function FinanceQueueTable({
           <tr
             key={order.id}
             role="row"
-            className="border-line grid grid-cols-2 gap-3 rounded-md border p-3 align-top lg:table-row lg:rounded-none lg:border-0 lg:border-b lg:p-0"
+            className="ui-list-item border-line bg-surface grid grid-cols-2 gap-3 rounded-md border p-3 align-top lg:table-row lg:rounded-none lg:border-0 lg:border-b lg:p-0"
           >
             <Cell label="Cliente" wide>
               <span className="block min-w-0 font-semibold break-words">

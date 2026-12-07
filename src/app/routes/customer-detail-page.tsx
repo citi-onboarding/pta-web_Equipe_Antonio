@@ -100,8 +100,12 @@ export function CustomerDetailPage({
       {record ? (
         <>
           <CustomerRecordHeader customer={record} />
-          <CreditLimitBox customer={record} />
-          <OverdueReceivables customer={record} />
+          <div className="grid min-w-0 items-start gap-4 xl:grid-cols-3">
+            <CreditLimitBox customer={record} />
+            <div className="min-w-0 xl:col-span-2">
+              <OverdueReceivables customer={record} />
+            </div>
+          </div>
           <NewOrderBlock
             customer={record}
             canCreate={role === "SELLER"}

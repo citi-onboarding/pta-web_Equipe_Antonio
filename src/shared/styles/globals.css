@@ -20,6 +20,7 @@
   --warn-bg: #fbefcf;
   --bad: #a3202a;
   --bad-bg: #fbe1e3;
+  --dur-ui: 200ms;
   color-scheme: light;
 }
 
@@ -90,4 +91,67 @@ body {
 :focus-visible {
   outline: 2px solid var(--azul);
   outline-offset: 2px;
+}
+
+/* Keep the loading mark visible even when animation is disabled. */
+.ui-pending-indicator,
+.ui-loading-status::before {
+  display: inline-block;
+  inline-size: calc(var(--spacing) * 3);
+  block-size: calc(var(--spacing) * 3);
+  flex: none;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+.ui-loading-status {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+.ui-loading-status::before {
+  content: "";
+}
+
+.ui-interactive:active:not([aria-disabled="true"], [aria-busy="true"]) {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portal-enter {
+    animation: portal-enter var(--dur-ui) ease-out both;
+  }
+
+  .ui-list-item {
+    animation: portal-enter var(--dur-ui) ease-out;
+  }
+
+  /* A press leaves the hit target fixed and changes no foreground color. */
+  .ui-interactive {
+    transition: box-shadow var(--dur-ui) ease-out;
+  }
+
+  .ui-pending-indicator,
+  .ui-loading-status::before {
+    animation: portal-loading calc(var(--dur-ui) * 4) linear infinite;
+  }
+}
+
+/* Animate the edge of the surface without shifting text, focus or scroll. */
+@keyframes portal-enter {
+  from {
+    box-shadow: inset 0 2px var(--line-forte);
+  }
+
+  to {
+    box-shadow: none;
+  }
+}
+
+@keyframes portal-loading {
+  to {
+    transform: rotate(1turn);
+  }
 }

@@ -82,7 +82,7 @@ export function OrderDetailPage({
   const validId = orderSchema.shape.id.safeParse(id).success;
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-6">
       <Link
         className="text-azul w-fit font-semibold underline underline-offset-4"
         to={{
@@ -376,7 +376,9 @@ function OrderDraft({
             ) : null}
           </div>
         ) : (
-          <p role="status">Carregando pedido…</p>
+          <p role="status" className="ui-loading-status text-ink-muted">
+            Carregando pedido…
+          </p>
         )}
       </div>
     );

@@ -249,45 +249,60 @@ test("shows a distinct focused 429 error", async ({ page }) => {
   await expect(page.getByText("private rate-limit detail")).toHaveCount(0);
 });
 
-for (const width of [390, 1280]) {
-  test(`keeps focus and pending state before successful sign-in at ${width} px`, async ({
-    page,
-  }, testInfo) => {
-    await installAuthApi(page);
-    await page.setViewportSize({ width, height: 844 });
-    let release: () => void = () => undefined;
-    const pending = new Promise<void>((resolve) => {
-      release = () => resolve();
-    });
-    await page.route("**/api/v1/auth/login", async (route) => {
-      await pending;
-      await fulfillApi(route, 200, {
-        token: tokenFor("MANAGER"),
-        user: authUsers.MANAGER,
+for (const { width, colorScheme } of [
+  { width: 390, colorScheme: "light" },
+  { width: 1280, colorScheme: "dark" },
+] as const) {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`keeps focus and pending state before successful sign-in at ${width} px in ${colorScheme} with ${reducedMotion}`, async ({
+      page,
+    }, testInfo) => {
+      await installAuthApi(page);
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme, reducedMotion });
+      let release: () => void = () => undefined;
+      const pending = new Promise<void>((resolve) => {
+        release = () => resolve();
       });
-    });
-    await page.goto("/entrar");
-    await fillSignIn(page, authUsers.MANAGER.email);
-    const button = page.getByRole("button", { name: "Entrar" });
-    await button.focus();
-    const click = button.click();
-    try {
-      const pendingButton = page.getByRole("button", { name: "Entrando…" });
-      await expect(pendingButton).toBeVisible();
-      await expect(pendingButton).toHaveAttribute("aria-disabled", "true");
-      await expect(pendingButton).toBeFocused();
+      await page.route("**/api/v1/auth/login", async (route) => {
+        await pending;
+        await fulfillApi(route, 200, {
+          token: tokenFor("MANAGER"),
+          user: authUsers.MANAGER,
+        });
+      });
+      await page.goto("/entrar");
+      await fillSignIn(page, authUsers.MANAGER.email);
+      const button = page.getByRole("button", { name: "Entrar" });
+      await button.focus();
+      const click = button.click();
+      try {
+        const pendingButton = page.getByRole("button", { name: "Entrando…" });
+        await expect(pendingButton).toBeVisible();
+        await expect(pendingButton).toHaveAttribute("aria-disabled", "true");
+        await expect(pendingButton).toBeFocused();
+        const loadingMoves = await pendingButton.evaluate((element) =>
+          element
+            .getAnimations({ subtree: true })
+            .some((animation) => animation.playState === "running"),
+        );
+        expect
+          .soft(loadingMoves, "pending feedback animation")
+          .toBe(reducedMotion === "no-preference");
+        await expectNoHorizontalOverflow(page);
+        await expectAccessible(page);
+        await page.screenshot({
+          path: testInfo.outputPath(`pending-${width}-${reducedMotion}.png`),
+        });
+      } finally {
+        release();
+      }
+      await click;
+      await expect(page).toHaveURL(/\/painel$/);
+      await expect(page.getByRole("heading", { name: "Painel" })).toBeVisible();
       await expectNoHorizontalOverflow(page);
-      await page.screenshot({
-        path: testInfo.outputPath(`pending-${width}.png`),
-      });
-    } finally {
-      release();
-    }
-    await click;
-    await expect(page).toHaveURL(/\/painel$/);
-    await expect(page.getByRole("heading", { name: "Painel" })).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-  });
+    });
+  }
 }
 
 for (const width of [390, 1280]) {

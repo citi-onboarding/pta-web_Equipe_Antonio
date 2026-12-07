@@ -145,13 +145,18 @@ export function SignInForm({
       aria-labelledby={headingId}
       noValidate
       onSubmit={handleSubmit}
-      className="border-line bg-surface-raised text-ink mx-auto flex w-full max-w-sm flex-col gap-4 rounded-lg border p-6"
+      className="border-line bg-surface text-ink mx-auto flex w-full max-w-md flex-col gap-4 rounded-lg border p-6 sm:p-8"
     >
-      <Logo className="h-auto w-full" />
-      <h1 id={headingId} className="font-display text-2xl font-bold">
-        Entrar no portal
-      </h1>
-      <p>Use o e-mail e a senha da DistriLux.</p>
+      <Logo className="mx-auto mb-2 h-auto w-full max-w-2xs" />
+      <div className="border-line grid gap-2 border-b pb-4">
+        <h1
+          id={headingId}
+          className="font-display text-3xl font-extrabold sm:text-4xl"
+        >
+          Entrar no portal
+        </h1>
+        <p className="text-ink-muted">Use o e-mail e a senha da DistriLux.</p>
+      </div>
 
       {message ? (
         <p
@@ -201,7 +206,7 @@ export function SignInForm({
             aria-pressed={showPassword}
             aria-controls={`${id}-password`}
             onClick={() => setShowPassword((shown) => !shown)}
-            className="text-ink-muted hover:text-ink hover:bg-surface-alt absolute inset-y-1 right-1 inline-flex w-11 items-center justify-center rounded-md"
+            className="ui-interactive text-ink-muted hover:text-ink hover:bg-surface-alt absolute inset-y-1 right-1 inline-flex w-11 items-center justify-center rounded-md"
           >
             <EyeIcon crossed={showPassword} />
           </button>
@@ -210,10 +215,18 @@ export function SignInForm({
 
       <button
         type="submit"
-        aria-disabled={pending ? true : undefined}
-        className="border-azul bg-azul font-display text-on-azul hover:bg-azul-hover h-12 rounded-md border px-4 font-bold"
+        aria-disabled={pending || undefined}
+        aria-busy={pending || undefined}
+        className="ui-interactive border-azul bg-azul font-display text-on-azul hover:bg-azul-hover mt-2 flex h-12 items-center justify-center gap-2 rounded-md border px-4 font-bold"
       >
-        {pending ? "Entrando…" : "Entrar"}
+        {pending ? (
+          <>
+            <span aria-hidden="true" className="ui-pending-indicator" />
+            Entrando…
+          </>
+        ) : (
+          "Entrar"
+        )}
       </button>
     </form>
   );

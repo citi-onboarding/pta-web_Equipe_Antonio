@@ -59,7 +59,7 @@ export function OrdersTable({
               <tr
                 key={order.id}
                 role="row"
-                className="border-line grid grid-cols-2 gap-3 rounded-md border p-3 align-top lg:table-row lg:rounded-none lg:border-0 lg:border-b lg:p-0"
+                className="ui-list-item border-line bg-surface grid grid-cols-2 gap-3 rounded-md border p-3 align-top lg:table-row lg:rounded-none lg:border-0 lg:border-b lg:p-0"
               >
                 <td role="cell" className={`col-span-2 ${cellClass}`}>
                   <button

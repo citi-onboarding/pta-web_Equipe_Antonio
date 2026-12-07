@@ -32,7 +32,9 @@ export function SyncRunsList({
           </Button>
         </div>
       ) : loading || runs === undefined ? (
-        <p role="status">Carregando…</p>
+        <p role="status" className="ui-loading-status text-ink-muted">
+          Carregando…
+        </p>
       ) : runs.length === 0 ? (
         <p>Nenhuma execução registrada.</p>
       ) : (
@@ -42,7 +44,7 @@ export function SyncRunsList({
             return (
               <li
                 key={run.id}
-                className="border-line flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                className="ui-list-item border-line bg-surface flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-md border p-4"
               >
                 <div className="grid min-w-0 gap-1">
                   <p className="font-semibold">{runKindLabels[run.kind]}</p>

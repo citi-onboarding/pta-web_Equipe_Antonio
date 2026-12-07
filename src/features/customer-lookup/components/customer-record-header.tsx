@@ -10,9 +10,9 @@ export function CustomerRecordHeader({
 }) {
   const status = customerStatusPresentation[customer.status];
   return (
-    <header className="grid min-w-0 gap-4">
+    <header className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4 sm:p-6">
       <div className="grid min-w-0 justify-items-start gap-3">
-        <h1 className="font-display text-3xl font-semibold tracking-tight break-words">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight break-words sm:text-4xl">
           {customer.companyName}
         </h1>
         <div className="flex flex-wrap items-center gap-2">

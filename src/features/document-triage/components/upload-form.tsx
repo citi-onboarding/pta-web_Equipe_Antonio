@@ -36,7 +36,11 @@ export function UploadForm({
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
+    <form
+      noValidate
+      onSubmit={submit}
+      className="border-line bg-surface-raised flex min-w-0 flex-col gap-4 rounded-lg border p-4 sm:p-6"
+    >
       <div className="flex flex-col gap-2">
         <label
           htmlFor={`${id}-file`}

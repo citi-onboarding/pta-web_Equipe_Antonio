@@ -239,7 +239,7 @@ export function CustomersPage({
           ? "Mostrando só a sua carteira."
           : "Clientes de todas as carteiras."}
       </p>
-      <div className="grid gap-4">
+      <div className="border-line bg-surface-raised grid min-w-0 gap-3 rounded-lg border p-4 sm:p-6">
         <label
           htmlFor="customer-search"
           className="font-display text-ink-muted font-semibold"

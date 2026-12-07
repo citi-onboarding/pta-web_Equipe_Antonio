@@ -33,7 +33,7 @@ function TriageItem({
   triage: DocumentTriageSummary;
 }) {
   return (
-    <li className="border-line grid min-w-0 gap-2 border-t pt-4 break-words">
+    <li className="ui-list-item border-line bg-surface grid min-w-0 gap-2 rounded-md border p-4 break-words">
       <p className="font-semibold">{triage.fileName}</p>
       <div className="text-ink-muted flex flex-wrap items-center gap-3 text-sm">
         <span className="tabular-nums">

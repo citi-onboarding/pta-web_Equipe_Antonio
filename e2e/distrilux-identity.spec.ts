@@ -25,6 +25,18 @@ const visualRoutes = [
     heading: "Clientes em atraso",
   },
   { path: "/painel", role: "MANAGER", heading: "Painel" },
+  { path: "/clientes-em-risco", role: "MANAGER", heading: "Clientes em risco" },
+  {
+    path: "/clientes/EX-C-9001",
+    role: "MANAGER",
+    heading: "Obras Pitanga Ltda",
+  },
+  { path: "/clientes", role: "MANAGER", heading: "Clientes" },
+  { path: "/pedidos", role: "MANAGER", heading: "Pedidos" },
+  { path: "/triagem", role: "MANAGER", heading: "Triagem" },
+  { path: "/painel", role: "FINANCE", heading: "Painel" },
+  { path: "/clientes", role: "FINANCE", heading: "Clientes" },
+  { path: "/pedidos", role: "FINANCE", heading: "Pedidos" },
   { path: "/contratos", role: "MANAGER", heading: "Contratos" },
   {
     path: "/fila-do-financeiro",
@@ -39,6 +51,11 @@ const visualRoutes = [
   },
   { path: "/sincronizacao", role: "ADMIN", heading: "Sincronização" },
 ] as const;
+
+const protectedRoutes = new Map(
+  visualRoutes.map(({ path, heading }) => [path, heading]),
+);
+const accessDeniedHeading = "Você não tem acesso a esta página";
 
 const roleRoutes = [
   {
@@ -79,7 +96,7 @@ const specialVisualRoutes = [
   {
     path: "/painel",
     role: "SELLER",
-    heading: "Você não tem acesso a esta página",
+    heading: accessDeniedHeading,
   },
 ] as const;
 
@@ -111,27 +128,21 @@ for (const { role, allowed } of roleRoutes) {
   test(`${role} keeps access to the same routes`, async ({ page }) => {
     await startSignedIn(page, role);
 
-    for (const { path, heading } of visualRoutes) {
+    for (const [path, defaultHeading] of protectedRoutes) {
       await page.goto(path);
-      const expectedHeading =
-        path === "/pedidos" && role !== "SELLER" ? "Pedidos" : heading;
-      if (
-        (allowed as readonly string[]).some(
-          (allowedPath) =>
-            path === allowedPath || path.startsWith(`${allowedPath}/`),
-        )
-      ) {
-        await expect(
-          page.getByRole("heading", { level: 1, name: expectedHeading }),
-        ).toBeVisible();
-      } else {
-        await expect(
-          page.getByRole("heading", {
-            level: 1,
-            name: "Você não tem acesso a esta página",
-          }),
-        ).toBeVisible();
-      }
+      const canOpen = allowed.some(
+        (allowedPath) =>
+          path === allowedPath || path.startsWith(`${allowedPath}/`),
+      );
+      const roleHeading = visualRoutes.find(
+        (route) => route.path === path && route.role === role,
+      )?.heading;
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: canOpen ? (roleHeading ?? defaultHeading) : accessDeniedHeading,
+        }),
+      ).toBeVisible();
     }
   });
 }
@@ -141,7 +152,7 @@ test("every protected route redirects a signed-out visitor", async ({
 }) => {
   await installAuthApi(page);
 
-  for (const path of ["/", ...visualRoutes.map((route) => route.path)]) {
+  for (const path of ["/", ...protectedRoutes.keys()]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/entrar$/);
     await expect(
@@ -223,7 +234,7 @@ for (const width of [390, 1280] as const) {
 for (const { path, role, heading } of visualRoutes) {
   for (const width of [390, 1280] as const) {
     for (const colorScheme of ["light", "dark"] as const) {
-      test(`${path} renders accessibly at ${width} px in ${colorScheme}`, async ({
+      test(`${role} ${path} renders accessibly at ${width} px in ${colorScheme}`, async ({
         page,
       }, testInfo) => {
         await startSignedIn(page, role);
@@ -312,3 +323,75 @@ test("paints customer results with the card surface and blue links", async ({
     page.getByRole("main").getByRole("link", { name: "← Clientes" }),
   ).toHaveCSS("color", "rgb(10, 79, 214)");
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`portal entry, results and controls respect ${reducedMotion}`, async ({
+    page,
+  }) => {
+    const expectMotion = reducedMotion === "no-preference";
+    await startSignedIn(page, "SELLER");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({
+      reducedMotion,
+      colorScheme: expectMotion ? "light" : "dark",
+    });
+    await page.goto("/clientes");
+
+    const main = page.getByRole("main");
+    const search = main.getByRole("searchbox", { name: "Buscar cliente" });
+    await expect(search).toBeVisible();
+    const entryAnimation = await main.evaluate(
+      (element) => getComputedStyle(element).animationName,
+    );
+    expect
+      .soft(entryAnimation !== "none", "screen entry animation")
+      .toBe(expectMotion);
+
+    const current = page.getByRole("link", { name: "Clientes", exact: true });
+    await expect(current).toHaveAttribute("aria-current", "page");
+    await search.fill("Pitanga");
+    const result = main.getByRole("region", { name: "Obras Pitanga Ltda" });
+    await expect(result).toBeVisible();
+    const listAnimation = await result.evaluate(
+      (element) => getComputedStyle(element).animationName,
+    );
+    expect
+      .soft(listAnimation !== "none", "result entry animation")
+      .toBe(expectMotion);
+
+    const signOut = page.getByRole("button", { name: "Sair", exact: true });
+    await signOut.focus();
+    await expect(signOut).toBeFocused();
+    await expect(signOut).toHaveCSS("outline-style", "solid");
+    const hasButtonTransition = await signOut.evaluate((element) => {
+      const { transitionDuration, transitionProperty } =
+        getComputedStyle(element);
+      return (
+        transitionProperty !== "none" &&
+        transitionDuration
+          .split(",")
+          .some((duration) => Number.parseFloat(duration) > 0)
+      );
+    });
+    expect(hasButtonTransition, "button interaction transition").toBe(
+      expectMotion,
+    );
+
+    await expectVisualContract(page, expectMotion ? "light" : "dark");
+
+    // Completing the visual press must not move the button off the pointer.
+    const bounds = await signOut.boundingBox();
+    expect(bounds).not.toBeNull();
+    const { x, y, width } = bounds!;
+    await page.mouse.move(x + width / 2, y + 0.5);
+    await page.mouse.down();
+    await signOut.evaluate(async (element) => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+      for (const animation of element.getAnimations()) animation.finish();
+    });
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/entrar$/);
+  });
+}

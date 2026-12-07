@@ -30,7 +30,7 @@ export function CustomerResultsList({
           <section
             key={customer.code}
             aria-label={customer.companyName}
-            className="border-line bg-surface-raised min-w-0 rounded-lg border p-6"
+            className="ui-list-item border-line bg-surface-raised focus-within:border-azul hover:border-line-forte min-w-0 rounded-lg border p-4 sm:p-6"
           >
             <h2 className="font-display mb-3 text-lg font-semibold break-words">
               <Link

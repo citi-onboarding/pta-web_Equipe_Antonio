@@ -2,7 +2,7 @@ import { Button } from "@/shared/ui/button";
 
 export function TriageLoadingState() {
   return (
-    <p role="status" className="text-ink-muted">
+    <p role="status" className="ui-loading-status text-ink-muted">
       Carregando…
     </p>
   );

@@ -339,6 +339,7 @@ describe("sign-in page", () => {
         "aria-disabled",
         "true",
       );
+      expect(button).toHaveAttribute("aria-busy", "true");
       expect(button).toHaveFocus();
     } finally {
       response.release();

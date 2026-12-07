@@ -113,7 +113,7 @@ export function OrdersPage({ role }: { role: PortalRole }) {
   );
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-6">
       <PageHeading title={navigationLabel(navigation.orders, role)} />
       {source.kind === "example" ? (
         <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
@@ -148,7 +148,7 @@ export function OrdersPage({ role }: { role: PortalRole }) {
         aria-label="Resultados de pedidos"
         tabIndex={-1}
         ref={resultsRef}
-        className="grid min-w-0 gap-4"
+        className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4 sm:p-6"
       >
         {query.isError ? (
           <div role="alert" className="grid justify-items-start gap-3">
@@ -164,7 +164,9 @@ export function OrdersPage({ role }: { role: PortalRole }) {
             )}
           </div>
         ) : !list ? (
-          <p role="status">Carregando pedidos…</p>
+          <p role="status" className="ui-loading-status text-ink-muted">
+            Carregando pedidos…
+          </p>
         ) : list.orders.length > 0 ? (
           <>
             <OrdersTable

@@ -20,7 +20,7 @@ export function SampleDataNotice() {
 
 export function LoadingState() {
   return (
-    <p role="status" className="text-ink-muted">
+    <p role="status" className="ui-loading-status text-ink-muted">
       Carregando…
     </p>
   );

@@ -12,7 +12,7 @@ export function RouteErrorPage() {
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-16">
+    <main className="portal-enter mx-auto flex min-h-dvh max-w-2xl flex-col items-start justify-center px-6 py-12 sm:px-8">
       <h1 className="font-display text-ink text-4xl font-semibold">
         Não foi possível abrir esta página
       </h1>
