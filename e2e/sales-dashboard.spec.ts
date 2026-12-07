@@ -50,7 +50,7 @@ async function expectLinkedTabs(page: Page, selected: string) {
     }),
   );
   expect(relationships).toEqual(
-    ["Semana", "Clientes em atraso"].map((label) => ({
+    ["Semana", "Clientes em atraso", "Evolução mensal"].map((label) => ({
       label,
       linked: true,
       hidden: label !== selected,
@@ -177,6 +177,81 @@ test("a manager who types the seller's overdue address sees the no-access page",
 
 for (const width of [390, 1280] as const) {
   for (const colorScheme of ["light", "dark"] as const) {
+    test(`keeps the monthly dashboard accessible at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "MANAGER");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.clock.setFixedTime(Date.UTC(2026, 11, 6, 15));
+      await page.goto("/painel");
+
+      await page.getByRole("tab", { name: "Semana" }).focus();
+      await page.keyboard.press("End");
+      await expect(
+        page.getByRole("tab", { name: "Evolução mensal" }),
+      ).toBeFocused();
+      await expectLinkedTabs(page, "Evolução mensal");
+      const panel = page.getByRole("tabpanel", { name: "Evolução mensal" });
+      const months = panel.getByRole("group", { name: "Meses do gráfico" });
+      const december = months.getByRole("button", {
+        name: /^dez\/2026, parcial,/,
+      });
+      const march = months.getByRole("button", { name: /^mar\/2026,/ });
+      await expect(months.getByRole("button")).toHaveCount(24);
+      // Bring the chart into the page viewport without moving its horizontal scrollport.
+      await panel.evaluate((element) => {
+        window.scrollTo({
+          top: element.getBoundingClientRect().top + window.scrollY,
+        });
+      });
+      await expect(december).toBeInViewport({ ratio: 0.9 });
+      expect(
+        await december.evaluate(
+          (element) => element.getBoundingClientRect().width,
+        ),
+      ).toBeGreaterThanOrEqual(24);
+      await expectNoHorizontalScroll(page);
+      await expect(page.getByText(notice)).toBeVisible();
+
+      await page.keyboard.press("Tab");
+      await expect(panel).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(december).toBeFocused();
+      await page.keyboard.press("Home");
+      const january = months.getByRole("button", { name: /^jan\/2025,/ });
+      await expect(january).toBeFocused();
+      await expect(january).toBeInViewport({ ratio: 0.9 });
+      await page.keyboard.press("End");
+      await expect(december).toBeFocused();
+      for (let index = 0; index < 9; index += 1) {
+        await page.keyboard.press("ArrowLeft");
+      }
+      await expect(march).toBeFocused();
+      await expect(march).toBeInViewport({ ratio: 0.9 });
+      await page.keyboard.press("Enter");
+
+      await expect(
+        panel.getByRole("heading", { name: /^mar\/2026: R\$/ }),
+      ).toBeVisible();
+      await expect(
+        panel.getByRole("region", { name: "Por vendedor" }),
+      ).toContainText("Lívia Prado");
+      await expect(
+        panel.getByRole("region", { name: "Por categoria de produto" }),
+      ).toContainText("Cabos");
+      await expect(march).toHaveAttribute("aria-pressed", "true");
+      await expect(march).toBeFocused();
+      await expect(march).toHaveCSS("outline-offset", "-2px");
+      await expectAccessible(page);
+      await expectNoHorizontalScroll(page);
+      await capture(
+        page,
+        testInfo,
+        `dashboard-monthly-${width}-${colorScheme}.png`,
+      );
+    });
+
     test(`keeps the dashboard accessible at ${width} px in ${colorScheme}`, async ({
       page,
     }, testInfo) => {
@@ -239,3 +314,23 @@ for (const width of [390, 1280] as const) {
     });
   }
 }
+
+test("opens the monthly dashboard for finance", async ({ page }) => {
+  await startSignedIn(page, "FINANCE");
+  await page.clock.setFixedTime(Date.UTC(2026, 11, 6, 15));
+  await page.goto("/painel");
+  await page.getByRole("tab", { name: "Evolução mensal" }).click();
+
+  await expectLinkedTabs(page, "Evolução mensal");
+  const panel = page.getByRole("tabpanel", { name: "Evolução mensal" });
+  await expect(
+    panel.getByRole("img", { name: /faturamento mensal/i }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: /^nov\/2026,/ }).click();
+  await expect(
+    panel.getByText(
+      "Categoria disponível só até set/2026: os itens dos pedidos do ERP ainda não são copiados",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(notice)).toBeVisible();
+});

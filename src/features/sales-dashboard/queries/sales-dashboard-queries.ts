@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 
 import type { CivilDate } from "@/shared/lib/civil-date";
 
@@ -6,7 +6,7 @@ import type {
   OverduePortfolio,
   SalesDashboardSource,
 } from "../api/sales-dashboard-source";
-import { isWeekNotCovered } from "../lib/week-coverage";
+import { isNotCovered, isWeekNotCovered } from "../lib/week-coverage";
 
 /** A week without data is a fixed answer: asking again cannot change it. */
 function retryWeeklyRevenue(failureCount: number, error: Error) {
@@ -41,5 +41,24 @@ export function overdueCustomersQueryOptions(
   return queryOptions({
     queryKey: ["sales-dashboard", source.kind, "overdue-customers", portfolio],
     queryFn: () => source.getOverdueCustomers(portfolio),
+  });
+}
+
+export function monthlyRevenueQueryOptions(source: SalesDashboardSource) {
+  return queryOptions({
+    queryKey: ["sales-dashboard", source.kind, "monthly-revenue"],
+    queryFn: () => source.getMonthlyRevenue(),
+  });
+}
+
+export function monthDetailQueryOptions(
+  source: SalesDashboardSource,
+  month: string | undefined,
+) {
+  return queryOptions({
+    queryKey: ["sales-dashboard", source.kind, "month-detail", month],
+    queryFn:
+      month === undefined ? skipToken : () => source.getMonthDetail(month),
+    retry: (failureCount, error) => failureCount < 1 && !isNotCovered(error),
   });
 }

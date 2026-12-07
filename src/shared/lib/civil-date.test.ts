@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addDays,
   formatCivilDate,
+  formatYearMonth,
   lastClosedWeekStart,
   todayInRecife,
 } from "./civil-date";
@@ -22,6 +23,31 @@ describe("formatCivilDate", () => {
   it("rejects values that are not civil dates", () => {
     expect(() => formatCivilDate("2026-10-24T00:00:00")).toThrow(TypeError);
     expect(() => formatCivilDate("2026-02-30")).toThrow(RangeError);
+  });
+});
+
+describe("formatYearMonth", () => {
+  it("formats each calendar month with the Brazilian Portuguese abbreviation", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+
+    const months = Array.from({ length: 12 }, (_, index) =>
+      formatYearMonth(`2026-${String(index + 1).padStart(2, "0")}`),
+    );
+    expect(months).toEqual([
+      "jan/2026",
+      "fev/2026",
+      "mar/2026",
+      "abr/2026",
+      "mai/2026",
+      "jun/2026",
+      "jul/2026",
+      "ago/2026",
+      "set/2026",
+      "out/2026",
+      "nov/2026",
+      "dez/2026",
+    ]);
+    expect(formatYearMonth("2027-01")).toBe("jan/2027");
   });
 });
 

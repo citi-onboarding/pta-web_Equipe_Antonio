@@ -26,6 +26,7 @@ import {
 import { server } from "@/shared/testing/msw/server";
 
 import { portalRoutes } from "./router";
+import { endRejectedSession } from "./session/end-rejected-session";
 import { PortalClientsContext } from "./session/portal-clients";
 
 const dashboardSource = vi.hoisted(() => ({
@@ -176,14 +177,16 @@ function renderPortal(
     ...user,
   });
   writeSessionToken(tokenFor(user));
+  const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
   const clients = {
     publicClient: createApiClient({ baseUrl: apiOrigin }),
     protectedClient: createApiClient({
       baseUrl: apiOrigin,
       getAuthHeaders: sessionAuthHeaders,
+      onUnauthorized: () =>
+        endRejectedSession({ queryClient, navigate: router.navigate }),
     }),
   };
-  const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={queryClient}>
       <PortalClientsContext.Provider value={clients}>
@@ -1206,7 +1209,7 @@ describe("application router", () => {
     ).toHaveAttribute("href", "/");
   });
 
-  it("shows the two dashboard tabs to a finance user", async () => {
+  it("shows the dashboard tabs to a finance user", async () => {
     renderPortal(cases[2], "/painel");
 
     expect(
@@ -1216,10 +1219,81 @@ describe("application router", () => {
       screen.getByRole("tab", { name: "Clientes em atraso" }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("tab", { name: "Evolução mensal" }),
+    ).toBeInTheDocument();
+    expect(
       within(
         await screen.findByRole("region", { name: "Faturamento da semana" }),
       ).getByText(/^R\$ /),
     ).toBeInTheDocument();
+  });
+
+  it("ends a rejected monthly detail session and erases its loaded figures", async () => {
+    dashboardSource.kind = "api";
+    const monthlyUrl = `${apiOrigin}/api/v1/sales-dashboard/monthly-revenue`;
+    const detailAuthorizations: (string | null)[] = [];
+    server.use(
+      http.get(`${apiOrigin}/api/v1/sales-dashboard/weekly-revenue`, () =>
+        HttpResponse.json({
+          week: { start: "2026-11-23", end: "2026-11-29" },
+          previousWeek: { start: "2026-11-16", end: "2026-11-22" },
+          totalCents: 10_000,
+          previousTotalCents: 0,
+          bySeller: [],
+          byState: [],
+        }),
+      ),
+      http.get(overdueUrl, () =>
+        HttpResponse.json({ asOf: "2026-11-29", customers: [] }),
+      ),
+      http.get(monthlyUrl, () =>
+        HttpResponse.json({
+          currentMonth: "2025-01",
+          currentMonthPartial: true,
+          coverageStart: "2025-01-01",
+          historyPending: null,
+          months: [
+            {
+              month: "2025-01",
+              totalCents: 12_345_678,
+              previousYearCents: null,
+            },
+          ],
+        }),
+      ),
+      http.get(`${monthlyUrl}/2025-01`, ({ request }) => {
+        detailAuthorizations.push(request.headers.get("Authorization"));
+        return HttpResponse.json({ status: 401 }, { status: 401 });
+      }),
+    );
+    const queryClient = createQueryClient();
+    const router = renderPortal(cases[1], "/painel", queryClient);
+    const writes = vi.spyOn(Storage.prototype, "setItem");
+    await userEvent.click(screen.getByRole("tab", { name: "Evolução mensal" }));
+    const panel = within(
+      screen.getByRole("tabpanel", { name: "Evolução mensal" }),
+    );
+    const month = await panel.findByRole("button", {
+      name: /^jan\/2025, parcial, R\$\s123\.456,78/,
+    });
+    expect(month).toBeVisible();
+    expect(readSessionToken()).toBe(tokenFor(cases[1]));
+    await userEvent.click(month);
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar no portal" }),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(
+      screen.queryByRole("tabpanel", { name: "Evolução mensal" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/123\.456,78/)).not.toBeInTheDocument();
+    expect(
+      queryClient.getQueriesData({ queryKey: ["sales-dashboard"] }),
+    ).toEqual([]);
+    expect(readSessionToken()).toBeNull();
+    expect(writes).not.toHaveBeenCalled();
+    expect(detailAuthorizations).toEqual(["Bearer token-manager"]);
   });
 
   describe("overdue customers address with the real API", () => {
