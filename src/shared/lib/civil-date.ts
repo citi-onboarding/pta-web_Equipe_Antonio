@@ -2,6 +2,20 @@
 export type CivilDate = string;
 
 const CIVIL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTH_ABBREVIATIONS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+] as const;
 const DAY_MS = 86_400_000;
 /** Recife keeps a fixed UTC−03:00 offset, as the API's business calendar does. */
 const RECIFE_OFFSET_MS = -3 * 60 * 60 * 1000;
@@ -33,6 +47,12 @@ function fromDayNumber(dayNumber: number): CivilDate {
 export function formatCivilDate(date: CivilDate): string {
   const civil = fromDayNumber(toDayNumber(date));
   return `${civil.slice(8, 10)}/${civil.slice(5, 7)}/${civil.slice(0, 4)}`;
+}
+
+/** Formats a civil month (`YYYY-MM`) with its Brazilian Portuguese abbreviation. */
+export function formatYearMonth(month: string): string {
+  const abbreviation = MONTH_ABBREVIATIONS[Number(month.slice(5)) - 1];
+  return `${abbreviation}/${month.slice(0, 4)}`;
 }
 
 /** Adds whole calendar days to a civil date. */

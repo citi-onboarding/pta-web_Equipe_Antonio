@@ -11,6 +11,14 @@ export class WeekNotCoveredError extends Error {
   }
 }
 
+/** The sample source's answer for a month outside its coverage. */
+export class MonthNotCoveredError extends Error {
+  constructor(month: string) {
+    super(`No data for the month of ${month}.`);
+    this.name = "MonthNotCoveredError";
+  }
+}
+
 // Only the stable `reason` member decides, never the `detail` text
 // (decision of 2026-11-29). Other Problem Details members are ignored.
 const notCoveredProblemSchema = z.object({ reason: z.literal("not_covered") });
@@ -26,4 +34,8 @@ export function isWeekNotCovered(error: Error): boolean {
     error.status === 400 &&
     notCoveredProblemSchema.safeParse(error.body).success
   );
+}
+
+export function isNotCovered(error: Error): boolean {
+  return error instanceof MonthNotCoveredError || isWeekNotCovered(error);
 }

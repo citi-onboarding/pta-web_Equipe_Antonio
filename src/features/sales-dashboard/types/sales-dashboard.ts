@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  MONTHLY_REVENUE_START_YEAR,
+  monthOffsetFromSeriesStart,
+} from "../lib/monthly-revenue-calendar";
+
 /**
  * Response schemas of the S1-16 routes (pta-back `sales-dashboard.schemas.ts`).
  * Checked against `openapi.json` on back `develop` at 361680f, the S1-16
@@ -56,6 +61,47 @@ export const overdueCustomersSchema = z.object({
   ),
 });
 
+const yearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+
+export const monthlyRevenueSchema = z
+  .object({
+    currentMonth: yearMonthSchema,
+    currentMonthPartial: z.boolean(),
+    coverageStart: civilDateSchema,
+    historyPending: z.number().int().nonnegative().nullable(),
+    months: z
+      .array(
+        z.object({
+          month: yearMonthSchema,
+          totalCents: centsSchema.nullable(),
+          previousYearCents: centsSchema.nullable(),
+        }),
+      )
+      .min(1),
+  })
+  .refine(
+    ({ currentMonth, months }) =>
+      months.at(-1)?.month === currentMonth &&
+      months.every(
+        ({ month }, index) => monthOffsetFromSeriesStart(month) === index,
+      ),
+    {
+      path: ["months"],
+      message: `Months must cover every month from ${MONTHLY_REVENUE_START_YEAR}-01 through currentMonth.`,
+    },
+  );
+
+export const monthDetailSchema = z.object({
+  month: yearMonthSchema,
+  totalCents: centsSchema,
+  bySeller: z.array(z.object({ seller: z.string(), totalCents: centsSchema })),
+  byCategory: z
+    .array(z.object({ category: z.string(), totalCents: centsSchema }))
+    .nullable(),
+});
+
 export type WeeklyRevenue = z.infer<typeof weeklyRevenueSchema>;
 export type OverdueCustomers = z.infer<typeof overdueCustomersSchema>;
 export type OverdueCustomer = OverdueCustomers["customers"][number];
+export type MonthlyRevenue = z.infer<typeof monthlyRevenueSchema>;
+export type MonthDetail = z.infer<typeof monthDetailSchema>;

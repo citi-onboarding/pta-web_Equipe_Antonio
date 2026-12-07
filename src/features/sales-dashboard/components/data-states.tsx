@@ -26,22 +26,32 @@ export function LoadingState() {
   );
 }
 
-/** A week the source reports without data: not a failure, nothing to retry. */
-export function NoDataState() {
+/** A period the source reports without data. */
+export function NoDataState({
+  message = "Sem dados para esta semana",
+}: { message?: string } = {}) {
   return (
     <p role="status" className="text-ink-muted">
-      Sem dados para esta semana
+      {message}
     </p>
   );
 }
 
 /** A failed or invalid response: never zeros, never sample figures. */
-export function ErrorState({ onRetry }: { onRetry: () => void }) {
+export function ErrorState({
+  onRetry,
+  message = "Não foi possível carregar os dados.",
+  retryLabel = "Tentar novamente",
+}: {
+  onRetry: () => void;
+  message?: string;
+  retryLabel?: string;
+}) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3">
-      <p>Não foi possível carregar os dados.</p>
+      <p>{message}</p>
       <button type="button" className={buttonClass} onClick={onRetry}>
-        Tentar novamente
+        {retryLabel}
       </button>
     </div>
   );
@@ -63,11 +73,17 @@ type QueryLike<TData> = {
 export function QueryResult<TData>({
   query,
   noData = false,
+  noDataMessage,
+  errorMessage,
+  retryLabel,
   stateClassName,
   children,
 }: {
   query: QueryLike<TData>;
   noData?: boolean;
+  noDataMessage?: string;
+  errorMessage?: string;
+  retryLabel?: string;
   stateClassName?: string;
   children: (data: TData) => ReactNode;
 }) {
@@ -76,9 +92,13 @@ export function QueryResult<TData>({
   if (query.isError) {
     return wrap(
       noData ? (
-        <NoDataState />
+        <NoDataState message={noDataMessage} />
       ) : (
-        <ErrorState onRetry={() => void query.refetch()} />
+        <ErrorState
+          onRetry={() => void query.refetch()}
+          message={errorMessage}
+          retryLabel={retryLabel}
+        />
       ),
     );
   }
