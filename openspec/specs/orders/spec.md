@@ -727,7 +727,7 @@ The portal SHALL show, at `/fila-do-financeiro` for FINANCE and MANAGER, the ord
 
 ### Requirement: Finance users approve or reject with confirmation in the page
 
-Each queue row SHALL offer `Aprovar` and `Recusar`, whose accessible names include the customer. `Aprovar` SHALL open in the row `Quem autorizou (opcional)` (trimmed, up to 120 characters; empty means no request body, otherwise exactly `{ "authorizedBy": <text> }`) and `Confirmar aprovação` / `Cancelar`. `Recusar` SHALL open `Motivo da recusa` (trimmed, 10 to 500 characters, sent as `{ "reason": <text> }`) and `Confirmar recusa` / `Cancelar`. No browser dialog SHALL be used. No amount, price or total SHALL be sent. While a decision is in flight, including after the user leaves and returns to the page, every decision button of the page SHALL be locked. After an uncertain answer (network error, timeout, `500` or a body outside the contract) the buttons SHALL stay locked until a later read of the queue succeeds. The portal SHALL never repeat a decision by itself. After success the queue, the order and the orders list SHALL be reread.
+Each queue row SHALL offer `Aprovar` and `Recusar`, whose accessible names include the customer. `Aprovar` SHALL open in the row `Quem autorizou (opcional)` (trimmed, up to 120 characters; empty means no request body, otherwise exactly `{ "authorizedBy": <text> }`) and `Confirmar aprovação` / `Cancelar`. `Recusar` SHALL open `Motivo da recusa` (trimmed, 10 to 500 characters, sent as `{ "reason": <text> }`) and `Confirmar recusa` / `Cancelar`. No browser dialog SHALL be used. No amount, price or total SHALL be sent. While a decision is in flight, including after the user leaves and returns to the page, every decision button of the page SHALL be locked. After a successful decision, and after an uncertain answer (network error, timeout, `500` or a body outside the contract), the buttons SHALL stay locked until a later read of the queue succeeds, also when that read starts the queue again after the cache dropped it. The portal SHALL never repeat a decision by itself. After success the queue, the order and the orders list SHALL be reread.
 
 #### Scenario: T09 Approve
 
@@ -738,6 +738,10 @@ Each queue row SHALL offer `Aprovar` and `Recusar`, whose accessible names inclu
 
 - **WHEN** the user double-clicks `Confirmar aprovação` or `Confirmar recusa`, or presses Enter twice, or leaves and returns while the answer is pending
 - **THEN** exactly one request goes out and every decision button stays locked until the answer
+- **WHEN** an approval succeeds while another order of the same customer is in the queue, and the reread of the queue is slow
+- **THEN** every decision button stays locked until the reread ends, and the decided row leaves with it
+- **WHEN** an uncertain answer arrives while the user is away and the cache drops the queue before the user comes back
+- **THEN** the buttons are free once the queue is read again
 
 #### Scenario: T11 Authorized-by length
 

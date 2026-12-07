@@ -38,10 +38,10 @@ type QueueRead = { reads: number | undefined; at: number | undefined };
 /**
  * Approves and rejects the orders of the queue, one decision at a time: an
  * approval can take about a minute and the ERP limits its use. Nothing here
- * decides without a call from a click and nothing is ever repeated: after an
- * answer that may have reached the server, every decision waits for a new
- * read of the queue. The lock lives in the cache, so it holds when the
- * approver leaves the page and comes back.
+ * decides without a call from a click and nothing is ever repeated: after a
+ * decision, or an answer that may have reached the server, every decision
+ * waits for a new read of the queue. The lock lives in the cache, so it holds
+ * when the approver leaves the page and comes back.
  */
 export function useFinanceDecisions(source: OrderSource) {
   const cache = useQueryClient();
@@ -102,6 +102,9 @@ export function useFinanceDecisions(source: OrderSource) {
     },
     onSuccess: (decision, { id }) => {
       setOutcome(decision);
+      // The rows on screen are from before the decision: another order of the
+      // same customer still shows the old available limit until the reread.
+      lockUntilRead();
       void cache.invalidateQueries({ queryKey: queueKey });
       void cache.invalidateQueries({ queryKey: orderQueryKey(source, id) });
       void cache.invalidateQueries({

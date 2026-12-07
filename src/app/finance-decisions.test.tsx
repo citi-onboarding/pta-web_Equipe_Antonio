@@ -420,6 +420,43 @@ describe("T10 one decision at a time", () => {
     expect(locked(button(rejectRow(2)))).toBe(false);
     expect(api.posts).toHaveLength(1);
   });
+
+  it("keeps every decision locked after a success until the queue is read again", async () => {
+    const api = serve();
+    // Two orders of one customer: the other one still shows the old
+    // available limit until the queue is read again.
+    api.orders = [row(1), { ...row(2), customer: row(1).customer }];
+    const reread = gate();
+    api.answers.push(() => {
+      api.holdReads = reread.wait;
+      return decided(api, 1, () => sent())();
+    });
+    renderQueue();
+    const user = userEvent.setup();
+
+    const [first] = await screen.findAllByRole("button", {
+      name: approveRow(1),
+    });
+    await user.click(first);
+    await paste(user, authorizedField, "Diretoria");
+    await user.click(await findButton("Confirmar aprovação"));
+
+    await screen.findByText(/aprovado e enviado ao ERP/);
+    await waitFor(() => expect(api.reads).toBe(2));
+    expect(screen.getAllByRole("button", { name: approveRow(1) })).toHaveLength(
+      2,
+    );
+    expect(decisionButtons().every((entry) => locked(entry))).toBe(true);
+    reread.open();
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: approveRow(1) }),
+      ).toHaveLength(1),
+    );
+    await waitFor(() => expect(locked(button(approveRow(1)))).toBe(false));
+    expect(locked(button(rejectRow(1)))).toBe(false);
+    expect(api.posts).toHaveLength(1);
+  });
 });
 
 describe("T11 who authorized it", () => {
@@ -570,6 +607,10 @@ describe("T13 an order that was already decided", () => {
       await openApprove(user, 1, "Diretoria");
       await user.click(await findButton("Confirmar aprovação"));
       await screen.findByText(/aprovado e enviado ao ERP/);
+      // The decisions wait for the queue to be read again after a success.
+      await waitFor(() =>
+        expect(screen.queryByText("Cliente 1")).not.toBeInTheDocument(),
+      );
       await openApprove(user, 2, "Diretoria");
       await user.click(await findButton("Confirmar aprovação"));
 
