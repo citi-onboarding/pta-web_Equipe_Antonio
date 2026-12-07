@@ -1,5 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -859,6 +866,56 @@ describe("filters applied on change", () => {
     expectChosenFilters();
     await expectSellerApplied(requests, { customer: "C0008", page: "1" });
     expectChosenFilters();
+  });
+
+  it("keeps a filter changed in the same moment as the customer choice", async () => {
+    const requests = mockList();
+    mockCustomerSearch();
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await user.type(screen.getByLabelText("Buscar cliente"), "Suape");
+    const suggestion = await findCustomerSuggestion(/Elétrica Suape/);
+
+    // Both changes reach the page before it renders again, as when a seller
+    // that settles and a customer that is chosen fall in the same instant:
+    // each must build on the other, not on the filters of the last render.
+    act(() => {
+      fireEvent.change(screen.getByLabelText("Status"), {
+        target: { value: "SENT" },
+      });
+      fireEvent.click(suggestion);
+    });
+
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        customer: "C0008",
+        status: "SENT",
+        page: "1",
+      }),
+    );
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
+  });
+
+  it("applies a filter again after another navigation replaced it", async () => {
+    const requests = mockList();
+    const { router } = renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Status"), {
+        target: { value: "SENT" },
+      });
+      await router.navigate("/pedidos");
+    });
+    expect(router.state.location.search).toBe("");
+    expect(screen.getByLabelText("Status")).toHaveValue("");
+
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    await waitFor(() =>
+      expect(requests).toContainEqual({ status: "SENT", page: "1" }),
+    );
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
   });
 
   it("keeps the chosen status and seller when a customer name in the table is chosen", async () => {
