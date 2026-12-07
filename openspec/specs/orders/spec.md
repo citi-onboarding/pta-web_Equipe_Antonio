@@ -708,12 +708,17 @@ The portal SHALL show `Encaminhar ao financeiro` only to a SELLER on an order wi
 
 ### Requirement: Finance users read the queue of orders waiting for a decision
 
-The portal SHALL show, at `/fila-do-financeiro` for FINANCE and MANAGER, the orders returned by `GET /api/v1/finance-queue` in the server order (oldest first), each with customer name and code, seller, total, available limit, excess, justification and waiting time. Money SHALL be shown only through the shared reais formatter (a negative available with the minus sign, a zero excess as `R$ 0,00`). The justification SHALL be plain text. The waiting time SHALL read `há menos de 1 min`, `há N min`, `há N h` or `há N d`, rounded down, with a `<time>` element carrying the exact Recife date and time; the page SHALL reread when it opens, after each decision and on `Atualizar`, with no polling. The response SHALL be validated; an invalid response SHALL show the read error, never partial rows. The states SHALL read `Carregando a fila…`, `Nenhum pedido aguardando o financeiro.` and `Não foi possível carregar a fila.` with `Tentar de novo`. The layout SHALL not scroll horizontally at 390 px, whatever the length of a justification.
+The portal SHALL show, at `/fila-do-financeiro` for FINANCE and MANAGER, the orders returned by `GET /api/v1/finance-queue` in the server order (oldest first), each with customer name and code, seller, total, available limit, excess, justification and waiting time. Each row SHALL link to its order at `/pedidos/{id}` with the text `Ver pedido` and the accessible name `Ver pedido de <customer>`. Money SHALL be shown only through the shared reais formatter (a negative available with the minus sign, a zero excess as `R$ 0,00`). The justification SHALL be plain text. The waiting time SHALL read `há menos de 1 min`, `há N min`, `há N h` or `há N d`, rounded down, with a `<time>` element carrying the exact Recife date and time; the page SHALL reread when it opens, after each decision and on `Atualizar`, with no polling. The response SHALL be validated; an invalid response SHALL show the read error, never partial rows. The states SHALL read `Carregando a fila…`, `Nenhum pedido aguardando o financeiro.` and `Não foi possível carregar a fila.` with `Tentar de novo`. The layout SHALL not scroll horizontally at 390 px, whatever the length of a justification.
 
 #### Scenario: T07 Rows
 
 - **WHEN** FINANCE or MANAGER opens the queue with three orders
 - **THEN** the rows keep the server order and show customer, code, seller, `R$ 26.800,00`, `R$ 25.000,00`, `R$ 1.800,00`, the justification as literal text and `há 2 h`; a negative available shows `−R$ 1.200,00`
+
+#### Scenario: T07 Each row links to the order detail
+
+- **WHEN** FINANCE or MANAGER opens the queue and activates `Ver pedido` on a row
+- **THEN** the link is named `Ver pedido de <customer>` and leads to `/pedidos/{id}`, and the order page shows `Aguardando financeiro` with no decision control
 
 #### Scenario: T08 Queue states
 

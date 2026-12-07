@@ -138,6 +138,22 @@ describe("T07 the queue rows", () => {
     },
   );
 
+  it("links each row to its order", async () => {
+    serve({ orders: [row(1), row(2)] });
+    renderQueue();
+
+    await screen.findByText("Cliente 1");
+    const [first, second] = rows();
+    const link = within(first).getByRole("link", {
+      name: "Ver pedido de Cliente 1",
+    });
+    expect(link).toHaveTextContent(/^Ver pedido$/);
+    expect(link).toHaveAttribute("href", `/pedidos/${row(1).id}`);
+    expect(
+      within(second).getByRole("link", { name: "Ver pedido de Cliente 2" }),
+    ).toHaveAttribute("href", `/pedidos/${row(2).id}`);
+  });
+
   it("shows a zero excess as R$ 0,00", async () => {
     serve({ orders: [row(1, { exceedsCents: 0 })] });
     renderQueue();

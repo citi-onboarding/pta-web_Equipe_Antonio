@@ -76,4 +76,4 @@ Sample source: with `VITE_ORDERS_SOURCE=example` and `VITE_CUSTOMER_LOOKUP_SOURC
 
 - The sample store lives in the tab's query cache and is cleared at sign-in and sign-out, so a sample flow across roles is covered by a test that shares one cache, not by a user flow.
 - Texts counted in JavaScript `.length` after trimming match the back's Zod counts, so an accepted text cannot get a 400 for length.
-- Known limit: the queue has no pagination, filters or search, and the rows do not link to the order.
+- Known limit: the queue has no pagination, filters or search. Each row links to its order (`Ver pedido`), a decision of the reviewer (Antonio, 2026-12-06) that replaces the choice of not linking them (D3 of the archived design), so the approver can read the items before deciding. The order page's `← Pedidos` leads to the orders list, not to the queue; the browser's back button returns to it.

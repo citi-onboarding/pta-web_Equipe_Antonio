@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import { formatCents } from "@/shared/lib/currency";
 import { formatRecifeDateTime, parseAbsolute } from "@/shared/lib/datetime";
 
@@ -16,6 +18,9 @@ const headers = [
 ];
 const cellClass = "min-w-0 break-words lg:p-2";
 const labelClass = "text-ink-muted block lg:hidden";
+// The link of the orders list, so the approver reads the items before deciding.
+const linkClass =
+  "text-azul text-left font-semibold underline underline-offset-4";
 
 function Cell({
   label,
@@ -94,6 +99,13 @@ export function FinanceQueueTable({
               <span className="text-ink-muted block min-w-0 tabular-nums">
                 {order.customer.code}
               </span>
+              <Link
+                to={`/pedidos/${order.id}`}
+                className={linkClass}
+                aria-label={`Ver pedido de ${order.customer.companyName}`}
+              >
+                Ver pedido
+              </Link>
             </Cell>
             <Cell label="Vendedor" wide>
               {order.seller}

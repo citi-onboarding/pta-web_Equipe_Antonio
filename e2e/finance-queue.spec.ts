@@ -163,6 +163,38 @@ for (const width of [390, 1280]) {
       await check(page, testInfo, "approved-result");
     });
 
+    test(`a finance user opens a waiting order from the queue ${variant}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "FINANCE");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+
+      await page.goto("/fila-do-financeiro");
+      const link = page.getByRole("link", {
+        name: `Ver pedido de ${customer}`,
+      });
+      await expect(link).toHaveText("Ver pedido");
+      await link.click();
+
+      await expect(page).toHaveURL(/\/pedidos\/[^/]+$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Pedido" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("status").filter({
+          hasText: "O financeiro vai aprovar ou recusar este pedido.",
+        }),
+      ).toContainText("Aguardando financeiro");
+      // The order page decides nothing: the decisions stay in the queue.
+      await expect(
+        page.getByRole("button", {
+          name: /^(Aprovar|Recusar|Confirmar|Encaminhar ao financeiro|Enviar)/,
+        }),
+      ).toHaveCount(0);
+      await check(page, testInfo, "queue-order");
+    });
+
     test(`a seller forwards a blocked sample order ${variant}`, async ({
       page,
     }, testInfo) => {
