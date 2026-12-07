@@ -15,8 +15,19 @@ const samples: readonly {
   noticeInDays: number;
   noticeDays: number;
   situation: ContractSituation;
+  autoRenewal: boolean;
   hasAmendment: boolean;
 }[] = [
+  {
+    number: "EX-2025-018",
+    code: "EX-C18",
+    companyName: "Projetos Demonstrativos Ltda",
+    noticeInDays: -85,
+    noticeDays: 30,
+    situation: "renewed_automatically",
+    autoRenewal: true,
+    hasAmendment: false,
+  },
   {
     number: "EX-2025-031",
     code: "EX-C31",
@@ -24,6 +35,7 @@ const samples: readonly {
     noticeInDays: -45,
     noticeDays: 30,
     situation: "expired",
+    autoRenewal: false,
     hasAmendment: false,
   },
   {
@@ -33,6 +45,7 @@ const samples: readonly {
     noticeInDays: -10,
     noticeDays: 30,
     situation: "notice_overdue",
+    autoRenewal: false,
     hasAmendment: false,
   },
   {
@@ -42,6 +55,7 @@ const samples: readonly {
     noticeInDays: 12,
     noticeDays: 30,
     situation: "notify_by",
+    autoRenewal: false,
     hasAmendment: true,
   },
   {
@@ -51,6 +65,7 @@ const samples: readonly {
     noticeInDays: 95,
     noticeDays: 60,
     situation: "on_track",
+    autoRenewal: false,
     hasAmendment: false,
   },
 ];

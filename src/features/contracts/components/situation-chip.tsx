@@ -9,6 +9,7 @@ const tones = {
   notify_by: "warn",
   notice_overdue: "bad",
   expired: "neutral",
+  renewed_automatically: "neutral",
 } as const satisfies Record<ContractSituation, string>;
 
 function labelOf(situation: ContractSituation, noticeDeadline: CivilDate) {
@@ -21,6 +22,8 @@ function labelOf(situation: ContractSituation, noticeDeadline: CivilDate) {
       return "Prazo de aviso vencido";
     case "expired":
       return "Vencido";
+    case "renewed_automatically":
+      return "Renovado automaticamente";
   }
 }
 

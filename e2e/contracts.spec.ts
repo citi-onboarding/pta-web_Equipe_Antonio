@@ -30,7 +30,7 @@ function situationCells(page: Page) {
   return page.getByRole("row").locator("td:nth-child(5)");
 }
 
-test("a manager opens Contratos from the menu and reads the four situations", async ({
+test("a manager opens Contratos from the menu and reads the five situations", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -63,6 +63,7 @@ test("a manager opens Contratos from the menu and reads the four situations", as
     "Situação",
   ]);
   await expect(situationCells(page)).toHaveText([
+    /Renovado automaticamente$/,
     /Vencido$/,
     /Prazo de aviso vencido$/,
     /Avisar até \d{2}\/\d{2}\/\d{4}$/,
@@ -104,7 +105,8 @@ for (const width of [390, 1280] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme });
       await page.goto("/contratos");
-      await expect(situationCells(page)).toHaveCount(4);
+      await expect(situationCells(page)).toHaveCount(5);
+      await expect(page.getByText("Renovado automaticamente")).toBeVisible();
 
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);

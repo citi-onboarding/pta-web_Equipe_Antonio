@@ -150,6 +150,25 @@ describe("ContractsTable", () => {
     ]);
   });
 
+  it("labels an automatically renewed contract as the server sent it", () => {
+    render(
+      <ContractsTable
+        list={list([
+          contract({
+            number: "CT-RENEWED",
+            situation: "renewed_automatically",
+            endsOn: "2026-11-30",
+            noticeDeadline: "2026-10-31",
+          }),
+        ])}
+      />,
+    );
+
+    expect(
+      within(rowOf("CT-RENEWED")).getByText("Renovado automaticamente"),
+    ).toBeVisible();
+  });
+
   it("shows the situation as sent, even when the dates suggest another one", () => {
     render(
       <ContractsTable
