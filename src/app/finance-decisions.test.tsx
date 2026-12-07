@@ -143,7 +143,7 @@ function renderQueue(role: "FINANCE" | "MANAGER" = "FINANCE") {
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
   );
-  return router;
+  return { router, cache };
 }
 
 const button = (name: string | RegExp) =>
@@ -377,7 +377,7 @@ describe("T10 one decision at a time", () => {
       await held.wait;
       return decided(api, 1, () => sent())();
     });
-    const router = renderQueue();
+    const { router } = renderQueue();
     const user = userEvent.setup();
 
     await openApprove(user, 1, "Diretoria");
@@ -392,6 +392,33 @@ describe("T10 one decision at a time", () => {
     expect(api.posts).toHaveLength(1);
     held.open();
     await waitFor(() => expect(locked(button(approveRow(2)))).toBe(false));
+  });
+
+  it("frees the buttons after a new read when the queue left the cache while away", async () => {
+    const api = serve();
+    const held = gate();
+    api.answers.push(async () => {
+      await held.wait;
+      return HttpResponse.error();
+    });
+    const { router, cache } = renderQueue();
+    const user = userEvent.setup();
+
+    await openApprove(user, 1, "Diretoria");
+    await user.click(await findButton("Confirmar aprovação"));
+    await waitFor(() => expect(api.posts).toHaveLength(1));
+    await act(() => router.navigate("/pedidos"));
+    // The uncertain answer arrives with the queue off the screen: nothing
+    // reads it again, and the cache drops it before the approver is back.
+    held.open();
+    await waitFor(() => expect(cache.isMutating()).toBe(0));
+    cache.removeQueries({ queryKey: ["orders", "api", "finance-queue"] });
+    await act(() => router.navigate("/fila-do-financeiro"));
+
+    await screen.findByText("Cliente 2");
+    await waitFor(() => expect(locked(button(approveRow(2)))).toBe(false));
+    expect(locked(button(rejectRow(2)))).toBe(false);
+    expect(api.posts).toHaveLength(1);
   });
 });
 

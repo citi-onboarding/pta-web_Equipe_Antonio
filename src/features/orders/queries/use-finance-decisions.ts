@@ -29,6 +29,13 @@ export type DecisionOutcome =
   | { kind: "failed"; customer: string; problem: FinanceProblem };
 
 /**
+ * One read of the queue: how many reads its cache entry holds and when the
+ * last one ended. The count alone repeats once the entry is dropped and read
+ * again, and the time alone is unknown while the queue is not in the cache.
+ */
+type QueueRead = { reads: number | undefined; at: number | undefined };
+
+/**
  * Approves and rejects the orders of the queue, one decision at a time: an
  * approval can take about a minute and the ERP limits its use. Nothing here
  * decides without a call from a click and nothing is ever repeated: after an
@@ -51,10 +58,26 @@ export function useFinanceDecisions(source: OrderSource) {
     subscribe,
     () => cache.getQueryState(queueKey)?.dataUpdateCount,
   );
-  const lock = useSyncExternalStore(subscribe, () =>
-    cache.getQueryData<{ reads: number | undefined }>(lockKey),
+  const readAt = useSyncExternalStore(
+    subscribe,
+    () => cache.getQueryState(queueKey)?.dataUpdatedAt,
   );
-  const locked = lock !== undefined && lock.reads === reads;
+  const lock = useSyncExternalStore(subscribe, () =>
+    cache.getQueryData<QueueRead>(lockKey),
+  );
+  // Any read that ends after the lock frees the page, even one of a queue
+  // the cache dropped and read again from the start.
+  const locked =
+    lock !== undefined && lock.reads === reads && lock.at === readAt;
+
+  function lockUntilRead() {
+    const state = cache.getQueryState(queueKey);
+    cache.setQueryDefaults(lockKey, { gcTime: Infinity });
+    cache.setQueryData<QueueRead>(lockKey, {
+      reads: state?.dataUpdateCount,
+      at: state?.dataUpdatedAt,
+    });
+  }
 
   const mutation = useMutation({
     mutationKey,
@@ -95,12 +118,7 @@ export function useFinanceDecisions(source: OrderSource) {
             `Order decision failed with an unexpected response (status ${error.status}).`,
           ),
         );
-      if (problem.kind === "unconfirmed") {
-        cache.setQueryDefaults(lockKey, { gcTime: Infinity });
-        cache.setQueryData(lockKey, {
-          reads: cache.getQueryState(queueKey)?.dataUpdateCount,
-        });
-      }
+      if (problem.kind === "unconfirmed") lockUntilRead();
       void cache.invalidateQueries({ queryKey: queueKey });
       void cache.invalidateQueries({
         queryKey: orderQueryKey(source, request.id),
