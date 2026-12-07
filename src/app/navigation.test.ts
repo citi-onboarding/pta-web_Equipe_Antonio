@@ -29,6 +29,7 @@ const pagesByRole = {
     "/painel",
     "/clientes-em-risco",
     "/contratos",
+    "/fila-do-financeiro",
   ],
   FINANCE: ["/clientes", "/pedidos", "/painel", "/fila-do-financeiro"],
   ADMIN: ["/usuarios", "/carga-do-historico", "/sincronizacao"],

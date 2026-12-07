@@ -43,12 +43,12 @@ The portal SHALL display a menu, a header with the signed-in user's e-mail and a
 
 The portal SHALL display exactly the menu entries for the active role and SHALL open the corresponding landing page when the user visits the portal root.
 
-| Role    | Menu entries                                                           | Landing page |
-| ------- | ---------------------------------------------------------------------- | ------------ |
-| SELLER  | Clientes, Meus pedidos, Triagem, Clientes em risco, Clientes em atraso | Clientes     |
-| MANAGER | Clientes, Pedidos, Triagem, Painel, Clientes em risco, Contratos       | Painel       |
-| FINANCE | Clientes, Pedidos, Painel, Fila do financeiro                          | Painel       |
-| ADMIN   | Usuários, Carga do histórico, Sincronização                            | Usuários     |
+| Role    | Menu entries                                                                         | Landing page |
+| ------- | ------------------------------------------------------------------------------------ | ------------ |
+| SELLER  | Clientes, Meus pedidos, Triagem, Clientes em risco, Clientes em atraso               | Clientes     |
+| MANAGER | Clientes, Pedidos, Triagem, Painel, Clientes em risco, Contratos, Fila do financeiro | Painel       |
+| FINANCE | Clientes, Pedidos, Painel, Fila do financeiro                                        | Painel       |
+| ADMIN   | Usuários, Carga do histórico, Sincronização                                          | Usuários     |
 
 #### Scenario: A seller enters the portal
 
@@ -58,7 +58,7 @@ The portal SHALL display exactly the menu entries for the active role and SHALL 
 #### Scenario: A manager enters the portal
 
 - **WHEN** a manager visits the portal root
-- **THEN** the Painel page opens and the menu contains only Clientes, Pedidos, Triagem, Painel, Clientes em risco, and Contratos.
+- **THEN** the Painel page opens and the menu contains only Clientes, Pedidos, Triagem, Painel, Clientes em risco, Contratos, and Fila do financeiro.
 
 #### Scenario: A finance user enters the portal
 
@@ -144,13 +144,12 @@ The portal SHALL show a not-found page in Portuguese for unknown addresses.
 
 ### Requirement: Destinations without content yet display placeholder titles
 
-The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` is not one either: it runs and lists the ERP synchronizations (capability `erp-sync-status`).
+The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` is not one either: it runs and lists the ERP synchronizations (capability `erp-sync-status`). `/fila-do-financeiro` is not one either: it shows the finance queue (capability `orders`) for FINANCE and MANAGER.
 
-| Address               | Page title         |
-| --------------------- | ------------------ |
-| `/clientes-em-risco`  | Clientes em risco  |
-| `/fila-do-financeiro` | Fila do financeiro |
-| `/usuarios`           | Usuários           |
+| Address              | Page title        |
+| -------------------- | ----------------- |
+| `/clientes-em-risco` | Clientes em risco |
+| `/usuarios`          | Usuários          |
 
 The orders address SHALL keep its role-dependent menu label and title.
 
@@ -197,3 +196,22 @@ The portal SHALL expose `/triagem/:id` within the protected portal for SELLER an
 
 - **WHEN** a visitor without a token opens `/triagem/{id}`
 - **THEN** the portal replaces the route with `/entrar` without requesting any triage
+
+### Requirement: The finance queue address is closed to sellers and admins
+
+The portal SHALL open `/fila-do-financeiro` only for FINANCE and MANAGER. For SELLER and ADMIN it SHALL show the no-access page with the role's menu and a link to its landing page, and no request to the finance queue SHALL be sent. A visitor without a session SHALL go to sign-in.
+
+#### Scenario: T15 A seller or admin opens the finance queue address
+
+- **WHEN** a signed-in seller or admin types `/fila-do-financeiro` in the address bar
+- **THEN** the no-access page appears with that role's menu, the queue heading is absent and no finance-queue request is sent
+
+#### Scenario: T15 A visitor opens the finance queue address
+
+- **WHEN** a visitor without a session opens `/fila-do-financeiro`
+- **THEN** the sign-in page opens
+
+#### Scenario: T15 A manager or finance user opens the finance queue address
+
+- **WHEN** a manager or finance user opens `/fila-do-financeiro`
+- **THEN** the finance queue page opens inside the role's layout

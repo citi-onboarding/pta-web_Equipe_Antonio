@@ -1,14 +1,8 @@
 import { formatCents } from "@/shared/lib/currency";
 
 import type { BlockCredit, BlockReason } from "../types/order-submission";
+import { reasonText } from "../lib/block-reason-text";
 import { OrderAlert, OrderNotice } from "./order-notice";
-
-const reasonText = {
-  OVERDUE_RECEIVABLES: "O cliente tem título vencido.",
-  CUSTOMER_INACTIVE: "O cliente está inativo no ERP.",
-  CUSTOMER_BLOCKED: "O cliente está bloqueado no ERP.",
-  CUSTOMER_NOT_FOUND: "O cliente não foi encontrado no ERP.",
-} satisfies Record<Exclude<BlockReason, "CREDIT_LIMIT">, string>;
 
 function figures({ availableCents, totalCents, exceedsCents }: BlockCredit) {
   const exceeds =

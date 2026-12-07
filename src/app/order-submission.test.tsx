@@ -442,7 +442,7 @@ describe("T03 one request for one send", () => {
 });
 
 describe("T05 blocked by credit", () => {
-  it("shows the figures of the refusal and no way to send or forward", async () => {
+  it("shows the figures of the refusal, no way to send and a way to forward", async () => {
     const api = serve();
     api.answers.push(
       after(
@@ -473,9 +473,10 @@ describe("T05 blocked by credit", () => {
     expect(notice.closest('[role="alert"]')).not.toBeNull();
     await waitFor(() =>
       expect(
-        screen.queryByRole("button", { name: /Enviar|Encaminhar/ }),
+        screen.queryByRole("button", { name: /Enviar ao ERP|Tentar/ }),
       ).not.toBeInTheDocument(),
     );
+    expect(await findButton("Encaminhar ao financeiro")).toBeVisible();
     expect(pageText()).not.toContain("Bloqueado por crédito no envio.");
   });
 
@@ -497,8 +498,11 @@ describe("T05 blocked by credit", () => {
       screen.getByText("O bloqueio usou o crédito do momento do envio."),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: /Enviar|Encaminhar/ }),
+      screen.queryByRole("button", { name: /Enviar ao ERP|Tentar/ }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Encaminhar ao financeiro" }),
+    ).toBeVisible();
   });
 });
 

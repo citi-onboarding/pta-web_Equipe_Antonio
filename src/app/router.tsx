@@ -36,7 +36,9 @@ const pages = {
   [navigation.atRiskCustomers.path]: () => <AtRiskCustomersPage />,
   [navigation.overdueCustomers.path]: () => <OverdueCustomersPage />,
   [navigation.contracts.path]: () => <ContractsPage />,
-  [navigation.financeQueue.path]: () => <FinanceQueuePage />,
+  [navigation.financeQueue.path]: (user: PortalUser) => (
+    <FinanceQueuePage role={user.role} />
+  ),
   [navigation.users.path]: () => <UsersPage />,
   [navigation.historyImport.path]: () => <HistoryImportPage />,
   [navigation.synchronization.path]: () => <SynchronizationPage />,
