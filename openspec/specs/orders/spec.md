@@ -694,7 +694,7 @@ The portal SHALL show `Encaminhar ao financeiro` only to a SELLER on an order wi
 #### Scenario: T05 Forward errors
 
 - **WHEN** the server answers `409 order-not-forwardable`, `403`, `404`, `400`, `429`, `503`, a network error, a timeout, a body outside the contract or an unknown 409
-- **THEN** a fixed Portuguese message shows (`429` reads `Muitos encaminhamentos em pouco tempo. Aguarde um minuto e tente de novo.`), the order is reread, exactly one request was sent and no server text appears on screen, console or error report
+- **THEN** a fixed Portuguese message shows (`429` reads `Muitos encaminhamentos em pouco tempo. Aguarde um minuto e tente de novo.`), the order is reread, exactly one request was sent and no server text appears on screen, console or error report; a body outside the contract or an unknown answer is reported once, with its status only
 
 #### Scenario: T06 Double click
 
@@ -774,12 +774,12 @@ Each queue row SHALL offer `Aprovar` and `Recusar`, whose accessible names inclu
 #### Scenario: T14 Approve failures
 
 - **WHEN** approve answers `422 order-refused-by-erp`, `503 order-send-failed`, an untyped `503`, `429`, `403`, `404`, `400`, a network error, a timeout, `500` or a body outside the contract
-- **THEN** each shows its own fixed Portuguese message (the refusal shows the server's Portuguese detail as plain text and says the order went back to draft), the queue is reread, uncertain answers keep the buttons locked until that read succeeds (the untyped `503` says sending is unavailable and nothing was sent, and locks them too; `503 order-send-failed` does not lock), `429` reads `Muitas aprovações em pouco tempo. Aguarde um minuto e tente de novo.`, and no body, title or instance reaches the screen, console or error report
+- **THEN** each shows its own fixed Portuguese message (the refusal shows the server's Portuguese detail as plain text and says the order went back to draft), the queue is reread, uncertain answers keep the buttons locked until that read succeeds (the untyped `503` says sending is unavailable and nothing was sent, and locks them too; `503 order-send-failed` does not lock), `429` reads `Muitas aprovações em pouco tempo. Aguarde um minuto e tente de novo.`, no body, title or instance reaches the screen, console or error report, and a body outside the contract or an unknown answer is reported once, with its status only
 
 #### Scenario: T21 Reject failures
 
 - **WHEN** reject answers `400`, `403`, `404`, `429`, a network error, a timeout, `500`, `503` or a body outside the contract
-- **THEN** each shows its own fixed Portuguese message, the queue is reread, uncertain answers (`503` included, which says the rejection could not be confirmed) keep the buttons locked until that read succeeds, `429` reads `Muitas recusas em pouco tempo. Aguarde um minuto e tente de novo.`, nothing repeats, and no server text reaches the screen, console or error report
+- **THEN** each shows its own fixed Portuguese message, the queue is reread, uncertain answers (`503` included, which says the rejection could not be confirmed) keep the buttons locked until that read succeeds, `429` reads `Muitas recusas em pouco tempo. Aguarde um minuto e tente de novo.`, nothing repeats, no server text reaches the screen, console or error report, and a body outside the contract or an unknown answer is reported once, with its status only
 
 ### Requirement: Every reader sees the finance status of an order
 

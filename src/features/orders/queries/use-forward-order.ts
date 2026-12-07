@@ -1,11 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 
-import { ApiError } from "@/shared/lib/api/errors";
 import { reportError } from "@/shared/lib/report-error";
 
 import type { OrderSource } from "../api/order-source";
-import { financeProblem, type FinanceProblem } from "../lib/finance-problems";
+import {
+  financeProblem,
+  reportedStatus,
+  type FinanceProblem,
+} from "../lib/finance-problems";
 import type { OrderDetail } from "../types/order";
 import { orderQueryKey } from "./order-queries";
 
@@ -47,10 +50,11 @@ export function useForwardOrder(
       const failure = financeProblem("forward", error);
       setProblem(failure);
       // The error and its body stay here: only the status is reported.
-      if (failure.kind === "unexpected" && error instanceof ApiError)
+      const status = reportedStatus(failure, error);
+      if (status !== null)
         void reportError(
           new Error(
-            `Order forward failed with an unexpected response (status ${error.status}).`,
+            `Order forward failed with an unexpected response (status ${status}).`,
           ),
         );
       void cache.invalidateQueries({ queryKey: orderKey });

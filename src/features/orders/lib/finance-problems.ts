@@ -136,3 +136,19 @@ export function financeProblem(
       return unexpected(action);
   }
 }
+
+/**
+ * The status to report of an answer the screen does not know: a status with
+ * no meaning here, or a body outside the contract, which can mean the server
+ * changed while the order was decided anyway. Only the status leaves, never
+ * the body or the issues of the error.
+ */
+export function reportedStatus(
+  problem: FinanceProblem,
+  error: Error,
+): number | null {
+  if (error instanceof ApiContractError) return error.status;
+  if (problem.kind === "unexpected" && error instanceof ApiError)
+    return error.status;
+  return null;
+}

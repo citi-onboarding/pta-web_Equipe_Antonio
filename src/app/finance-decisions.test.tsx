@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { setErrorReporter } from "@/shared/lib/report-error";
 import {
   sessionAuthHeaders,
   writeSessionToken,
@@ -774,6 +775,45 @@ describe("T14 approval failures", () => {
     },
   );
 
+  it.each([
+    [
+      "a body outside the contract",
+      () => HttpResponse.json({ status: "APPROVED", detail: "SERVER-DETAIL" }),
+      200,
+    ],
+    ["an unknown conflict", refuses(409, "something-new"), 409],
+    ["a 500", refuses(500), null],
+  ])("reports %s with its status only", async (_name, answer, status) => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (method) => vi.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    const reported: unknown[][] = [];
+    const restore = setErrorReporter((...args) => {
+      reported.push(args);
+    });
+    const api = serve();
+    api.answers.push(answer);
+    renderQueue();
+    const user = userEvent.setup();
+
+    await openApprove(user, 1, "Diretoria");
+    await user.click(await findButton("Confirmar aprovação"));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(api.reads).toBeGreaterThanOrEqual(2));
+    restore();
+
+    expect(reported).toHaveLength(status === null ? 0 : 1);
+    for (const [error, context] of reported as [Error, unknown][]) {
+      expect(error.message).toBe(
+        `Order decision failed with an unexpected response (status ${status}).`,
+      );
+      expect(error.cause).toBeUndefined();
+      expect(context).toBeUndefined();
+    }
+    const printed = spies.flatMap((spy) => spy.mock.calls);
+    expect(JSON.stringify(printed)).not.toMatch(/SERVER-/);
+  });
+
   it("says the order went back to draft after an ERP refusal", async () => {
     const api = serve();
     api.answers.push(
@@ -846,4 +886,43 @@ describe("T21 rejection failures", () => {
       expect(JSON.stringify(logged.mock.calls)).not.toMatch(/SERVER-/);
     },
   );
+
+  it.each([
+    [
+      "a body outside the contract",
+      () => HttpResponse.json({ status: "APPROVED", detail: "SERVER-DETAIL" }),
+      200,
+    ],
+    ["an unknown conflict", refuses(409, "something-new"), 409],
+    ["a 500", refuses(500), null],
+  ])("reports %s with its status only", async (_name, answer, status) => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (method) => vi.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    const reported: unknown[][] = [];
+    const restore = setErrorReporter((...args) => {
+      reported.push(args);
+    });
+    const api = serve();
+    api.answers.push(answer);
+    renderQueue();
+    const user = userEvent.setup();
+
+    await openReject(user, 1, "Título vencido há 40 dias");
+    await user.click(await findButton("Confirmar recusa"));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(api.reads).toBeGreaterThanOrEqual(2));
+    restore();
+
+    expect(reported).toHaveLength(status === null ? 0 : 1);
+    for (const [error, context] of reported as [Error, unknown][]) {
+      expect(error.message).toBe(
+        `Order decision failed with an unexpected response (status ${status}).`,
+      );
+      expect(error.cause).toBeUndefined();
+      expect(context).toBeUndefined();
+    }
+    const printed = spies.flatMap((spy) => spy.mock.calls);
+    expect(JSON.stringify(printed)).not.toMatch(/SERVER-/);
+  });
 });

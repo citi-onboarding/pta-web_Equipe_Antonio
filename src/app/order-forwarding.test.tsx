@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { setErrorReporter } from "@/shared/lib/report-error";
 import {
   sessionAuthHeaders,
   writeSessionToken,
@@ -407,6 +408,54 @@ describe("T05 forward errors", () => {
       expect(api.posts).toHaveLength(1);
       expect(pageText()).not.toMatch(/SERVER-/);
       expect(JSON.stringify(logged.mock.calls)).not.toMatch(/SERVER-/);
+    },
+  );
+
+  it.each([
+    [
+      "a body outside the contract",
+      () => HttpResponse.json({ status: "SENT", detail: "SERVER-DETAIL" }),
+      uncertain,
+      200,
+    ],
+    [
+      "an unknown conflict",
+      refuses(409, "something-new"),
+      "Não foi possível encaminhar o pedido.",
+      409,
+    ],
+    ["a 503", refuses(503), uncertain, null],
+  ])(
+    "reports %s with its status only",
+    async (_name, answer, message, status) => {
+      const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+        (method) =>
+          vi.spyOn(console, method).mockImplementation(() => undefined),
+      );
+      const reported: unknown[][] = [];
+      const restore = setErrorReporter((...args) => {
+        reported.push(args);
+      });
+      const api = serve();
+      api.answers.push(answer);
+      renderOrder();
+      const user = userEvent.setup();
+
+      await fill(user, "Cliente paga os títulos na sexta");
+      await user.click(await findButton(sendButton));
+      expect(await screen.findByText(message)).toBeVisible();
+      restore();
+
+      expect(reported).toHaveLength(status === null ? 0 : 1);
+      for (const [error, context] of reported as [Error, unknown][]) {
+        expect(error.message).toBe(
+          `Order forward failed with an unexpected response (status ${status}).`,
+        );
+        expect(error.cause).toBeUndefined();
+        expect(context).toBeUndefined();
+      }
+      const printed = spies.flatMap((spy) => spy.mock.calls);
+      expect(JSON.stringify(printed)).not.toMatch(/SERVER-/);
     },
   );
 });

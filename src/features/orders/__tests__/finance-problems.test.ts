@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
-import { financeProblem } from "../lib/finance-problems";
+import { financeProblem, reportedStatus } from "../lib/finance-problems";
 
 const base = "https://node-boilerplate.dev/problems/";
 const marker = "SENTINEL-9c1d";
@@ -239,5 +239,25 @@ describe("reject problems", () => {
       kind: "unconfirmed",
       message: rejectUncertain,
     });
+  });
+});
+
+describe("what is reported", () => {
+  const contract = new ApiContractError(marker, {
+    status: 200,
+    url: "http://localhost:3001/x",
+    issues: [],
+  });
+
+  it.each([
+    ["a body outside the contract", contract, 200],
+    ["an unknown 409", failure(409, "something-new"), 409],
+    ["an unknown status", failure(418), 418],
+    ["an uncertain 500", failure(500), null],
+    ["a known refusal", failure(403), null],
+    ["a network error", new TypeError("fetch failed"), null],
+  ])("gives only the status of %s", (_name, error, status) => {
+    for (const action of ["forward", "approve", "reject"] as const)
+      expect(reportedStatus(financeProblem(action, error), error)).toBe(status);
   });
 });

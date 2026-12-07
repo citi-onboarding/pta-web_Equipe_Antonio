@@ -5,11 +5,14 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 
-import { ApiError } from "@/shared/lib/api/errors";
 import { reportError } from "@/shared/lib/report-error";
 
 import type { OrderSource } from "../api/order-source";
-import { financeProblem, type FinanceProblem } from "../lib/finance-problems";
+import {
+  financeProblem,
+  reportedStatus,
+  type FinanceProblem,
+} from "../lib/finance-problems";
 import { orderQueryKey } from "./order-queries";
 import { financeQueueQueryKey } from "./finance-queries";
 
@@ -115,10 +118,11 @@ export function useFinanceDecisions(source: OrderSource) {
       const problem = financeProblem(request.action, error);
       setOutcome({ kind: "failed", customer: request.customer, problem });
       // The error and its body stay here: only the status is reported.
-      if (problem.kind === "unexpected" && error instanceof ApiError)
+      const status = reportedStatus(problem, error);
+      if (status !== null)
         void reportError(
           new Error(
-            `Order decision failed with an unexpected response (status ${error.status}).`,
+            `Order decision failed with an unexpected response (status ${status}).`,
           ),
         );
       if (problem.kind === "unconfirmed") lockUntilRead();
