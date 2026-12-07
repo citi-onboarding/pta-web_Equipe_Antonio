@@ -1236,11 +1236,20 @@ describe("DashboardPage monthly series", () => {
     serveMonthly({
       ...monthlySeries,
       coverageStart: "2025-02-12",
-      months: [
-        { ...monthlySeries.months[0], totalCents: null },
-        { ...monthlySeries.months[1], totalCents: 0 },
-        ...monthlySeries.months.slice(2),
-      ],
+      months: monthlySeries.months.map((entry) => {
+        switch (entry.month) {
+          case "2025-01":
+            return { ...entry, totalCents: null };
+          case "2025-02":
+            return { ...entry, totalCents: 0 };
+          case "2026-01":
+            return { ...entry, previousYearCents: null };
+          case "2026-02":
+            return { ...entry, previousYearCents: 0 };
+          default:
+            return entry;
+        }
+      }),
     });
     const detailRequests: string[] = [];
     server.use(
@@ -1408,42 +1417,74 @@ describe("DashboardPage monthly series", () => {
   it.each([
     [
       "string cents",
-      [
-        { ...monthlySeries.months[0], totalCents: "1000" },
-        ...monthlySeries.months.slice(1),
-      ],
+      {
+        months: [
+          { ...monthlySeries.months[0], totalCents: "1000" },
+          ...monthlySeries.months.slice(1),
+        ],
+      },
     ],
     [
       "invalid month",
-      [
-        { ...monthlySeries.months[0], month: "2025-13" },
-        ...monthlySeries.months.slice(1),
-      ],
+      {
+        months: [
+          { ...monthlySeries.months[0], month: "2025-13" },
+          ...monthlySeries.months.slice(1),
+        ],
+      },
     ],
     [
       "wrong order",
-      [
-        monthlySeries.months[1],
-        monthlySeries.months[0],
-        ...monthlySeries.months.slice(2),
-      ],
+      {
+        months: [
+          monthlySeries.months[1],
+          monthlySeries.months[0],
+          ...monthlySeries.months.slice(2),
+        ],
+      },
     ],
     [
       "missing comparison",
-      [
-        { month: "2025-01", totalCents: 100_000 },
-        ...monthlySeries.months.slice(1),
-      ],
+      {
+        months: [
+          { month: "2025-01", totalCents: 100_000 },
+          ...monthlySeries.months.slice(1),
+        ],
+      },
     ],
-    ["a missing first month", monthlySeries.months.slice(1)],
+    ["a missing first month", { months: monthlySeries.months.slice(1) }],
     [
       "an internal calendar gap",
-      monthlySeries.months.filter(({ month }) => month !== "2025-12"),
+      {
+        months: monthlySeries.months.filter(({ month }) => month !== "2025-12"),
+      },
+    ],
+    ["a closed current month", { currentMonthPartial: false }],
+    ["coverage before January 2025", { coverageStart: "2024-12-31" }],
+    ["a total before coverage", { coverageStart: "2025-02-12" }],
+    [
+      "a missing covered total",
+      {
+        months: [
+          ...monthlySeries.months.slice(0, -1),
+          { ...monthlySeries.months.at(-1), totalCents: null },
+        ],
+      },
+    ],
+    [
+      "an inconsistent prior-year total",
+      {
+        months: monthlySeries.months.map((entry) =>
+          entry.month === "2026-01"
+            ? { ...entry, previousYearCents: 0 }
+            : entry,
+        ),
+      },
     ],
   ])(
     "rejects an API series with %s before drawing it",
-    async (_name, months) => {
-      serveMonthly({ ...monthlySeries, months });
+    async (_name, changes) => {
+      serveMonthly({ ...monthlySeries, ...changes });
       renderDashboard();
       const panel = await openMonthlyTab();
 

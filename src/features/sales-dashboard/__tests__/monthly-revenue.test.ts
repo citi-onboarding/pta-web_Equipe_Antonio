@@ -69,7 +69,23 @@ describe("monthly revenue response schemas", () => {
       { months: [{ ...months[0], month: "2025-13" }, ...months.slice(1)] },
     ],
     ["an invalid current month", { currentMonth: "25-03" }],
+    ["a closed current month", { currentMonthPartial: false }],
+    ["coverage before January 2025", { coverageStart: "2024-12-31" }],
     ["a non-civil coverage date", { coverageStart: "2025-02-12T00:00:00Z" }],
+    [
+      "a total before coverage",
+      { months: [{ ...months[0], totalCents: 0 }, ...months.slice(1)] },
+    ],
+    [
+      "a missing covered total",
+      { months: [months[0], { ...months[1], totalCents: null }, months[2]] },
+    ],
+    [
+      "a comparison before the series starts",
+      {
+        months: [...months.slice(0, 2), { ...months[2], previousYearCents: 0 }],
+      },
+    ],
     ["a missing pending count", { historyPending: undefined }],
     ["a negative pending count", { historyPending: -1 }],
     ["a fractional pending count", { historyPending: 1.5 }],

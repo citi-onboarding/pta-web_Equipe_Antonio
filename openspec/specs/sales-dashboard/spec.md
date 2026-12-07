@@ -133,6 +133,11 @@ In `api` mode, when a sales-dashboard request fails (network failure, HTTP error
 - **WHEN** the series begins after January 2025 or skips a month before the declared current month, even if the remaining months are in order
 - **THEN** the monthly tab shows `Não foi possível carregar a evolução mensal` and `Tentar de novo` without a chart, figure, or data table.
 
+#### Scenario: The monthly series contradicts the revenue calendar
+
+- **WHEN** the series marks the current month as closed, starts coverage before January 2025, supplies a total before the first covered month, omits a covered total, or gives a prior-year amount different from the total for that earlier month (including a missing earlier total)
+- **THEN** the monthly tab shows `Não foi possível carregar a evolução mensal` and `Tentar de novo` without a chart, figure, or data table.
+
 #### Scenario: The API attaches sensitive error content
 
 - **WHEN** a failed monthly series or detail response contains arbitrary text in the title, detail, message, or extra fields

@@ -66,7 +66,7 @@ const yearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 export const monthlyRevenueSchema = z
   .object({
     currentMonth: yearMonthSchema,
-    currentMonthPartial: z.boolean(),
+    currentMonthPartial: z.literal(true),
     coverageStart: civilDateSchema,
     historyPending: z.number().int().nonnegative().nullable(),
     months: z
@@ -88,6 +88,34 @@ export const monthlyRevenueSchema = z
     {
       path: ["months"],
       message: `Months must cover every month from ${MONTHLY_REVENUE_START_YEAR}-01 through currentMonth.`,
+    },
+  )
+  .refine(
+    ({ coverageStart, months }) => {
+      const firstCoveredMonth = coverageStart.slice(0, 7);
+      return (
+        monthOffsetFromSeriesStart(firstCoveredMonth) >= 0 &&
+        months.every(
+          ({ month, totalCents }) =>
+            (totalCents !== null) === month >= firstCoveredMonth,
+        )
+      );
+    },
+    {
+      path: ["coverageStart"],
+      message: "Monthly totals must match the declared coverage.",
+    },
+  )
+  .refine(
+    ({ months }) =>
+      months.every(
+        ({ previousYearCents }, index) =>
+          previousYearCents === (months[index - 12]?.totalCents ?? null),
+      ),
+    {
+      path: ["months"],
+      message:
+        "Prior-year amounts must match the corresponding monthly totals.",
     },
   );
 
