@@ -652,6 +652,41 @@ describe("T13 an order that was already decided", () => {
     expect(screen.getByText("Cliente 1")).toBeVisible();
     await waitFor(() => expect(locked(button(rejectRow(1)))).toBe(false));
   });
+
+  it("says what to do next and lets the order be rejected once", async () => {
+    const api = serve();
+    api.answers.push(
+      refuses(409, "customer-not-eligible", {
+        reasons: ["OVERDUE_RECEIVABLES"],
+      }),
+      decided(api, 1, () => HttpResponse.json({ status: "REJECTED" })),
+    );
+    renderQueue();
+    const user = userEvent.setup();
+
+    await openApprove(user, 1, "Diretoria");
+    await user.click(await findButton("Confirmar aprovação"));
+
+    expect(
+      await screen.findByText(
+        "O pedido continua na fila. Se a situação do cliente não mudar, recuse com o motivo para avisar o vendedor.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(locked(button(rejectRow(1)))).toBe(false));
+    await openReject(user, 1, "Cliente com título vencido há 40 dias");
+    await user.click(await findButton("Confirmar recusa"));
+
+    expect(
+      await screen.findByText("Pedido de Cliente 1 recusado."),
+    ).toBeVisible();
+    expect(api.posts.map((post) => post.action)).toEqual(["approve", "reject"]);
+    expect(JSON.parse(api.posts[1].body)).toEqual({
+      reason: "Cliente com título vencido há 40 dias",
+    });
+    await waitFor(() =>
+      expect(screen.queryByText("Cliente 1")).not.toBeInTheDocument(),
+    );
+  });
 });
 
 describe("T14 approval failures", () => {

@@ -52,6 +52,10 @@ export function FinanceResultNotice({ outcome }: { outcome: DecisionOutcome }) {
               <li key={reason}>{approvalReasonText[reason]}</li>
             ))}
           </ul>
+          <p className="font-normal">
+            O pedido continua na fila. Se a situação do cliente não mudar,
+            recuse com o motivo para avisar o vendedor.
+          </p>
         </OrderNotice>
       );
     case "erp-refused":

@@ -764,7 +764,7 @@ Each queue row SHALL offer `Aprovar` and `Recusar`, whose accessible names inclu
 - **WHEN** reject answers `order-being-sent` or an unknown 409 type
 - **THEN** only the generic message shows
 - **WHEN** approve answers `409 customer-not-eligible`
-- **THEN** one line per reason shows, the row stays and `Recusar` still works
+- **THEN** one line per reason shows, followed by `O pedido continua na fila. Se a situação do cliente não mudar, recuse com o motivo para avisar o vendedor.`, the row stays and `Recusar` sends exactly one rejection
 
 #### Scenario: T14 Approve failures
 
