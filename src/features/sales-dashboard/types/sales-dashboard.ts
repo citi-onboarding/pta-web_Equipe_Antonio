@@ -9,6 +9,7 @@ import {
  * Response schemas of the S1-16 routes (pta-back `sales-dashboard.schemas.ts`).
  * Checked against `openapi.json` on back `develop` at 361680f, the S1-16
  * squash, on 2026-11-29: same fields, types, and required lists.
+ * The monthly schemas (S2-28) have their own note below.
  */
 const civilDateSchema = z.iso.date();
 const centsSchema = z.number().int();
@@ -61,6 +62,11 @@ export const overdueCustomersSchema = z.object({
   ),
 });
 
+/**
+ * Response schemas of the S2-28 routes, checked against back `main` at 3fc2ac4.
+ * The series is stricter than the back on purpose: it also rejects missing
+ * months and amounts that contradict each other.
+ */
 const yearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 export const monthlyRevenueSchema = z
