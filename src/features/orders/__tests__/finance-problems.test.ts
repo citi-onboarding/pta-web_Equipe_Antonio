@@ -48,6 +48,10 @@ describe("forward problems", () => {
     [403, "Você não pode encaminhar este pedido."],
     [404, "Pedido não encontrado."],
     [400, "Confira a justificativa e tente de novo."],
+    [
+      429,
+      "Muitos encaminhamentos em pouco tempo. Aguarde um minuto e tente de novo.",
+    ],
   ])("gives a fixed message for %i", (status, message) => {
     expect(financeProblem("forward", failure(status))).toEqual({
       kind: "refused",
@@ -132,12 +136,13 @@ describe("approve problems", () => {
     expect(JSON.stringify(problem)).not.toContain(marker);
   });
 
-  it("tells a failed send from an unavailable one", () => {
+  it("tells a failed send from a send that is switched off", () => {
     expect(
       financeProblem("approve", failure(503, "order-send-failed")).kind,
     ).toBe("send-failed");
+    // Like the send of an order: the decisions wait for a new read.
     expect(financeProblem("approve", failure(503))).toEqual({
-      kind: "unavailable",
+      kind: "unconfirmed",
       message:
         "O envio pelo portal está indisponível agora e nada foi enviado. O pedido continua na fila.",
     });
@@ -147,7 +152,10 @@ describe("approve problems", () => {
     [403, "Você não pode decidir este pedido."],
     [404, "Pedido não encontrado."],
     [400, "Confira o campo Quem autorizou e tente de novo."],
-    [429, "Muitas decisões em pouco tempo. Aguarde um minuto e tente de novo."],
+    [
+      429,
+      "Muitas aprovações em pouco tempo. Aguarde um minuto e tente de novo.",
+    ],
   ])("gives a fixed message for %i", (status, message) => {
     expect(financeProblem("approve", failure(status))).toEqual({
       kind: "refused",
@@ -205,7 +213,7 @@ describe("reject problems", () => {
     [403, "Você não pode decidir este pedido."],
     [404, "Pedido não encontrado."],
     [400, "Confira o motivo e tente de novo."],
-    [429, "Muitas decisões em pouco tempo. Aguarde um minuto e tente de novo."],
+    [429, "Muitas recusas em pouco tempo. Aguarde um minuto e tente de novo."],
   ])("gives a fixed message for %i", (status, message) => {
     expect(financeProblem("reject", failure(status))).toEqual({
       kind: "refused",
@@ -213,14 +221,8 @@ describe("reject problems", () => {
     });
   });
 
-  it("treats a 503 as an answer that leaves the order untouched", () => {
-    expect(financeProblem("reject", failure(503))).toEqual({
-      kind: "unavailable",
-      message: rejectUncertain,
-    });
-  });
-
   it.each([
+    ["a 503", failure(503)],
     ["a 500", failure(500)],
     ["a timeout", failure(408)],
     ["a network error", new TypeError("fetch failed")],

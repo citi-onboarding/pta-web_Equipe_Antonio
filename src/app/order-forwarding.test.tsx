@@ -376,6 +376,11 @@ describe("T05 forward errors", () => {
     ["a 403", refuses(403), "Você não pode encaminhar este pedido."],
     ["a 404", refuses(404), "Pedido não encontrado."],
     ["a 400", refuses(400), "Confira a justificativa e tente de novo."],
+    [
+      "a 429",
+      refuses(429),
+      "Muitos encaminhamentos em pouco tempo. Aguarde um minuto e tente de novo.",
+    ],
     ["a 503", refuses(503), uncertain],
     ["a network error", () => HttpResponse.error(), uncertain],
     [

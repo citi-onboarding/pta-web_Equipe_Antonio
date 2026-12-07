@@ -20,7 +20,6 @@ export type FinanceProblem =
   | { kind: "not-eligible"; reasons: ApprovalBlockReason[] }
   | { kind: "erp-refused"; detail: string; productCodes: string[] }
   | { kind: "send-failed" }
-  | { kind: "unavailable"; message: string }
   | { kind: "unconfirmed"; message: string }
   | { kind: "unexpected"; message: string };
 
@@ -48,6 +47,15 @@ const forbidden: Record<FinanceAction, string> = {
   approve: "Você não pode decidir este pedido.",
   reject: "Você não pode decidir este pedido.",
 };
+const tooMany: Record<FinanceAction, string> = {
+  forward:
+    "Muitos encaminhamentos em pouco tempo. Aguarde um minuto e tente de novo.",
+  approve:
+    "Muitas aprovações em pouco tempo. Aguarde um minuto e tente de novo.",
+  reject: "Muitas recusas em pouco tempo. Aguarde um minuto e tente de novo.",
+};
+// Sending is off on the server: nothing was sent and the order stays in the
+// queue, but the decisions still wait for a new read, as the send of an order.
 const unavailable =
   "O envio pelo portal está indisponível agora e nada foi enviado. O pedido continua na fila.";
 const uncertainStatuses = new Set([408, 500, 502, 504]);
@@ -101,7 +109,9 @@ export function financeProblem(
   if (error instanceof ApiContractError) return unconfirmed;
   if (!(error instanceof ApiError) || uncertainStatuses.has(error.status))
     return unconfirmed;
-  if (action === "forward" && error.status === 503) return unconfirmed;
+  // Only an approval has a 503 of its own; any other one comes from the
+  // infrastructure, and what happened to the order is unknown.
+  if (action !== "approve" && error.status === 503) return unconfirmed;
 
   switch (error.status) {
     case 400:
@@ -117,16 +127,11 @@ export function financeProblem(
         ? refusedByErp(action, error)
         : unexpected(action);
     case 429:
-      return refused(
-        "Muitas decisões em pouco tempo. Aguarde um minuto e tente de novo.",
-      );
+      return refused(tooMany[action]);
     case 503:
-      if (orderProblem(error)?.type === "order-send-failed")
-        return { kind: "send-failed" };
-      return {
-        kind: "unavailable",
-        message: action === "approve" ? unavailable : uncertain[action],
-      };
+      return orderProblem(error)?.type === "order-send-failed"
+        ? { kind: "send-failed" }
+        : { kind: "unconfirmed", message: unavailable };
     default:
       return unexpected(action);
   }
