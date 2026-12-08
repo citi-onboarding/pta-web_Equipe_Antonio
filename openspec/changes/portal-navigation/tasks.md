@@ -33,7 +33,7 @@
 
 - [x] 4.1 Remove duplication in the presentation layer using existing shared components where appropriate and rerun the focused tests.
 - [x] 4.2 Move the decorative classes to the components layer and stop the browser matrix from losing repeated routes.
-- [ ] 4.3 Remove styles left without use by the new pieces and rerun the focused tests.
+- [x] 4.3 Remove styles left without use by the new pieces and rerun the focused tests. The fade replaced the entry edge keyframes in place; every class, data attribute and keyframes rule left in `globals.css` has a user in `src/` (the `scene-*` layers and wheels are named by template), so nothing else was removed.
 
 ## 5. Consolidation
 
