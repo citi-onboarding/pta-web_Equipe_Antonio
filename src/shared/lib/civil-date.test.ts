@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   addDays,
+  daysBetween,
   formatCivilDate,
   formatYearMonth,
   lastClosedWeekStart,
@@ -95,5 +96,27 @@ describe("todayInRecife", () => {
   it("returns the calendar day in Recife, three hours behind UTC", () => {
     expect(todayInRecife(Date.UTC(2026, 10, 30, 2, 59))).toBe("2026-11-29");
     expect(todayInRecife(Date.UTC(2026, 10, 30, 3, 0))).toBe("2026-11-30");
+  });
+});
+
+describe("daysBetween", () => {
+  it("counts whole calendar days across a leap year", () => {
+    expect(daysBetween("2026-03-05", "2028-03-04")).toBe(730);
+    expect(daysBetween("2028-02-28", "2028-03-01")).toBe(2);
+  });
+
+  it("is zero for the same day and negative when the end comes first", () => {
+    expect(daysBetween("2026-03-05", "2026-03-05")).toBe(0);
+    expect(daysBetween("2026-03-05", "2026-01-01")).toBe(-63);
+  });
+
+  it("does not depend on the browser time zone", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+    expect(daysBetween("2026-03-07", "2026-03-09")).toBe(2);
+  });
+
+  it("rejects values that are not civil dates", () => {
+    expect(() => daysBetween("05/03/2026", "2026-03-09")).toThrow(TypeError);
+    expect(() => daysBetween("2026-02-30", "2026-03-09")).toThrow(RangeError);
   });
 });

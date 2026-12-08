@@ -77,3 +77,8 @@ export function lastClosedWeekStart(now: number): CivilDate {
   const daysSinceMonday = (((today + 3) % 7) + 7) % 7;
   return fromDayNumber(today - daysSinceMonday - 7);
 }
+
+/** Whole calendar days from `start` to `end`; negative when `end` comes first. */
+export function daysBetween(start: CivilDate, end: CivilDate): number {
+  return toDayNumber(end) - toDayNumber(start);
+}
