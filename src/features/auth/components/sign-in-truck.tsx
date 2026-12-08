@@ -18,13 +18,13 @@ function Wheel({ place }: { place: (typeof wheels)[number] }) {
     >
       <circle r="53" className="fill-pneu" />
       <circle
-        r="46.5"
+        r="49"
         fill="none"
         strokeWidth="2"
         className="stroke-line-forte"
         opacity="0.5"
       />
-      <circle r="36" className="fill-bau" opacity="0.9" />
+      <circle r="35" className="fill-bau" opacity="0.82" />
       <circle
         r="33"
         fill="none"
@@ -67,7 +67,7 @@ export function SignInTruck() {
               span={[1683, 2800]}
               colors={[
                 [0, "farol", 0.44],
-                [0.5, "farol", 0.22],
+                [0.5, "farol", 0.25],
                 [1, "farol", 0],
               ]}
             />
@@ -112,7 +112,7 @@ export function SignInTruck() {
               colors={[
                 [0, "cena-metal"],
                 [0.5, "vidro"],
-                [1, "chassi"],
+                [1, "cidade-longe"],
               ]}
             />
           </defs>
@@ -140,7 +140,7 @@ export function SignInTruck() {
           <path d="M535 97H1373V387H535z" className="fill-prata" />
           <path d="M547 97H1361V364H547z" fill={fill("trailer")} />
           <path d="M547 97H1361V103H547z" className="fill-ink" />
-          <path d="M547 362H1361V372H547z" className="fill-line-forte" />
+          <path d="M547 362H1361V371H547z" className="fill-cena-metal" />
           <path d="M535 97H547V387H535z" className="fill-line-forte" />
           <path
             d="M594 115V360M653 115V360M713 115V360M772 115V360M832 115V360M892 115V360M951 115V360M1011 115V360M1071 115V360M1130 115V360M1190 115V360M1250 115V360M1310 115V360"
@@ -148,7 +148,6 @@ export function SignInTruck() {
             className="stroke-prata"
             opacity="0.75"
           />
-          <path d="M1372 112H1392V300H1372z" className="fill-chassi" />
           <rect
             x="534"
             y="334"
@@ -228,7 +227,7 @@ export function SignInTruck() {
             className="stroke-energia"
           />
           <circle cx="1407" cy="404" r="6.5" className="fill-warn" />
-          <circle cx="1547" cy="443" r="60" className="fill-chassi" />
+          <circle cx="1547" cy="443" r="57" className="fill-chassi" />
         </svg>
         {wheels.map((place) => (
           <Wheel key={place} place={place} />

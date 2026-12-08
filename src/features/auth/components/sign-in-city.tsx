@@ -122,7 +122,7 @@ function drawWindows() {
         const left = x + 7 + column * windowColumn;
         const chance = random();
         if (chance < lit) {
-          const isWide = random() < 0.3 && column + 1 < columns;
+          const isWide = random() < 0.38 && column + 1 < columns;
           const color = random();
           const light =
             color < 0.34
@@ -296,13 +296,15 @@ function BuildingBlock({
           />
         </>
       )}
-      <path
-        d={
-          box(x + width * 0.11, top - 7, 19, 7) +
-          box(x + width * 0.72, top - 4, 14, 4)
-        }
-        className="fill-cena-lado"
-      />
+      {!antenna && (
+        <path
+          d={
+            box(x + width * 0.11, top - 7, 19, 7) +
+            box(x + width * 0.72, top - 4, 14, 4)
+          }
+          className="fill-cena-lado"
+        />
+      )}
       {penthouse && (
         <>
           <rect
@@ -425,9 +427,9 @@ export function SignInCity() {
             id={`${id}-glass`}
             horizontal
             colors={[
-              [0, "janela"],
-              [0.55, "cena-predio"],
-              [1, "cidade-perto"],
+              [0, "cena-vidro"],
+              [0.5, "cena-predio"],
+              [1, "cidade-longe"],
             ]}
           />
           <Gradient
@@ -493,10 +495,10 @@ export function SignInCity() {
           strokeWidth="1.5"
           opacity="0.7"
         />
-        <path d={windows.off} className="fill-cena-metal" opacity="0.2" />
+        <path d={windows.off} className="fill-cena-metal" opacity="0.16" />
         <path d={windows.pale} className="fill-farol" opacity="0.4" />
-        <path d={windows.bright} className="fill-farol" opacity="0.72" />
-        <path d={windows.warm} className="fill-cena-janela" opacity="0.62" />
+        <path d={windows.bright} className="fill-farol" opacity="0.64" />
+        <path d={windows.warm} className="fill-cena-janela" opacity="0.58" />
         <path d={windows.cool} className="fill-energia" opacity="0.5" />
         <Warehouse x={-5} width={124} wall={fill("warehouse")} />
         <Warehouse x={340} width={140} wall={fill("warehouse")} />
@@ -544,7 +546,7 @@ export function SignInCity() {
         {Array.from({ length: 6 }, (_, post) => (
           <path
             key={post}
-            d={box(42 + post * (lampTile / 6), 320, 3, 14)}
+            d={box(9 + post * (lampTile / 6), 320, 3, 14)}
             className="fill-cena-metal"
             opacity="0.7"
           />
