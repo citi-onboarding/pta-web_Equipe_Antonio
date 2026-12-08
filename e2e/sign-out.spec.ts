@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import {
   authUsers,
   fulfillApi,
+  openAccount,
   recordLogout,
   sessionStorageKey,
   startSignedIn,
@@ -58,7 +59,7 @@ for (const logoutStatus of [204, 503]) {
     ).toBeVisible();
     expect(await storedToken(page)).toBe(tokenFor("SELLER"));
 
-    await page.getByRole("button", { name: "Sair" }).click();
+    await (await openAccount(page)).click();
 
     await expect(page).toHaveURL(/\/entrar$/);
     await expect(
@@ -93,7 +94,7 @@ test("signs out while the browser is offline", async ({ context, page }) => {
   expect(await storedToken(page)).toBe(tokenFor("SELLER"));
   await context.setOffline(true);
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  await (await openAccount(page)).click();
 
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(
@@ -136,7 +137,7 @@ for (const role of Object.keys(authUsers) as AuthRole[]) {
     await expect(
       page.getByRole("heading", { level: 1, name: titleByRole[role] }),
     ).toBeVisible();
-    const signOut = page.getByRole("button", { name: "Sair" });
+    const signOut = await openAccount(page);
     await expect(signOut).toBeVisible();
     await expect(signOut).toBeEnabled();
 
@@ -163,7 +164,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("heading", { level: 1, name: "Clientes" }),
       ).toBeVisible();
-      await expect(page.getByRole("button", { name: "Sair" })).toBeEnabled();
+      await expect(await openAccount(page)).toBeEnabled();
       expect(
         await page.evaluate(
           () =>
@@ -203,7 +204,7 @@ test("Sair in one tab ends the other tabs of the same user and keeps another use
     ).toBeVisible();
   }
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  await (await openAccount(page)).click();
 
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(duplicate).toHaveURL(/\/entrar$/);

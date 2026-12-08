@@ -44,7 +44,13 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 
 function isInViewport(element: Element): boolean {
   const { top, bottom } = element.getBoundingClientRect();
-  return top >= 0 && bottom <= window.innerHeight;
+  // The header stays over the top of the page, which has this padding for it.
+  const covered = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue(
+      "scroll-padding-top",
+    ),
+  );
+  return top >= (covered || 0) && bottom <= window.innerHeight;
 }
 
 /**

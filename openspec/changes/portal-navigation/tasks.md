@@ -9,8 +9,8 @@
 - [x] 2.1 Add Vitest and Testing Library coverage around existing shared presentation and accessible pending, selected, and focus semantics.
 - [x] 2.2 Extend Playwright and axe coverage for sign-in and representative routes of each role at phone and desktop widths in light and dark, including local table scrolling and the computed motion and feedback contract in both preference modes.
 - [x] 2.3 Run focused tests and record assertion-level failures against the current implementation.
-- [ ] 2.4 Write failing tests for the theme choice: choice, persistence, invalid value, blocked storage, and the browser check with a light system and dark chosen, before and after a reload.
-- [ ] 2.5 Write failing tests for the shell: collapsed by default, opened and remembered, order per role, account with `Sair`, sticky header, drawer, ERP text and its turn at midnight in Recife.
+- [x] 2.4 Write failing tests for the theme choice: choice, persistence, invalid value, blocked storage, and the browser check with a light system and dark chosen, before and after a reload.
+- [x] 2.5 Write failing tests for the shell: collapsed by default, opened and remembered, order per role, account with `Sair`, sticky header, drawer, ERP text and its turn at midnight in Recife.
 - [ ] 2.6 Write failing tests for the shared pieces: page heading, card, status icons, table, filter panel, sample notice, return link and section heading.
 - [ ] 2.7 Write failing tests for the sign-in page and its scene.
 - [ ] 2.8 Write failing tests for each screen before changing it.
@@ -23,7 +23,7 @@
 - [x] 3.3 Add restrained entry, pending and interaction effects with static feedback when reduced motion is requested.
 - [x] 3.4 Rerun the Red tests and record the passing output.
 - [x] 3.5 Add the tokens, the background and the theme choice.
-- [ ] 3.6 Rebuild the shell: header, ERP status, collapsible menu, order per role, account and drawer.
+- [x] 3.6 Rebuild the shell: header, ERP status, collapsible menu, order per role, account and drawer.
 - [ ] 3.7 Build the shared pieces and adapt their current users.
 - [ ] 3.8 Rebuild the sign-in page with its scene.
 - [ ] 3.9 Rebuild the screens, one by one: orders, customers, customer record, triage, contracts, seller's overdue customers, finance queue, history load, synchronization, users, and the screens without a board.

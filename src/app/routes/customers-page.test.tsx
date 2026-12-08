@@ -578,6 +578,38 @@ describe("customer search page", () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
   });
 
+  it.each([
+    ["under the header", 30, true],
+    ["right below the header", 72, false],
+  ] as const)(
+    "handles an opened customer restored %s",
+    async (_place, top, scrolls) => {
+      serve({ customers: [second, first] });
+      document.documentElement.style.setProperty("scroll-padding-top", "72px");
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, top, 200, 24),
+      );
+      const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+      try {
+        renderPage("SELLER", {
+          pathname: "/clientes",
+          state: {
+            customerSearch: "pitanga",
+            userId,
+            scrollY: 640,
+            openedCode: first.code,
+          },
+        });
+        expect(
+          await screen.findByRole("link", { name: first.companyName }),
+        ).toHaveFocus();
+        expect(scrollIntoView).toHaveBeenCalledTimes(scrolls ? 1 : 0);
+      } finally {
+        document.documentElement.style.removeProperty("scroll-padding-top");
+      }
+    },
+  );
+
   it("ignores the search and position another user left in the history entry", async () => {
     const requests = serve({ customers: [first] });
     const scrollTo = vi.spyOn(window, "scrollTo");

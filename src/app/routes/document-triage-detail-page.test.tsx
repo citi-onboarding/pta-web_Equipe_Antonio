@@ -20,10 +20,14 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen } from "@/shared/testing/portal-shell";
 
 import type { PortalRole } from "../navigation";
 import { portalRoutes } from "../router";
 import { PortalClientsContext } from "../session/portal-clients";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
 

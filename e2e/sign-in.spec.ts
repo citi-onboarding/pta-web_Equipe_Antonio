@@ -28,11 +28,11 @@ const menuByRole = {
     "Clientes em atraso",
   ],
   MANAGER: [
-    "Clientes",
-    "Pedidos",
-    "Triagem",
     "Painel",
+    "Pedidos",
+    "Clientes",
     "Clientes em risco",
+    "Triagem",
     "Contratos",
     "Fila do financeiro",
   ],
@@ -93,7 +93,7 @@ for (const role of Object.keys(authUsers) as AuthRole[]) {
       page.getByRole("heading", { level: 1, name: titleByRole[role] }),
     ).toBeVisible();
     await expect(
-      page.getByRole("banner").getByText(authUsers[role].email),
+      page.getByRole("complementary").getByText(authUsers[role].email),
     ).toBeVisible();
     await expect(
       page
@@ -107,7 +107,7 @@ for (const role of Object.keys(authUsers) as AuthRole[]) {
     await page.reload();
     await expect(page).toHaveURL(new RegExp(`${landingByRole[role]}$`));
     await expect(
-      page.getByRole("banner").getByText(authUsers[role].email),
+      page.getByRole("complementary").getByText(authUsers[role].email),
     ).toBeVisible();
   });
 }

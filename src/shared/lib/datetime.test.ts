@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatRecifeDateTime,
+  formatRecifeDayMonth,
   formatRecifeTime,
   isSameRecifeDay,
   parseAbsolute,
   parseWallClock,
+  recifeDate,
 } from "./datetime";
 
 describe("parseWallClock", () => {
@@ -70,5 +72,23 @@ describe("isSameRecifeDay", () => {
     expect(isSameRecifeDay(parseAbsolute(first), parseAbsolute(second))).toBe(
       same,
     );
+  });
+});
+
+describe("formatRecifeDayMonth", () => {
+  it.each([
+    ["2026-12-05T03:00:00Z", "05/12"],
+    ["2026-12-05T02:59:00Z", "04/12"],
+  ])("shows %s as %s in Recife", (instant, day) => {
+    expect(formatRecifeDayMonth(parseAbsolute(instant))).toBe(day);
+  });
+});
+
+describe("recifeDate", () => {
+  it.each([
+    ["2026-12-05T03:00:00Z", "2026-12-05"],
+    ["2027-01-01T02:59:59Z", "2026-12-31"],
+  ])("places %s on %s", (instant, date) => {
+    expect(recifeDate(parseAbsolute(instant))).toBe(date);
   });
 });

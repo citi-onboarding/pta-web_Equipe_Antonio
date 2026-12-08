@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiContractsSource } from "@/features/contracts/api/contracts-source";
@@ -24,10 +24,18 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import {
+  keepPortalMenuOpen,
+  openAccount,
+  portalMenu,
+} from "@/shared/testing/portal-shell";
 
 import { portalRoutes } from "./router";
 import { endRejectedSession } from "./session/end-rejected-session";
 import { PortalClientsContext } from "./session/portal-clients";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const dashboardSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
@@ -97,11 +105,11 @@ const cases = [
     landing: "/painel",
     title: "Painel",
     menu: [
-      ["Clientes", "/clientes"],
-      ["Pedidos", "/pedidos"],
-      ["Triagem", "/triagem"],
       ["Painel", "/painel"],
+      ["Pedidos", "/pedidos"],
+      ["Clientes", "/clientes"],
       ["Clientes em risco", "/clientes-em-risco"],
+      ["Triagem", "/triagem"],
       ["Contratos", "/contratos"],
       ["Fila do financeiro", "/fila-do-financeiro"],
     ],
@@ -228,11 +236,8 @@ describe("application router", () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(user.landing);
 
-    const header = screen.getByRole("banner");
-    expect(within(header).getByText(user.email)).toBeInTheDocument();
-    expect(
-      within(header).getByRole("button", { name: "Sair" }),
-    ).toBeInTheDocument();
+    expect(portalMenu().getByText(user.email)).toBeInTheDocument();
+    expect(await openAccount()).toBeInTheDocument();
 
     const menu = screen.getByRole("navigation", { name: "Menu principal" });
     const links = within(menu).getAllByRole("link");
@@ -428,7 +433,7 @@ describe("application router", () => {
       level: 1,
       name: "Obras Pitanga Ltda",
     });
-    await user.click(screen.getByRole("button", { name: "Sair" }));
+    await user.click(await openAccount());
     await screen.findByRole("heading", { name: "Entrar no portal" });
 
     // User B signs in in the same tab and goes back.
@@ -484,7 +489,7 @@ describe("application router", () => {
     for (const address of addresses) {
       expect(address).not.toMatch(/pitanga|busca/i);
     }
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage)).toEqual(["distrilux.menu"]);
   });
 
   it("opens a record directly with a back link to the empty customer list", async () => {
@@ -1044,12 +1049,10 @@ describe("application router", () => {
     expect(requests).toBe(3);
   });
 
-  it.each(cases)("offers an available Sair control to $role", (user) => {
+  it.each(cases)("offers an available Sair control to $role", async (user) => {
     renderPortal(user);
 
-    const signOut = within(screen.getByRole("banner")).getByRole("button", {
-      name: "Sair",
-    });
+    const signOut = await openAccount();
     expect(signOut).toBeEnabled();
     expect(signOut).not.toHaveAttribute("aria-disabled");
   });
@@ -1064,11 +1067,7 @@ describe("application router", () => {
     );
     const router = renderPortal(user);
 
-    await userEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", {
-        name: "Sair",
-      }),
-    );
+    await userEvent.click(await openAccount());
 
     expect(
       await screen.findByRole("heading", { name: "Entrar no portal" }),

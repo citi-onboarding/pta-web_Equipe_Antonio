@@ -42,10 +42,13 @@ export function Logo({
       )}
       <path className="fill-azul" fillRule="evenodd" d={parts.simbolo.d} />
       {variant !== "symbol" && (
-        <>
+        // Without the tagline below it, the name is centered on the symbol.
+        <g
+          transform={variant === "no-tagline" ? "translate(0 9.6)" : undefined}
+        >
           <path className="fill-ink" d={parts.distri.d} />
           <path className="fill-azul" d={parts.lux.d} />
-        </>
+        </g>
       )}
       {variant === "full" && (
         <path className="fill-prata-forte" d={parts.tagline.d} />

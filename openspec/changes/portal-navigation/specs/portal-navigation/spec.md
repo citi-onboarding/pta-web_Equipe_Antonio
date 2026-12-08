@@ -2,7 +2,7 @@
 
 ### Requirement: Portal layout provides shared navigation
 
-The portal SHALL display a header with the brand and the ERP synchronization status, a menu, and a content area for the selected page. The header SHALL stay at the top of the viewport while the page scrolls, and SHALL NOT cover the control or link that receives keyboard focus. The menu SHALL hold, below the destinations of the role, the theme choice and the account of the signed-in user: the initial and the whole address of the e-mail, and the name of the role as `Vendas`, `Gerência`, `Financeiro` or `Administração`. Activating the account SHALL reveal the `Sair` control and report itself as expanded; activating it again SHALL hide the control. The e-mail and `Sair` SHALL NOT appear in the header.
+The portal SHALL display a header with the brand and the ERP synchronization status, a menu, and a content area for the selected page. At 48 rem (768 px at the default browser font size) or wider, the header SHALL stay at the top of the viewport while the page scrolls, and SHALL NOT cover the control or link that receives keyboard focus. The menu SHALL hold, below the destinations of the role, the theme choice and the account of the signed-in user: the initial of the e-mail, the e-mail, and the name of the role as `Vendas`, `Gerência`, `Financeiro` or `Administração`. Activating the account SHALL reveal the `Sair` control and report itself as expanded; activating it again SHALL hide the control. The e-mail and `Sair` SHALL NOT appear in the header.
 
 #### Scenario: A user opens a portal page
 

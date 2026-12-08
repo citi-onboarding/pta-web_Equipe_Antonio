@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import {
   authPassword,
   authUsers,
+  openAccount,
   sessionStorageKey,
   startSignedIn,
 } from "./auth-session";
@@ -63,7 +64,10 @@ test("a seller searches and opens a sample record with the keyboard", async ({
     local: Object.keys(localStorage),
     session: Object.keys(sessionStorage),
   }));
-  expect(storage).toEqual({ local: [], session: [sessionStorageKey] });
+  expect(storage).toEqual({
+    local: ["distrilux.menu"],
+    session: [sessionStorageKey],
+  });
   // The back link returns to the same search, with its results.
   await page.getByRole("link", { name: "← Clientes" }).click();
   await expect(page).toHaveURL(/\/clientes$/);
@@ -129,7 +133,7 @@ test("the next user's back button never shows the previous user's search", async
   await expect(
     page.getByRole("heading", { level: 1, name: "Obras Pitanga Ltda" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Sair" }).click();
+  await (await openAccount(page)).click();
   await expect(
     page.getByRole("heading", { name: "Entrar no portal" }),
   ).toBeVisible();

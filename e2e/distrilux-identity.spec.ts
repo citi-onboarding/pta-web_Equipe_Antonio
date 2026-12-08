@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { installAuthApi, startSignedIn } from "./auth-session";
+import { installAuthApi, openAccount, startSignedIn } from "./auth-session";
 
 const visualRoutes = [
   { path: "/clientes", role: "SELLER", heading: "Clientes" },
@@ -184,7 +184,6 @@ test("updates the rendered customer search when the system scheme and width chan
   await page.goto("/clientes");
 
   const search = page.getByRole("searchbox", { name: "Buscar cliente" });
-  const signOut = page.getByRole("button", { name: "Sair", exact: true });
   await expect(search).toBeVisible();
   for (const { width, colorScheme, placeholder } of [
     { width: 1280, colorScheme: "light", placeholder: "rgb(75, 85, 99)" },
@@ -199,8 +198,13 @@ test("updates the rendered customer search when the system scheme and width chan
       return { color: style.color, opacity: style.opacity };
     });
     expect(paint).toEqual({ color: placeholder, opacity: "1" });
+    const signOut = await openAccount(page);
     await expect(signOut).toHaveCSS("border-top-color", "rgb(107, 117, 131)");
     await expect(signOut).toHaveCSS("font-family", /Saira/);
+    if (width === 390) {
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+    }
   }
 });
 
@@ -373,7 +377,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       .soft(listAnimation !== "none", "result entry animation")
       .toBe(expectMotion);
 
-    const signOut = page.getByRole("button", { name: "Sair", exact: true });
+    const signOut = await openAccount(page);
     await signOut.focus();
     await expect(signOut).toBeFocused();
     await expect(signOut).toHaveCSS("outline-style", "solid");

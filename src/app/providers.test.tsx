@@ -11,10 +11,18 @@ import {
 } from "@/shared/lib/session-token";
 import { blockSessionStorage } from "@/shared/testing/blocked-session-storage";
 import { server } from "@/shared/testing/msw/server";
+import {
+  keepPortalMenuOpen,
+  openAccount,
+  portalMenu,
+} from "@/shared/testing/portal-shell";
 
 import { menuForRole, navigation, navigationLabel } from "./navigation";
 import { AppProviders } from "./providers";
 import { router } from "./router";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const sourceMode = vi.hoisted(() => ({
   customerLookup: "example" as "example" | "api",
@@ -158,7 +166,7 @@ describe("AppProviders", () => {
     ).toBeInTheDocument();
     expect(authorization).toEqual(["Bearer token-manager"]);
     expect(
-      within(await screen.findByRole("banner")).getByText(manager.email),
+      within(await screen.findByRole("complementary")).getByText(manager.email),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/painel");
   });
@@ -315,7 +323,7 @@ describe("AppProviders", () => {
       screen.queryByRole("heading", { name: "Entrar no portal" }),
     ).not.toBeInTheDocument();
     expect(
-      within(await screen.findByRole("banner")).getByText(manager.email),
+      within(await screen.findByRole("complementary")).getByText(manager.email),
     ).toBeInTheDocument();
   });
 
@@ -592,7 +600,7 @@ describe("AppProviders", () => {
       expect(
         await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
       ).toBeVisible();
-      await user.click(screen.getByRole("button", { name: "Sair" }));
+      await user.click(await openAccount());
       await screen.findByRole("heading", { name: "Entrar no portal" });
       observer.observe(document.body, {
         subtree: true,
@@ -785,7 +793,7 @@ describe("AppProviders", () => {
 
     try {
       await screen.findByRole("heading", { name: "Painel" });
-      await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+      await userEvent.click(await openAccount());
       expect(
         await screen.findByRole("heading", { name: "Entrar no portal" }),
       ).toBeInTheDocument();
@@ -895,9 +903,7 @@ describe("AppProviders", () => {
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(landing);
       expect(authorization).toEqual(["Bearer token-for-role"]);
-      expect(
-        within(screen.getByRole("banner")).getByText(confirmedUser.email),
-      ).toBeInTheDocument();
+      expect(portalMenu().getByText(confirmedUser.email)).toBeInTheDocument();
       const menu = within(
         screen.getByRole("navigation", { name: "Menu principal" }),
       );
@@ -937,9 +943,7 @@ describe("AppProviders", () => {
       expect(
         screen.getByRole("link", { name: "Ir para a página inicial" }),
       ).toHaveAttribute("href", "/clientes");
-      expect(
-        within(screen.getByRole("banner")).getByText(seller.email),
-      ).toBeInTheDocument();
+      expect(portalMenu().getByText(seller.email)).toBeInTheDocument();
       expect(
         within(screen.getByRole("navigation", { name: "Menu principal" }))
           .getAllByRole("link")
@@ -1044,9 +1048,7 @@ describe("AppProviders", () => {
       ]);
       expect(currentUserRequests).toBe(0);
       expect(readSessionToken()).toBe(token);
-      expect(
-        within(screen.getByRole("banner")).getByText(signedInUser.email),
-      ).toBeInTheDocument();
+      expect(portalMenu().getByText(signedInUser.email)).toBeInTheDocument();
       expect(
         within(screen.getByRole("navigation", { name: "Menu principal" }))
           .getAllByRole("link")

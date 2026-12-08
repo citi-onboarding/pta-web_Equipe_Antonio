@@ -8,6 +8,7 @@ import {
   fulfillApi,
   installAuthApi,
   installErpStatusApi,
+  openAccount,
   startSignedIn,
   tokenFor,
 } from "./auth-session";
@@ -22,10 +23,20 @@ const cases = [
 
 const normalStatuses = [
   {
-    label: "Atualizado em 24/11 às 10h40",
+    label: "ERP sincronizado hoje às 10:40",
+    now: "2026-11-24T14:30:00Z",
     lastSucceededAt: "2026-11-24T13:40:00Z",
   },
-  { label: "Nenhuma sincronização do ERP concluída", lastSucceededAt: null },
+  {
+    label: "ERP sincronizado em 24/11 às 23:50",
+    now: "2026-11-25T03:10:00Z",
+    lastSucceededAt: "2026-11-25T02:50:00Z",
+  },
+  {
+    label: "Nenhuma sincronização do ERP concluída",
+    now: "2026-11-24T14:30:00Z",
+    lastSucceededAt: null,
+  },
 ];
 
 test("requests ERP status with the confirmed Bearer after signing in", async ({
@@ -62,9 +73,11 @@ test("requests ERP status with the confirmed Bearer after signing in", async ({
 
   await expect(page).toHaveURL(/\/clientes$/);
   const header = page.getByRole("banner");
-  await expect(header.getByText(authUsers.SELLER.email)).toBeVisible();
+  await expect(
+    page.getByRole("complementary").getByText(authUsers.SELLER.email),
+  ).toBeVisible();
   await expect(header.getByRole("status")).toHaveText(
-    "Atualizado em 24/11 às 10h40",
+    "ERP sincronizado hoje às 10:40",
   );
   expect(authorization).toEqual([`Bearer ${tokenFor("SELLER")}`]);
   await testInfo.attach("after-authenticated-header", {
@@ -73,11 +86,11 @@ test("requests ERP status with the confirmed Bearer after signing in", async ({
   });
 });
 
-for (const { label, lastSucceededAt } of normalStatuses) {
+for (const { label, now, lastSucceededAt } of normalStatuses) {
   test(`displays "${label}" without stale warning styling`, async ({
     page,
   }) => {
-    await page.clock.setFixedTime(new Date("2026-11-24T14:30:00Z"));
+    await page.clock.setFixedTime(new Date(now));
     await startSignedIn(page);
     await installErpStatusApi(page, lastSucceededAt);
     await page.goto("/clientes");
@@ -107,13 +120,15 @@ for (const { colorScheme, background } of cases) {
     await expect(warning).toBeVisible();
     await expect(warning).toHaveCSS("background-color", background);
     expect(authorization).toEqual([`Bearer ${tokenFor("SELLER")}`]);
-    await expect(header.getByRole("button", { name: "Sair" })).toBeVisible();
+    await expect(await openAccount(page)).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(390);
 
     const menu = header.getByRole("button", { name: "Abrir menu" });
     const drawer = page.getByRole("dialog", { name: "Menu" });
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
     await menu.focus();
     await page.keyboard.press("Enter");
     await expect(drawer).toBeVisible();
@@ -132,7 +147,7 @@ for (const { colorScheme, background } of cases) {
 
     await page.setViewportSize({ width: 1280, height: 844 });
     await expect(warning).toBeVisible();
-    await expect(header.getByRole("button", { name: "Sair" })).toBeVisible();
+    await expect(await openAccount(page)).toBeVisible();
     await expect(menu).toBeHidden();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -149,7 +164,7 @@ for (const { colorScheme, background } of cases) {
   });
 }
 
-test("keeps the brand, the email and Sair on the first header row at 390 px", async ({
+test("keeps the brand and the menu on the first header row at 390 px", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-24T14:30:00Z"));
@@ -170,11 +185,12 @@ test("keeps the brand, the email and Sair on the first header row at 390 px", as
   const header = page.getByRole("banner");
   const badge = header.getByRole("status");
   await expect(badge).toHaveText(staleDate);
-  const [brand, email, signOut, status] = await Promise.all(
+  await expect(header.getByText(seller.email)).toBeHidden();
+  await expect(header.getByRole("button", { name: "Sair" })).toHaveCount(0);
+  const [brand, menu, status] = await Promise.all(
     [
       header.getByRole("img", { name: "DistriLux" }),
-      header.getByText(seller.email),
-      header.getByRole("button", { name: "Sair" }),
+      header.getByRole("button", { name: "Abrir menu" }),
       badge,
     ].map(async (locator) => {
       const box = await locator.boundingBox();
@@ -183,9 +199,8 @@ test("keeps the brand, the email and Sair on the first header row at 390 px", as
     }),
   );
   const middle = (box: typeof brand) => box.y + box.height / 2;
-  expect(Math.abs(middle(email) - middle(brand))).toBeLessThan(4);
-  expect(Math.abs(middle(signOut) - middle(brand))).toBeLessThan(4);
-  expect(status.y).toBeGreaterThanOrEqual(signOut.y + signOut.height);
+  expect(Math.abs(middle(menu) - middle(brand))).toBeLessThan(4);
+  expect(status.y).toBeGreaterThanOrEqual(menu.y + menu.height);
   // The warning icon stays beside its text instead of taking a line alone.
   const icon = await badge.locator("svg").boundingBox();
   expect(icon).not.toBeNull();
