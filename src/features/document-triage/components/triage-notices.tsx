@@ -9,7 +9,7 @@ export function TriageNotices({ isSample }: { isSample: boolean }) {
     <>
       <p
         role="note"
-        className="border-line bg-surface-alt text-ink rounded-md border px-3 py-2 text-sm font-semibold"
+        className="notice-bar text-ink text-sm leading-5.25 font-bold"
       >
         O resultado é uma sugestão da IA. Nada foi gravado em pedido, contrato
         ou cliente.

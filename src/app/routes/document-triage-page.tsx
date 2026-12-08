@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import { TriageList } from "@/features/document-triage/components/triage-list";
+import { triageEyebrow } from "@/features/document-triage/lib/triage-labels";
 import { TriageNotices } from "@/features/document-triage/components/triage-notices";
 import { UploadForm } from "@/features/document-triage/components/upload-form";
 import { triagePath } from "@/features/document-triage/lib/triage-path";
@@ -15,13 +16,19 @@ export function DocumentTriagePage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeading title={navigation.triage.label} />
-      <TriageNotices isSample={source.kind === "example"} />
-      <UploadForm
-        source={source}
-        onUploaded={(id) => void navigate(triagePath(id))}
+      <PageHeading
+        eyebrow={triageEyebrow}
+        title={navigation.triage.label}
+        subtitle="Envie um PDF e veja que tipo de documento é, de qual cliente e como a IA chegou à conclusão."
       />
-      <TriageList source={source} />
+      <TriageNotices isSample={source.kind === "example"} />
+      <div className="grid min-w-0 gap-4">
+        <UploadForm
+          source={source}
+          onUploaded={(id) => void navigate(triagePath(id))}
+        />
+        <TriageList source={source} />
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { FormEvent } from "react";
 
 import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon";
 
 import type { DocumentTriageSource } from "../api/document-triage-source";
 import { uploadFailureMessage } from "../lib/upload-failure";
@@ -39,15 +40,25 @@ export function UploadForm({
     <form
       noValidate
       onSubmit={submit}
-      className="border-line bg-surface-raised flex min-w-0 flex-col gap-4 rounded-lg border p-4 sm:p-6"
+      className="border-line bg-surface-raised shadow-card grid min-w-0 justify-items-center rounded-lg border p-4 text-center sm:p-6"
     >
-      <div className="flex flex-col gap-2">
+      <div className="upload-area" data-problem={refusal ? "" : undefined}>
+        <span className="text-azul">
+          <Icon name="upload" size={28} />
+        </span>
         <label
           htmlFor={`${id}-file`}
-          className="font-display text-ink-muted text-sm font-semibold"
+          className="font-display text-ink text-subtitle mt-2 font-bold"
         >
           Documento em PDF
         </label>
+        <p className="text-ink-muted max-w-full text-sm break-words">
+          {file ? file.name : "Clique para escolher o arquivo"}
+        </p>
+        <p id={`${id}-hint`} className="text-ink-muted text-caption">
+          PDF de até 10 MB
+        </p>
+        {/* Over the whole area, so a click or a dropped file reaches it. */}
         <input
           id={`${id}-file`}
           type="file"
@@ -56,24 +67,27 @@ export function UploadForm({
           aria-invalid={refusal ? true : undefined}
           aria-describedby={`${id}-hint ${id}-problem`}
           onChange={(event) => choose(event.target.files?.[0])}
-          className="border-line-forte bg-surface text-ink min-h-12 w-full min-w-0 rounded-md border px-3 py-2 text-base disabled:opacity-50"
+          className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
         />
-        <p id={`${id}-hint`} className="text-ink-muted text-sm">
-          PDF de até 10 MB
-        </p>
-        <div id={`${id}-problem`}>
-          {problem ? (
-            <p role="alert" className="text-bad text-sm font-semibold">
-              {problem}
-            </p>
-          ) : null}
-        </div>
       </div>
-      <Button type="submit" disabled={upload.isBusy} className="w-fit">
+      <div id={`${id}-problem`}>
+        {problem ? (
+          <p role="alert" className="text-bad mt-3 text-sm font-semibold">
+            {problem}
+          </p>
+        ) : null}
+      </div>
+      <Button
+        type="submit"
+        disabled={upload.isBusy}
+        className="mt-3 w-full sm:min-h-10 sm:w-45 sm:py-2 sm:text-sm"
+      >
         Enviar
       </Button>
       <p role="status" className="text-ink-muted">
-        {upload.isBusy ? "Analisando o documento…" : ""}
+        {upload.isBusy ? (
+          <span className="mt-3 block">Analisando o documento…</span>
+        ) : null}
       </p>
     </form>
   );

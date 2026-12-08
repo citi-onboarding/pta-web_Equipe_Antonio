@@ -12,7 +12,10 @@ const variants = [
   ["secondary", "sm"],
   ["success", "md"],
   ["success", "sm"],
+  ["link", "md"],
 ] as const;
+
+const boxed = variants.filter(([variant]) => variant !== "link");
 
 describe("Button", () => {
   it.each(variants)(
@@ -80,7 +83,7 @@ describe("Button", () => {
     },
   );
 
-  it.each(variants)(
+  it.each(boxed)(
     "draws an unavailable %s button of size %s in the muted style, not its own colors",
     (variant, size) => {
       render(
@@ -122,6 +125,22 @@ describe("Button", () => {
     expect(button).not.toHaveClass("ui-glow");
     rerender(<Button variant="success">+ Novo pedido</Button>);
     expect(button).not.toHaveClass("ui-glow");
+  });
+
+  it("draws a link-like action as text, also while unavailable", () => {
+    const { rerender } = render(<Button variant="link">Baixar PDF</Button>);
+    const button = screen.getByRole("button", { name: "Baixar PDF" });
+    expect(button).toHaveClass("text-azul", "underline");
+    expect(button.className).not.toMatch(/\bbg-|\bborder\b/);
+
+    rerender(
+      <Button variant="link" disabled>
+        Baixar PDF
+      </Button>,
+    );
+    expect(button).toHaveClass("text-ink-muted", "cursor-not-allowed");
+    expect(button).not.toHaveClass("text-azul");
+    expect(button.className).not.toMatch(/\bbg-|\bborder\b/);
   });
 
   it("draws a done action in the success tone", () => {

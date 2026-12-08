@@ -148,6 +148,11 @@ for (const width of [390, 1280] as const) {
 
       const input = page.getByLabel("Documento em PDF");
       await input.focus();
+      // The field itself is invisible: the area around it shows the focus.
+      await expect(page.locator(".upload-area")).toHaveCSS(
+        "outline-style",
+        "solid",
+      );
       await page.keyboard.press("Enter");
       await (
         await chooser
@@ -175,7 +180,9 @@ for (const width of [390, 1280] as const) {
         `triage-result-${width}-${colorScheme}.png`,
       );
 
-      await page.getByRole("link", { name: "← Triagem" }).press("Enter");
+      await page
+        .getByRole("link", { name: "Voltar para Triagem" })
+        .press("Enter");
       // The result page has a button of the same name: wait until it is gone.
       // The name is exact because "Resultado da triagem" also contains it.
       await expect(page).toHaveURL(/\/triagem$/);

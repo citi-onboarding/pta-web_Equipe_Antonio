@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { formatRecifeDateTime } from "@/shared/lib/datetime";
 import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
+import { DataTable } from "@/shared/ui/data-table";
+import type { DataTableColumn } from "@/shared/ui/data-table";
 import { StatusChip } from "@/shared/ui/status-chip";
 
 import type { DocumentTriageSource } from "../api/document-triage-source";
@@ -12,7 +13,17 @@ import { triagePath } from "../lib/triage-path";
 import { useTriageList } from "../queries/use-triage-list";
 import type { DocumentTriageSummary } from "../types/document-triage";
 import { DownloadPdfButton } from "./download-pdf-button";
-import { TriageErrorState, TriageLoadingState } from "./triage-states";
+import {
+  TriageEmptyState,
+  TriageErrorState,
+  TriageLoadingState,
+} from "./triage-states";
+
+const typeIcons = {
+  order: "cart",
+  contract: "contract",
+  other: "dot",
+} as const;
 
 /** The type, or the status in words: never color alone. */
 function Outcome({ triage }: { triage: DocumentTriageSummary }) {
@@ -22,10 +33,16 @@ function Outcome({ triage }: { triage: DocumentTriageSummary }) {
   if (triage.status === "failed") {
     return <StatusChip tone="bad" label="Falhou" />;
   }
-  return <span>{documentTypeLabel(triage.documentType)}</span>;
+  return (
+    <StatusChip
+      tone="neutral"
+      icon={triage.documentType ? typeIcons[triage.documentType] : undefined}
+      label={documentTypeLabel(triage.documentType)}
+    />
+  );
 }
 
-function TriageItem({
+function Actions({
   source,
   triage,
 }: {
@@ -33,34 +50,55 @@ function TriageItem({
   triage: DocumentTriageSummary;
 }) {
   return (
-    <li className="ui-list-item border-line bg-surface grid min-w-0 gap-2 rounded-md border p-4 break-words">
-      <p className="font-semibold">{triage.fileName}</p>
-      <div className="text-ink-muted flex flex-wrap items-center gap-3 text-sm">
-        <span className="tabular-nums">
-          {formatRecifeDateTime(triage.createdAt)}
-        </span>
-        <Outcome triage={triage} />
-        <span>{customerLabel(triage.customer)}</span>
-      </div>
-      <div className="flex flex-wrap items-start gap-4">
-        <Link
-          to={triagePath(triage.id)}
-          aria-label={`Ver resultado: ${triage.fileName}`}
-          className="text-azul py-2 font-semibold underline underline-offset-4"
-        >
-          Ver resultado
-        </Link>
-        <DownloadPdfButton
-          source={source}
-          id={triage.id}
-          fileName={triage.fileName}
-        />
-      </div>
-    </li>
+    <div className="flex flex-wrap items-start gap-x-3 @3xl:justify-center">
+      <Link
+        to={triagePath(triage.id)}
+        aria-label={`Ver resultado: ${triage.fileName}`}
+        className="text-azul hover:text-azul-hover inline-flex min-h-9 items-center text-sm font-semibold underline underline-offset-4"
+      >
+        Ver resultado
+      </Link>
+      <DownloadPdfButton
+        variant="link"
+        source={source}
+        id={triage.id}
+        fileName={triage.fileName}
+      />
+    </div>
   );
 }
 
+function triageColumns(
+  source: DocumentTriageSource,
+): DataTableColumn<DocumentTriageSummary>[] {
+  return [
+    {
+      header: "Arquivo",
+      cell: (triage) => (
+        <span className="font-sans text-sm">{triage.fileName}</span>
+      ),
+    },
+    {
+      header: "Data",
+      cell: (triage) => formatRecifeDateTime(triage.createdAt),
+    },
+    { header: "Tipo", cell: (triage) => <Outcome triage={triage} /> },
+    {
+      header: "Cliente",
+      wide: true,
+      cell: (triage) => customerLabel(triage.customer),
+    },
+    {
+      header: "Ações",
+      wide: true,
+      labelled: false,
+      cell: (triage) => <Actions source={source} triage={triage} />,
+    },
+  ];
+}
+
 export function TriageList({ source }: { source: DocumentTriageSource }) {
+  const titleId = useId();
   const [page, setPage] = useState(1);
   const query = useTriageList(source, page);
   // Error before data: losing access hides what was already listed.
@@ -72,24 +110,31 @@ export function TriageList({ source }: { source: DocumentTriageSource }) {
   const totalPages = list?.totalPages ?? knownTotal;
 
   return (
-    <Card title="Triagens anteriores">
+    <section aria-labelledby={titleId} className="grid min-w-0 gap-4">
+      <h2
+        id={titleId}
+        className="font-display text-ink text-lg leading-7 font-bold"
+      >
+        Triagens anteriores
+      </h2>
       {query.isError ? (
         <TriageErrorState onRetry={() => void query.refetch()} />
       ) : !list ? (
         <TriageLoadingState />
       ) : list.items.length === 0 ? (
-        <p className="text-ink-muted">Nenhuma triagem ainda.</p>
+        <TriageEmptyState>Nenhuma triagem ainda.</TriageEmptyState>
       ) : (
-        <ul className="grid gap-4">
-          {list.items.map((triage) => (
-            <TriageItem key={triage.id} source={source} triage={triage} />
-          ))}
-        </ul>
+        <DataTable
+          label="Triagens anteriores"
+          columns={triageColumns(source)}
+          rows={list.items}
+          rowKey={(triage) => triage.id}
+        />
       )}
       {!query.isError && (totalPages > 1 || page > 1) ? (
         <nav
           aria-label="Páginas das triagens"
-          className="mt-4 flex flex-wrap items-center gap-3"
+          className="flex flex-wrap items-center justify-center gap-3"
         >
           <Button
             variant="secondary"
@@ -100,7 +145,7 @@ export function TriageList({ source }: { source: DocumentTriageSource }) {
             Anterior
           </Button>
           {page <= totalPages ? (
-            <span className="tabular-nums">
+            <span className="text-ink-muted text-sm tabular-nums">
               Página {page} de {totalPages}
             </span>
           ) : null}
@@ -114,6 +159,6 @@ export function TriageList({ source }: { source: DocumentTriageSource }) {
           </Button>
         </nav>
       ) : null}
-    </Card>
+    </section>
   );
 }

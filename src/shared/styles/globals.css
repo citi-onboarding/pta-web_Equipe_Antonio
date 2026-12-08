@@ -782,6 +782,86 @@ body {
     border-radius: 3px;
   }
 
+  /* A note that always holds, with a blue edge. */
+  .notice-bar {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--azul);
+    border-radius: var(--radius-md);
+    background-image: linear-gradient(
+      to right,
+      var(--surface-raised) 40%,
+      var(--azul-bg)
+    );
+  }
+
+  /* The file field fills the area and is invisible: the area shows its state. */
+  .upload-area {
+    position: relative;
+    display: grid;
+    gap: calc(var(--spacing) * 1);
+    justify-items: center;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: calc(var(--spacing) * 7) calc(var(--spacing) * 4);
+    border: 2px dashed var(--azul);
+    border-radius: 12px;
+    background: var(--tabela-cabecalho);
+  }
+
+  .upload-area:hover:not(:has(:disabled)) {
+    background: var(--azul-bg);
+  }
+
+  .upload-area:has(:focus-visible) {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+  }
+
+  .upload-area:has(:disabled) {
+    border-color: var(--line-forte);
+  }
+
+  .upload-area[data-problem] {
+    border-color: var(--bad);
+  }
+
+  /* As many equal cards side by side as fit, up to the whole width. */
+  .card-columns {
+    display: grid;
+    gap: calc(var(--spacing) * 4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+
+  .numbered-steps {
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+    counter-reset: step;
+  }
+
+  .numbered-steps > li {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--spacing) * 3);
+    min-inline-size: 0;
+    counter-increment: step;
+  }
+
+  .numbered-steps > li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 27px;
+    block-size: 27px;
+    border-radius: 50%;
+    background: var(--azul);
+    color: var(--on-azul);
+    font-family: var(--font-display);
+    font-size: var(--text-caption);
+    font-weight: 700;
+  }
+
   .ui-heading-line {
     block-size: 1px;
     flex: 1;
