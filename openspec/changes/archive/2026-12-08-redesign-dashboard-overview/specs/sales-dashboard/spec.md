@@ -437,8 +437,8 @@ Below the chart, `Faturamento · semana de dd/mm a dd/mm` SHALL show the selecte
 
 #### Scenario: The indicators of the newest week
 
-- **WHEN** the newest week 30/11 to 06/12 totals 43874166 cents against 48952521 cents and four customers owe 15703504 cents today
-- **THEN** the indicators read `Faturamento · semana de 30/11 a 06/12`, `R$ 438.741,66`, `−10,4% sobre a semana anterior (R$ 489.525,21)`, `4 clientes`, `R$ 157.035,04 vencidos` and `Ver lista`.
+- **WHEN** the newest week 30/11 to 06/12 totals 1000000 cents against 1200000 cents and four customers owe 250000 cents today
+- **THEN** the indicators read `Faturamento · semana de 30/11 a 06/12`, `R$ 10.000,00`, `−16,7% sobre a semana anterior (R$ 12.000,00)`, `4 clientes`, `R$ 2.500,00 vencidos` and `Ver lista`.
 
 #### Scenario: The overdue position does not follow the week
 

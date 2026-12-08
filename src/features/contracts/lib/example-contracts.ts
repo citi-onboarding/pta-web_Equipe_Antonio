@@ -18,6 +18,16 @@ const samples: readonly {
   hasAmendment: boolean;
 }[] = [
   {
+    // Represents an auto-renewing contract past its recorded end date.
+    number: "EX-2025-018",
+    code: "EX-C18",
+    companyName: "Projetos Demonstrativos Ltda",
+    noticeInDays: -85,
+    noticeDays: 30,
+    situation: "renewed_automatically",
+    hasAmendment: false,
+  },
+  {
     number: "EX-2025-031",
     code: "EX-C31",
     companyName: "Construtora Amostra S.A.",

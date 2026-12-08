@@ -277,6 +277,54 @@ describe("ContractsPage heading and counts", () => {
     ]);
   });
 
+  it("shows a fifth conditional card after Vencido when at least one contract is renewed automatically", async () => {
+    const situations = [
+      "notice_overdue",
+      "notify_by",
+      "on_track",
+      "expired",
+      "renewed_automatically",
+      "renewed_automatically",
+    ];
+    const [template] = contractList.contracts;
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({
+          ...contractList,
+          contracts: situations.map((situation, index) => ({
+            ...template,
+            number: `CT-${index + 1}`,
+            situation,
+          })),
+        }),
+      ),
+    );
+
+    renderPage();
+
+    await screen.findByText("Contratos · situação em 04/12/2026");
+    const cards = counts();
+    expect(cards).toEqual([
+      "Prazo de aviso vencido1",
+      "Avisar em breve1",
+      "Em dia1",
+      "Vencido1",
+      "Renovado automaticamente2",
+    ]);
+    const total = cards
+      .map((card) => Number(card?.match(/\d+$/)?.[0]))
+      .reduce((sum, count) => sum + count, 0);
+    expect(total).toBe(situations.length);
+    const items = within(
+      screen.getByRole("list", { name: "Contratos por situação" }),
+    ).getAllByRole("listitem");
+    expect(
+      items[4]
+        ?.querySelector("svg[aria-hidden=true]")
+        ?.getAttribute("data-icon"),
+    ).toBe("sync");
+  });
+
   it("keeps the calendar day of the reference date in a time zone west of UTC", async () => {
     vi.stubEnv("TZ", "Pacific/Honolulu");
     server.use(
@@ -336,6 +384,20 @@ describe("ContractsPage with samples", () => {
     expect(
       within(screen.getByRole("table")).getByText("Vencido"),
     ).toBeVisible();
+    expect(
+      within(screen.getByRole("table")).getByText("Renovado automaticamente"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("list", { name: "Contratos por situação" }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent?.replace(/\s+/g, " ").trim()),
+    ).toEqual([
+      "Prazo de aviso vencido1",
+      "Avisar em breve1",
+      "Em dia1",
+      "Vencido1",
+      "Renovado automaticamente1",
+    ]);
     expect(requested).toEqual([]);
   });
 });

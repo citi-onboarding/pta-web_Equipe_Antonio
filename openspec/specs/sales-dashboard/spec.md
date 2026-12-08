@@ -30,7 +30,7 @@ The portal SHALL read the public setting `VITE_SALES_DASHBOARD_SOURCE`, whose on
 - **WHEN** a manager opens `/painel` in `api` mode
 - **THEN** the portal requests the weekly, overdue and monthly routes on the API origin with `Authorization: Bearer <session token>`, shows the returned figures, and does not show the sample-data notice.
 
-#### Scenario: Monthly requests follow the selected tab and month
+#### Scenario: Monthly requests follow the page and the selected month
 
 - **WHEN** the user opens `/painel` and selects a covered month in `api` mode
 - **THEN** the series is requested when the page opens and the detail only after the selection, both with the session authorization header and without a sample notice.
@@ -324,7 +324,7 @@ The change of a week, a seller or a state SHALL be computed from its two totals 
 
 Under `Detalhes da semana`, the `Clientes em atraso` card SHALL show `<n> clientes · <total> · do maior atraso para o menor` (`1 cliente · …` for one), where the total is the sum of the customers' overdue amounts, and the start of the list in the order the API returns it (longest delay first), each with the company name, the overdue amount, the longest delay as `1 dia` or `<n> dias`, and a bar proportional to the longest delay of the list. `Ver tudo` SHALL open the window `Clientes em atraso` with the same line and a table with the columns Cliente, Vendedor, Vencido and Maior atraso, one row per customer in the returned order, showing the first eight rows and a `Ver todos os <n>` button that shows the rest when there are more. A seller filter `Vendedor` SHALL default to `Todas as carteiras` and SHALL list each seller present in the list once, in alphabetical order; choosing a seller SHALL show only that seller's customers in the same relative order. Each row SHALL have a `Ver títulos` button that expands and collapses, by pointer and keyboard, the customer's overdue receivables with number, amount, due date as `dd/mm/aaaa`, and days overdue, and SHALL expose whether it is expanded. An empty list SHALL show `Nenhum cliente em atraso.` and no `Ver tudo`. When a refreshed list no longer contains the chosen seller, the filter SHALL return to `Todas as carteiras` and show every customer, never an empty table.
 
-#### Scenario: A manager opens the overdue tab
+#### Scenario: A manager opens the overdue window
 
 - **WHEN** a manager selects `Ver tudo` on `Clientes em atraso` and the API returns three customers from two sellers
 - **THEN** a window named `Clientes em atraso` shows three rows in the returned order with the four columns, and the filter shows `Todas as carteiras` followed by the two sellers alphabetically.
@@ -363,7 +363,7 @@ Under `Detalhes da semana`, the `Clientes em atraso` card SHALL show `<n> client
 
 At the end of `/painel`, under the heading `Evolução mensal`, the dashboard SHALL display one entry for every calendar month from January 2025 to the current Recife month, in chronological order. Uncovered months SHALL keep their own entry. The section SHALL show the returned values side by side with a legend and an equivalent accessible table. All values SHALL share a scale that represents negative amounts below zero and remains valid when all amounts are zero. A missing total SHALL show the visible label `sem dados` and SHALL NOT draw a current value. An absent prior-year value SHALL NOT draw a comparison. When the current month is flagged partial it SHALL use a lighter fill and the visible label `parcial`. A coverage start after the first day of its month SHALL appear as `Dados a partir de dd/mm/aaaa`.
 
-#### Scenario: The monthly tab opens before any month is selected
+#### Scenario: The monthly section shows before any month is selected
 
 - **WHEN** a manager opens `/painel` in December 2026
 - **THEN** the monthly section shows 24 months, January year labels, both series in the legend, December 2026 marked `parcial`, and the hint `Escolha um mês para ver o detalhe.`
@@ -475,8 +475,8 @@ Below the chart, `Faturamento · semana de dd/mm a dd/mm` SHALL show the selecte
 
 #### Scenario: The indicators of the newest week
 
-- **WHEN** the newest week 30/11 to 06/12 totals 43874166 cents against 48952521 cents and four customers owe 15703504 cents today
-- **THEN** the indicators read `Faturamento · semana de 30/11 a 06/12`, `R$ 438.741,66`, `−10,4% sobre a semana anterior (R$ 489.525,21)`, `4 clientes`, `R$ 157.035,04 vencidos` and `Ver lista`.
+- **WHEN** the newest week 30/11 to 06/12 totals 1000000 cents against 1200000 cents and four customers owe 250000 cents today
+- **THEN** the indicators read `Faturamento · semana de 30/11 a 06/12`, `R$ 10.000,00`, `−16,7% sobre a semana anterior (R$ 12.000,00)`, `4 clientes`, `R$ 2.500,00 vencidos` and `Ver lista`.
 
 #### Scenario: The overdue position does not follow the week
 
