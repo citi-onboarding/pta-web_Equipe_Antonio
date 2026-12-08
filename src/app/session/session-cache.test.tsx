@@ -202,7 +202,11 @@ describe("session cache replacement", () => {
         .getQueryCache()
         .getAll()
         .map((query) => query.queryKey),
-    ).toEqual([sessionQueryKey, ["erp-sync-status"]]);
+    ).toEqual([
+      sessionQueryKey,
+      ["erp-sync-status"],
+      ["customer-lookup", "example", "recent"],
+    ]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(
       within(screen.getByRole("banner")).getByText(newUser.email),

@@ -35,6 +35,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 
 const currentUserUrl = "http://localhost:3001/api/v1/auth/me";
 const customerSearchUrl = "http://localhost:3001/api/v1/customers";
+const customerRecentUrl = `${customerSearchUrl}/recent`;
 const erpStatusUrl = "http://localhost:3001/api/v1/erp-sync/status";
 const manager = {
   id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",
@@ -80,6 +81,9 @@ function observeQueryClientClears(onCleared?: (client: QueryClient) => void) {
 beforeEach(async () => {
   sessionStorage.clear();
   sourceMode.customerLookup = "example";
+  server.use(
+    http.get(customerRecentUrl, () => HttpResponse.json({ customers: [] })),
+  );
   await router.navigate("/");
 });
 afterEach(() => {
@@ -359,6 +363,7 @@ describe("AppProviders", () => {
           });
           return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
         }),
+        http.get(customerRecentUrl, () => HttpResponse.json({ customers: [] })),
         http.get(`${customerSearchUrl}/:code`, ({ request }) => {
           requests.push({
             url: request.url,
@@ -436,6 +441,7 @@ describe("AppProviders", () => {
                   state: "PE",
                   seller: "Marina Teixeira",
                   status: "ATIVO",
+                  hasOverdue: false,
                 },
               ],
             })
@@ -492,11 +498,13 @@ describe("AppProviders", () => {
                   state: "PE",
                   seller: "Marina Teixeira",
                   status: "ATIVO",
+                  hasOverdue: false,
                 },
               ],
             })
           : HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
       }),
+      http.get(customerRecentUrl, () => HttpResponse.json({ customers: [] })),
       http.get(`${customerSearchUrl}/:code`, () =>
         HttpResponse.json(customerRecordFixture()),
       ),

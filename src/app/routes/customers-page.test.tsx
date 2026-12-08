@@ -5,13 +5,14 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { customerSummaryFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
+import { customerListItemFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { server } from "@/shared/testing/msw/server";
 import type { PortalRole } from "../navigation";
@@ -33,12 +34,16 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 const url = "http://localhost:3001/api/v1/customers";
+const recentUrl = `${url}/recent`;
+const recentEmpty =
+  "Nenhum pedido recente. Busque um cliente pelo nome, código ou CNPJ.";
+const shortHint = "Digite ao menos 2 caracteres para buscar.";
 const userId = "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70";
 const otherUserId = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 const notice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
 const placeholder = "Buscar por nome, código ou CNPJ (com ou sem pontuação)";
-const first = customerSummaryFixture();
+const first = customerListItemFixture();
 const second = {
   ...first,
   code: "EX-C-9002",
@@ -103,6 +108,7 @@ function serve(body: unknown = { customers: [first, second] }) {
 
 beforeEach(() => {
   mode.source = "api";
+  server.use(http.get(recentUrl, () => HttpResponse.json({ customers: [] })));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -114,6 +120,241 @@ afterEach(() => {
 function scrollPageTo(top: number) {
   vi.spyOn(window, "scrollY", "get").mockReturnValue(top);
 }
+
+describe("recent customers", () => {
+  const recentCustomers = [
+    second,
+    { ...first, hasOverdue: true },
+    ...["Armazém", "Elétrica", "Depósito"].map((companyName, index) => ({
+      ...first,
+      companyName,
+      code: `C00${index}`,
+    })),
+  ];
+
+  it.each(["MANAGER", "SELLER", "FINANCE"] as const)(
+    "preserves the authorized recent list for %s",
+    async (role) => {
+      const searchRequests = serve();
+      const recentRequests: { url: string; authorization: string | null }[] =
+        [];
+      server.use(
+        http.get(recentUrl, ({ request }) => {
+          recentRequests.push({
+            url: request.url,
+            authorization: request.headers.get("authorization"),
+          });
+          return HttpResponse.json({ customers: recentCustomers });
+        }),
+      );
+      renderPage(role);
+      const recent = await screen.findByRole("region", { name: "Recentes" });
+      await within(recent).findByRole("link", { name: first.companyName });
+      expect(
+        within(recent).getByRole("heading", { level: 2 }),
+      ).toHaveTextContent("Recentes");
+      expect(
+        within(recent)
+          .getAllByRole("heading", { level: 3 })
+          .map((heading) => heading.textContent),
+      ).toEqual(recentCustomers.map(({ companyName }) => companyName));
+      expect(
+        within(recent)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(recentCustomers.map(({ code }) => `/clientes/${code}`));
+      const badges = within(recent).getAllByText("Títulos vencidos");
+      expect(badges).toHaveLength(1);
+      const pitanga = within(recent).getByRole("region", {
+        name: first.companyName,
+      });
+      expect(badges[0].closest("dd")).toBe(
+        within(pitanga).getByText("Ativo").closest("dd"),
+      );
+      if (role === "SELLER") {
+        expect(
+          within(recent).queryByText(second.seller),
+        ).not.toBeInTheDocument();
+        expect(
+          within(recent).queryByText(first.seller),
+        ).not.toBeInTheDocument();
+      } else {
+        expect(within(recent).getByText(second.seller)).toBeVisible();
+        expect(within(pitanga).getByText(first.seller)).toBeVisible();
+      }
+      expect(recentRequests).toEqual([
+        { url: recentUrl, authorization: "Bearer test-token" },
+      ]);
+      expect(searchRequests).toEqual([]);
+    },
+  );
+
+  it("replaces recent cards with search cards carrying the received badges", async () => {
+    const customers = [
+      { ...first, hasOverdue: true },
+      { ...second, hasOverdue: true },
+      recentCustomers[2],
+    ];
+    serve({ customers });
+    renderPage();
+    await userEvent.type(screen.getByRole("searchbox"), "pit");
+    const pitanga = await screen.findByRole("region", {
+      name: first.companyName,
+    });
+    expect(
+      screen.queryByRole("region", { name: "Recentes" }),
+    ).not.toBeInTheDocument();
+    for (const [card, status] of [
+      [pitanga, "Ativo"],
+      [screen.getByRole("region", { name: second.companyName }), "Bloqueado"],
+    ] as const) {
+      expect(within(card).getByText("Títulos vencidos").closest("dd")).toBe(
+        within(card).getByText(status).closest("dd"),
+      );
+    }
+    expect(
+      within(
+        screen.getByRole("region", { name: customers[2].companyName }),
+      ).queryByText("Títulos vencidos"),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(["a", " a "])(
+    "hides recent results for %j and brings them back on clearing",
+    async (shortText) => {
+      const searchRequests = serve();
+      let recentRequests = 0;
+      server.use(
+        http.get(recentUrl, () => {
+          recentRequests += 1;
+          return HttpResponse.json({ customers: [first] });
+        }),
+      );
+      renderPage();
+      await screen.findByRole("link", { name: first.companyName });
+      const input = screen.getByRole("searchbox");
+      fireEvent.change(input, { target: { value: shortText } });
+      expect(screen.queryByText(shortHint)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("region", { name: "Recentes" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      expect(await screen.findByText(shortHint)).toBeVisible();
+      expect(searchRequests).toEqual([]);
+      expect(recentRequests).toBe(1);
+      for (const value of ["   ", ""]) {
+        fireEvent.change(input, { target: { value } });
+        expect(screen.getByRole("region", { name: "Recentes" })).toBeVisible();
+        expect(screen.queryByText(shortHint)).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it("shows recent loading and uses the recent empty message", async () => {
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(recentUrl, async () => {
+        await pending;
+        return HttpResponse.json({ customers: [] });
+      }),
+    );
+    renderPage();
+    try {
+      const recent = await screen.findByRole("region", { name: "Recentes" });
+      expect(within(recent).getByText("Carregando…")).toBeVisible();
+      release();
+      expect(await within(recent).findByText(recentEmpty)).toBeVisible();
+      expect(
+        screen.queryByText("Nenhum cliente encontrado na sua busca."),
+      ).not.toBeInTheDocument();
+    } finally {
+      release();
+    }
+  });
+
+  it("keeps search usable after a recent failure and supports retry", async () => {
+    let requests = 0;
+    let recovered = false;
+    server.use(
+      http.get(recentUrl, () => {
+        requests += 1;
+        return recovered
+          ? HttpResponse.json({ customers: [first] })
+          : HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    serve({ customers: [second] });
+    const { queryClient } = renderPage();
+    const error = "Não foi possível carregar os dados.";
+    expect(await screen.findByText(error)).toBeVisible();
+    expect(requests).toBe(2);
+    const user = userEvent.setup();
+    const search = screen.getByRole("searchbox");
+    await user.type(search, "cabos");
+    expect(
+      await screen.findByRole("link", { name: second.companyName }),
+    ).toBeVisible();
+    await user.clear(search);
+    expect(await screen.findByText(error)).toBeVisible();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    recovered = true;
+    const requestsBeforeRetry = requests;
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(requests).toBe(requestsBeforeRetry + 1);
+  });
+
+  it("does not request the recent list when restoring a remembered search", async () => {
+    let recentRequests = 0;
+    server.use(
+      http.get(recentUrl, () => {
+        recentRequests += 1;
+        return HttpResponse.json({ customers: [second] });
+      }),
+    );
+    serve({ customers: [first] });
+    renderPage("MANAGER", {
+      pathname: "/clientes",
+      state: { customerSearch: "pit", userId },
+    });
+    expect(screen.getByRole("searchbox")).toHaveValue("pit");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: "Recentes" }),
+    ).not.toBeInTheDocument();
+    expect(recentRequests).toBe(0);
+  });
+
+  it.each([
+    ["missing overdue flag", [{ ...second, hasOverdue: undefined }]],
+    ["non-boolean overdue flag", [{ ...second, hasOverdue: "true" }]],
+    ["six items", recentCustomers],
+  ])(
+    "rejects a recent response with %s without showing partial cards",
+    async (_, invalidItems) => {
+      let requests = 0;
+      server.use(
+        http.get(recentUrl, () => {
+          requests += 1;
+          return HttpResponse.json({ customers: [first, ...invalidItems] });
+        }),
+      );
+      renderPage();
+      expect(
+        await screen.findByText("Não foi possível carregar os dados."),
+      ).toBeVisible();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      expect(requests).toBe(1);
+    },
+  );
+});
 
 describe("customer search page", () => {
   it.each([
@@ -305,6 +546,14 @@ describe("customer search page", () => {
 
   it.each([
     ["missing CNPJ", { customers: [{ ...first, cnpj: undefined }] }],
+    [
+      "missing overdue flag",
+      { customers: [first, { ...second, hasOverdue: undefined }] },
+    ],
+    [
+      "non-boolean overdue flag",
+      { customers: [first, { ...second, hasOverdue: 1 }] },
+    ],
     ["unknown status", { customers: [{ ...first, status: "ATIVADO" }] }],
     [
       "non-array results",
