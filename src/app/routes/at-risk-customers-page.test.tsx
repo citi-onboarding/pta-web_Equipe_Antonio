@@ -379,3 +379,44 @@ it("hides a previously loaded list after an HTTP failure and recovers on retry",
   await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
   expect(await screen.findByText("Comercial Surubim")).toBeInTheDocument();
 });
+
+it("shows a listed contact time sent with sub-millisecond precision", async () => {
+  server.use(
+    http.get(listUrl, () =>
+      HttpResponse.json({
+        ...list,
+        customers: [
+          {
+            ...list.customers[0],
+            contactedAt: "2026-12-07T15:00:00.123456Z",
+          },
+        ],
+      }),
+    ),
+  );
+  renderPage("MANAGER");
+  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
+  expect(within(row).getByText(/Contato em 07\/12/)).toBeInTheDocument();
+});
+
+it("records a contact confirmed with sub-millisecond precision", async () => {
+  server.use(
+    http.get(listUrl, () =>
+      HttpResponse.json({ ...list, customers: [list.customers[0]] }),
+    ),
+  );
+  server.use(
+    http.post(`${origin}/api/v1/churn-risk/C14/contact`, () =>
+      HttpResponse.json(
+        { customerCode: "C14", contactedAt: "2026-12-07T15:00:00.123456Z" },
+        { status: 201 },
+      ),
+    ),
+  );
+  renderPage("SELLER");
+  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
+  await userEvent.click(
+    within(row).getByRole("button", { name: "Marcar contato feito" }),
+  );
+  expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
+});

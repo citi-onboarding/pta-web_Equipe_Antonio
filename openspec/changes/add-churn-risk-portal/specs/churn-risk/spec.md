@@ -83,3 +83,8 @@ The portal SHALL use the protected portal API for the `api` source, validate eve
 
 - **WHEN** the contact response violates the published contract or names a different customer than the requested one
 - **THEN** the page does not claim a contact was recorded and offers a retry
+
+#### Scenario: Contact time with sub-millisecond precision
+
+- **WHEN** a list or contact response carries a valid `contactedAt` with more than three fractional digits
+- **THEN** the page reads it at millisecond precision and shows the contact date instead of failing to render

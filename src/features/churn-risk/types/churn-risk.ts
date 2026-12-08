@@ -1,12 +1,31 @@
 import { z } from "zod";
 
+import { parseAbsolute } from "@/shared/lib/datetime";
+
 const cents = z.number().int().nonnegative().refine(Number.isSafeInteger);
 const count = z.number().int().nonnegative().refine(Number.isSafeInteger);
 const civilDate = z.iso.date();
 
+/** A contact time that the shared parser can read, trimmed to milliseconds. */
+const contactTimestamp = z.iso
+  .datetime({ offset: true })
+  .transform((value, context) => {
+    const timestamp = value.replace(/(\.\d{3})\d+(?=Z|[+-])/, "$1");
+    try {
+      parseAbsolute(timestamp);
+      return timestamp;
+    } catch {
+      context.addIssue({
+        code: "custom",
+        message: "Expected a valid contact timestamp.",
+      });
+      return z.NEVER;
+    }
+  });
+
 export const churnContactSchema = z.object({
   customerCode: z.string().min(1),
-  contactedAt: z.iso.datetime(),
+  contactedAt: contactTimestamp,
 });
 
 export const churnRiskListSchema = z.object({
@@ -24,7 +43,7 @@ export const churnRiskListSchema = z.object({
       mainReason: z.string().min(1),
       lastPurchaseOn: civilDate.nullable(),
       revenue12mCents: cents,
-      contactedAt: z.iso.datetime().nullable(),
+      contactedAt: contactTimestamp.nullable(),
     }),
   ),
 });
