@@ -128,7 +128,8 @@ The portal SHALL search by name, code or CNPJ after 300 ms without another keyst
 #### Scenario: Portfolio captions
 
 - **WHEN** a SELLER, MANAGER or FINANCE user opens the list
-- **THEN** `Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.` is visible under the title
+- **THEN** `Cadastro · situação em dd/mm`, with the current day in Recife, is visible above the title
+- **AND** `Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.` is visible under the title
 - **AND** neither `Mostrando só a sua carteira.` nor `Clientes de todas as carteiras.` is shown
 
 #### Scenario: Search shortcuts appear only with sample data

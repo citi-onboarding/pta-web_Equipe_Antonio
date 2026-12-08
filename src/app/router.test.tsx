@@ -1099,9 +1099,7 @@ describe("application router", () => {
       if (path === "/clientes") {
         expect(heading).toHaveTextContent("Clientes");
         expect(content).toHaveTextContent(
-          user.role === "SELLER"
-            ? "Mostrando só a sua carteira."
-            : "Clientes de todas as carteiras.",
+          "Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.",
         );
       }
       if (path === "/contratos") {

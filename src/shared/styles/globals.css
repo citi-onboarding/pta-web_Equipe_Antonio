@@ -737,6 +737,13 @@ body {
     text-shadow: var(--brilho-valor);
   }
 
+  /* Up to four customers side by side. */
+  .customer-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+
   .ui-heading-line {
     block-size: 1px;
     flex: 1;
