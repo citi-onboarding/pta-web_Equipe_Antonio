@@ -284,7 +284,12 @@ for (const { width, colorScheme } of [
         const loadingMoves = await pendingButton.evaluate((element) =>
           element
             .getAnimations({ subtree: true })
-            .some((animation) => animation.playState === "running"),
+            .some(
+              (animation) =>
+                animation instanceof CSSAnimation &&
+                animation.animationName === "portal-loading" &&
+                animation.playState === "running",
+            ),
         );
         expect
           .soft(loadingMoves, "pending feedback animation")
