@@ -66,7 +66,7 @@ export function AppLayout({
   }, [pathname]);
 
   return (
-    <div className="bg-surface-alt flex min-h-dvh flex-col">
+    <div className="portal-backdrop flex min-h-dvh flex-col">
       <header className="border-line bg-surface flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <div className="md:hidden">

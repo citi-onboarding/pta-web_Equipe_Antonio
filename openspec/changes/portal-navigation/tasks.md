@@ -22,7 +22,7 @@
 - [x] 3.2 Apply the reference mapping to dashboard, customer, order, document and administration views, and extend those patterns to the remaining existing routes.
 - [x] 3.3 Add restrained entry, pending and interaction effects with static feedback when reduced motion is requested.
 - [x] 3.4 Rerun the Red tests and record the passing output.
-- [ ] 3.5 Add the tokens, the background and the theme choice.
+- [x] 3.5 Add the tokens, the background and the theme choice.
 - [ ] 3.6 Rebuild the shell: header, ERP status, collapsible menu, order per role, account and drawer.
 - [ ] 3.7 Build the shared pieces and adapt their current users.
 - [ ] 3.8 Rebuild the sign-in page with its scene.

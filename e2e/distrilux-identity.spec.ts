@@ -52,9 +52,12 @@ const visualRoutes = [
   { path: "/sincronizacao", role: "ADMIN", heading: "Sincronização" },
 ] as const;
 
-const protectedRoutes = new Map(
-  visualRoutes.map(({ path, heading }) => [path, heading]),
-);
+// Each address once, with the heading of the first role listed for it. A role
+// listed further down looks up its own heading.
+const protectedRoutes = new Map<string, string>();
+for (const { path, heading } of visualRoutes) {
+  if (!protectedRoutes.has(path)) protectedRoutes.set(path, heading);
+}
 const accessDeniedHeading = "Você não tem acesso a esta página";
 
 const roleRoutes = [
@@ -118,6 +121,17 @@ async function expectVisualContract(page: Page, colorScheme: "light" | "dark") {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+  await expectNoAccessibilityViolations(page);
+  // Axe cannot measure text over the dots and glows of the page, so it is
+  // measured again over the plain colors.
+  const plain = await page.addStyleTag({
+    content: "* { background-image: none !important; }",
+  });
+  await expectNoAccessibilityViolations(page);
+  await plain.evaluate((element) => element.parentNode?.removeChild(element));
+}
+
+async function expectNoAccessibilityViolations(page: Page) {
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -313,7 +327,7 @@ test("paints customer results with the card surface and blue links", async ({
   await page.getByRole("searchbox", { name: "Buscar cliente" }).fill("Pitanga");
 
   const result = page.getByRole("region", { name: "Obras Pitanga Ltda" });
-  await expect(result).toHaveCSS("background-color", "rgb(247, 249, 251)");
+  await expect(result).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(result).toHaveCSS("border-top-color", "rgb(205, 212, 221)");
   const link = result.getByRole("link", { name: "Obras Pitanga Ltda" });
   await expect(link).toHaveCSS("color", "rgb(10, 79, 214)");

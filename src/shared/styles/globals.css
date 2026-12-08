@@ -1,17 +1,24 @@
 @import "tailwindcss";
 
+/* Values: assets/tokens.css of the citi-distrilux-design skill, plus the ones
+   measured on the approved prototype (ADR-0012). */
 :root {
   --surface: #ffffff;
   --surface-alt: #eef1f5;
-  --surface-raised: #f7f9fb;
+  --surface-raised: #ffffff;
+  --fundo: #eef2fb;
+  --brilho: #d3dff7;
+  --ponto: rgb(10 79 214 / 0.08);
   --ink: #0b1220;
   --ink-muted: #4b5563;
   --line: #cdd4dd;
   --line-forte: #6b7583;
   --azul: #0a4fd6;
   --azul-hover: #083fad;
+  --azul-bg: #e1eafb;
   --on-azul: #ffffff;
   --energia: #2f86ff;
+  --energia-halo: rgb(47 134 255 / 0.3);
   --prata: #a7b0bc;
   --prata-forte: #6b7583;
   --ok: #13683f;
@@ -20,23 +27,53 @@
   --warn-bg: #fbefcf;
   --bad: #a3202a;
   --bad-bg: #fbe1e3;
-  --dur-ui: 200ms;
+  --tabela-cabecalho: #e2e8f0;
+  --item-atual: #eef1f5;
+  --sombra-cartao:
+    0 1px 2px rgb(11 18 32 / 0.06), 0 8px 24px rgb(11 18 32 / 0.06);
+  --brilho-botao: 0 0 #0000;
+  --cidade-longe: #dce2ea;
+  --cidade-perto: #c5cdd8;
+  --janela: #eef2f6;
+  --estrada: #2b323c;
+  --faixa: #e8ecf1;
+  --bau: #ffffff;
+  --bau-borda: #c3cbd5;
+  --cabine: #0a4fd6;
+  --vidro: #bfd3f2;
+  --chassi: #1b222c;
+  --pneu: #12161c;
+  --farol: #dce8ff;
   color-scheme: light;
+  /* The same in both themes. */
+  --palco: #050807;
+  --citi: #1fd17a;
+  /* The logo on the truck, whose body is light in both themes. */
+  --marca-azul: #0a4fd6;
+  --marca-tinta: #0b1220;
+  --marca-prata: #6b7583;
+  --dur-ui: 200ms;
 }
 
+/* Both dark blocks must be equal: theme-styles.test.ts compares them. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --surface: #06080c;
     --surface-alt: #0e131b;
     --surface-raised: #151b25;
+    --fundo: #06080c;
+    --brilho: rgb(76 141 255 / 0.2);
+    --ponto: rgb(255 255 255 / 0.06);
     --ink: #eef2f7;
     --ink-muted: #a3adbb;
     --line: #2a3340;
     --line-forte: #6b7583;
     --azul: #4c8dff;
     --azul-hover: #75a7ff;
+    --azul-bg: #1b2a41;
     --on-azul: #04101f;
     --energia: #7db5ff;
+    --energia-halo: rgb(125 181 255 / 0.32);
     --prata: #8e98a6;
     --prata-forte: #b5bec9;
     --ok: #5fd69a;
@@ -45,8 +82,68 @@
     --warn-bg: #2e2408;
     --bad: #ff8a8f;
     --bad-bg: #3a1215;
+    --tabela-cabecalho: #1c2735;
+    --item-atual: #0e131b;
+    --sombra-cartao: 0 0 #0000;
+    --brilho-botao: 0 0 18px rgb(76 141 255 / 0.4);
+    --cidade-longe: #111824;
+    --cidade-perto: #18212e;
+    --janela: #2c4a78;
+    --estrada: #0b0f15;
+    --faixa: #4a5566;
+    --bau: #dde2e8;
+    --bau-borda: #aeb7c2;
+    --cabine: #2f6be0;
+    --vidro: #223247;
+    --chassi: #0a0d12;
+    --pneu: #050608;
+    --farol: #cfe2ff;
     color-scheme: dark;
   }
+}
+
+[data-theme="dark"] {
+  --surface: #06080c;
+  --surface-alt: #0e131b;
+  --surface-raised: #151b25;
+  --fundo: #06080c;
+  --brilho: rgb(76 141 255 / 0.2);
+  --ponto: rgb(255 255 255 / 0.06);
+  --ink: #eef2f7;
+  --ink-muted: #a3adbb;
+  --line: #2a3340;
+  --line-forte: #6b7583;
+  --azul: #4c8dff;
+  --azul-hover: #75a7ff;
+  --azul-bg: #1b2a41;
+  --on-azul: #04101f;
+  --energia: #7db5ff;
+  --energia-halo: rgb(125 181 255 / 0.32);
+  --prata: #8e98a6;
+  --prata-forte: #b5bec9;
+  --ok: #5fd69a;
+  --ok-bg: #0f2a1d;
+  --warn: #f0c25a;
+  --warn-bg: #2e2408;
+  --bad: #ff8a8f;
+  --bad-bg: #3a1215;
+  --tabela-cabecalho: #1c2735;
+  --item-atual: #0e131b;
+  --sombra-cartao: 0 0 #0000;
+  --brilho-botao: 0 0 18px rgb(76 141 255 / 0.4);
+  --cidade-longe: #111824;
+  --cidade-perto: #18212e;
+  --janela: #2c4a78;
+  --estrada: #0b0f15;
+  --faixa: #4a5566;
+  --bau: #dde2e8;
+  --bau-borda: #aeb7c2;
+  --cabine: #2f6be0;
+  --vidro: #223247;
+  --chassi: #0a0d12;
+  --pneu: #050608;
+  --farol: #cfe2ff;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -71,6 +168,28 @@
   --color-warn-bg: var(--warn-bg);
   --color-bad: var(--bad);
   --color-bad-bg: var(--bad-bg);
+  --color-fundo: var(--fundo);
+  --color-azul-bg: var(--azul-bg);
+  --color-energia-halo: var(--energia-halo);
+  --color-tabela-cabecalho: var(--tabela-cabecalho);
+  --color-item-atual: var(--item-atual);
+  --color-cidade-longe: var(--cidade-longe);
+  --color-cidade-perto: var(--cidade-perto);
+  --color-janela: var(--janela);
+  --color-estrada: var(--estrada);
+  --color-faixa: var(--faixa);
+  --color-bau: var(--bau);
+  --color-bau-borda: var(--bau-borda);
+  --color-cabine: var(--cabine);
+  --color-vidro: var(--vidro);
+  --color-chassi: var(--chassi);
+  --color-pneu: var(--pneu);
+  --color-farol: var(--farol);
+  --color-marca-azul: var(--marca-azul);
+  --color-marca-tinta: var(--marca-tinta);
+  --color-marca-prata: var(--marca-prata);
+  --color-palco: var(--palco);
+  --color-citi: var(--citi);
   --color-background: var(--surface);
   --color-foreground: var(--ink);
   --font-display: "Saira", "Arial Narrow", system-ui, sans-serif;
@@ -93,49 +212,69 @@ body {
   outline-offset: 2px;
 }
 
-/* Keep the loading mark visible even when animation is disabled. */
-.ui-pending-indicator,
-.ui-loading-status::before {
-  display: inline-block;
-  inline-size: calc(var(--spacing) * 3);
-  block-size: calc(var(--spacing) * 3);
-  flex: none;
-  border: 2px solid currentColor;
-  border-inline-end-color: transparent;
-  border-radius: 50%;
-}
-
-.ui-loading-status {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 2);
-}
-
-.ui-loading-status::before {
-  content: "";
-}
-
-.ui-interactive:active:not([aria-disabled="true"], [aria-busy="true"]) {
-  box-shadow: inset 0 0 0 2px currentColor;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .portal-enter {
-    animation: portal-enter var(--dur-ui) ease-out both;
+@layer components {
+  /* The prototype's dotted page with its two glows. It scrolls with the page. */
+  .portal-backdrop {
+    background-color: var(--fundo);
+    background-image:
+      radial-gradient(circle, var(--ponto) 1px, transparent 1.5px),
+      radial-gradient(52rem 36rem at 100% 0, var(--brilho), transparent 72%),
+      radial-gradient(
+        46rem 28rem at 0 100%,
+        color-mix(in srgb, var(--brilho) 45%, transparent),
+        transparent 72%
+      );
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size:
+      22px 22px,
+      auto,
+      auto;
   }
 
-  .ui-list-item {
-    animation: portal-enter var(--dur-ui) ease-out;
-  }
-
-  /* A press leaves the hit target fixed and changes no foreground color. */
-  .ui-interactive {
-    transition: box-shadow var(--dur-ui) ease-out;
-  }
-
+  /* Keep the loading mark visible even when animation is disabled. */
   .ui-pending-indicator,
   .ui-loading-status::before {
-    animation: portal-loading calc(var(--dur-ui) * 4) linear infinite;
+    display: inline-block;
+    inline-size: calc(var(--spacing) * 3);
+    block-size: calc(var(--spacing) * 3);
+    flex: none;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+  }
+
+  .ui-loading-status {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .ui-loading-status::before {
+    content: "";
+  }
+
+  .ui-interactive:active:not([aria-disabled="true"], [aria-busy="true"]) {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .portal-enter {
+      animation: portal-enter var(--dur-ui) ease-out both;
+    }
+
+    .ui-list-item {
+      animation: portal-enter var(--dur-ui) ease-out;
+    }
+
+    /* A press leaves the hit target fixed and changes no foreground color. */
+    .ui-interactive {
+      transition: box-shadow var(--dur-ui) ease-out;
+    }
+
+    .ui-pending-indicator,
+    .ui-loading-status::before {
+      animation: portal-loading calc(var(--dur-ui) * 4) linear infinite;
+    }
   }
 }
 
