@@ -33,7 +33,12 @@ const pages = {
   ),
   [navigation.triage.path]: () => <DocumentTriagePage />,
   [navigation.dashboard.path]: () => <DashboardPage />,
-  [navigation.atRiskCustomers.path]: () => <AtRiskCustomersPage />,
+  [navigation.atRiskCustomers.path]: (user: PortalUser) => (
+    <AtRiskCustomersPage
+      role={user.role as "MANAGER" | "SELLER"}
+      userId={user.id}
+    />
+  ),
   [navigation.overdueCustomers.path]: () => <OverdueCustomersPage />,
   [navigation.contracts.path]: () => <ContractsPage />,
   [navigation.financeQueue.path]: (user: PortalUser) => (

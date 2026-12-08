@@ -133,12 +133,14 @@ const cases = [
 
 // Destinations with content of their own; every other destination is still
 // a title-only placeholder (portal-navigation, add-sales-dashboard,
-// add-document-triage, erp-sync-status, add-contracts-list).
+// add-document-triage, erp-sync-status, add-contracts-list,
+// add-churn-risk-portal).
 const pagesWithContent = new Set([
   "/pedidos",
   "/painel",
   "/clientes",
   "/clientes-em-atraso",
+  "/clientes-em-risco",
   "/triagem",
   "/carga-do-historico",
   "/sincronizacao",
