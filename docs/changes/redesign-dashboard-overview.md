@@ -2,10 +2,10 @@
 change_id: redesign-dashboard-overview
 date: 2026-12-08
 status: in-progress
-owners: []
+owners: [AntonioNetoG]
 tags: [sales-dashboard, ui]
 related_adrs: []
-openspec_change: openspec/changes/redesign-dashboard-overview/
+openspec_change: openspec/changes/archive/2026-12-08-redesign-dashboard-overview/
 ---
 
 # One-page sales dashboard
@@ -68,7 +68,7 @@ Recorded in the pull request body, one command at a time: `pnpm format:check`,
 ## Related artifacts
 
 - Proposal, design, tasks and spec delta in
-  `openspec/changes/redesign-dashboard-overview/`.
+  `openspec/changes/archive/2026-12-08-redesign-dashboard-overview/`.
 - ADR: not needed; the decisions are local to the page and recorded in the
   change's `design.md`.
 
