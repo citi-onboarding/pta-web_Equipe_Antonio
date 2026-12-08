@@ -103,7 +103,7 @@ pnpm test:coverage
 pnpm build
 ```
 
-Run `pnpm test:e2e` for UI, routing, accessibility, or static-delivery changes. Build and start the Docker image when changing `Dockerfile`, `nginx.conf`, or the health file.
+Run `pnpm test:e2e` for UI, routing, accessibility, or static-delivery changes. Build and start the Docker image when changing `Dockerfile`, `nginx.conf`, or the health file. CI runs the same browser tests on every pull request and keeps the report only when they fail.
 
 ## Documentation and environment changes
 

@@ -13,7 +13,7 @@ A scalable foundation for React single-page applications that consume external A
 - Zod-validated public environment variables and API contracts
 - Extensible Fetch API client with timeout, abort, auth hooks, and typed errors
 - Vitest, Testing Library, MSW, V8 coverage, Playwright, and axe
-- Prettier, Husky, lint-staged, and a basic GitHub Actions check
+- Prettier, Husky, lint-staged, and GitHub Actions checks: format, verify and build, then the browser tests in Chromium
 - Static Docker delivery through an unprivileged Nginx image
 - Project initializer, feature generator, and removable example
 
