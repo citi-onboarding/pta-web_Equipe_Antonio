@@ -38,15 +38,15 @@ The ERP synchronization runs hourly. A seller closing an order needs to know how
 
 ## Validations executed
 
-| Command                    | Result                                                                                                                                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`        | `All matched files use Prettier code style!`                                                                                                                                |
-| `pnpm verify`              | typecheck and lint clean; `Test Files 114 passed (114)`, `Tests 1903 passed (1903)`; `openspec validate --all --strict`: `Totals: 10 passed, 0 failed`; skills check passed |
-| `pnpm test:coverage`       | `Tests 1903 passed`; statements 97.68%, branches 95.17%, functions 98.36%, lines 98.36%                                                                                     |
-| `pnpm build`               | exit 0                                                                                                                                                                      |
-| `pnpm test:e2e` (two runs) | `213 passed`, `1 failed` in each                                                                                                                                            |
+| Command              | Result                                                                                                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`  | `All matched files use Prettier code style!`                                                                                                                                |
+| `pnpm verify`        | typecheck and lint clean; `Test Files 114 passed (114)`, `Tests 1903 passed (1903)`; `openspec validate --all --strict`: `Totals: 10 passed, 0 failed`; skills check passed |
+| `pnpm test:coverage` | `Tests 1903 passed`; statements 97.68%, branches 95.17%, functions 98.36%, lines 98.36%                                                                                     |
+| `pnpm build`         | exit 0                                                                                                                                                                      |
+| `pnpm test:e2e`      | `214 passed`                                                                                                                                                                |
 
-The e2e failure is `finance-queue.spec.ts`, "a seller forwards a blocked sample order", in a different width and theme in each run: the `Bloqueado por crédito` text does not appear after `Enviar ao ERP`. It also happens without this change: with `--repeat-each=8` on the base commit `54be26a` it failed 7 times, as it did on this branch. All `customer-lookup.spec.ts` tests pass.
+Two older order tests were flaky and were fixed here, in the tests only: `finance-queue.spec.ts` ("a seller forwards a blocked sample order", also failing on the base commit `54be26a`) and `order-editor.spec.ts` ("order editor is accessible"). Both pressed a button while it was still busy saving items, which ignores the key on purpose; they now wait, as `order-submission.spec.ts` already did. After the fix the three order specs passed 140 of 140 with `--repeat-each=5`.
 
 Light and dark at 390 px and 1280 px were checked from screenshots of a refreshed sample record. The failure and wait messages were not seen on screen: sample mode cannot produce them, and they use the same element and style as the success message.
 
@@ -65,4 +65,4 @@ Open a customer record and activate `Atualizar`.
 ## Implementation notes
 
 - A `503` without the `customer-refresh-unavailable` type (a gateway, for example) only shows the failure message: reading again could replace the figures with the error state.
-- The flaky finance e2e test deserves its own task.
+- The pull request also carries the fix of two flaky order e2e tests; no production code of orders changed.

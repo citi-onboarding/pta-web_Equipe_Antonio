@@ -26,6 +26,8 @@ async function check(page: Page, testInfo: TestInfo, name: string) {
 async function press(page: Page, name: string) {
   const button = page.getByRole("button", { name });
   await expect(button).not.toHaveAttribute("aria-disabled", "true");
+  // A busy button ignores the key on purpose, for instance while items save.
+  await expect(button).not.toHaveAttribute("aria-busy", "true");
   await button.focus();
   await page.keyboard.press("Enter");
 }
@@ -64,6 +66,9 @@ async function blockedDraft(page: Page) {
     .fill("9999");
   await add.focus();
   await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("Cabo de demonstração adicionado ao pedido."),
+  ).toBeVisible();
   await press(page, "Enviar ao ERP");
   await expect(
     page.getByText(/^Bloqueado por crédito: disponível/),
