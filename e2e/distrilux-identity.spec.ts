@@ -378,7 +378,9 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       .toBe(expectMotion);
 
     const signOut = await openAccount(page);
-    await signOut.focus();
+    // The click on the account left the focus there. Only the keyboard shows
+    // the focus ring.
+    await page.keyboard.press("Tab");
     await expect(signOut).toBeFocused();
     await expect(signOut).toHaveCSS("outline-style", "solid");
     const hasButtonTransition = await signOut.evaluate((element) => {
