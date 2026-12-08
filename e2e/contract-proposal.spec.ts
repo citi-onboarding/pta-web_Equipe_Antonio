@@ -4,6 +4,8 @@ import { authPassword, authUsers, installAuthApi } from "./auth-session";
 import AxeBuilder from "./axe";
 
 const sampleId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d006";
+// The dashboard's level-1 heading greets by the hour in Recife.
+const dashboardGreeting = /^(Bom dia|Boa tarde|Boa noite)$/;
 
 for (const width of [390, 1280] as const) {
   for (const colorScheme of ["light", "dark"] as const) {
@@ -17,7 +19,9 @@ for (const width of [390, 1280] as const) {
       await page.getByLabel("E-mail").fill(authUsers.MANAGER.email);
       await page.getByLabel("Senha", { exact: true }).fill(authPassword);
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { name: "Painel" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: dashboardGreeting }),
+      ).toBeVisible();
 
       await page.goto(`/triagem/${sampleId}`);
       await page.getByRole("button", { name: "Propor cadastro" }).focus();
