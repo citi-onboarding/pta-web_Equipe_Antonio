@@ -568,7 +568,10 @@ describe("DashboardPage weekly chart", () => {
     expect(bars[10]).toHaveAttribute("aria-pressed", "true");
     expect(bars[12]).toHaveAttribute("aria-pressed", "false");
     expect(bars[10]).toHaveAttribute("tabindex", "0");
-    expect(within(bars[10]).getByText("R$ 11 mil")).toBeInTheDocument();
+    expect(
+      bars[10].querySelector("[data-amount]")?.getAttribute("data-amount"),
+    ).toMatch(/^R\$\s11\smil$/);
+    expect(bars[12].querySelector("[data-amount]")).toBeNull();
     expect(
       await screen.findByRole("region", {
         name: "Faturamento · semana de 16/11 a 22/11",

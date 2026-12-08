@@ -125,6 +125,7 @@ test("a manager reads the weeks and the details with the keyboard", async ({
   const overdue = page.getByRole("dialog", { name: "Clientes em atraso" });
   await expect(overdue).toBeVisible();
   const filter = overdue.getByRole("combobox", { name: "Vendedor" });
+  await filter.focus();
   await filter.selectOption("Otávio Ramos");
   const names = overdue.locator("tbody tr > td:first-child");
   await expect(names).toHaveText(["Construtora Modelo S.A."]);
@@ -347,6 +348,9 @@ for (const width of [390, 1280] as const) {
 
       // The newest week starts in view, even where the bars scroll.
       await expect(weekBars(page).last()).toBeInViewport({ ratio: 0.9 });
+      await weekBars(page).last().focus();
+      await page.keyboard.press("End");
+      await expect(weekBars(page).last()).toBeFocused();
       await expect(weekBars(page).last()).toHaveCSS("outline-offset", "-2px");
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);

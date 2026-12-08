@@ -922,6 +922,11 @@ body {
     box-shadow: var(--brilho-barra);
   }
 
+  /* The selected week's short amount over its bar. */
+  .ui-week-amount::before {
+    content: attr(data-amount);
+  }
+
   /* The previous week's amount, as a dashed outline behind the bar. */
   .ui-sales-previous {
     position: absolute;

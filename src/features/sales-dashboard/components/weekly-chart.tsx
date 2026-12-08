@@ -179,12 +179,15 @@ function Bars({
                   ) : null}
                 </span>
                 {selected ? (
+                  // Drawn by CSS from data-amount: the full amount is already
+                  // in the bar's name, and a short copy in the button's text
+                  // would no longer match it.
                   <span
-                    className="text-ink absolute inset-x-0 pb-1 text-center text-xs font-bold whitespace-nowrap tabular-nums"
+                    aria-hidden="true"
+                    data-amount={formatCompactCents(totalCents)}
+                    className="ui-week-amount text-ink absolute inset-x-0 pb-1 text-center text-xs font-bold whitespace-nowrap tabular-nums"
                     style={{ bottom: percentOf(totalCents, scale) }}
-                  >
-                    {formatCompactCents(totalCents)}
-                  </span>
+                  />
                 ) : null}
               </span>
               <span
