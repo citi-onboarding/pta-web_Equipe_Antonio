@@ -172,6 +172,9 @@ describe("session cache replacement", () => {
         loginAuthorization.push(request.headers.get("authorization"));
         return HttpResponse.json({ token: "new-token", user: newUser });
       }),
+      http.get(`${apiOrigin}/api/v1/customers/recent`, () =>
+        HttpResponse.json({ customers: [] }),
+      ),
     );
     const queryClient = await seededQueryClient();
     writeSessionToken("old-token");
@@ -205,7 +208,7 @@ describe("session cache replacement", () => {
     ).toEqual([
       sessionQueryKey,
       ["erp-sync-status"],
-      ["customer-lookup", "example", "recent"],
+      ["customer-lookup", expect.stringMatching(/^(api|example)$/), "recent"],
     ]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(

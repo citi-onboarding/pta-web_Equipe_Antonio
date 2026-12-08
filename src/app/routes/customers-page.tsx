@@ -1,9 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import {
+  customerRecentQueryOptions,
+  customerSearchQueryOptions,
+} from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
 import {
@@ -158,6 +161,45 @@ function CustomerSearch({
   );
 }
 
+function RecentCustomers({
+  role,
+  source,
+}: {
+  role: PortalRole;
+  source: CustomerLookupSource;
+}) {
+  const query = useQuery(customerRecentQueryOptions(source));
+  let content;
+  if (query.isPending) {
+    content = <CustomerLoadingState />;
+  } else if (query.isError) {
+    content = <CustomerErrorState onRetry={() => void query.refetch()} />;
+  } else if (query.data.customers.length === 0) {
+    content = (
+      <p>Nenhum pedido recente. Busque um cliente pelo nome, código ou CNPJ.</p>
+    );
+  } else {
+    content = (
+      <CustomerResultsList
+        customers={query.data.customers}
+        showSeller={role !== "SELLER"}
+        heading="h3"
+      />
+    );
+  }
+  return (
+    <section aria-labelledby="recent-customers-heading" className="grid gap-4">
+      <h2
+        id="recent-customers-heading"
+        className="font-display text-xl font-semibold"
+      >
+        Recentes
+      </h2>
+      {content}
+    </section>
+  );
+}
+
 export function CustomersPage({
   role,
   userId,
@@ -261,7 +303,10 @@ export function CustomersPage({
           {showHint ? SHORT_SEARCH_HINT : ""}
         </p>
       </div>
-      {trimmedSearch.length < 2 ? null : (
+      {trimmedSearch.length === 0 && (
+        <RecentCustomers role={role} source={source} />
+      )}
+      {trimmedSearch.length >= 2 && (
         <CustomerSearch
           role={role}
           source={source}

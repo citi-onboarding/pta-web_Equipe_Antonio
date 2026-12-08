@@ -311,7 +311,10 @@ describe("example customer source", () => {
           expect(summary.cnpj.replace(/\D/g, "")).toHaveLength(14);
           const record = await source.getCustomer(summary.code);
           expect(customerRecordSchema.safeParse(record).success).toBe(true);
-          expect(record).toMatchObject(summary);
+          expect({
+            ...record,
+            hasOverdue: record.overdueReceivables.length > 0,
+          }).toMatchObject(summary);
         }
         return true;
       }),

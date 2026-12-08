@@ -2,12 +2,17 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 
 import { matchesCustomerSearch } from "../lib/matches-customer-search";
-import { customerSearchResultSchema } from "../types/customer-lookup";
+import {
+  customerRecentResultSchema,
+  customerSearchResultSchema,
+} from "../types/customer-lookup";
 import type {
+  CustomerRecentResult,
   CustomerRecord,
   CustomerSearchResult,
 } from "../types/customer-lookup";
 import { getCustomer } from "./get-customer";
+import { getRecentCustomers } from "./get-recent-customers";
 import { searchCustomers } from "./search-customers";
 import { EXAMPLE_SELLER, getExampleCustomers } from "./example-customers";
 
@@ -19,6 +24,7 @@ export type CustomerLookupSource = {
     search: string,
     signal?: AbortSignal,
   ): Promise<CustomerSearchResult>;
+  getRecentCustomers(signal?: AbortSignal): Promise<CustomerRecentResult>;
   getCustomer(code: string, signal?: AbortSignal): Promise<CustomerRecord>;
 };
 
@@ -29,8 +35,22 @@ export function createApiCustomerLookupSource(
     kind: "api",
     searchCustomers: (search, signal) =>
       searchCustomers(client, search, signal),
+    getRecentCustomers: (signal) => getRecentCustomers(client, signal),
     getCustomer: (code, signal) => getCustomer(client, code, signal),
   };
+}
+
+const sellerRecentCodes = [
+  "EX-C-9001",
+  "EX-C-9002",
+  "EX-C-9003",
+  "EX-C-9004",
+  "EX-C-9005",
+];
+const allPortfolioRecentCodes = ["EX-C-9999", ...sellerRecentCodes.slice(0, 4)];
+
+function withExampleOverdueFlag(customer: CustomerRecord) {
+  return { ...customer, hasOverdue: customer.overdueReceivables.length > 0 };
 }
 
 export function createExampleCustomerLookupSource(
@@ -57,8 +77,20 @@ export function createExampleCustomerLookupSource(
         .sort((left, right) =>
           left.companyName.localeCompare(right.companyName, "pt-BR"),
         )
-        .slice(0, 20);
+        .slice(0, 20)
+        .map(withExampleOverdueFlag);
       return customerSearchResultSchema.parse({ customers });
+    },
+    async getRecentCustomers(signal) {
+      signal?.throwIfAborted();
+      const codes =
+        role === "SELLER" ? sellerRecentCodes : allPortfolioRecentCodes;
+      const records = getExampleCustomers(now());
+      const customers = codes.map((code) => {
+        const record = records.find((customer) => customer.code === code);
+        return record && withExampleOverdueFlag(record);
+      });
+      return customerRecentResultSchema.parse({ customers });
     },
     async getCustomer(code, signal) {
       signal?.throwIfAborted();
