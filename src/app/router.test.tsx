@@ -1120,7 +1120,12 @@ describe("application router", () => {
       }
       if (path === "/contratos") {
         expect(
-          await within(content).findByText(/^Situação em \d{2}\/\d{2}\/\d{4}$/),
+          await within(content).findByRole("table", { name: "Contratos" }),
+        ).toBeInTheDocument();
+        expect(
+          within(content).getByText(
+            /^Contratos · situação em \d{2}\/\d{2}\/\d{4}$/,
+          ),
         ).toBeInTheDocument();
       }
       if (!pagesWithContent.has(path)) {

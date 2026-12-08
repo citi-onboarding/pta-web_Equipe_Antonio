@@ -47,7 +47,7 @@ function rowOf(number: string) {
 }
 
 describe("ContractsTable", () => {
-  it("shows each contract's fields in the order received, with the reference date", () => {
+  it("shows each contract's fields in the order received", () => {
     render(
       <ContractsTable
         list={list([
@@ -68,7 +68,6 @@ describe("ContractsTable", () => {
       />,
     );
 
-    expect(screen.getByText("Situação em 04/12/2026")).toBeInTheDocument();
     expect(
       screen.getAllByRole("columnheader").map((h) => h.textContent),
     ).toEqual([
@@ -121,7 +120,6 @@ describe("ContractsTable", () => {
       />,
     );
 
-    expect(screen.getByText("Situação em 31/12/2026")).toBeInTheDocument();
     expect(bodyRows()[0].slice(2, 4)).toEqual(["01/01/2027", "01/12/2026"]);
   });
 
@@ -191,6 +189,26 @@ describe("ContractsTable", () => {
     expect(
       within(rowOf("CT-G")).getByText("Avisar até 01/01/2028"),
     ).toBeVisible();
+  });
+
+  it("marks for attention only the contracts whose notice deadline is past or near", () => {
+    render(
+      <ContractsTable
+        list={list([
+          contract({ number: "CT-A", situation: "on_track" }),
+          contract({ number: "CT-B", situation: "notify_by" }),
+          contract({ number: "CT-C", situation: "notice_overdue" }),
+          contract({ number: "CT-D", situation: "expired" }),
+        ])}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.getAttribute("data-attention")),
+    ).toEqual([null, "true", "true", null]);
   });
 
   it("marks only the amended contracts", () => {
