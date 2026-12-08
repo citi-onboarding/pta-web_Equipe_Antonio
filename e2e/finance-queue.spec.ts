@@ -91,6 +91,31 @@ for (const width of [390, 1280]) {
         page.getByRole("heading", { level: 1, name: "Fila do financeiro" }),
       ).toBeVisible();
       await expect(page.getByText(customer)).toBeVisible();
+      // The card holds the same data the table row held.
+      const card = page.getByRole("article", { name: customer });
+      await expect(card.getByText(/^EX-C-9007 · \S/)).toBeVisible();
+      await expect(card.getByRole("term")).toHaveText([
+        "Total",
+        "Disponível",
+        "Passou",
+        "Justificativa",
+      ]);
+      await expect(card.getByRole("definition")).toHaveText([
+        /^R\$\s960,00$/,
+        /^−?R\$\s[\d.]+,\d{2}$/,
+        /^R\$\s[\d.]+,\d{2}$/,
+        "Análise de crédito solicitada.",
+      ]);
+      await expect(
+        card.getByText(/^Espera há \d+ (minutos?|horas?|dias?)$/),
+      ).toBeVisible();
+      await expect(card.locator("time")).toHaveText(
+        /^\d{2}\/\d{2} às \d{2}h\d{2}$/,
+      );
+      await expect(
+        card.getByRole("link", { name: `Ver pedido de ${customer}` }),
+      ).toHaveAttribute("href", /^\/pedidos\/[\da-f-]+$/);
+      await expect(page.getByText("1 pedido aguardando")).toBeVisible();
       await check(page, testInfo, "queue");
 
       await press(page, `Aprovar pedido de ${customer}`);

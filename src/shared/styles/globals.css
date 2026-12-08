@@ -773,6 +773,26 @@ body {
     box-shadow: 0 0 18px color-mix(in srgb, var(--energia) 55%, transparent);
   }
 
+  /* A waiting order: the available part of its total, then the excess. */
+  .queue-bar {
+    display: flex;
+    gap: 4px;
+    block-size: 12px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--line) 45%, transparent);
+  }
+
+  .queue-part {
+    flex: 1 1 0;
+    min-inline-size: 6px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--azul) 85%, var(--surface-raised));
+  }
+
+  .queue-part[data-part="exceeds"] {
+    background: var(--bad);
+  }
+
   /* The square beside each amount, in the color of its part. */
   .credit-key {
     display: inline-block;
