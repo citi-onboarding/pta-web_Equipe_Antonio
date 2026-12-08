@@ -216,6 +216,8 @@
   --text-menu--line-height: 1.5;
   --text-subtitle: 1.0625rem;
   --text-subtitle--line-height: 1.5;
+  --text-record: 1.75rem;
+  --text-figure: 1.625rem;
   --shadow-card: var(--sombra-cartao);
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -742,6 +744,42 @@ body {
     display: grid;
     gap: 14px;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+
+  .credit-bar {
+    display: flex;
+    gap: 3px;
+    block-size: 18px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--line) 45%, transparent);
+  }
+
+  .credit-part {
+    flex: 1 1 0;
+    min-inline-size: 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--azul) 85%, var(--surface-raised));
+  }
+
+  .credit-part[data-part="overdue"] {
+    background: var(--bad);
+  }
+
+  .credit-part[data-part="available"] {
+    background: var(--energia);
+  }
+
+  .credit-bar > [data-part="available"] {
+    box-shadow: 0 0 18px color-mix(in srgb, var(--energia) 55%, transparent);
+  }
+
+  /* The square beside each amount, in the color of its part. */
+  .credit-key {
+    display: inline-block;
+    inline-size: 10px;
+    block-size: 10px;
+    margin-inline-end: 8px;
+    border-radius: 3px;
   }
 
   .ui-heading-line {

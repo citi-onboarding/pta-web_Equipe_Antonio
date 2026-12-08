@@ -9,6 +9,15 @@ type PageHeadingProps = {
   action?: ReactNode;
 };
 
+/** The line above a title. CSS shows it in capitals. */
+export function Eyebrow({ children }: { children: string }) {
+  return (
+    <p className="font-display text-azul text-caption tracking-eyebrow font-semibold uppercase">
+      {children}
+    </p>
+  );
+}
+
 export function PageHeading({
   title,
   eyebrow,
@@ -18,11 +27,7 @@ export function PageHeading({
   return (
     <div className="flex min-w-0 flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow ? (
-          <p className="font-display text-azul text-caption tracking-eyebrow font-semibold uppercase">
-            {eyebrow}
-          </p>
-        ) : null}
+        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
         <h1 className="font-display text-ink text-3xl leading-tight font-extrabold break-words sm:text-4xl">
           {title}
         </h1>

@@ -64,7 +64,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   const order = page.getByRole("button", { name: "+ Novo pedido" });
   await expect(order).toHaveAttribute("aria-disabled", "true");
   await expect(order).toHaveAccessibleDescription(restriction);
-  await page.getByRole("link", { name: "← Clientes" }).focus();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).focus();
   await page.keyboard.press("Tab");
   await expect(order).toBeFocused();
   await page.keyboard.press("Enter");
@@ -78,7 +78,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
     session: [sessionStorageKey],
   });
   // The back link returns to the same search, with its results.
-  await page.getByRole("link", { name: "← Clientes" }).click();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).click();
   await expect(page).toHaveURL(/\/clientes$/);
   await expect(search).toHaveValue("pitanga");
   await expect(customer).toBeVisible();
@@ -116,7 +116,7 @@ test("returning from a record puts the list back where it was", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Ateliê Quila 15 Ltda" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "← Clientes" }).click();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).click();
   await expect(page).toHaveURL(/\/clientes$/);
   await expect(opened).toBeFocused();
   await expect.poll(scrollY).toBe(listScroll);

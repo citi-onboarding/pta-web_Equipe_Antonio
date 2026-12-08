@@ -48,7 +48,7 @@ describe("DistriLux shared visual contract", () => {
     );
     expect(screen.getByRole("heading", { name: "Resumo" })).toHaveClass(
       "font-display",
-      "text-xl",
+      "text-lg",
       "leading-7",
       "font-bold",
     );

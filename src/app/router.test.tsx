@@ -262,7 +262,7 @@ describe("application router", () => {
         }),
       ).toBeInTheDocument();
       expect(
-        within(main).getByRole("link", { name: "← Clientes" }),
+        within(main).getByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveAttribute("href", "/clientes");
       expect(
         within(
@@ -330,7 +330,9 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    const back = await screen.findByRole("link", { name: "← Clientes" });
+    const back = await screen.findByRole("link", {
+      name: "Voltar para Clientes",
+    });
     expect(back).toHaveAttribute("href", "/clientes");
 
     await user.click(back);
@@ -370,7 +372,9 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Voltar para Clientes" }),
+    );
     expect(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     ).toHaveFocus();
@@ -485,7 +489,9 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Voltar para Clientes" }),
+    );
     stop();
     expect(addresses.length).toBeGreaterThan(0);
     for (const address of addresses) {
@@ -496,7 +502,9 @@ describe("application router", () => {
 
   it("opens a record directly with a back link to the empty customer list", async () => {
     const router = renderPortal(cases[0], "/clientes/EX-C-9001");
-    const back = await screen.findByRole("link", { name: "← Clientes" });
+    const back = await screen.findByRole("link", {
+      name: "Voltar para Clientes",
+    });
     expect(back).toHaveAttribute("href", "/clientes");
     await userEvent.click(back);
     expect(router.state.location.state).toBeNull();
@@ -602,6 +610,10 @@ describe("application router", () => {
 
     const main = screen.getByRole("main");
     expect(await within(main).findByText("R$ 0,01")).toBeVisible();
+    // The day the record refers to, not today.
+    expect(
+      within(main).getByText("Cadastro · situação em 29/11"),
+    ).toBeVisible();
     expect(main).toHaveTextContent("01/12/2026");
     expect(main).toHaveTextContent("30/11/2026");
     expect(main).toHaveTextContent("1 dia");
@@ -770,7 +782,9 @@ describe("application router", () => {
     );
     const router = renderPortal(cases[1], "/clientes/EX-C-9001");
     await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
-    await userEvent.click(screen.getByRole("link", { name: "← Clientes" }));
+    await userEvent.click(
+      screen.getByRole("link", { name: "Voltar para Clientes" }),
+    );
     await screen.findByRole("heading", { name: "Clientes" });
     await router.navigate("/clientes/EX-C-9001");
     expect(
@@ -825,7 +839,9 @@ describe("application router", () => {
           .queryAllByRole("heading", { level: 1 })
           .map((heading) => heading.textContent),
       ).toEqual(["Ficha do cliente"]);
-      const back = within(main).getByRole("link", { name: "← Clientes" });
+      const back = within(main).getByRole("link", {
+        name: "Voltar para Clientes",
+      });
       expect(back).toHaveAttribute("href", "/clientes");
       await userEvent.click(back);
       expect(router.state.location.pathname).toBe("/clientes");
@@ -854,7 +870,7 @@ describe("application router", () => {
       expect(await within(main).findByText("Carregando…")).toBeVisible();
       expect(headings()).toEqual(["Ficha do cliente"]);
       expect(
-        within(main).getByRole("link", { name: "← Clientes" }),
+        within(main).getByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveAttribute("href", "/clientes");
       release();
       expect(
@@ -865,7 +881,7 @@ describe("application router", () => {
       ).toBeVisible();
       expect(headings()).toEqual(["Obras Pitanga Ltda"]);
       expect(
-        within(main).getAllByRole("link", { name: "← Clientes" }),
+        within(main).getAllByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveLength(1);
     } finally {
       release();

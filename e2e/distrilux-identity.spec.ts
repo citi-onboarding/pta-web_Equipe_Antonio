@@ -404,7 +404,10 @@ test("paints customer results with the card surface and blue links", async ({
 
   await link.click();
   await expect(
-    page.getByRole("main").getByRole("link", { name: "← Clientes" }),
+    page
+      .getByRole("main")
+      .getByRole("link", { name: "Voltar para Clientes" })
+      .locator("svg"),
   ).toHaveCSS("color", "rgb(10, 79, 214)");
 });
 
