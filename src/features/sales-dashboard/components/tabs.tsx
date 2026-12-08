@@ -50,7 +50,7 @@ export function Tabs<TId extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="border-line flex gap-2 border-b"
+      className="border-line bg-surface-raised flex flex-wrap gap-1 rounded-lg border p-1"
     >
       {tabs.map((tab, index) => {
         const isSelected = tab.id === selected;
@@ -68,8 +68,10 @@ export function Tabs<TId extends string>({
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`font-display -mb-px border-b-2 px-3 py-2 font-semibold ${
-              isSelected ? "border-ink" : "text-ink-muted border-transparent"
+            className={`ui-interactive font-display min-h-11 rounded-md border px-3 py-2 font-semibold ${
+              isSelected
+                ? "border-line-forte bg-surface text-ink"
+                : "text-ink-muted hover:bg-surface-alt border-transparent"
             }`}
           >
             {tab.label}

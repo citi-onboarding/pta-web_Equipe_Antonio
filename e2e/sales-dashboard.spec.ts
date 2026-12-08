@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
 
 // The preview build runs with VITE_SALES_DASHBOARD_SOURCE unset, so these
@@ -150,12 +150,61 @@ test("a seller opens their overdue list from the menu", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Clientes em atraso" }),
   ).toBeVisible();
   await expect(page.getByText(notice)).toBeVisible();
-  await expect(page.getByRole("columnheader")).toHaveText([
-    "Cliente",
-    "Valor vencido",
-    "Maior atraso",
+  await expect(
+    page.getByText(/^Cobrança · situação em \d{2}\/\d{2}$/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      /^2 clientes da sua carteira têm títulos vencidos, somando R\$\s[\d.]+,\d{2}\. O atraso mais antigo vem primeiro\.$/,
+    ),
+  ).toBeVisible();
+  const entries = page
+    .getByRole("list", { name: "Clientes em atraso" })
+    .getByRole("button");
+  await expect(entries).toHaveText([
+    "Elétrica Exemplo Ltda",
+    "Materiais Fictícios ME",
   ]);
+  await expect(entries.first()).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("columnheader")).toHaveCount(0);
   await expect(page.getByRole("combobox")).toHaveCount(0);
+
+  await entries.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(entries.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("list", {
+      name: "Títulos vencidos de Elétrica Exemplo Ltda",
+    }),
+  ).toContainText(
+    /Título \d+ · venceu em \d{2}\/\d{2}\/\d{4} \(há \d+ dias?\)/,
+  );
+});
+
+test("a seller's overdue entry shows a single focus ring, around the whole row", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes-em-atraso");
+
+  const entry = page
+    .getByRole("list", { name: "Clientes em atraso" })
+    .getByRole("button")
+    .first();
+  await expect(entry).toBeVisible();
+  // Tab from the top of the page, as a keyboard user does.
+  for (let step = 0; step < 40; step += 1) {
+    await page.keyboard.press("Tab");
+    if (await entry.evaluate((node) => node === document.activeElement)) break;
+  }
+  await expect(entry).toBeFocused();
+  await expect(entry).toHaveCSS("outline-style", "none");
+  expect(
+    await entry.evaluate((node) => {
+      const ring = getComputedStyle(node, "::after");
+      return [ring.outlineStyle, ring.outlineWidth];
+    }),
+  ).toEqual(["solid", "2px"]);
 });
 
 test("a manager who types the seller's overdue address sees the no-access page", async ({

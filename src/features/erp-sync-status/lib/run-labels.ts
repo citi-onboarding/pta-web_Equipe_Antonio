@@ -97,6 +97,10 @@ export const runResultPresentation = {
   { label: string; tone: "ok" | "warn" | "bad" | "neutral" }
 >;
 
+const count = new Intl.NumberFormat("pt-BR");
+
 export function savedRecordsLabel(total: number): string {
-  return total === 1 ? "1 registro salvo" : `${total} registros salvos`;
+  return total === 1
+    ? "1 registro salvo"
+    : `${count.format(total)} registros salvos`;
 }

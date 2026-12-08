@@ -128,6 +128,17 @@ describe("document upload form", () => {
     expect(posts).toHaveLength(0);
   });
 
+  it("names the chosen file where it asked for one", async () => {
+    const form = renderForm();
+    const prompt = "Clique para escolher o arquivo";
+    expect(screen.getByText(prompt)).toBeVisible();
+
+    await form.user.upload(form.input(), orderPdf());
+    expect(screen.getByText(orderPdf().name)).toBeVisible();
+    expect(screen.queryByText(prompt)).not.toBeInTheDocument();
+    expect(form.input()).toHaveAccessibleName("Documento em PDF");
+  });
+
   it("asks for a file when sent without one", async () => {
     answerUpload(() => HttpResponse.json(orderResult, { status: 201 }));
     const form = renderForm();

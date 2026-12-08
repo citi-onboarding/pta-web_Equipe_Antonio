@@ -41,7 +41,11 @@ export function SynchronizationPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeading title={navigation.synchronization.label} />
+      <PageHeading
+        eyebrow="Administração · ERP"
+        title={navigation.synchronization.label}
+        subtitle="Rode uma sincronização com o ERP e confira as 10 últimas execuções."
+      />
       <SyncNow
         running={run.isPending}
         message={outcome ? describeRunOutcome(outcome) : null}

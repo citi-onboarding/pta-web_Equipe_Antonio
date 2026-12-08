@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { Button } from "./button";
 import { Card } from "./card";
 import { Drawer } from "./drawer";
+import { Icon } from "./icon";
 import { NavigationLink } from "./navigation-link";
 import { PageHeading } from "./page-heading";
 import { StatusChip } from "./status-chip";
@@ -42,11 +43,13 @@ describe("DistriLux shared visual contract", () => {
     expect(screen.getByRole("region", { name: "Resumo" })).toHaveClass(
       "bg-surface-raised",
       "border-line",
+      "rounded-lg",
+      "shadow-card",
     );
     expect(screen.getByRole("heading", { name: "Resumo" })).toHaveClass(
       "font-display",
-      "text-2xl",
-      "leading-7.5",
+      "text-lg",
+      "leading-7",
       "font-bold",
     );
     expect(screen.getByRole("heading", { name: "Clientes" })).toHaveClass(
@@ -97,7 +100,9 @@ describe("DistriLux shared visual contract", () => {
   it("styles active navigation with semantic states and display type", () => {
     render(
       <MemoryRouter initialEntries={["/clientes"]}>
-        <NavigationLink to="/clientes">Clientes</NavigationLink>
+        <NavigationLink to="/clientes" icon={<Icon name="people" />}>
+          Clientes
+        </NavigationLink>
       </MemoryRouter>,
     );
 
@@ -105,8 +110,11 @@ describe("DistriLux shared visual contract", () => {
     expect(link).toHaveAttribute("aria-current", "page");
     expect(link).toHaveClass(
       "font-display",
-      "aria-[current=page]:bg-surface-alt",
-      "aria-[current=page]:text-azul",
+      "aria-[current=page]:bg-item-atual",
+      "aria-[current=page]:text-ink",
+      "aria-[current=page]:font-bold",
+      "aria-[current=page]:border-l-azul",
     );
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 });

@@ -1,10 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import {
   authUsers,
   fulfillApi,
+  openAccount,
   recordLogout,
   sessionStorageKey,
   startSignedIn,
@@ -58,12 +59,10 @@ for (const logoutStatus of [204, 503]) {
     ).toBeVisible();
     expect(await storedToken(page)).toBe(tokenFor("SELLER"));
 
-    await page.getByRole("button", { name: "Sair" }).click();
+    await (await openAccount(page)).click();
 
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(
-      page.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
     expect(logouts).toEqual([`Bearer ${tokenFor("SELLER")}`]);
     expect(await storedToken(page)).toBeNull();
     await expect(page.getByText(authUsers.SELLER.email)).toHaveCount(0);
@@ -71,9 +70,7 @@ for (const logoutStatus of [204, 503]) {
     await page.goBack();
 
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(
-      page.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 1, name: "Clientes" }),
     ).toHaveCount(0);
@@ -93,12 +90,10 @@ test("signs out while the browser is offline", async ({ context, page }) => {
   expect(await storedToken(page)).toBe(tokenFor("SELLER"));
   await context.setOffline(true);
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  await (await openAccount(page)).click();
 
   await expect(page).toHaveURL(/\/entrar$/);
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   expect(await storedToken(page)).toBeNull();
   await expect(page.getByText(authUsers.SELLER.email)).toHaveCount(0);
 });
@@ -122,9 +117,7 @@ test("signs out from the unavailable session screen while the API is down", asyn
   await page.getByRole("button", { name: "Sair" }).click();
 
   await expect(page).toHaveURL(/\/entrar$/);
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   expect(logouts).toEqual([`Bearer ${tokenFor("MANAGER")}`]);
   expect(await storedToken(page)).toBeNull();
 });
@@ -136,16 +129,14 @@ for (const role of Object.keys(authUsers) as AuthRole[]) {
     await expect(
       page.getByRole("heading", { level: 1, name: titleByRole[role] }),
     ).toBeVisible();
-    const signOut = page.getByRole("button", { name: "Sair" });
+    const signOut = await openAccount(page);
     await expect(signOut).toBeVisible();
     await expect(signOut).toBeEnabled();
 
     await signOut.click();
 
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(
-      page.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
     expect(await storedToken(page)).toBeNull();
   });
 }
@@ -163,7 +154,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("heading", { level: 1, name: "Clientes" }),
       ).toBeVisible();
-      await expect(page.getByRole("button", { name: "Sair" })).toBeEnabled();
+      await expect(await openAccount(page)).toBeEnabled();
       expect(
         await page.evaluate(
           () =>
@@ -203,12 +194,12 @@ test("Sair in one tab ends the other tabs of the same user and keeps another use
     ).toBeVisible();
   }
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  await (await openAccount(page)).click();
 
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(duplicate).toHaveURL(/\/entrar$/);
   await expect(
-    duplicate.getByRole("heading", { name: "Entrar no portal" }),
+    duplicate.getByRole("heading", { name: "Entrar" }),
   ).toBeVisible();
   await expect(duplicate.getByText(authUsers.MANAGER.email)).toHaveCount(0);
   expect(await storedToken(duplicate)).toBeNull();

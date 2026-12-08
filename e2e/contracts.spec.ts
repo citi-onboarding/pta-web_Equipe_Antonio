@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
 
 // The preview build runs with VITE_CONTRACTS_SOURCE=example (playwright.config.ts),
@@ -53,8 +53,18 @@ test("a manager opens Contratos from the menu and reads the four situations", as
   ).toBeVisible();
   await expect(page.getByText(notice)).toBeVisible();
   await expect(
-    page.getByText(/^Situação em \d{2}\/\d{2}\/\d{4}$/),
+    page.getByText(/^Contratos · situação em \d{2}\/\d{2}\/\d{4}$/),
   ).toBeVisible();
+  await expect(
+    page
+      .getByRole("list", { name: "Contratos por situação" })
+      .getByRole("listitem"),
+  ).toHaveText([
+    /Prazo de aviso vencido\s*1$/,
+    /Avisar em breve\s*1$/,
+    /Em dia\s*1$/,
+    /Vencido\s*1$/,
+  ]);
   await expect(page.getByRole("columnheader")).toHaveText([
     "Cliente",
     "Número",
