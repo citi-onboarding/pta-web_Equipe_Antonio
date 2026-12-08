@@ -904,6 +904,24 @@ body {
     );
   }
 
+  /* A control whose target covers its whole positioned parent, so that a
+     card's figures can be clicked without joining the control's name. */
+  .ui-stretched::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .ui-stretched:focus-visible {
+    outline: none;
+  }
+
+  .ui-stretched:focus-visible::after {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+  }
+
   .ui-interactive:active:not([aria-disabled="true"], [aria-busy="true"]) {
     box-shadow: inset 0 0 0 2px currentColor;
   }
