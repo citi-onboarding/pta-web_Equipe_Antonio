@@ -37,6 +37,12 @@ const cards = {
     icon: "cross",
     alwaysShown: true,
   },
+  renewed_automatically: {
+    label: "Renovado automaticamente",
+    tone: "neutral",
+    icon: "sync",
+    alwaysShown: false,
+  },
 } as const satisfies Record<ContractSituation, Card>;
 
 /** How many contracts are in each situation, as the server sent it. */

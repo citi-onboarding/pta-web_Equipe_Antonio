@@ -11,6 +11,7 @@ const looks = {
   notify_by: { tone: "warn", icon: "clock" },
   notice_overdue: { tone: "bad", icon: "alert" },
   expired: { tone: "neutral", icon: "cross" },
+  renewed_automatically: { tone: "neutral", icon: "sync" },
 } as const satisfies Record<
   ContractSituation,
   { tone: StatusTone; icon: IconName }
@@ -26,6 +27,8 @@ function labelOf(situation: ContractSituation, noticeDeadline: CivilDate) {
       return "Prazo de aviso vencido";
     case "expired":
       return "Vencido";
+    case "renewed_automatically":
+      return "Renovado automaticamente";
   }
 }
 
