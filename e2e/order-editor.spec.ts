@@ -76,9 +76,10 @@ for (const width of [390, 1280]) {
       await addQuantity.focus();
       await page.keyboard.press("Tab");
       await expect(addMore).toBeFocused();
-      // Button swallows a click while aria-disabled, and the save that just
-      // ended keeps it disabled until the mutation settles.
+      // Button swallows a click while disabled or busy, and the save that just
+      // ended keeps it busy until the mutation settles.
       await expect(addMore).not.toHaveAttribute("aria-disabled", "true");
+      await expect(addMore).not.toHaveAttribute("aria-busy", "true");
       await page.keyboard.press("Enter");
       await expect(page.getByRole("alert")).toHaveText(
         "Informe uma quantidade inteira de 1 a 9.999.",
@@ -118,6 +119,7 @@ for (const width of [390, 1280]) {
       await expect(remove).toBeFocused();
       await expect(remove).toHaveText("Remover item");
       await expect(remove).not.toHaveAttribute("aria-disabled", "true");
+      await expect(remove).not.toHaveAttribute("aria-busy", "true");
       await page.keyboard.press("Enter");
       await expect(page.getByText("Nenhum item no pedido.")).toBeVisible();
       await expect(summary).toContainText("R$ 0,00");
