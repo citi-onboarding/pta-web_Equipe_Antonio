@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import type { ContractsSource } from "@/features/contracts/api/contracts-source";
 import type { DocumentTriageSource } from "@/features/document-triage/api/document-triage-source";
@@ -44,6 +44,10 @@ function canProposeContract(
 export function DocumentTriageDetailPage({ role }: { role: PortalRole }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const discarded =
+    (location.state as { contractProposalDiscarded?: boolean } | null)
+      ?.contractProposalDiscarded === true;
   const source = useDocumentTriageSource();
   const contractsSource = useContractsSource();
   const query = useTriage(source, id ?? "");
@@ -60,6 +64,14 @@ export function DocumentTriageDetailPage({ role }: { role: PortalRole }) {
       </Link>
       <PageHeading title="Resultado da triagem" />
       <TriageNotices isSample={source.kind === "example"} />
+      {discarded && (
+        <p
+          role="status"
+          className="border-ok bg-ok-bg text-ok rounded-md border px-3 py-2"
+        >
+          Proposta descartada. Nenhum contrato foi salvo.
+        </p>
+      )}
       {/* Error before data: losing access hides what was already shown. */}
       {refusal ? (
         <p role="alert">{refusal}</p>
