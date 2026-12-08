@@ -691,7 +691,7 @@ describe("application router", () => {
           access: "FORMER_SELLER",
           titles: [
             {
-              number: 900009,
+              number: 9_900_009,
               amountCents: 800_000,
               issuedOn: "2026-11-17",
               dueOn: "2026-12-17",
@@ -727,7 +727,7 @@ describe("application router", () => {
       within(main).queryByRole("button", { name: "+ Novo pedido" }),
     ).not.toBeInTheDocument();
     expect(
-      within(main).queryByRole("status", { name: /Pedido bloqueado/ }),
+      within(main).queryByText(/Pedido bloqueado:/),
     ).not.toBeInTheDocument();
   });
 
@@ -827,6 +827,9 @@ describe("application router", () => {
     await userEvent.click(button);
     expect(
       screen.queryByText(/Novo pedido indisponível:/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("main")).queryByText(/Pedido bloqueado:/),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Obras Pitanga Ltda" }),

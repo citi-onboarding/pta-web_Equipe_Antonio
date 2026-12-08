@@ -46,7 +46,7 @@ const commonRecordSchema = customerSummarySchema.extend({
   asOf: civilDateSchema,
 });
 
-const fullRecordSchema = commonRecordSchema
+export const fullRecordSchema = commonRecordSchema
   .extend({
     access: z.literal("FULL"),
     creditLimitCents: centsSchema,

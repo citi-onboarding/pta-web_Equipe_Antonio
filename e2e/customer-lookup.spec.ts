@@ -185,10 +185,10 @@ test("a former seller sees only served titles without credit or order actions", 
     page.getByText(/Você vê só os títulos do período em que o atendeu/),
   ).toBeVisible();
   const titles = page.getByRole("region", { name: "Títulos", exact: true });
-  await expect(titles).toContainText("900009");
+  await expect(titles).toContainText("9900009");
   await expect(titles).toContainText("R$ 8.000,00");
   await expect(titles).toContainText(/Pago em \d{2}\/\d{2}\/\d{4}/);
-  await expect(titles).not.toContainText("900010");
+  await expect(titles).not.toContainText("9900010");
   await expect(
     page.getByRole("region", { name: "Limite disponível" }),
   ).toHaveCount(0);
@@ -233,8 +233,8 @@ for (const role of ["MANAGER", "FINANCE"] as const) {
     await startSignedIn(page, role);
     await page.goto("/clientes/EX-C-9009");
     const titles = page.getByRole("region", { name: "Títulos", exact: true });
-    await expect(titles).toContainText("900009");
-    await expect(titles).toContainText("900010");
+    await expect(titles).toContainText("9900009");
+    await expect(titles).toContainText("9900010");
     await expect(
       page.getByRole("region", { name: "Limite disponível" }),
     ).toBeVisible();
@@ -252,7 +252,7 @@ test("allowed and empty-title FULL records have no block banner", async ({
   page,
 }) => {
   await startSignedIn(page, "SELLER");
-  await page.goto("/clientes/EX-C-9007");
+  await page.goto("/clientes/EX-C-9010");
   await expect(
     page.getByRole("region", { name: "Títulos", exact: true }),
   ).toContainText("Nenhum título disponível.");
@@ -303,6 +303,7 @@ for (const width of [390, 1280]) {
           await expect(
             page.getByRole("button", { name: "+ Novo pedido" }),
           ).toBeVisible();
+          await expect(page.getByText(/Pedido bloqueado:/)).toBeVisible();
         }
         await expect(page.getByRole("note")).toHaveText(sampleNotice);
         expect(
