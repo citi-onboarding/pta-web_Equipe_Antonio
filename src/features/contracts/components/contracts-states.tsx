@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 // The notice says plainly that the contracts are invented, since a manager
 // could otherwise take them for the real list in production.
@@ -9,14 +10,7 @@ export const SAMPLE_DATA_NOTICE =
 
 /** Shown whenever sample contracts are on screen. */
 export function SampleDataNotice() {
-  return (
-    <p
-      role="note"
-      className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
-    >
-      {SAMPLE_DATA_NOTICE}
-    </p>
-  );
+  return <SampleNotice>{SAMPLE_DATA_NOTICE}</SampleNotice>;
 }
 
 type QueryLike<TData> = {

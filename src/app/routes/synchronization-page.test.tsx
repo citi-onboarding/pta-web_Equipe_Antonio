@@ -138,8 +138,16 @@ describe("synchronization page", () => {
     expect(items[0]).toHaveTextContent("Sincronização do ERP");
     expect(items[0]).toHaveTextContent("Início em 05/12 às 10h40");
     expect(items[0]).toHaveTextContent("120 registros salvos");
-    expect(items[0]).toHaveTextContent("✓Concluída");
-    expect(items[1]).toHaveTextContent("×Falhou");
+    for (const [item, label, icon] of [
+      [items[0], "Concluída", "check"],
+      [items[1], "Falhou", "alert"],
+    ] as const) {
+      expect(
+        within(item)
+          .getByText(label)
+          .parentElement?.querySelector("svg[aria-hidden=true]"),
+      ).toHaveAttribute("data-icon", icon);
+    }
     expect(items[1]).toHaveTextContent("1 registro salvo");
     expect(items[1]).toHaveTextContent("Motivo: o ERP está fora do ar");
     expect(reads).toEqual(["Bearer admin-token"]);

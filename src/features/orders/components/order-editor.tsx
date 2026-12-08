@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { PageHeading } from "@/shared/ui/page-heading";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { Order, Product } from "../types/order";
@@ -78,12 +79,9 @@ export function OrderEditor({
         <p>{draftNotSentNotice}</p>
       ) : null}
       {sample ? (
-        <p
-          role="note"
-          className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
-        >
+        <SampleNotice>
           Dados de exemplo · este rascunho não fica salvo ao fechar a aba.
-        </p>
+        </SampleNotice>
       ) : null}
       {order.status !== "DRAFT" ? (
         <p role="alert">Este pedido não está mais em montagem.</p>

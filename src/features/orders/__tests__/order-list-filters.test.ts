@@ -67,31 +67,32 @@ describe("order list URL filters", () => {
 
 describe("order status presentation", () => {
   const appearances = {
-    neutral: ["bg-surface-alt", "text-ink", "•"],
-    ok: ["bg-ok-bg", "text-ok", "✓"],
-    warn: ["bg-warn-bg", "text-warn", "!"],
-    bad: ["bg-bad-bg", "text-bad", "×"],
+    neutral: ["bg-azul-bg", "text-ink"],
+    ok: ["bg-ok-bg", "text-ok"],
+    warn: ["bg-warn-bg", "text-warn"],
+    bad: ["bg-bad-bg", "text-bad"],
   } as const;
 
   it.each([
-    ["DRAFT", "Rascunho", "neutral"],
-    ["SENDING", "Enviando", "neutral"],
-    ["SENT", "Enviado ao ERP", "ok"],
-    ["SEND_ERROR", "Erro de envio", "bad"],
-    ["CREDIT_BLOCKED", "Bloqueado por crédito", "bad"],
-    ["AWAITING_FINANCE", "Aguardando financeiro", "warn"],
-    ["APPROVED", "Aprovado", "ok"],
-    ["REJECTED", "Recusado", "bad"],
+    ["DRAFT", "Rascunho", "neutral", "pencil"],
+    ["SENDING", "Enviando", "neutral", "send"],
+    ["SENT", "Enviado ao ERP", "ok", "check"],
+    ["SEND_ERROR", "Erro de envio", "bad", "alert"],
+    ["CREDIT_BLOCKED", "Bloqueado por crédito", "bad", "lock"],
+    ["AWAITING_FINANCE", "Aguardando financeiro", "warn", "clock"],
+    ["APPROVED", "Aprovado", "ok", "check"],
+    ["REJECTED", "Recusado", "bad", "alert"],
   ] as const)(
-    "presents %s with its Portuguese label and semantic tone",
-    (status, label, tone) => {
-      const [background, foreground, glyph] = appearances[tone];
+    "presents %s with its Portuguese label, semantic tone and icon",
+    (status, label, tone, icon) => {
+      const [background, foreground] = appearances[tone];
       const { container } = render(createElement(OrderStatusChip, { status }));
       const visibleLabel = screen.getByText(label);
       expect(visibleLabel).toBeVisible();
       expect(visibleLabel.parentElement).toHaveClass(background, foreground);
-      expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent(
-        glyph,
+      expect(container.querySelector('[aria-hidden="true"]')).toHaveAttribute(
+        "data-icon",
+        icon,
       );
     },
   );

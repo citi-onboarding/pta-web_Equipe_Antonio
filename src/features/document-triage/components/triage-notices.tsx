@@ -1,3 +1,5 @@
+import { SampleNotice } from "@/shared/ui/sample-notice";
+
 /**
  * The notices of every triage screen, in every state (RN-10, RN-19), plus the
  * sample-data one when nothing comes from the API.
@@ -13,13 +15,10 @@ export function TriageNotices({ isSample }: { isSample: boolean }) {
         ou cliente.
       </p>
       {isSample ? (
-        <p
-          role="note"
-          className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
-        >
+        <SampleNotice>
           Demonstração: o arquivo escolhido não é enviado nem lido; o resultado
           é sempre o mesmo exemplo.
-        </p>
+        </SampleNotice>
       ) : null}
     </>
   );

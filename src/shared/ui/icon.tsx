@@ -56,13 +56,7 @@ const drawings = {
       <path d="m9 9 6 6M15 9l-6 6" />
     </>
   ),
-  info: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5" />
-      <path d="M12 8h.01" />
-    </>
-  ),
+  dot: <circle cx="12" cy="12" r="4" fill="currentColor" />,
   inbox: (
     <>
       <path d="M2 13h6l1.5 3h5L16 13h6" />
@@ -135,6 +129,13 @@ const drawings = {
       <path d="m7 8 5-5 5 5M12 3v12" />
     </>
   ),
+  warning: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v6" />
+      <path d="M12 16.5h.01" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof drawings;
@@ -159,6 +160,7 @@ export function Icon({ name, size = 16 }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       className="shrink-0"
+      data-icon={name}
     >
       {drawings[name]}
     </svg>

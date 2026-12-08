@@ -11,7 +11,7 @@ type ButtonProps = ComponentProps<"button"> & {
 };
 
 const variants = {
-  primary: "border-azul bg-azul text-on-azul",
+  primary: "ui-glow border-azul bg-azul text-on-azul",
   secondary: "border-line-forte bg-transparent text-ink",
   // A done action, such as a product already added: pair it with text.
   success: "border-ok bg-ok-bg text-ok",

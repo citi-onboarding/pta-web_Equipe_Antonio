@@ -1,3 +1,5 @@
+import { SampleNotice } from "@/shared/ui/sample-notice";
+
 import type { ReactNode } from "react";
 
 export const SAMPLE_DATA_NOTICE =
@@ -8,14 +10,7 @@ const buttonClass =
 
 /** Shown whenever sample figures are on screen. */
 export function SampleDataNotice() {
-  return (
-    <p
-      role="note"
-      className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
-    >
-      {SAMPLE_DATA_NOTICE}
-    </p>
-  );
+  return <SampleNotice>{SAMPLE_DATA_NOTICE}</SampleNotice>;
 }
 
 export function LoadingState() {

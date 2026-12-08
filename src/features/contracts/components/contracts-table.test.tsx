@@ -84,9 +84,9 @@ describe("ContractsTable", () => {
         "CT-2",
         "01/01/2027",
         "02/12/2026",
-        "×Prazo de aviso vencido",
+        "Prazo de aviso vencido",
       ],
-      ["Echo Cables Ltd", "CT-1", "31/03/2027", "01/03/2027", "✓Em dia"],
+      ["Echo Cables Ltd", "CT-1", "31/03/2027", "01/03/2027", "Em dia"],
     ]);
   });
 
@@ -143,11 +143,19 @@ describe("ContractsTable", () => {
 
     const situations = bodyRows().map((row) => row[4]);
     expect(situations).toEqual([
-      "✓Em dia",
-      "!Avisar até 15/12/2026",
-      "×Prazo de aviso vencido",
-      "•Vencido",
+      "Em dia",
+      "Avisar até 15/12/2026",
+      "Prazo de aviso vencido",
+      "Vencido",
     ]);
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) =>
+          row.querySelector("svg[aria-hidden=true]")?.getAttribute("data-icon"),
+        ),
+    ).toEqual(["check", "clock", "alert", "cross"]);
   });
 
   it("shows the situation as sent, even when the dates suggest another one", () => {

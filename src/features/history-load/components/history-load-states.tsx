@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 // Same behavior as the sales dashboard states; a feature cannot import
 // another feature, so these live here until promoted to src/shared. The
@@ -11,14 +12,7 @@ export const SAMPLE_DATA_NOTICE =
 
 /** Shown whenever sample figures are on screen. */
 export function SampleDataNotice() {
-  return (
-    <p
-      role="note"
-      className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
-    >
-      {SAMPLE_DATA_NOTICE}
-    </p>
-  );
+  return <SampleNotice>{SAMPLE_DATA_NOTICE}</SampleNotice>;
 }
 
 function LoadingState() {

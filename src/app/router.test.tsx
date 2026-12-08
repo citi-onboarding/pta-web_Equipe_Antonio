@@ -305,7 +305,9 @@ describe("application router", () => {
     expect(badge.parentElement?.parentElement).toBe(
       status.parentElement?.parentElement,
     );
-    expect(badge.parentElement).toHaveTextContent("×Títulos vencidos");
+    expect(
+      badge.parentElement?.querySelector("svg[aria-hidden=true]"),
+    ).toHaveAttribute("data-icon", "alert");
 
     cleanup();
     renderPortal(cases[0], "/clientes/EX-C-9005");

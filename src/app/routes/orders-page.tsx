@@ -17,6 +17,7 @@ import { ApiError } from "@/shared/lib/api/errors";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { navigation, navigationLabel, type PortalRole } from "../navigation";
@@ -116,7 +117,9 @@ export function OrdersPage({ role }: { role: PortalRole }) {
     <div className="grid min-w-0 gap-6">
       <PageHeading title={navigationLabel(navigation.orders, role)} />
       {source.kind === "example" ? (
-        <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
+        <SampleNotice>
+          Dados de exemplo · estes pedidos não vêm do servidor.
+        </SampleNotice>
       ) : role === "SELLER" ? (
         // The list does not say whether the server sends orders (only the
         // order detail does), so real orders keep the notice here.

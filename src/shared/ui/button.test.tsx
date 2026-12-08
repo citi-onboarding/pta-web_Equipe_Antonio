@@ -109,6 +109,21 @@ describe("Button", () => {
     expect(screen.getByRole("button")).not.toHaveClass("bg-surface-alt");
   });
 
+  it("glows only as an available primary action", () => {
+    const { rerender } = render(<Button>+ Novo pedido</Button>);
+    const button = screen.getByRole("button");
+    expect(button).toHaveClass("ui-glow");
+
+    rerender(<Button busy>+ Novo pedido</Button>);
+    expect(button).toHaveClass("ui-glow");
+    rerender(<Button disabled>+ Novo pedido</Button>);
+    expect(button).not.toHaveClass("ui-glow");
+    rerender(<Button variant="secondary">+ Novo pedido</Button>);
+    expect(button).not.toHaveClass("ui-glow");
+    rerender(<Button variant="success">+ Novo pedido</Button>);
+    expect(button).not.toHaveClass("ui-glow");
+  });
+
   it("draws a done action in the success tone", () => {
     render(<Button variant="success">Adicionado ✓</Button>);
 

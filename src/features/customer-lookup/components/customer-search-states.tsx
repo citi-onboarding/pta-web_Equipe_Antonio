@@ -1,15 +1,10 @@
+import { SampleNotice } from "@/shared/ui/sample-notice";
+
 export const CUSTOMER_SAMPLE_NOTICE =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
 
 export function CustomerSampleNotice() {
-  return (
-    <p
-      role="note"
-      className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
-    >
-      {CUSTOMER_SAMPLE_NOTICE}
-    </p>
-  );
+  return <SampleNotice>{CUSTOMER_SAMPLE_NOTICE}</SampleNotice>;
 }
 
 export function CustomerLoadingState() {

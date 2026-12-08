@@ -86,7 +86,7 @@
     --tabela-cabecalho: #1c2735;
     --item-atual: #0e131b;
     --sombra-cartao: 0 0 #0000;
-    --brilho-botao: 0 0 18px rgb(76 141 255 / 0.4);
+    --brilho-botao: 0 4px 18px rgb(76 141 255 / 0.35);
     --cidade-longe: #111824;
     --cidade-perto: #18212e;
     --janela: #2c4a78;
@@ -131,7 +131,7 @@
   --tabela-cabecalho: #1c2735;
   --item-atual: #0e131b;
   --sombra-cartao: 0 0 #0000;
-  --brilho-botao: 0 0 18px rgb(76 141 255 / 0.4);
+  --brilho-botao: 0 4px 18px rgb(76 141 255 / 0.35);
   --cidade-longe: #111824;
   --cidade-perto: #18212e;
   --janela: #2c4a78;
@@ -195,10 +195,14 @@
   --color-foreground: var(--ink);
   --font-display: "Saira", "Arial Narrow", system-ui, sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
+  --tracking-eyebrow: 0.14em;
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.5;
   --text-menu: 0.9375rem;
   --text-menu--line-height: 1.5;
+  --text-subtitle: 1.0625rem;
+  --text-subtitle--line-height: 1.5;
+  --shadow-card: var(--sombra-cartao);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -342,6 +346,81 @@ body {
 
   .ui-loading-status::before {
     content: "";
+  }
+
+  .ui-glow {
+    box-shadow: var(--brilho-botao);
+  }
+
+  .ui-field {
+    font-weight: 500;
+  }
+
+  /* A select draws its own arrow, away from the edge as in the prototype. */
+  select.ui-field {
+    appearance: none;
+    padding-inline-end: calc(var(--spacing) * 12);
+    font-weight: 600;
+    background-image:
+      linear-gradient(
+        45deg,
+        transparent 42%,
+        currentcolor 42% 58%,
+        transparent 58%
+      ),
+      linear-gradient(
+        -45deg,
+        transparent 42%,
+        currentcolor 42% 58%,
+        transparent 58%
+      );
+    background-position:
+      right 22px center,
+      right 16px center;
+    background-repeat: no-repeat;
+    background-size: 7px 7px;
+  }
+
+  .ui-heading-line {
+    block-size: 1px;
+    flex: 1;
+    background-image: linear-gradient(to right, var(--azul), transparent);
+  }
+
+  /* A table row or its card: a bar at the start and a glow under the pointer.
+     The bar of a card steps back over the card's own padding. */
+  .ui-row > :first-child {
+    position: relative;
+  }
+
+  .ui-row > :first-child::before {
+    content: "";
+    position: absolute;
+    inset-block: 10px;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    border-radius: 0 2px 2px 0;
+    background: color-mix(in srgb, var(--azul) 45%, transparent);
+  }
+
+  @container (width < 48rem) {
+    .ui-row > :first-child::before {
+      inset-block: 0;
+      inset-inline-start: calc(var(--spacing) * -4);
+    }
+  }
+
+  .ui-row[data-attention="true"] > :first-child::before {
+    background: var(--energia);
+    box-shadow: 0 0 10px var(--energia-halo);
+  }
+
+  .ui-row:hover {
+    background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--azul) 12%, transparent),
+      transparent 70%
+    );
   }
 
   .ui-interactive:active:not([aria-disabled="true"], [aria-busy="true"]) {
