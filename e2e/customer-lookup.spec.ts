@@ -158,8 +158,126 @@ test("a manager sees the seller in customer results", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("a former seller sees only served titles without credit or order actions", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  await page
+    .getByRole("searchbox", { name: "Buscar cliente" })
+    .fill("vagalume");
+  await page.getByRole("link", { name: "Comercial Vagalume Ltda" }).click();
+  await expect(
+    page.getByText(/Este cliente agora é atendido por Nilo Serafim/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Você vê só os títulos do período em que o atendeu/),
+  ).toBeVisible();
+  const titles = page.getByRole("region", { name: "Títulos", exact: true });
+  await expect(titles).toContainText("900009");
+  await expect(titles).toContainText("R$ 8.000,00");
+  await expect(titles).toContainText("17/11/2026");
+  await expect(titles).toContainText("Pago em 27/11/2026");
+  await expect(titles).not.toContainText("900010");
+  await expect(
+    page.getByRole("region", { name: "Limite disponível" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Títulos vencidos" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "+ Novo pedido" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Pedido bloqueado:" }),
+  ).toHaveCount(0);
+});
+
+test("a blocked full record announces its reason above credit", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes/EX-C-9001");
+  const banner = page
+    .getByRole("status")
+    .filter({ hasText: "Pedido bloqueado:" });
+  await expect(
+    banner.getByText("Pedido bloqueado: o cliente tem títulos vencidos."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "+ Novo pedido" }),
+  ).toHaveAccessibleDescription(restriction);
+  const bannerBox = await banner.boundingBox();
+  const creditBox = await page
+    .getByRole("region", { name: "Limite disponível" })
+    .boundingBox();
+  expect(bannerBox).not.toBeNull();
+  expect(creditBox).not.toBeNull();
+  expect(bannerBox!.y).toBeLessThan(creditBox!.y);
+});
+
+for (const role of ["MANAGER", "FINANCE"] as const) {
+  test(`${role} sees every title and the blocked banner on a FULL record`, async ({
+    page,
+  }) => {
+    await startSignedIn(page, role);
+    await page.goto("/clientes/EX-C-9009");
+    const titles = page.getByRole("region", { name: "Títulos", exact: true });
+    await expect(titles).toContainText("900009");
+    await expect(titles).toContainText("900010");
+    await expect(
+      page.getByRole("region", { name: "Limite disponível" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Você vê só os títulos do período/),
+    ).toHaveCount(0);
+    await page.goto("/clientes/EX-C-9001");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Pedido bloqueado:" }),
+    ).toContainText("o cliente tem títulos vencidos.");
+  });
+}
+
+test("allowed and empty-title FULL records have no block banner", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes/EX-C-9005");
+  await expect(
+    page.getByRole("region", { name: "Títulos", exact: true }),
+  ).toContainText("Nenhum título disponível.");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Pedido bloqueado:" }),
+  ).toHaveCount(0);
+});
+
 for (const width of [390, 1280]) {
   for (const colorScheme of ["light", "dark"] as const) {
+    test(`former seller record is accessible at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "SELLER");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/clientes/EX-C-9009");
+      await expect(
+        page.getByRole("region", { name: "Títulos", exact: true }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      const accessibility = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(accessibility.violations).toEqual([]);
+      await page.screenshot({
+        path: testInfo.outputPath(`former-seller-${width}-${colorScheme}.png`),
+        fullPage: true,
+      });
+    });
+
     test(`customer pages are accessible at ${width} px in ${colorScheme}`, async ({
       page,
     }, testInfo) => {

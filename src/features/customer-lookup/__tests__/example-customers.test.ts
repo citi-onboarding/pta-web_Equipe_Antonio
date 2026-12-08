@@ -18,6 +18,51 @@ const managerSource = () =>
   createExampleCustomerLookupSource("MANAGER", () => now);
 
 describe("example customer source", () => {
+  it("returns a former seller's issued title even when paid after transfer", async () => {
+    const source = sellerSource();
+    await expect(source.searchCustomers("vagalume")).resolves.toMatchObject({
+      customers: [
+        expect.objectContaining({ code: "EX-C-9009", seller: "Nilo Serafim" }),
+      ],
+    });
+    await expect(source.getCustomer("EX-C-9009")).resolves.toMatchObject({
+      access: "FORMER_SELLER",
+      creditLimitCents: null,
+      openCents: null,
+      overdueCents: null,
+      availableCents: null,
+      overdueReceivables: null,
+      newOrder: null,
+      titles: [
+        { number: 900_009, issuedOn: "2026-11-17", paidOn: "2026-11-27" },
+      ],
+    });
+  });
+
+  it("denies ADMIN sample customer reads without exposing records", async () => {
+    const source = createExampleCustomerLookupSource("ADMIN", () => now);
+    await expect(source.searchCustomers("pitanga")).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(source.getCustomer("EX-C-9001")).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "returns FULL with both pre- and post-transfer titles for %s",
+    async (role) => {
+      const source = createExampleCustomerLookupSource(role, () => now);
+      await expect(source.getCustomer("EX-C-9009")).resolves.toMatchObject({
+        access: "FULL",
+        titles: [
+          expect.objectContaining({ number: 900_009, issuedOn: "2026-11-17" }),
+          expect.objectContaining({ number: 900_010, issuedOn: "2026-11-21" }),
+        ],
+      });
+    },
+  );
+
   it("validates every invented record and summary, including records beyond the result cap", () => {
     const records = getExampleCustomers(now);
     expect(records.length).toBeGreaterThan(20);
@@ -286,7 +331,7 @@ describe("example customer source", () => {
           .then((record) => {
             expect(customerRecordSchema.safeParse(record).success).toBe(true);
             expect(record).toMatchObject(expected);
-            if (code === "EX-C-9004")
+            if (code === "EX-C-9004" && record.access === "FULL")
               expect(record.overdueReceivables.length).toBeGreaterThan(0);
             if (code === "EX-C-9006")
               expect(record.availableCents).toBeLessThan(0);

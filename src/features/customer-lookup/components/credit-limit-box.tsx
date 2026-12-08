@@ -1,9 +1,9 @@
 import { formatCents } from "@/shared/lib/currency";
 import { Card } from "@/shared/ui/card";
 
-import type { CustomerRecord } from "../types/customer-lookup";
+import type { CustomerRecordFull } from "../types/customer-lookup";
 
-export function CreditLimitBox({ customer }: { customer: CustomerRecord }) {
+export function CreditLimitBox({ customer }: { customer: CustomerRecordFull }) {
   return (
     <Card title="Limite disponível">
       <dl className="grid gap-3">

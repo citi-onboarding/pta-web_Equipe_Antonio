@@ -1,5 +1,50 @@
 ## MODIFIED Requirements
 
+### Requirement: Display server credit and civil dates exactly
+
+A loaded FULL record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the FULL record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `← Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. For FULL access, `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals. A FORMER_SELLER record SHALL show the same identity and server civil dates but MUST NOT show the credit or overdue sections.
+
+#### Scenario: Customer credit and overdue title
+
+- **WHEN** a record has credit 5000000, open 1800000, overdue 600000 and available 2600000 cents, and a title 12 days overdue for 600000 cents
+- **THEN** its identity and all four credit rows show the received data, respectively `R$ 50.000,00`, `R$ 18.000,00`, `R$ 6.000,00`, `R$ 26.000,00`
+- **AND** the overdue table has `Título`, `Vencimento`, `Dias de atraso`, `Valor` headers and shows the title number, formatted date, `12 dias` and `R$ 6.000,00`
+- **AND** the back link returns to the list
+
+#### Scenario: Overdue badge beside the status
+
+- **WHEN** an active record has one or more overdue receivables
+- **THEN** the `Ativo` badge and a `Títulos vencidos` badge appear side by side under the company name, each with text and its own glyph
+- **WHEN** the record has no overdue receivables
+- **THEN** only the status badge appears
+
+#### Scenario: Back link without a search
+
+- **WHEN** a user opens `/clientes/<code>` directly
+- **THEN** `← Clientes` points to `/clientes` and following it shows an empty search
+
+#### Scenario: Available figure is never recalculated
+
+- **WHEN** the same record instead reports available cents of 1 or -50000
+- **THEN** the available row shows respectively `R$ 0,01` or `−R$ 500,00`, regardless of the other amounts
+
+#### Scenario: Civil dates and singular days
+
+- **WHEN** overdue titles have dates `2026-12-01` and `2026-11-30`, including one with one day overdue
+- **THEN** the dates show `01/12/2026` and `30/11/2026` without a time-zone shift, and one day shows `1 dia`
+- **AND** money, CNPJ, codes and title numbers use tabular numerals
+
+#### Scenario: No overdue titles
+
+- **WHEN** the record has no overdue receivables
+- **THEN** `Nenhum título vencido.` appears instead of an overdue table
+
+#### Scenario: CNPJ and leading zeros
+
+- **WHEN** the received CNPJ is `12345678000190` or `12.345.678/0001-90`
+- **THEN** it displays as `12.345.678/0001-90`
+- **AND** values with 13 or 15 digits, an empty string, and non-numeric text display unchanged, and code `C0007` retains its leading zeros
+
 ### Requirement: Real reads preserve the customer contract
 
 Real customer reads SHALL use the protected portal API with the session Bearer token, encoded search parameters and encoded record codes. Responses MUST satisfy the supplied S2-21 contract: a search envelope of at most 20 summaries; statuses ATIVO, BLOQUEADO or INATIVO; an `access` discriminator and title list; integer cents and civil dates in YYYY-MM-DD. FULL MUST require identity, four credit amounts, overdue title list, eligibility and as-of date. FORMER_SELLER MUST require the same identity and as-of date, titles only from the period served, and null for all six credit, overdue and eligibility fields. Each title MUST carry integer number and amount, issue and due dates, and a nullable paid date. In FULL, eligibility reasons MUST be ordered OVERDUE_RECEIVABLES, CUSTOMER_BLOCKED, CUSTOMER_INACTIVE and match the overdue title list/status exactly, with allowed true exactly when reasons are empty. Reads MUST respect cancellation. Invalid responses MUST expose no partial data. Automatic retries SHALL be absent for 400, 401, 403, 404 and invalid contracts, and limited to one for other failures.
@@ -67,6 +112,11 @@ The default customer source SHALL remain `example` for unrelated customer views;
 - **WHEN** the example SELLER searches and opens an invented customer transferred to another seller
 - **THEN** search includes the customer and its record is FORMER_SELLER with only titles issued during the former seller's service
 - **AND** MANAGER and FINANCE receive FULL with all invented titles, including one issued after transfer
+
+#### Scenario: Administrator sample access
+
+- **WHEN** an ADMIN searches or opens an example customer
+- **THEN** the example source responds 403 without returning customer details
 
 ## ADDED Requirements
 

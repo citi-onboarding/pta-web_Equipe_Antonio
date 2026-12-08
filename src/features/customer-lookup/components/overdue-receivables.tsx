@@ -2,9 +2,13 @@ import { formatCents } from "@/shared/lib/currency";
 import { formatCivilDate } from "@/shared/lib/civil-date";
 import { Card } from "@/shared/ui/card";
 
-import type { CustomerRecord } from "../types/customer-lookup";
+import type { CustomerRecordFull } from "../types/customer-lookup";
 
-export function OverdueReceivables({ customer }: { customer: CustomerRecord }) {
+export function OverdueReceivables({
+  customer,
+}: {
+  customer: CustomerRecordFull;
+}) {
   return (
     <Card title="Títulos vencidos">
       {customer.overdueReceivables.length === 0 ? (
