@@ -291,7 +291,7 @@ describe("orders routes", () => {
       }),
     );
     await user.click(
-      await screen.findByRole("link", { name: /← Meus pedidos/ }),
+      await screen.findByRole("link", { name: "Voltar para Meus pedidos" }),
     );
     expect(await screen.findByText("Página 3 de 3")).toBeVisible();
     expect(router.state.location.search).toBe("?page=3");

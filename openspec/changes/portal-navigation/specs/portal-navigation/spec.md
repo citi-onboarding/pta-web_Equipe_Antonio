@@ -210,6 +210,11 @@ Each portal screen SHALL reproduce its approved prototype board in both themes: 
 - **WHEN** a permitted user opens, at 1536 px in either theme, a screen other than the dashboard and the customers at risk, whose boards depend on behavior the portal does not have yet
 - **THEN** the overline, title and subtitle of its board appear, followed by the board's groups in the board's order
 
+#### Scenario: A screen without a board uses the shared pieces
+
+- **WHEN** a user opens the order detail, the no-access page, the not-found page or the route error page
+- **THEN** its title and explanation appear in the shared page heading, with `Erro 404` above the not-found title, and the order detail goes back to its list through the shared `Voltar para` link
+
 #### Scenario: Missing data is not invented
 
 - **WHEN** a board shows a value that the portal does not receive, such as the user's first name

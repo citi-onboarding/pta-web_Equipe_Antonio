@@ -118,7 +118,7 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         await checkPage(page, testInfo, "order-detail.png");
 
         const back = page.getByRole("link", {
-          name: `← ${heading}`,
+          name: `Voltar para ${heading}`,
           exact: true,
         });
         await tabTo(page, back);

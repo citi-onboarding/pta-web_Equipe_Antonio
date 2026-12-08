@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Link, useBlocker, useLocation, useParams } from "react-router-dom";
+import { useBlocker, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
 import { FinanceArea } from "@/features/orders/components/finance-area";
@@ -38,6 +38,7 @@ import {
 } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { BackLink } from "@/shared/ui/back-link";
 import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 
@@ -83,16 +84,15 @@ export function OrderDetailPage({
 
   return (
     <div className="grid min-w-0 gap-6">
-      <Link
-        className="text-azul w-fit font-semibold underline underline-offset-4"
+      <BackLink
         to={{
           pathname: navigation.orders.path,
           search:
             typeof search === "string" && search.startsWith("?") ? search : "",
         }}
       >
-        ← {navigationLabel(navigation.orders, role)}
-      </Link>
+        {navigationLabel(navigation.orders, role)}
+      </BackLink>
       {validId ? (
         <OrderDraft key={id} id={id} role={role} userId={userId} />
       ) : (

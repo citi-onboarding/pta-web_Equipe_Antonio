@@ -34,15 +34,15 @@ describe("RouteErrorPage", () => {
       throw new Response(null, { status: 503, statusText: "Unavailable" });
     });
 
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Não foi possível abrir esta página",
-      }),
-    ).toHaveClass("font-display");
-    expect(
-      screen.getByText("Erro 503. Tente novamente em instantes."),
-    ).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", {
+      level: 1,
+      name: "Não foi possível abrir esta página",
+    });
+    expect(heading).toHaveClass("font-display");
+    // The shared page heading carries the explanation as its subtitle.
+    expect(heading.parentElement?.textContent).toBe(
+      "Não foi possível abrir esta páginaErro 503. Tente novamente em instantes.",
+    );
     expect(document.body).not.toHaveTextContent("Unavailable");
   });
 

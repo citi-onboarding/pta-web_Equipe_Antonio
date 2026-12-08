@@ -557,12 +557,14 @@ describe("application router", () => {
       );
       renderPortal(cases[3], path);
 
-      expect(
-        await screen.findByRole("heading", {
-          level: 1,
-          name: "Você não tem acesso a esta página",
-        }),
-      ).toBeInTheDocument();
+      const denied = await screen.findByRole("heading", {
+        level: 1,
+        name: "Você não tem acesso a esta página",
+      });
+      // The shared page heading carries the explanation as its subtitle.
+      expect(denied.parentElement?.textContent).toBe(
+        "Você não tem acesso a esta páginaO seu perfil não tem acesso a este endereço.",
+      );
       expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
       expect(customerRequests).toBe(0);
     },
@@ -1223,12 +1225,14 @@ describe("application router", () => {
   it("renders the not-found route in Portuguese", () => {
     renderPortal(cases[0], "/qualquer-coisa");
 
-    expect(
-      screen.getByRole("heading", { name: "Página não encontrada" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("O endereço solicitado não existe."),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Página não encontrada",
+    });
+    // The shared page heading: eyebrow, title and subtitle.
+    expect(heading.parentElement?.textContent).toBe(
+      "Erro 404Página não encontradaO endereço solicitado não existe.",
+    );
     expect(
       screen.getByRole("link", { name: "Voltar ao início" }),
     ).toHaveAttribute("href", "/");
