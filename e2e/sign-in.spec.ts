@@ -39,10 +39,12 @@ const menuByRole = {
   FINANCE: ["Clientes", "Pedidos", "Painel", "Fila do financeiro"],
   ADMIN: ["Usuários", "Carga do histórico", "Sincronização"],
 } as const;
+// The dashboard's level-1 heading greets by the hour in Recife.
+const dashboardGreeting = /^(Bom dia|Boa tarde|Boa noite)$/;
 const titleByRole = {
   SELLER: "Clientes",
-  MANAGER: "Painel",
-  FINANCE: "Painel",
+  MANAGER: dashboardGreeting,
+  FINANCE: dashboardGreeting,
   ADMIN: "Usuários",
 } as const;
 
@@ -385,7 +387,9 @@ for (const { width, colorScheme } of [
       }
       await click;
       await expect(page).toHaveURL(/\/painel$/);
-      await expect(page.getByRole("heading", { name: "Painel" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: dashboardGreeting }),
+      ).toBeVisible();
       await expectNoHorizontalOverflow(page);
     });
   }

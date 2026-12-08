@@ -16,6 +16,30 @@ const MONTH_ABBREVIATIONS = [
   "nov",
   "dez",
 ] as const;
+const MONTH_NAMES = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+] as const;
+/** From Thursday, the weekday of 1970-01-01, the first day number. */
+const WEEKDAYS_FROM_THURSDAY = [
+  "Quinta",
+  "Sexta",
+  "Sábado",
+  "Domingo",
+  "Segunda",
+  "Terça",
+  "Quarta",
+] as const;
 const DAY_MS = 86_400_000;
 /** Recife keeps a fixed UTC−03:00 offset, as the API's business calendar does. */
 const RECIFE_OFFSET_MS = -3 * 60 * 60 * 1000;
@@ -52,6 +76,15 @@ export function formatCivilDate(date: CivilDate): string {
 /** Formats `YYYY-MM-DD` as `dd/mm`, keeping the same calendar day. */
 export function formatCivilDayMonth(date: CivilDate): string {
   return formatCivilDate(date).slice(0, 5);
+}
+
+/** Formats `YYYY-MM-DD` as `Segunda, 7 de dezembro`, keeping the same calendar day. */
+export function formatCivilLongDate(date: CivilDate): string {
+  const dayNumber = toDayNumber(date);
+  const civil = fromDayNumber(dayNumber);
+  const weekday = WEEKDAYS_FROM_THURSDAY[((dayNumber % 7) + 7) % 7];
+  const month = MONTH_NAMES[Number(civil.slice(5, 7)) - 1];
+  return `${weekday}, ${Number(civil.slice(8, 10))} de ${month}`;
 }
 
 /** Formats a civil month (`YYYY-MM`) with its Brazilian Portuguese abbreviation. */

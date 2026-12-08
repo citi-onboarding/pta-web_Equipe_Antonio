@@ -227,12 +227,18 @@ function renderVisitor(path: string) {
 
 afterEach(() => sessionStorage.clear());
 
+/** The dashboard's level-1 heading greets by the hour in Recife. */
+const GREETING = /^(Bom dia|Boa tarde|Boa noite)$/;
+
 describe("application router", () => {
   it.each(cases)("opens the landing page and menu for $role", async (user) => {
     const router = renderPortal(user);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: user.title }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: user.landing === "/painel" ? GREETING : user.title,
+      }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(user.landing);
 
@@ -450,7 +456,7 @@ describe("application router", () => {
     );
     await user.click(screen.getByRole("button", { name: "Entrar" }));
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Painel" }),
+      await screen.findByRole("heading", { level: 1, name: GREETING }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/painel");
     customerRequests.length = 0;
@@ -1111,9 +1117,9 @@ describe("application router", () => {
       const content = screen.getByRole("main");
       const heading = await within(content).findByRole("heading", {
         level: 1,
-        name: title,
+        name: path === "/painel" ? GREETING : title,
       });
-      expect(content).toHaveTextContent(title);
+      if (path !== "/painel") expect(content).toHaveTextContent(title);
       if (path === "/clientes") {
         expect(heading).toHaveTextContent("Clientes");
         expect(content).toHaveTextContent(
@@ -1161,7 +1167,7 @@ describe("application router", () => {
 
   it.each([
     { ...cases[0], restrictedPath: "/usuarios", destinationTitle: "Usuários" },
-    { ...cases[0], restrictedPath: "/painel", destinationTitle: "Painel" },
+    { ...cases[0], restrictedPath: "/painel", destinationTitle: GREETING },
     {
       ...cases[0],
       restrictedPath: "/contratos",
@@ -1238,21 +1244,21 @@ describe("application router", () => {
     ).toHaveAttribute("href", "/");
   });
 
-  it("shows the dashboard tabs to a finance user", async () => {
+  it("shows the one-page dashboard to a finance user", async () => {
     renderPortal(cases[2], "/painel");
 
-    expect(
-      await screen.findByRole("tab", { name: "Semana" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Clientes em atraso" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Evolução mensal" }),
-    ).toBeInTheDocument();
+    for (const name of [
+      "Faturamento semana a semana",
+      "Hoje · em atraso",
+      "Análise de vendas",
+      "Clientes em atraso",
+      "Evolução mensal",
+    ])
+      expect(await screen.findByRole("region", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(
       within(
-        await screen.findByRole("region", { name: "Faturamento da semana" }),
+        await screen.findByRole("region", { name: /^Faturamento · semana de/ }),
       ).getByText(/^R\$ /),
     ).toBeInTheDocument();
   });
@@ -1298,9 +1304,8 @@ describe("application router", () => {
     const queryClient = createQueryClient();
     const router = renderPortal(cases[1], "/painel", queryClient);
     const writes = vi.spyOn(Storage.prototype, "setItem");
-    await userEvent.click(screen.getByRole("tab", { name: "Evolução mensal" }));
     const panel = within(
-      screen.getByRole("tabpanel", { name: "Evolução mensal" }),
+      await screen.findByRole("region", { name: "Evolução mensal" }),
     );
     const month = await panel.findByRole("button", {
       name: /^jan\/2025, parcial, R\$\s123\.456,78/,
@@ -1314,7 +1319,7 @@ describe("application router", () => {
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(
-      screen.queryByRole("tabpanel", { name: "Evolução mensal" }),
+      screen.queryByRole("region", { name: "Evolução mensal" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/123\.456,78/)).not.toBeInTheDocument();
     expect(

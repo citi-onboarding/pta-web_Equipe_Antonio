@@ -53,10 +53,12 @@ const internalPaths: string[] = [
   "/",
   ...Object.values(navigation).map((entry) => entry.path),
 ];
+/** The dashboard's level-1 heading greets by the hour in Recife. */
+const GREETING = /^(Bom dia|Boa tarde|Boa noite)$/;
 const roleCases = [
   { role: "SELLER", landing: "/clientes", title: "Clientes" },
-  { role: "MANAGER", landing: "/painel", title: "Painel" },
-  { role: "FINANCE", landing: "/painel", title: "Painel" },
+  { role: "MANAGER", landing: "/painel", title: GREETING },
+  { role: "FINANCE", landing: "/painel", title: GREETING },
   { role: "ADMIN", landing: "/usuarios", title: "Usuários" },
 ] as const;
 
@@ -162,7 +164,7 @@ describe("AppProviders", () => {
     render(<AppProviders />);
 
     expect(
-      await screen.findByRole("heading", { name: "Painel" }),
+      await screen.findByRole("heading", { name: GREETING }),
     ).toBeInTheDocument();
     expect(authorization).toEqual(["Bearer token-manager"]);
     expect(
@@ -257,7 +259,7 @@ describe("AppProviders", () => {
     );
     await userEvent.click(retry);
     expect(
-      await screen.findByRole("heading", { name: "Painel" }),
+      await screen.findByRole("heading", { name: GREETING }),
     ).toBeInTheDocument();
     expect(requests).toBe(3);
     expect(readSessionToken()).toBe("token-manager");
@@ -300,7 +302,7 @@ describe("AppProviders", () => {
       retryResponse.release();
     }
     expect(
-      await screen.findByRole("heading", { name: "Painel" }),
+      await screen.findByRole("heading", { name: GREETING }),
     ).toBeInTheDocument();
   });
 
@@ -792,7 +794,7 @@ describe("AppProviders", () => {
     render(<AppProviders />);
 
     try {
-      await screen.findByRole("heading", { name: "Painel" });
+      await screen.findByRole("heading", { name: GREETING });
       await userEvent.click(await openAccount());
       expect(
         await screen.findByRole("heading", { name: "Entrar" }),
@@ -874,7 +876,7 @@ describe("AppProviders", () => {
         response.release();
       }
       expect(
-        await screen.findByRole("heading", { name: "Painel" }),
+        await screen.findByRole("heading", { name: GREETING }),
       ).toBeInTheDocument();
     },
   );
@@ -965,13 +967,13 @@ describe("AppProviders", () => {
 
     const firstMount = render(<AppProviders />);
     expect(
-      await screen.findByRole("heading", { name: "Painel" }),
+      await screen.findByRole("heading", { name: GREETING }),
     ).toBeInTheDocument();
     firstMount.unmount();
     render(<AppProviders />);
 
     expect(
-      await screen.findByRole("heading", { name: "Painel" }),
+      await screen.findByRole("heading", { name: GREETING }),
     ).toBeInTheDocument();
     expect(requests).toBe(2);
     expect(readSessionToken()).toBe("token-manager");

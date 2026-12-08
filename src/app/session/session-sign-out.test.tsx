@@ -43,6 +43,8 @@ import { SessionPage } from "./session-route-pages";
 beforeEach(keepPortalMenuOpen);
 afterEach(() => localStorage.clear());
 
+/** The dashboard's level-1 heading greets by the hour in Recife. */
+const GREETING = /^(Bom dia|Boa tarde|Boa noite)$/;
 const apiOrigin = "http://localhost:3001";
 const currentUserUrl = `${apiOrigin}/api/v1/auth/me`;
 const loginUrl = `${apiOrigin}/api/v1/auth/login`;
@@ -222,7 +224,7 @@ describe("portal sign-out", () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const { queryClient, router } = renderSignedInManager();
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Painel" }),
+      await screen.findByRole("heading", { level: 1, name: GREETING }),
     ).toBeInTheDocument();
 
     await userEvent.click(await openAccount());
@@ -235,7 +237,7 @@ describe("portal sign-out", () => {
   it("discards the token before it clears the loaded data", async () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     const removeToken = vi.spyOn(Storage.prototype, "removeItem");
     const clearCache = vi.spyOn(queryClient, "clear");
 
@@ -258,7 +260,7 @@ describe("portal sign-out", () => {
     }
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     expect(document.body).not.toHaveTextContent("old-token");
 
     await userEvent.click(await openAccount());
@@ -273,7 +275,7 @@ describe("portal sign-out", () => {
   it("signs out when the API says the session was already invalid", async () => {
     answerApi(() => problem(401));
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
 
     await userEvent.click(await openAccount());
 
@@ -303,7 +305,7 @@ describe("portal sign-out", () => {
   ])("signs out on $failure", async ({ answer, timeoutMs }) => {
     answerApi(answer);
     const { queryClient, router } = renderSignedInManager({ timeoutMs });
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
 
     await userEvent.click(await openAccount());
 
@@ -318,7 +320,7 @@ describe("portal sign-out", () => {
     });
     // The client of the real portal: no shorter time limit of its own.
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     const startedAt = performance.now();
 
     await userEvent.click(await openAccount());
@@ -340,7 +342,7 @@ describe("portal sign-out", () => {
   it("signs out while the browser is offline", async () => {
     answerApi(() => HttpResponse.error());
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     onlineManager.setOnline(false);
 
     await userEvent.click(await openAccount());
@@ -356,7 +358,7 @@ describe("portal sign-out", () => {
       return new HttpResponse(null, { status: 204 });
     });
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     const button = await openAccount();
 
     try {
@@ -386,7 +388,7 @@ describe("portal sign-out", () => {
       return new HttpResponse(null, { status: 204 });
     });
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     const button = await openAccount();
 
     try {
@@ -448,7 +450,7 @@ describe("portal sign-out", () => {
   it("keeps internal pages closed when the user goes back after signing out", async () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const { router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     await userEvent.click(
       within(
         screen.getByRole("navigation", { name: "Menu principal" }),
@@ -465,7 +467,7 @@ describe("portal sign-out", () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(
-      screen.queryByRole("heading", { name: "Painel" }),
+      screen.queryByRole("heading", { name: GREETING }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Clientes" }),
@@ -481,7 +483,7 @@ describe("portal sign-out", () => {
       ),
     );
     const { queryClient } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     await userEvent.click(await openAccount());
     await screen.findByRole("heading", { name: "Entrar" });
 
@@ -506,7 +508,7 @@ describe("sign-out across tabs", () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const tab = otherTab();
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
 
     await userEvent.click(await openAccount());
 
@@ -523,7 +525,7 @@ describe("sign-out across tabs", () => {
   it("leaves when another tab of the same user signs out", async () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
 
     otherTab().channel.postMessage({ type: "signed-out", userId: manager.id });
 
@@ -535,7 +537,7 @@ describe("sign-out across tabs", () => {
   it("leaves a duplicated tab even when its token was already ended", async () => {
     answerApi(() => problem(401));
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
 
     otherTab().channel.postMessage({ type: "signed-out", userId: manager.id });
 
@@ -546,7 +548,7 @@ describe("sign-out across tabs", () => {
   it("does not tell the other tabs again after leaving because of one", async () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     const observer = otherTab();
 
     otherTab().channel.postMessage({ type: "signed-out", userId: manager.id });
@@ -561,7 +563,7 @@ describe("sign-out across tabs", () => {
   it("keeps the session when a tab of another user signs out", async () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     const { router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
 
     otherTab().channel.postMessage({ type: "signed-out", userId: seller.id });
     otherTab().channel.postMessage({ type: "unknown", userId: manager.id });
@@ -570,7 +572,7 @@ describe("sign-out across tabs", () => {
     expect(router.state.location.pathname).toBe("/painel");
     expect(readSessionToken()).toBe("old-token");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Painel" }),
+      screen.getByRole("heading", { level: 1, name: GREETING }),
     ).toBeInTheDocument();
     expect(events).toEqual([]);
   });
@@ -581,7 +583,7 @@ describe("sign-out across tabs", () => {
       () => problem(401),
     );
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     queryClient.setQueryData(sessionQueryKey, manager, {
       updatedAt: Date.now() - 61_000,
     });
@@ -601,7 +603,7 @@ describe("sign-out across tabs", () => {
       () => problem(503),
     );
     const { queryClient, router } = renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     queryClient.setQueryData(sessionQueryKey, manager, {
       updatedAt: Date.now() - 61_000,
     });
@@ -620,7 +622,7 @@ describe("sign-out across tabs", () => {
       { timeout: 3_000 },
     );
     expect(
-      screen.getByRole("heading", { level: 1, name: "Painel" }),
+      screen.getByRole("heading", { level: 1, name: GREETING }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Carregando…")).not.toBeInTheDocument();
     expect(readSessionToken()).toBe("old-token");
@@ -630,7 +632,7 @@ describe("sign-out across tabs", () => {
   it("does not ask again when the tab comes back within a minute", async () => {
     answerApi(() => new HttpResponse(null, { status: 204 }));
     renderSignedInManager();
-    await screen.findByRole("heading", { level: 1, name: "Painel" });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
 
     act(() => {
       focusManager.setFocused(false);
