@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -17,14 +17,11 @@ function renderForm(props: Partial<Parameters<typeof SignInForm>[0]> = {}) {
 }
 
 describe("SignInForm content", () => {
-  it("shows the prototype heading, instruction, labelled fields, and the Entrar button", () => {
+  it("shows the prototype heading, labelled fields, and the Entrar button", () => {
     const { email, password } = renderForm();
 
     expect(
-      screen.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Use o e-mail e a senha da DistriLux."),
+      screen.getByRole("heading", { level: 2, name: "Entrar" }),
     ).toBeInTheDocument();
     expect(email()).toHaveAttribute("type", "email");
     expect(email()).toHaveAttribute("autocomplete", "username");
@@ -32,36 +29,32 @@ describe("SignInForm content", () => {
     expect(password()).toHaveAttribute("type", "password");
     expect(password()).toHaveAttribute("autocomplete", "current-password");
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("form", { name: "Entrar no portal" }),
-    ).toHaveAttribute("novalidate");
+    expect(screen.getByRole("form", { name: "Entrar" })).toHaveAttribute(
+      "novalidate",
+    );
   });
-});
 
-describe("SignInForm brand", () => {
-  it("shows the DistriLux logo above the heading under a single accessible name", () => {
+  it("leaves out what the approved prototype only simulates", () => {
+    const { container } = renderForm();
+
+    expect(container).not.toHaveTextContent(/Ver como|Esqueceu|Simulação/);
+    expect(
+      screen.queryByText("Use o e-mail e a senha da DistriLux."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("closes with who made the portal", () => {
     renderForm();
 
-    const logo = screen.getByRole("img", {
-      name: "DistriLux, materiais elétricos",
-    });
-    const heading = screen.getByRole("heading", { name: "Entrar no portal" });
-    expect(logo).toBeVisible();
+    const credit = screen.getByText("Portal feito com o");
+    const logo = within(credit).getByRole("img", { name: "CITi" });
+    expect(logo).toHaveAttribute("viewBox", "0 0 662.8 352.5");
     expect(screen.getAllByRole("img")).toEqual([logo]);
     expect(
-      logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen
+        .getByRole("button", { name: "Entrar" })
+        .compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-  });
-
-  it("uses the theme-aware logo with its approved proportions", () => {
-    renderForm();
-
-    const logo = screen.getByRole("img", {
-      name: "DistriLux, materiais elétricos",
-    });
-    expect(logo).toHaveAttribute("viewBox", "0 0 291 64");
-    expect(logo.querySelector(".fill-ink")).toBeInTheDocument();
-    expect(logo.querySelector(".fill-azul")).toBeInTheDocument();
   });
 });
 
@@ -119,7 +112,7 @@ describe("SignInForm keyboard use", () => {
     await user.type(password(), "segredo");
 
     const notCancelled = fireEvent.submit(
-      screen.getByRole("form", { name: "Entrar no portal" }),
+      screen.getByRole("form", { name: "Entrar" }),
     );
 
     expect(notCancelled).toBe(false);

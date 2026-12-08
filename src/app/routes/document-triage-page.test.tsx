@@ -98,6 +98,12 @@ describe("triage page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Triagem" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Documentos · leitura assistida")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Envie um PDF e veja que tipo de documento é, de qual cliente e como a IA chegou à conclusão.",
+      ),
+    ).toBeVisible();
     expect(screen.getByText(notice)).toHaveAttribute("role", "note");
     expect(screen.getByText(sampleNotice)).toBeInTheDocument();
   });

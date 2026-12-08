@@ -15,11 +15,11 @@ export function Card({
   return (
     <section
       aria-labelledby={titleId}
-      className={`border-line bg-surface-raised rounded-lg border p-6 ${className}`}
+      className={`border-line bg-surface-raised shadow-card min-w-0 rounded-lg border p-4 sm:p-6 ${className}`}
     >
       <h2
         id={titleId}
-        className="font-display text-ink text-2xl leading-7.5 font-bold"
+        className="font-display text-ink text-lg leading-7 font-bold"
       >
         {title}
       </h2>

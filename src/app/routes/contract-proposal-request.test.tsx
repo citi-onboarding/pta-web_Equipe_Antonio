@@ -131,7 +131,7 @@ describe("Propor cadastro on a triage result", () => {
       main()
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["← Triagem"]);
+    ).toEqual(["Voltar para Triagem"]);
     expect(
       main()
         .getAllByRole("button")

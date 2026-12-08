@@ -23,11 +23,11 @@ const pagesByRole = {
     "/clientes-em-atraso",
   ],
   MANAGER: [
-    "/clientes",
-    "/pedidos",
-    "/triagem",
     "/painel",
+    "/pedidos",
+    "/clientes",
     "/clientes-em-risco",
+    "/triagem",
     "/contratos",
     "/fila-do-financeiro",
   ],
@@ -41,11 +41,27 @@ describe("portal roles", () => {
   });
 
   it.each(Object.keys(pagesByRole) as PortalRole[])(
-    "gives %s exactly the pages of PRD tables 4.2 and 10.1",
+    "gives %s exactly the pages of PRD tables 4.2 and 10.1, in the prototype's order",
     (role) => {
       expect(menuForRole(role).map((entry) => entry.path)).toEqual(
         pagesByRole[role],
       );
+    },
+  );
+
+  // The menu also decides which pages a role may open.
+  it.each(Object.keys(pagesByRole) as PortalRole[])(
+    "lists in the menu of %s every destination its permissions allow",
+    (role) => {
+      const allowed = Object.values(navigation)
+        .filter((entry) => (entry.roles as readonly string[]).includes(role))
+        .map((entry) => entry.path);
+
+      expect(
+        menuForRole(role)
+          .map((entry) => entry.path)
+          .sort(),
+      ).toEqual(allowed.sort());
     },
   );
 

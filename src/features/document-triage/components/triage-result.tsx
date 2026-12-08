@@ -16,49 +16,53 @@ export function TriageResult({
   action,
 }: {
   result: DocumentTriageResult;
-  /** A control the page offers for this result, after everything read. */
+  /** What can be done with the file, beside its name. */
   action?: ReactNode;
 }) {
   const options = result.customer ? [] : result.customerOptions;
 
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="min-w-0 break-words">
-        <h2 className="font-display text-ink text-2xl font-bold">
+      <header className="border-line bg-surface-raised shadow-card grid min-w-0 gap-2 rounded-lg border p-4 break-words sm:p-6">
+        <h2 className="font-display text-ink text-figure leading-tight font-extrabold">
           {triageHeading(result)}
         </h2>
-        <p className="text-ink-muted mt-1">{result.fileName}</p>
+        <p className="text-ink-muted">{result.fileName}</p>
+        {action}
+      </header>
+      <div className="card-columns">
+        {result.reason ? (
+          <ResultSection title="Motivo">
+            <p>{result.reason}</p>
+          </ResultSection>
+        ) : null}
+        {options.length > 0 ? (
+          <ResultSection title="Opções de cliente">
+            <ul className="grid gap-3">
+              {options.map((option) => (
+                <li key={option.code}>
+                  <p className="font-semibold">{option.companyName}</p>
+                  <p className="text-ink-muted text-sm tabular-nums">
+                    {option.code} · CNPJ {formatCnpj(option.cnpj)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </ResultSection>
+        ) : null}
+        {result.observations.length > 0 ? (
+          <ResultSection title="Observações">
+            <ul
+              className={`grid gap-2 ${result.observations.length > 1 ? "list-disc pl-6" : ""}`}
+            >
+              {result.observations.map((observation, index) => (
+                <li key={index}>{observation}</li>
+              ))}
+            </ul>
+          </ResultSection>
+        ) : null}
+        {result.steps.length > 0 ? <AgentSteps steps={result.steps} /> : null}
       </div>
-      {result.reason ? (
-        <ResultSection title="Motivo">
-          <p>{result.reason}</p>
-        </ResultSection>
-      ) : null}
-      {options.length > 0 ? (
-        <ResultSection title="Opções de cliente">
-          <ul className="grid gap-3">
-            {options.map((option) => (
-              <li key={option.code}>
-                <p className="font-semibold">{option.companyName}</p>
-                <p className="text-ink-muted text-sm tabular-nums">
-                  {option.code} · CNPJ {formatCnpj(option.cnpj)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </ResultSection>
-      ) : null}
-      {result.observations.length > 0 ? (
-        <ResultSection title="Observações">
-          <ul className="grid list-disc gap-2 pl-6">
-            {result.observations.map((observation, index) => (
-              <li key={index}>{observation}</li>
-            ))}
-          </ul>
-        </ResultSection>
-      ) : null}
-      {result.steps.length > 0 ? <AgentSteps steps={result.steps} /> : null}
-      {action}
     </div>
   );
 }

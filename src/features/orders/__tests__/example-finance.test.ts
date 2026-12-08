@@ -123,9 +123,9 @@ describe("example finance source", () => {
         id: seededWaiting,
         customer: { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda" },
         seller: exampleSeller,
-        totalCents: 96000,
+        totalCents: 3_380_000,
         availableCents: 3_200_000,
-        exceedsCents: 0,
+        exceedsCents: 180_000,
         justification: "Análise de crédito solicitada.",
         forwardedAt: "2026-12-01T17:10:00.000Z",
       });

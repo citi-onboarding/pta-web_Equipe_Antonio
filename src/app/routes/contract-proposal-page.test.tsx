@@ -1,7 +1,7 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import {
   contractTriageId,
@@ -10,6 +10,7 @@ import {
   emptyProposal,
 } from "@/features/document-triage/__tests__/contract-proposal-fixtures";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen } from "@/shared/testing/portal-shell";
 
 import { main, recordRequests, renderPortal } from "../testing/portal-harness";
 
@@ -30,7 +31,10 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 const path = `/triagem/${contractTriageId}/contrato?proposta=${proposalId}`;
 const url = `http://localhost:3001/api/v1/contract-proposals/${proposalId}`;
 
+beforeEach(keepPortalMenuOpen);
+
 afterEach(() => {
+  localStorage.clear();
   sessionStorage.clear();
   vi.unstubAllEnvs();
 });
@@ -59,10 +63,11 @@ it("shows the proposed fields and their excerpts to the manager", async () => {
   expect(main().getByLabelText("Volume mínimo mensal (R$)")).toHaveValue(
     "30.000,00",
   );
-  expect(screen.getByRole("link", { name: "Triagem" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  expect(
+    within(
+      screen.getByRole("navigation", { name: "Menu principal" }),
+    ).getByRole("link", { name: "Triagem" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 it.each([

@@ -6,6 +6,10 @@ import type {
 
 export const exampleSeller = "Marina Teixeira";
 
+// The available credit of the sample customers (EX-C-9005, EX-C-9007 and
+// EX-C-9999 in the sample customer records).
+const availableCents = 3_200_000;
+
 function seed(summary: OrderSummary, history: OrderStatusChange[]) {
   const { id, customer, status, totalCents, erpOrderNumber } = summary;
   const detail: OrderDetail = {
@@ -25,7 +29,11 @@ function seed(summary: OrderSummary, history: OrderStatusChange[]) {
         needsReview: true,
       },
     ],
-    credit: { availableCents: 3200000, exceedsCents: 0 },
+    // The excess follows the total, as the server computes it.
+    credit: {
+      availableCents,
+      exceedsCents: Math.max(0, totalCents - availableCents),
+    },
     history,
     // Sample orders always demonstrate sending; nothing reaches the ERP.
     submissionEnabled: true,
@@ -61,7 +69,8 @@ export const exampleOrders = [
       seller: exampleSeller,
       status: "AWAITING_FINANCE",
       createdAt: "2026-12-01T16:55:00.000Z",
-      totalCents: 96000,
+      // Above the available credit, which is why it went to finance.
+      totalCents: 3_380_000,
       erpOrderNumber: null,
     },
     [

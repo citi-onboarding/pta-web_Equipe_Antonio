@@ -49,6 +49,11 @@ export function formatCivilDate(date: CivilDate): string {
   return `${civil.slice(8, 10)}/${civil.slice(5, 7)}/${civil.slice(0, 4)}`;
 }
 
+/** Formats `YYYY-MM-DD` as `dd/mm`, keeping the same calendar day. */
+export function formatCivilDayMonth(date: CivilDate): string {
+  return formatCivilDate(date).slice(0, 5);
+}
+
 /** Formats a civil month (`YYYY-MM`) with its Brazilian Portuguese abbreviation. */
 export function formatYearMonth(month: string): string {
   const abbreviation = MONTH_ABBREVIATIONS[Number(month.slice(5)) - 1];

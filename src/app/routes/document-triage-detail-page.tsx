@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import type { ContractsSource } from "@/features/contracts/api/contracts-source";
 import type { DocumentTriageSource } from "@/features/document-triage/api/document-triage-source";
@@ -9,11 +9,14 @@ import { TriageResult } from "@/features/document-triage/components/triage-resul
 import {
   TriageErrorState,
   TriageLoadingState,
+  TriageRefusalState,
 } from "@/features/document-triage/components/triage-states";
 import { triageReadRefusal } from "@/features/document-triage/lib/read-refusal";
+import { triageEyebrow } from "@/features/document-triage/lib/triage-labels";
 import { useTriage } from "@/features/document-triage/queries/use-triage";
 import type { DocumentTriageResult } from "@/features/document-triage/types/document-triage";
-import { PageHeading } from "@/shared/ui/page-heading";
+import { BackLink } from "@/shared/ui/back-link";
+import { Eyebrow } from "@/shared/ui/page-heading";
 
 import { useContractsSource } from "../contracts-source";
 import { useDocumentTriageSource } from "../document-triage-source";
@@ -56,59 +59,59 @@ export function DocumentTriageDetailPage({ role }: { role: PortalRole }) {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <Link
-        to={navigation.triage.path}
-        className="text-azul w-fit font-semibold underline underline-offset-4"
-      >
-        ← {navigation.triage.label}
-      </Link>
-      <PageHeading title="Resultado da triagem" />
+      <Eyebrow>{triageEyebrow}</Eyebrow>
       <TriageNotices isSample={source.kind === "example"} />
-      {discarded && (
-        <p
-          role="status"
-          className="border-ok bg-ok-bg text-ok rounded-md border px-3 py-2"
-        >
-          Proposta descartada. Nenhum contrato foi salvo.
-        </p>
-      )}
-      {/* Error before data: losing access hides what was already shown. */}
-      {refusal ? (
-        <p role="alert">{refusal}</p>
-      ) : query.isError ? (
-        <TriageErrorState onRetry={() => void query.refetch()} />
-      ) : result ? (
-        <>
+      <BackLink to={navigation.triage.path}>{navigation.triage.label}</BackLink>
+      <div className="grid min-w-0 gap-4">
+        <h1 className="font-display text-ink text-figure leading-tight font-bold">
+          Resultado da triagem
+        </h1>
+        {discarded ? (
+          <p
+            role="status"
+            className="border-ok bg-ok-bg text-ok rounded-md border px-3 py-2"
+          >
+            Proposta descartada. Nenhum contrato foi salvo.
+          </p>
+        ) : null}
+        {/* Error before data: losing access hides what was already shown. */}
+        {refusal ? (
+          <TriageRefusalState>{refusal}</TriageRefusalState>
+        ) : query.isError ? (
+          <TriageErrorState onRetry={() => void query.refetch()} />
+        ) : result ? (
           <TriageResult
             result={result}
             action={
-              canProposeContract(
-                role,
-                result,
-                source.kind,
-                contractsSource.kind,
-              ) ? (
-                <ProposeContractAction
+              <div className="flex flex-wrap items-start gap-3">
+                {canProposeContract(
+                  role,
+                  result,
+                  source.kind,
+                  contractsSource.kind,
+                ) ? (
+                  <ProposeContractAction
+                    source={source}
+                    triageId={result.id}
+                    onProposed={(proposal) =>
+                      void navigate(
+                        `${navigation.triage.path}/${encodeURIComponent(result.id)}/contrato?proposta=${encodeURIComponent(proposal.id)}`,
+                      )
+                    }
+                  />
+                ) : null}
+                <DownloadPdfButton
                   source={source}
-                  triageId={result.id}
-                  onProposed={(proposal) =>
-                    void navigate(
-                      `${navigation.triage.path}/${encodeURIComponent(result.id)}/contrato?proposta=${encodeURIComponent(proposal.id)}`,
-                    )
-                  }
+                  id={result.id}
+                  fileName={result.fileName}
                 />
-              ) : null
+              </div>
             }
           />
-          <DownloadPdfButton
-            source={source}
-            id={result.id}
-            fileName={result.fileName}
-          />
-        </>
-      ) : (
-        <TriageLoadingState />
-      )}
+        ) : (
+          <TriageLoadingState />
+        )}
+      </div>
     </div>
   );
 }

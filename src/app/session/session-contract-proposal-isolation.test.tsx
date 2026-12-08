@@ -1,7 +1,7 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import {
   confirmUrl,
@@ -18,6 +18,7 @@ import {
   triageUrl,
 } from "@/features/document-triage/__tests__/triage-fixtures";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen, openAccount } from "@/shared/testing/portal-shell";
 
 import { main, renderPortal } from "../testing/portal-harness";
 
@@ -36,7 +37,12 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   };
 });
 
-afterEach(() => sessionStorage.clear());
+beforeEach(keepPortalMenuOpen);
+
+afterEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+});
 
 function holdAnswer(url: string, answer: () => Response) {
   let release: () => void = () => undefined;
@@ -69,13 +75,9 @@ async function signOut() {
       () => new HttpResponse(null, { status: 204 }),
     ),
   );
-  await userEvent
-    .setup()
-    .click(
-      within(screen.getByRole("banner")).getByRole("button", { name: "Sair" }),
-    );
+  await userEvent.setup().click(await openAccount());
   expect(
-    await screen.findByRole("heading", { name: "Entrar no portal" }),
+    await screen.findByRole("heading", { name: "Entrar" }),
   ).toBeInTheDocument();
 }
 

@@ -10,9 +10,11 @@ import { z } from "zod";
 import type { DocumentTriageSource } from "@/features/document-triage/api/document-triage-source";
 import { ContractProposalForm } from "@/features/document-triage/components/contract-proposal-form";
 import { proposalReadRefusal } from "@/features/document-triage/lib/contract-proposal-form";
+import { triageEyebrow } from "@/features/document-triage/lib/triage-labels";
 import { contractProposalQueryOptions } from "@/features/document-triage/queries/contract-proposal-queries";
 import { useContractProposalDecision } from "@/features/document-triage/queries/use-contract-proposal-decision";
 import type { ContractProposal } from "@/features/document-triage/types/contract-proposal";
+import { BackLink } from "@/shared/ui/back-link";
 import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 
@@ -103,13 +105,10 @@ export function ContractProposalPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <Link
-        to={`/triagem/${encodeURIComponent(id)}`}
-        className="text-azul w-fit font-semibold underline underline-offset-4"
-      >
-        ← Voltar ao resultado
-      </Link>
-      <PageHeading title="Conferir contrato proposto" />
+      <BackLink to={`/triagem/${encodeURIComponent(id)}`}>
+        Resultado da triagem
+      </BackLink>
+      <PageHeading eyebrow={triageEyebrow} title="Conferir contrato proposto" />
       <p
         role="note"
         className="border-line bg-surface-alt rounded-md border px-3 py-2 font-semibold"

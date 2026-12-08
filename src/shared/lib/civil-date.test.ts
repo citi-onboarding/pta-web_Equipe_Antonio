@@ -4,6 +4,7 @@ import {
   addDays,
   daysBetween,
   formatCivilDate,
+  formatCivilDayMonth,
   formatYearMonth,
   lastClosedWeekStart,
   todayInRecife,
@@ -24,6 +25,15 @@ describe("formatCivilDate", () => {
   it("rejects values that are not civil dates", () => {
     expect(() => formatCivilDate("2026-10-24T00:00:00")).toThrow(TypeError);
     expect(() => formatCivilDate("2026-02-30")).toThrow(RangeError);
+  });
+});
+
+describe("formatCivilDayMonth", () => {
+  it("keeps the calendar day, without the year", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+
+    expect(formatCivilDayMonth("2026-12-07")).toBe("07/12");
+    expect(() => formatCivilDayMonth("2026-02-30")).toThrow(RangeError);
   });
 });
 

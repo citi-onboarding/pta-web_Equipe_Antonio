@@ -34,17 +34,17 @@ export function NewOrderBlock({
           : [];
 
   return (
-    <div className="grid justify-items-start gap-3">
+    <div className="grid justify-items-start gap-2">
       <Button
         type="button"
         disabled={unavailable}
         aria-describedby={description.length ? descriptionId : undefined}
-        className="w-full sm:w-auto"
+        className="w-full sm:min-h-10 sm:w-auto sm:px-4 sm:py-2"
         onClick={onCreate}
       >
         + Novo pedido
       </Button>
-      <div id={descriptionId} className="grid gap-1">
+      <div id={descriptionId} className="text-ink-muted grid gap-1 text-sm">
         {description.map((message) => (
           <p key={message}>{message}</p>
         ))}

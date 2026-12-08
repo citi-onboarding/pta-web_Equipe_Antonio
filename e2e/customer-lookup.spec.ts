@@ -1,15 +1,18 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import {
   authPassword,
   authUsers,
+  openAccount,
   sessionStorageKey,
   startSignedIn,
 } from "./auth-session";
 
 const sampleNotice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const caption =
+  "Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.";
 const restriction = "Novo pedido indisponível: o cliente tem títulos vencidos.";
 
 test("a seller searches and opens a sample record with the keyboard", async ({
@@ -23,7 +26,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   });
   await startSignedIn(page, "SELLER");
   await page.goto("/clientes");
-  await expect(page.getByText("Mostrando só a sua carteira.")).toBeVisible();
+  await expect(page.getByText(caption)).toBeVisible();
   await expect(page.getByRole("note")).toHaveText(sampleNotice);
   const search = page.getByRole("searchbox", { name: "Buscar cliente" });
   await search.fill("a");
@@ -39,6 +42,13 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await expect(page).toHaveURL(/\/clientes$/);
   expect(page.url()).not.toContain("pitanga");
   await search.focus();
+  // The sample searches come between the field and the results.
+  for (const shortcut of ["Pitanga", "Elétrica", "Quila", "Ltda"]) {
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: shortcut, exact: true }),
+    ).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(customer).toBeFocused();
   await page.keyboard.press("Enter");
@@ -54,7 +64,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   const order = page.getByRole("button", { name: "+ Novo pedido" });
   await expect(order).toHaveAttribute("aria-disabled", "true");
   await expect(order).toHaveAccessibleDescription(restriction);
-  await page.getByRole("link", { name: "← Clientes" }).focus();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).focus();
   await page.keyboard.press("Tab");
   await expect(order).toBeFocused();
   await page.keyboard.press("Enter");
@@ -63,9 +73,12 @@ test("a seller searches and opens a sample record with the keyboard", async ({
     local: Object.keys(localStorage),
     session: Object.keys(sessionStorage),
   }));
-  expect(storage).toEqual({ local: [], session: [sessionStorageKey] });
+  expect(storage).toEqual({
+    local: ["distrilux.menu"],
+    session: [sessionStorageKey],
+  });
   // The back link returns to the same search, with its results.
-  await page.getByRole("link", { name: "← Clientes" }).click();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).click();
   await expect(page).toHaveURL(/\/clientes$/);
   await expect(search).toHaveValue("pitanga");
   await expect(customer).toBeVisible();
@@ -103,7 +116,7 @@ test("returning from a record puts the list back where it was", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Ateliê Quila 15 Ltda" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "← Clientes" }).click();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).click();
   await expect(page).toHaveURL(/\/clientes$/);
   await expect(opened).toBeFocused();
   await expect.poll(scrollY).toBe(listScroll);
@@ -129,10 +142,8 @@ test("the next user's back button never shows the previous user's search", async
   await expect(
     page.getByRole("heading", { level: 1, name: "Obras Pitanga Ltda" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Sair" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await (await openAccount(page)).click();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 
   await page.getByLabel("E-mail").fill(authUsers.MANAGER.email);
   await page.getByLabel("Senha", { exact: true }).fill(authPassword);
@@ -148,7 +159,7 @@ test("the next user's back button never shows the previous user's search", async
 test("a manager sees the seller in customer results", async ({ page }) => {
   await startSignedIn(page, "MANAGER");
   await page.goto("/clientes");
-  await expect(page.getByText("Clientes de todas as carteiras.")).toBeVisible();
+  await expect(page.getByText(caption)).toBeVisible();
   await page.getByRole("searchbox").fill("pitanga");
   await expect(
     page.getByRole("link", { name: "Obras Pitanga Ltda" }),

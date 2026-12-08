@@ -21,7 +21,7 @@ const minute = 60_000;
 const interval = 5 * minute;
 const observedAt = "2026-11-24T14:30:00Z";
 const timestamp = "2026-11-24T13:40:00Z";
-const fresh = "Atualizado em 24/11 às 10h40";
+const fresh = "ERP sincronizado hoje às 10:40";
 const loading = "Consultando sincronização do ERP…";
 const unavailable = "Não foi possível consultar a sincronização do ERP";
 const empty = "Nenhuma sincronização do ERP concluída";
@@ -272,7 +272,7 @@ describe("ERP synchronization in the portal header", () => {
 
     expect(await header().findByText(unavailable)).toBeVisible();
     expect(
-      header().queryByText(/Atualizado em|Dados do ERP de/),
+      header().queryByText(/ERP sincronizado|Dados do ERP de/),
     ).not.toBeInTheDocument();
   });
 
@@ -283,7 +283,7 @@ describe("ERP synchronization in the portal header", () => {
 
     expect(await header().findByText(empty)).toBeVisible();
     expect(
-      header().queryByText(/Atualizado em|Dados do ERP de/),
+      header().queryByText(/ERP sincronizado|Dados do ERP de/),
     ).not.toBeInTheDocument();
     expect(header().queryByText(unavailable)).not.toBeInTheDocument();
   });
@@ -337,7 +337,7 @@ describe("ERP synchronization in the portal header", () => {
     await advance(interval - 1_000);
     expect(requestedAt).toHaveLength(1);
     await advance(1_000);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h34");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 11:34");
     expect(requestedAt).toHaveLength(2);
     expect(requestedAt[1] - requestedAt[0]).toBeGreaterThanOrEqual(interval);
 
@@ -349,7 +349,7 @@ describe("ERP synchronization in the portal header", () => {
     await advance(interval - 1);
     expect(requestedAt).toHaveLength(2);
     await advance(1);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h40");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 11:40");
     expect(requestedAt[2] - shortReturn).toBe(interval);
 
     // Back after five minutes: the portal asks at once, then every five minutes.
@@ -358,7 +358,7 @@ describe("ERP synchronization in the portal header", () => {
     expect(requestedAt).toHaveLength(3);
     const longReturn = Date.now();
     await act(() => changeVisibility(false));
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h45");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 11:45");
     expect(requestedAt).toHaveLength(4);
     expect(requestedAt[3]).toBe(longReturn);
     // The single sequence goes on five minutes after that answer.
@@ -444,7 +444,7 @@ describe("ERP synchronization in the portal header", () => {
     } finally {
       next.resolve();
     }
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h50");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 11:50");
     expect(sent).toEqual([
       "Bearer test-session",
       "Bearer test-session",
@@ -461,10 +461,54 @@ describe("ERP synchronization in the portal header", () => {
       renderPortal();
 
       expect(
-        await header().findByText("Atualizado em 23/11 às 23h05"),
+        await header().findByText("ERP sincronizado hoje às 23:05"),
       ).toBeVisible();
     },
   );
+
+  it("turns today's time into a date by itself at midnight in Recife", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at("23:52:00"));
+    const requestedAt: number[] = [];
+    server.use(
+      http.get(statusUrl, () => {
+        requestedAt.push(Date.now());
+        return HttpResponse.json(status("2026-11-24T23:50:00-03:00"));
+      }),
+    );
+
+    renderPortal();
+    await expectBadgeText("ERP sincronizado hoje às 23:50");
+    await advance(at("23:59:59.999") - Date.now());
+    await expectBadgeText("ERP sincronizado hoje às 23:50");
+    const requests = requestedAt.length;
+
+    await advance(1);
+    expect(header().getByRole("status").textContent).toBe(
+      "ERP sincronizado em 24/11 às 23:50",
+    );
+    expect(requestedAt).toHaveLength(requests);
+  });
+
+  it("shows a decorative mark only while the data is up to date", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(observedAt));
+    server.use(http.get(statusUrl, () => HttpResponse.json(status())));
+
+    renderPortal();
+    const badge = header().getByRole("status");
+    expect(badge.querySelector(".ui-live-dot")).toBeNull();
+    await expectStatusWithFakeTimers(fresh);
+    expect(badge.querySelector(".ui-live-dot")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+
+    // 10h40 plus the 75-minute limit has passed: the warning replaces the mark.
+    await advance(30 * minute);
+    await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 10h40");
+    expect(badge.querySelector(".ui-live-dot")).toBeNull();
+  });
 
   it("accepts six fractional digits and checks the limit at millisecond precision", async () => {
     vi.useFakeTimers();
@@ -492,7 +536,7 @@ describe("ERP synchronization in the portal header", () => {
     expect(requestedAt[1]).toBe(Date.parse("2026-11-24T14:55:00.124Z"));
 
     await advance(interval);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 11h58");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 11:58");
   });
 
   it("says in words that the data is out of date for a success at 10h05 viewed at 11h30", async () => {
@@ -525,10 +569,10 @@ describe("Late ERP synchronization rounds", () => {
     });
 
     renderPortal();
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h03");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 13:03");
 
     expect(await warningsDuring(6 * 60 * minute)).toEqual([]);
-    expect(header().getByText("Atualizado em 24/11 às 19h03")).toBeVisible();
+    expect(header().getByText("ERP sincronizado hoje às 19:03")).toBeVisible();
     // Healthy rounds need no extra request beyond the five-minute polling.
     expect(requestedAt).toHaveLength(1 + 72);
   });
@@ -543,10 +587,10 @@ describe("Late ERP synchronization rounds", () => {
     });
 
     renderPortal();
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 13:02");
 
     expect(await warningsDuring(at("14:17:00") - Date.now())).toEqual([]);
-    expect(header().getByText("Atualizado em 24/11 às 13h02")).toBeVisible();
+    expect(header().getByText("ERP sincronizado hoje às 13:02")).toBeVisible();
     await advance(1);
     await expectStatusWithFakeTimers("Dados do ERP de 24/11 às 13h02");
     // The portal asks the API at the limit instead of waiting for the next poll.
@@ -555,7 +599,7 @@ describe("Late ERP synchronization rounds", () => {
     expect(check - lastPoll).toBeLessThan(interval);
 
     await advance(at("15:03:00") - Date.now());
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 15h02");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 15:02");
     expectNoWarning();
   });
 
@@ -578,11 +622,11 @@ describe("Late ERP synchronization rounds", () => {
     );
 
     renderPortal();
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 13:02");
 
     // 14h15: the refresh and its retry fail before the limit.
     await advance(interval);
-    await expectBadgeText(`Atualizado em 24/11 às 13h02. ${unavailable}`);
+    await expectBadgeText(`ERP sincronizado hoje às 13:02. ${unavailable}`);
     expectNoWarning();
 
     // 14h17: the check at the limit is still waiting for the API.
@@ -600,7 +644,7 @@ describe("Late ERP synchronization rounds", () => {
 
     // The next poll succeeds and clears both the warning and the error.
     await advance(interval);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 14h20");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 14:20");
     expectNoWarning();
     expect(header().queryByText(unavailable)).not.toBeInTheDocument();
   });
@@ -616,7 +660,7 @@ describe("Late ERP synchronization rounds", () => {
     });
 
     renderPortal();
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 12h03");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 12:03");
     await act(() => changeVisibility(true));
     await advance(at("13:30:00") - Date.now());
     expect(requestedAt).toHaveLength(1);
@@ -626,11 +670,11 @@ describe("Late ERP synchronization rounds", () => {
     expectNoWarning();
     await vi.waitFor(() => expect(requestedAt).toHaveLength(2));
     expect(requestedAt[1]).toBe(at("13:30:00"));
-    expect(header().getByText("Atualizado em 24/11 às 12h03")).toBeVisible();
+    expect(header().getByText("ERP sincronizado hoje às 12:03")).toBeVisible();
     expectNoWarning();
 
     answer.resolve();
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h03");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 13:03");
     expectNoWarning();
   });
 
@@ -644,7 +688,7 @@ describe("Late ERP synchronization rounds", () => {
     });
 
     renderPortal();
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 13:02");
     await act(() => changeVisibility(true));
     await advance(3 * minute);
     expectNoWarning();
@@ -669,7 +713,7 @@ describe("Late ERP synchronization rounds", () => {
     });
 
     renderBadge(30);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 13h02");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 13:02");
 
     expect(await warningsDuring(at("13:47:00") - Date.now())).toEqual([]);
     await advance(1);
@@ -683,9 +727,9 @@ describe("Late ERP synchronization rounds", () => {
     serveScheduler({ everyMinutes: 360, durationMinutes: 3 });
 
     renderBadge(360);
-    await expectStatusWithFakeTimers("Atualizado em 24/11 às 09h03");
+    await expectStatusWithFakeTimers("ERP sincronizado hoje às 09:03");
 
     expect(await warningsDuring(7 * 60 * minute)).toEqual([]);
-    expect(header().getByText("Atualizado em 24/11 às 15h03")).toBeVisible();
+    expect(header().getByText("ERP sincronizado hoje às 15:03")).toBeVisible();
   });
 });
