@@ -17,6 +17,9 @@ const compactReais = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
   notation: "compact",
+  // Explicit: Node 22's ICU keeps the currency's fraction digits otherwise
+  // (`R$ 11,0 mil`).
+  minimumFractionDigits: 0,
   maximumFractionDigits: 1,
 });
 
