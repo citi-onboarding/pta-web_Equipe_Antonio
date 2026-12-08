@@ -25,8 +25,8 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Compare the provisional response shapes, access rules and bounds with the published backend OpenAPI before integration. Record backend merge evidence.
+- [x] 5.1 Compare the response shapes, access rules and bounds with the backend OpenAPI before integration; user confirmed the backend dependency was complete before PR preparation.
 - [x] 5.2 Run the verification gates in scope, including formatting, typecheck, lint, test coverage, strict OpenSpec validation, build and Playwright. Record actual output.
 - [x] 5.3 Write and index the change summary with test evidence and cache trade-offs.
-- [ ] 5.4 Obtain explicit approval to archive the change.
+- [x] 5.4 Obtain explicit approval to archive the change.
 - [ ] 5.5 Commit with `[task:S3-14]`, obtain an independent gate 2 verdict and prepare the PR to `develop` with both verdicts, the backend PR link, the plan, screenshots and command results.

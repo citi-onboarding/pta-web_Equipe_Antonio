@@ -5,7 +5,7 @@ status: in-progress
 owners: [Bruno Rodrigues]
 tags: [customer-lookup, receivables, accessibility]
 related_adrs: [ADR-0007, ADR-0009]
-openspec_change: openspec/changes/customer-lookup/
+openspec_change: openspec/changes/archive/2026-12-08-customer-lookup/
 ---
 
 # S3-14 Recent customers and overdue badges
@@ -29,20 +29,21 @@ Let sales and finance staff open customers with recent activity immediately and 
 
 ## Impact
 
-The portal expects `GET /api/v1/customers/recent` to return `{ customers: [...] }` and both customer list endpoints to supply `hasOverdue` on every item. The orders filter also consumes the stricter search response. The backend owns portfolio selection, customer ranking and overdue evaluation. Its official OpenAPI and merge are pending verification. Integrate the backend before the web release because API responses that omit the flag fail validation.
+The portal expects `GET /api/v1/customers/recent` to return `{ customers: [...] }` and both customer list endpoints to supply `hasOverdue` on every item. The orders filter also consumes the stricter search response. The backend owns portfolio selection, customer ranking and overdue evaluation. The local backend OpenAPI was confirmed to match the expected endpoint and response contract before implementation, and the user confirmed the backend dependency was complete before PR preparation. API responses that omit the flag fail validation.
 
 ## Validations executed
 
-Run on 2026-12-08 with Node.js 22.23.5 and pnpm 12.5.1, against web `develop` at `54be26a`. Vitest used `VITEST_MAX_WORKERS=2`.
+Run on 2026-12-08 with Node.js 22.23.5 and pnpm 12.5.1, on `feat/s3-14-recentes-e-vencidos` at `079b1b3`, based on web `develop` at `54be26a`. Vitest used `VITEST_MAX_WORKERS=2`.
 
-| Command                          | Observed result                                                                                                                                                            |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile` | Lockfile up to date. pnpm exited with code 0.                                                                                                                              |
-| `pnpm format:check`              | `All matched files use Prettier code style!`                                                                                                                               |
-| `pnpm verify`                    | Typecheck and lint passed. Vitest reported `114 passed` files and `1873 passed` tests. Strict OpenSpec validation reported `10 passed, 0 failed`. The skills check passed. |
-| `pnpm test:coverage`             | `1873 passed`. Statements 97.65%, branches 95.15%, functions 98.35%, lines 98.34%.                                                                                         |
-| `pnpm build`                     | Vite reported `406 modules transformed` and `built in 467ms`. It warned about a chunk larger than 500 kB.                                                                  |
-| `pnpm test:e2e`                  | Chromium reported `216 passed (6.0m)`.                                                                                                                                     |
+| Command                                      | Observed result                                                                                                                                                            |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`             | Lockfile up to date. pnpm exited with code 0.                                                                                                                              |
+| `pnpm format:check`                          | `All matched files use Prettier code style!`                                                                                                                               |
+| `pnpm verify`                                | Typecheck and lint passed. Vitest reported `114 passed` files and `1873 passed` tests. Strict OpenSpec validation reported `10 passed, 0 failed`. The skills check passed. |
+| `pnpm test:coverage`                         | `1873 passed`. Statements 97.65%, branches 95.15%, functions 98.35%, lines 98.34%.                                                                                         |
+| `pnpm build`                                 | Vite reported `406 modules transformed` and `built in 467ms`. It warned about a chunk larger than 500 kB.                                                                  |
+| `pnpm test:e2e`                              | Chromium reported `216 passed (6.0m)`.                                                                                                                                     |
+| `pnpm exec openspec validate --all --strict` | After syncing the delta, 10 passed and 0 failed. After archiving, 9 specs passed and 0 failed.                                                                             |
 
 The first aggregate run was terminated during Vitest with exit code 143. The complete rerun returned the passing results above.
 
@@ -57,10 +58,10 @@ The four new Chromium checks reached the first recent link by keyboard and repor
 
 ## Related artifacts
 
-- [OpenSpec proposal](../../openspec/changes/customer-lookup/proposal.md)
-- [Design](../../openspec/changes/customer-lookup/design.md)
-- [Customer lookup delta](../../openspec/changes/customer-lookup/specs/customer-lookup/spec.md)
-- [Tasks](../../openspec/changes/customer-lookup/tasks.md)
+- [OpenSpec proposal](../../openspec/changes/archive/2026-12-08-customer-lookup/proposal.md)
+- [Design](../../openspec/changes/archive/2026-12-08-customer-lookup/design.md)
+- [Customer lookup delta](../../openspec/changes/archive/2026-12-08-customer-lookup/specs/customer-lookup/spec.md)
+- [Tasks](../../openspec/changes/archive/2026-12-08-customer-lookup/tasks.md)
 - [DistriLux web identity](../adr/0007-distrilux-web-identity-and-system-theme.md)
 - [Zod without run-time code generation](../adr/0009-zod-without-run-time-code-generation.md)
 - New ADR: Not applicable. The feature uses the existing transport, session and query boundaries to consume the API's feature-specific list contract. Rendering uses the existing card and chip patterns.
