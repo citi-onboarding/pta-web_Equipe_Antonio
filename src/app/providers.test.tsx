@@ -13,6 +13,7 @@ import { blockSessionStorage } from "@/shared/testing/blocked-session-storage";
 import { server } from "@/shared/testing/msw/server";
 import {
   keepPortalMenuOpen,
+  menuEntryLabel,
   openAccount,
   portalMenu,
 } from "@/shared/testing/portal-shell";
@@ -912,7 +913,7 @@ describe("AppProviders", () => {
       expect(
         menu
           .getAllByRole("link")
-          .map((link) => [link.textContent, link.getAttribute("href")]),
+          .map((link) => [menuEntryLabel(link), link.getAttribute("href")]),
       ).toEqual(
         menuForRole(role).map((entry) => [
           navigationLabel(entry, role),
