@@ -65,7 +65,12 @@ export function OverdueCustomersSummary({
   return (
     <div className="flex flex-col gap-4">
       <OverdueOverview overdue={overdue} />
-      <ul aria-label="Clientes em atraso" className="flex flex-col gap-3">
+      <ul
+        aria-label="Clientes em atraso"
+        className={`flex flex-col gap-3 ${
+          overdue.customers.length > CARD_ROWS ? "ui-fade-cut" : ""
+        }`}
+      >
         {rows.map((customer) => (
           <li
             key={customer.customerCode}

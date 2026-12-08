@@ -57,10 +57,13 @@ function SalesList({
   label,
   rows,
   highlighted,
+  cut = false,
 }: {
   label: string;
   rows: SalesRow[];
   highlighted?: string;
+  /** More rows wait in the window: the last one fades out. */
+  cut?: boolean;
 }) {
   if (rows.length === 0) return <p>Sem faturamento nesta semana.</p>;
   const scale = Math.max(
@@ -68,7 +71,10 @@ function SalesList({
     ...rows.flatMap((row) => [row.totalCents, row.previousTotalCents]),
   );
   return (
-    <ul aria-label={label} className="flex flex-col gap-3">
+    <ul
+      aria-label={label}
+      className={`flex flex-col gap-3 ${cut ? "ui-fade-cut" : ""}`}
+    >
       {rows.map((row) => {
         const change = formatWeeklyChange(
           row.totalCents,
@@ -168,6 +174,7 @@ export function SalesAnalysisSummary({
   revenue: WeeklyRevenue;
   weekStart: CivilDate;
 }) {
+  const sellers = sellerRows(revenue);
   return (
     <div className="flex flex-col gap-4">
       <AnalysisHeader revenue={revenue} weekStart={weekStart} />
@@ -177,7 +184,8 @@ export function SalesAnalysisSummary({
         </h4>
         <SalesList
           label="Por vendedor"
-          rows={sellerRows(revenue).slice(0, CARD_ROWS)}
+          rows={sellers.slice(0, CARD_ROWS)}
+          cut={sellers.length > CARD_ROWS}
         />
       </div>
     </div>

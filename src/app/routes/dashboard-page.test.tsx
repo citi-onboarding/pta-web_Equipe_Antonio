@@ -885,6 +885,29 @@ describe("DashboardPage sales analysis", () => {
     ]);
   });
 
+  it("fades the sellers in the card when more sellers wait in the window", async () => {
+    serveDashboard({
+      weekly: (weekStart) => {
+        const body = weekBody(weekStart ?? LATEST);
+        return HttpResponse.json({
+          ...body,
+          bySeller: Array.from({ length: 6 }, (_, index) => ({
+            seller: `Seller ${index}`,
+            totalCents: 100_000 - index,
+            previousTotalCents: 100_000,
+          })),
+        });
+      },
+    });
+    renderDashboard();
+
+    const sellers = await within(analysisCard()).findByRole("list", {
+      name: "Por vendedor",
+    });
+    expect(within(sellers).getAllByRole("listitem")).toHaveLength(5);
+    expect(sellers).toHaveClass("ui-fade-cut");
+  });
+
   it("opens the whole analysis in a window and highlights without crossing the cuts", async () => {
     const received = serveDashboard();
     renderDashboard();
@@ -1061,6 +1084,43 @@ describe("DashboardPage overdue details", () => {
         name: "Títulos vencidos de Alpha Electric Ltd",
       }),
     ).toBeNull();
+  });
+
+  it("fades the card's list where it is cut, and only then", async () => {
+    serveDashboard({
+      overdueBody: {
+        asOf: "2026-12-07",
+        customers: Array.from({ length: 6 }, (_, index) =>
+          customer(`C-${index}`, `Company ${index}`, "Seller A", [
+            {
+              number: 100 + index,
+              amountCents: 10_000,
+              daysOverdue: 9 - index,
+            },
+          ]),
+        ),
+      },
+    });
+    renderDashboard();
+    await within(overdueCard()).findByText(/^6 clientes/);
+    const list = within(overdueCard()).getByRole("list", {
+      name: "Clientes em atraso",
+    });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(list).toHaveClass("ui-fade-cut");
+  });
+
+  it("does not fade a card's list that shows every row", async () => {
+    serveDashboard();
+    renderDashboard();
+    const list = await within(overdueCard()).findByRole("list", {
+      name: "Clientes em atraso",
+    });
+    expect(list).not.toHaveClass("ui-fade-cut");
+    const sellers = await within(analysisCard()).findByRole("list", {
+      name: "Por vendedor",
+    });
+    expect(sellers).not.toHaveClass("ui-fade-cut");
   });
 
   it("starts a long list with eight customers", async () => {

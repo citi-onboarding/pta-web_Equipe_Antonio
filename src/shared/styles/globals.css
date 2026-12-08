@@ -936,6 +936,16 @@ body {
     border-radius: 4px;
   }
 
+  /* A card list cut before its end: the last row fades out, so the list
+     reads as continuing in its window. Static, so no motion preference. */
+  .ui-fade-cut {
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - 2.5rem),
+      transparent
+    );
+  }
+
   /* As many equal cards side by side as fit, up to the whole width. */
   .card-columns {
     display: grid;
