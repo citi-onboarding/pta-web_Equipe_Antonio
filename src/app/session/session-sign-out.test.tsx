@@ -26,6 +26,11 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import {
+  keepPortalMenuOpen,
+  openAccount,
+  portalMenu,
+} from "@/shared/testing/portal-shell";
 
 import { menuForRole } from "../navigation";
 import { CustomersPage } from "../routes/customers-page";
@@ -34,6 +39,9 @@ import { LoginPage } from "../routes/login-page";
 import { PortalClientsContext } from "./portal-clients";
 import { SessionBoundary } from "./session-boundary";
 import { SessionPage } from "./session-route-pages";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const apiOrigin = "http://localhost:3001";
 const currentUserUrl = `${apiOrigin}/api/v1/auth/me`;
@@ -163,16 +171,12 @@ function renderSignedInManager({
   return { queryClient, router };
 }
 
-function signOutButton(name = "Sair") {
-  return within(screen.getByRole("banner")).getByRole("button", { name });
-}
-
 async function expectSignedOut(
   queryClient: ReturnType<typeof createQueryClient>,
   router: ReturnType<typeof createMemoryRouter>,
 ) {
   expect(
-    await screen.findByRole("heading", { name: "Entrar no portal" }),
+    await screen.findByRole("heading", { name: "Entrar" }),
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/entrar");
   expect(readSessionToken()).toBeNull();
@@ -221,7 +225,7 @@ describe("portal sign-out", () => {
       await screen.findByRole("heading", { level: 1, name: "Painel" }),
     ).toBeInTheDocument();
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     await expectSignedOut(queryClient, router);
     expect(logoutAuthorizations).toEqual(["Bearer old-token"]);
@@ -235,7 +239,7 @@ describe("portal sign-out", () => {
     const removeToken = vi.spyOn(Storage.prototype, "removeItem");
     const clearCache = vi.spyOn(queryClient, "clear");
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     await expectSignedOut(queryClient, router);
     const tokenRemovedAt = removeToken.mock.invocationCallOrder[0];
@@ -257,7 +261,7 @@ describe("portal sign-out", () => {
     await screen.findByRole("heading", { level: 1, name: "Painel" });
     expect(document.body).not.toHaveTextContent("old-token");
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     await expectSignedOut(queryClient, router);
     expect(document.body).not.toHaveTextContent("old-token");
@@ -271,7 +275,7 @@ describe("portal sign-out", () => {
     const { queryClient, router } = renderSignedInManager();
     await screen.findByRole("heading", { level: 1, name: "Painel" });
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     await expectSignedOut(queryClient, router);
     expect(events).toEqual(["logout"]);
@@ -301,7 +305,7 @@ describe("portal sign-out", () => {
     const { queryClient, router } = renderSignedInManager({ timeoutMs });
     await screen.findByRole("heading", { level: 1, name: "Painel" });
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     await expectSignedOut(queryClient, router);
     expect(events).toEqual(["logout"]);
@@ -317,12 +321,12 @@ describe("portal sign-out", () => {
     await screen.findByRole("heading", { level: 1, name: "Painel" });
     const startedAt = performance.now();
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     expect(
       await screen.findByRole(
         "heading",
-        { name: "Entrar no portal" },
+        { name: "Entrar" },
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument();
@@ -339,7 +343,7 @@ describe("portal sign-out", () => {
     await screen.findByRole("heading", { level: 1, name: "Painel" });
     onlineManager.setOnline(false);
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     await expectSignedOut(queryClient, router);
     expect(events).toEqual(["logout"]);
@@ -353,17 +357,16 @@ describe("portal sign-out", () => {
     });
     const { queryClient, router } = renderSignedInManager();
     await screen.findByRole("heading", { level: 1, name: "Painel" });
-    const button = signOutButton();
+    const button = await openAccount();
 
     try {
       act(() => button.focus());
       await userEvent.keyboard("{Enter}");
       await userEvent.keyboard("{Enter}");
 
-      const pendingButton = await within(screen.getByRole("banner")).findByRole(
-        "button",
-        { name: "Saindo…" },
-      );
+      const pendingButton = await portalMenu().findByRole("button", {
+        name: "Saindo…",
+      });
       expect(pendingButton).toHaveAttribute("aria-disabled", "true");
       expect(pendingButton).not.toHaveAttribute("disabled");
       expect(pendingButton).toHaveFocus();
@@ -384,7 +387,7 @@ describe("portal sign-out", () => {
     });
     const { queryClient, router } = renderSignedInManager();
     await screen.findByRole("heading", { level: 1, name: "Painel" });
-    const button = signOutButton();
+    const button = await openAccount();
 
     try {
       // Both clicks land in the same tick, before React re-renders the button
@@ -393,7 +396,7 @@ describe("portal sign-out", () => {
       fireEvent.click(button);
       fireEvent.click(button);
 
-      await within(screen.getByRole("banner")).findByRole("button", {
+      await portalMenu().findByRole("button", {
         name: "Saindo…",
       });
       await waitFor(() => expect(events).toEqual(["logout"]));
@@ -453,12 +456,12 @@ describe("portal sign-out", () => {
     );
     await screen.findByRole("heading", { level: 1, name: "Clientes" });
 
-    await userEvent.click(signOutButton());
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await userEvent.click(await openAccount());
+    await screen.findByRole("heading", { name: "Entrar" });
     await act(() => router.navigate(-1));
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(
@@ -479,15 +482,15 @@ describe("portal sign-out", () => {
     );
     const { queryClient } = renderSignedInManager();
     await screen.findByRole("heading", { level: 1, name: "Painel" });
-    await userEvent.click(signOutButton());
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await userEvent.click(await openAccount());
+    await screen.findByRole("heading", { name: "Entrar" });
 
     await userEvent.type(screen.getByLabelText("E-mail"), seller.email);
     await userEvent.type(screen.getByLabelText("Senha"), "senha-do-teste-1");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
-    const header = await screen.findByRole("banner");
-    expect(await within(header).findByText(seller.email)).toBeInTheDocument();
+    const menu = await screen.findByRole("complementary");
+    expect(await within(menu).findByText(seller.email)).toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation", { name: "Menu principal" }))
         .getAllByRole("link")
@@ -505,7 +508,7 @@ describe("sign-out across tabs", () => {
     const { queryClient, router } = renderSignedInManager();
     await screen.findByRole("heading", { level: 1, name: "Painel" });
 
-    await userEvent.click(signOutButton());
+    await userEvent.click(await openAccount());
 
     await expectSignedOut(queryClient, router);
     await waitFor(() =>

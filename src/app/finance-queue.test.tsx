@@ -91,7 +91,11 @@ function renderQueue(role: Role = "FINANCE") {
   );
 }
 
-const rows = () => screen.getAllByRole("row").slice(1);
+const queueName = "Pedidos aguardando o financeiro";
+const rows = () =>
+  within(screen.getByRole("list", { name: queueName })).getAllByRole(
+    "listitem",
+  );
 const emptyText = "Nenhum pedido aguardando o financeiro.";
 const errorText = "Não foi possível carregar a fila.";
 
@@ -127,14 +131,15 @@ describe("T07 the queue rows", () => {
       expect(first).toHaveTextContent("R$ 25.000,00");
       expect(first).toHaveTextContent("R$ 1.800,00");
       expect(first).toHaveTextContent("Justificativa do pedido 1");
-      expect(first).toHaveTextContent("há 2 h");
+      expect(first).toHaveTextContent("Espera há 2 horas");
       const time = first.querySelector("time");
       expect(time).toHaveAttribute("datetime", "2026-12-06T10:00:00.000Z");
-      expect(time).toHaveTextContent("06/12 às 07h00");
+      expect(time).toHaveTextContent(/^06\/12 às 07h00$/);
+      expect(time?.parentElement).toHaveTextContent(/^desde 06\/12 às 07h00$/);
       expect(second).toHaveTextContent("Cliente 2");
       expect(second).toHaveTextContent("−R$ 1.200,00");
       expect(third).toHaveTextContent("Cliente 3");
-      expect(third).toHaveTextContent("há 1 d");
+      expect(third).toHaveTextContent("Espera há 1 dia");
     },
   );
 
@@ -162,6 +167,31 @@ describe("T07 the queue rows", () => {
     expect(rows()[0]).toHaveTextContent("R$ 0,00");
   });
 
+  it("paints the excess as bad only when the order passes the limit", async () => {
+    serve({
+      orders: [
+        row(1, { totalCents: 2_500_000, exceedsCents: 0 }),
+        row(2, { exceedsCents: 180_000 }),
+      ],
+    });
+    renderQueue();
+
+    await screen.findByText("Cliente 1");
+    const excess = (card: HTMLElement) =>
+      within(card).getAllByRole("definition")[2];
+    const [inside, over] = rows();
+    expect(excess(inside)).toHaveTextContent("R$ 0,00");
+    expect(excess(inside)).not.toHaveClass("text-bad");
+    expect(excess(inside)).toHaveClass("text-ink");
+    expect(excess(over)).toHaveTextContent("R$ 1.800,00");
+    expect(excess(over)).toHaveClass("text-bad");
+    expect(
+      [...(inside.querySelector(".queue-bar")?.children ?? [])].map(
+        (part) => (part as HTMLElement).dataset.part,
+      ),
+    ).toEqual(["available"]);
+  });
+
   it("shows the justification as plain text and lets it wrap", async () => {
     const text = '<b>x</b> & "y"';
     serve({
@@ -178,34 +208,81 @@ describe("T07 the queue rows", () => {
     );
   });
 
-  it("gives every cell its own classes, joined by spaces", async () => {
+  it("names each card after its customer and shows the code with the seller", async () => {
     serve({ orders: [row(1)] });
     renderQueue();
 
     await screen.findByText("Cliente 1");
     const [first] = rows();
-    const cellOf = (text: string) =>
-      within(first).getByText(text).closest("td");
-    // The wide cells span the card and may shrink; the long text wraps.
-    expect(cellOf("Cliente 1")).toHaveClass(
-      "col-span-2",
+    expect(
+      within(first).getByRole("article", { name: "Cliente 1" }),
+    ).toBeVisible();
+    expect(within(first).getByText("C001 · Patrícia Lins")).toBeVisible();
+    expect(
+      within(first)
+        .getAllByRole("term")
+        .map((term) => term.textContent),
+    ).toEqual(["Total", "Disponível", "Passou", "Justificativa"]);
+    expect(
+      within(first)
+        .getAllByRole("definition")
+        .map((definition) => definition.textContent),
+    ).toEqual([
+      "R$\u00a026.800,00",
+      "R$\u00a025.000,00",
+      "R$\u00a01.800,00",
+      "Justificativa do pedido 1",
+    ]);
+  });
+
+  it("splits the bar between the available part and the excess", async () => {
+    serve({
+      orders: [
+        row(1, { availableCents: 180_000, exceedsCents: 180_000 }),
+        row(2, { availableCents: -120_000, exceedsCents: 3_800_000 }),
+        row(3, { totalCents: 0, availableCents: 0, exceedsCents: 0 }),
+      ],
+    });
+    renderQueue();
+
+    await screen.findByText("Cliente 1");
+    const parts = (card: HTMLElement) => {
+      const bar = card.querySelector<HTMLElement>(".queue-bar");
+      expect(bar).toHaveAttribute("aria-hidden", "true");
+      return [...(bar?.children ?? [])].map((part) => [
+        (part as HTMLElement).dataset.part,
+        Number((part as HTMLElement).style.flexGrow),
+      ]);
+    };
+    const [first, second, third] = rows();
+    expect(parts(first)).toEqual([
+      ["available", 180_000],
+      ["exceeds", 180_000],
+    ]);
+    expect(parts(second)).toEqual([["exceeds", 3_800_000]]);
+    expect(parts(third)).toEqual([]);
+  });
+
+  it("lets the long texts wrap and keeps every class apart", async () => {
+    serve({ orders: [row(1)] });
+    renderQueue();
+
+    await screen.findByText("Cliente 1");
+    const [first] = rows();
+    // The long texts may shrink and wrap; the figures keep their digits aligned.
+    expect(within(first).getByText("Cliente 1")).toHaveClass(
       "min-w-0",
       "break-words",
     );
-    expect(cellOf("Justificativa do pedido 1")).toHaveClass(
-      "col-span-2",
+    expect(within(first).getByText("Justificativa do pedido 1")).toHaveClass(
       "min-w-0",
       "break-words",
     );
-    expect(cellOf("Patrícia Lins")).toHaveClass("col-span-2", "min-w-0");
-    // The numbers line up with the headers on the table layout.
-    expect(cellOf("R$ 26.800,00")).toHaveClass(
-      "min-w-0",
-      "lg:p-2",
-      "tabular-nums",
-    );
-    for (const cell of first.querySelectorAll("td"))
-      expect(cell.className).not.toMatch(/\S(min-w-0|tabular-nums)/);
+    expect(within(first).getByText("R$ 26.800,00")).toHaveClass("tabular-nums");
+    for (const element of first.querySelectorAll("[class]"))
+      expect(element.getAttribute("class")).not.toMatch(
+        /\S(min-w-0|tabular-nums|break-words)/,
+      );
   });
 
   it("renders fifty rows", async () => {
@@ -219,13 +296,44 @@ describe("T07 the queue rows", () => {
   });
 });
 
+describe("the queue heading", () => {
+  it("frames the title and counts the waiting orders beside Atualizar", async () => {
+    serve({ orders: [row(1), row(2), row(3)] });
+    renderQueue();
+
+    expect(
+      await screen.findByText("Crédito · pedidos acima do limite"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Pedidos que passaram do limite do cliente e esperam uma decisão, do mais antigo para o mais novo.",
+      ),
+    ).toBeVisible();
+    const count = await screen.findByText("3 pedidos aguardando");
+    expect(screen.queryByText(/^Dados de exemplo/)).not.toBeInTheDocument();
+    expect(count.parentElement).toContainElement(
+      screen.getByRole("button", { name: "Atualizar" }),
+    );
+  });
+
+  it("counts one order in the singular", async () => {
+    serve({ orders: [row(1)] });
+    renderQueue();
+
+    expect(await screen.findByText("1 pedido aguardando")).toBeVisible();
+  });
+});
+
 describe("T08 the queue states", () => {
   it("says the queue is empty", async () => {
     serve({ orders: [] });
     renderQueue();
 
     expect(await screen.findByText(emptyText)).toBeVisible();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: queueName }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/aguardando$/)).not.toBeInTheDocument();
   });
 
   it("says it is loading while the answer is pending", async () => {
@@ -263,7 +371,10 @@ describe("T08 the queue states", () => {
     renderQueue();
 
     expect(await screen.findByText(errorText)).toBeVisible();
-    expect(screen.queryByRole("row")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: queueName }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Tentar de novo" }),
     ).toBeVisible();

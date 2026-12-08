@@ -93,6 +93,14 @@ function renderPage() {
 const typeFilter = () =>
   screen.getByRole("combobox", { name: "Tipo de problema" });
 const fileFilter = () => screen.getByRole("combobox", { name: "Arquivo" });
+/** A row's cells, without the titles shown only on narrow screens. */
+const rowValues = (row: HTMLElement) => {
+  const copy = row.cloneNode(true) as HTMLElement;
+  copy
+    .querySelectorAll("[data-mobile-label]")
+    .forEach((label) => label.remove());
+  return copy.textContent;
+};
 const linesTable = () =>
   screen.findByRole("table", { name: "Linhas da carga" });
 
@@ -122,7 +130,12 @@ describe("HistoryImportPage summary", () => {
       "Cliente sem correspondência · Pendente · 18 linhas",
     ]);
     expect(
-      screen.getByText("Última carga concluída em 03/12 às 10h02"),
+      screen.getByText("Administração · última carga em 03/12 às 10h02"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "O que a última carga leu, corrigiu, descartou e deixou pendente em cada arquivo.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
     expect(reports).toEqual(["Bearer admin-token"]);
@@ -136,7 +149,7 @@ describe("HistoryImportPage summary", () => {
     renderPage();
 
     expect(
-      await screen.findByText("Última carga concluída em 03/12 às 10h02"),
+      await screen.findByText("Administração · última carga em 03/12 às 10h02"),
     ).toBeInTheDocument();
   });
 
@@ -160,6 +173,7 @@ describe("HistoryImportPage summary", () => {
     expect(
       await screen.findByText("A carga ainda não rodou."),
     ).toBeInTheDocument();
+    expect(screen.getByText(/^Administração$/)).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
@@ -179,9 +193,12 @@ describe("HistoryImportPage list", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["Arquivo", "Linha", "Situação", "Tipo de problema"]);
+    ).toEqual(["Arquivo", "Linha", "Ação", "Tipo de problema"]);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Linhas afetadas" }),
+    ).toBeInTheDocument();
     const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows.map((row) => row.textContent)).toEqual([
+    expect(rows.map(rowValues)).toEqual([
       `${ORDERS_FILE}20CorrigidaData em outro formato`,
       `${ORDERS_FILE}8.231PendenteCliente sem correspondência`,
     ]);
@@ -347,7 +364,7 @@ describe("HistoryImportPage list", () => {
       await linesTable();
       const heading = screen.getByRole("heading", {
         level: 2,
-        name: "Linhas corrigidas, descartadas e pendentes",
+        name: "Linhas afetadas",
       });
 
       screen.getByRole("button", { name: "Próxima" }).focus();

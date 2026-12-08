@@ -53,12 +53,12 @@ The portal MUST discard the previous user's customer cache, search text and rend
 
 ### Requirement: The sign-in page is public and outside the portal layout
 
-The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the prototype, the page SHALL show the heading `Entrar no portal` and the instruction `Use o e-mail e a senha da DistriLux.`, and SHALL contain an `E-mail` field, a `Senha` field whose value is masked, a password visibility toggle, and an `Entrar` button, each with an accessible name, in that keyboard order. The toggle SHALL be a button that never submits the form, named `Mostrar senha` while the password is masked and `Ocultar senha` while it is shown, and SHALL expose its pressed state. Pressing Enter in either field SHALL submit the form. The `Entrar` button SHALL stand out from the fields as the page's primary action, filled with the foreground color, in light and dark color schemes. Above the heading, the page SHALL show the DistriLux logo with its tagline as a single image named `DistriLux, materiais elétricos`: the light-surface version in the light color scheme and the dark-surface version in the dark one, at least 120 px wide, with its proportion kept and no added effect. If the page fails to render, the portal SHALL show its own error page in Brazilian Portuguese instead of the router's default screen.
+The portal SHALL provide a sign-in page at `/entrar` that is reachable without a session and that does not display the portal menu, header, or `Sair` control. Following the approved prototype, the page SHALL show the DistriLux logo, the level-1 heading `Pedidos, crédito e carteira no mesmo lugar.`, the line `Materiais elétricos com entrega no Nordeste.`, and a form under the level-2 heading `Entrar`, closed by `Portal feito com o CITi` with the CITi logo. The form SHALL contain an `E-mail` field, a `Senha` field whose value is masked, a password visibility toggle, and an `Entrar` button, each with an accessible name, in that keyboard order. The toggle SHALL be a button that never submits the form, named `Mostrar senha` while the password is masked and `Ocultar senha` while it is shown, and SHALL expose its pressed state. Pressing Enter in either field SHALL submit the form. The `Entrar` button SHALL stand out from the fields as the page's primary action, filled with the brand blue. The page SHALL use the dark appearance whatever the color scheme of the system or the theme chosen in the portal. The DistriLux logo SHALL appear as a single image named `DistriLux`, without its tagline, which the line under the heading replaces, in its dark-surface version with the brand's halo, at least 120 px wide and with its proportion kept. A decorative animated scene of the DistriLux truck SHALL be hidden from assistive technology, SHALL offer a pause control after the form in keyboard order, and SHALL stay still, without that control, when reduced motion is requested. On viewports narrower than 64 rem the form SHALL come first and the scene SHALL take the bottom of the single column. If the page fails to render, the portal SHALL show its own error page in Brazilian Portuguese instead of the router's default screen.
 
 #### Scenario: The sign-in page shows the DistriLux logo
 
-- **WHEN** the sign-in page is shown in the light or the dark color scheme at 390 px
-- **THEN** one image named `DistriLux, materiais elétricos` appears above `Entrar no portal`, in the version for that scheme, at least 120 px wide and in the logo's own proportion.
+- **WHEN** the sign-in page is shown at 390 px in the light or the dark color scheme, with or without a theme chosen in the portal
+- **THEN** one image named `DistriLux` appears in the dark-surface version, at least 120 px wide and in the logo's own proportion, on a dark page.
 
 #### Scenario: The sign-in page fails to render
 
@@ -68,7 +68,7 @@ The portal SHALL provide a sign-in page at `/entrar` that is reachable without a
 #### Scenario: A visitor opens the sign-in page
 
 - **WHEN** a visitor without a session opens `/entrar`
-- **THEN** the page shows the heading `Entrar no portal`, the instruction `Use o e-mail e a senha da DistriLux.`, the `E-mail` field, the masked `Senha` field, the `Mostrar senha` toggle, and the `Entrar` button, and the portal menu and `Sair` control are absent.
+- **THEN** the page shows the heading `Pedidos, crédito e carteira no mesmo lugar.`, the form heading `Entrar`, the `E-mail` field, the masked `Senha` field, the `Mostrar senha` toggle, and the `Entrar` button, and the portal menu and `Sair` control are absent.
 
 #### Scenario: A visitor shows and hides the password
 
@@ -94,7 +94,7 @@ The portal SHALL provide a sign-in page at `/entrar` that is reachable without a
 #### Scenario: The primary action stands out from the fields
 
 - **WHEN** the sign-in page is shown in the light or the dark color scheme
-- **THEN** the `Entrar` button background has the page foreground color and differs from the background of the `E-mail` and `Senha` fields.
+- **THEN** the `Entrar` button background is the brand blue of the dark appearance and differs from the background of the `E-mail` and `Senha` fields.
 
 #### Scenario: The sign-in page fits a phone screen
 
@@ -105,6 +105,13 @@ The portal SHALL provide a sign-in page at `/entrar` that is reachable without a
 
 - **WHEN** the sign-in page is shown at 200% browser zoom on a 1280 px wide window
 - **THEN** every field, the `Entrar` button, and any message remain visible and usable without horizontal scrolling.
+
+#### Scenario: The scene can be paused and respects reduced motion
+
+- **WHEN** a visitor opens `/entrar` and presses Tab
+- **THEN** the first stop is the `E-mail` field and the control that pauses the scene comes after `Entrar`
+- **AND** activating that control stops the scene and offers to resume it
+- **AND** with reduced motion requested the scene is still from the start and offers nothing to pause
 
 ### Requirement: The form checks required fields before calling the API
 
@@ -137,7 +144,7 @@ When the API accepts the credentials and its response matches the published cont
 #### Scenario: Each role lands on its own page
 
 - **WHEN** a SELLER, MANAGER, FINANCE, or ADMIN user signs in with correct credentials
-- **THEN** the portal opens `/clientes`, `/painel`, `/painel`, or `/usuarios` respectively, with that role's menu and the user's e-mail in the header.
+- **THEN** the portal opens `/clientes`, `/painel`, `/painel`, or `/usuarios` respectively, with that role's menu and the user's e-mail in the menu.
 
 #### Scenario: A response outside the contract is rejected
 
@@ -270,7 +277,7 @@ When a page opens in a tab that holds a session token, the portal SHALL confirm 
 #### Scenario: A different user signs in after a session ends
 
 - **WHEN** the token of one user is rejected and another user signs in on the same tab
-- **THEN** the header shows the new user's e-mail and the menu of the new user's role, with nothing kept from the previous user.
+- **THEN** the menu shows the new user's e-mail and the destinations of the new user's role, with nothing kept from the previous user.
 
 #### Scenario: The browser blocks site data
 
@@ -313,12 +320,12 @@ A visitor without a session token who opens any internal address SHALL be taken 
 
 ### Requirement: Sair ends the session
 
-When a signed-in user selects `Sair`, the portal SHALL ask the API to end the session using the token of the tab, SHALL discard that token, SHALL remove every piece of data the portal had loaded, and SHALL open `/entrar`. The portal SHALL end the session in the browser whatever the API answers: success, a rejected or expired session, an unavailable service, a network failure, or no answer within the request time limit, and also while the browser reports being offline. The portal SHALL wait at most 3 seconds for the answer to the sign-out request. The portal MUST NOT show the token, an error body, or the API's error detail to the user or write them to the console.
+When a signed-in user selects `Sair`, the portal SHALL ask the API to end the session using the token of the tab, SHALL discard that token, SHALL remove every piece of data the portal had loaded, and SHALL open `/entrar`. The menu and theme preferences of the browser, which hold no loaded data, SHALL stay. The portal SHALL end the session in the browser whatever the API answers: success, a rejected or expired session, an unavailable service, a network failure, or no answer within the request time limit, and also while the browser reports being offline. The portal SHALL wait at most 3 seconds for the answer to the sign-out request. The portal MUST NOT show the token, an error body, or the API's error detail to the user or write them to the console.
 
 #### Scenario: A manager signs out
 
 - **WHEN** a signed-in manager on `/painel` selects `Sair` and the API confirms that the session ended
-- **THEN** one sign-out request carrying the session token is sent, the token is no longer kept for the tab, the portal opens `/entrar` showing the heading `Entrar no portal`, and the menu, the manager's e-mail, and the loaded data are gone.
+- **THEN** one sign-out request carrying the session token is sent, the token is no longer kept for the tab, the portal opens `/entrar` showing the form heading `Entrar`, and the menu, the manager's e-mail, and the loaded data are gone.
 
 #### Scenario: The session had already expired
 
@@ -348,7 +355,7 @@ When a signed-in user selects `Sair`, the portal SHALL ask the API to end the se
 #### Scenario: Nothing of the previous user is left
 
 - **WHEN** a manager signs out and a seller then signs in on the same tab
-- **THEN** the header shows only the seller's e-mail, the menu shows only the seller's entries, and no e-mail or data of the manager appears.
+- **THEN** the menu shows only the seller's e-mail and only the seller's entries, and no e-mail or data of the manager appears.
 
 #### Scenario: Sign-out never reveals the token
 
@@ -433,4 +440,15 @@ When the API answers that the session of the tab is no longer valid while the po
 #### Scenario: The API rejects a session that had loaded data
 
 - **WHEN** a signed-in user whose portal had already loaded data opens an internal address and the API answers that the session is no longer valid
-- **THEN** the token is no longer kept for the tab, the cached session and every other loaded data are gone, and the portal opens `/entrar` showing the heading `Entrar no portal`.
+- **THEN** the token is no longer kept for the tab, the cached session and every other loaded data are gone, and the portal opens `/entrar` showing the form heading `Entrar`.
+
+### Requirement: Sign-in presentation remains usable across themes and motion preferences
+
+The sign-in view SHALL keep the same dark appearance across color schemes and viewport widths, and SHALL convey submission progress without relying on animation.
+
+#### Scenario: A user opens and submits the sign-in form
+
+- **WHEN** a user opens the sign-in view and submits valid fields at phone or desktop width in either color scheme
+- **THEN** the heading and form SHALL be legible and reachable
+- **AND** the in-progress feedback SHALL be visible while the existing submission is pending
+- **AND** when reduced motion is requested, the feedback SHALL remain visible without movement

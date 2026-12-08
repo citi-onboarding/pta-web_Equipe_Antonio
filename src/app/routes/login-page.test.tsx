@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -98,6 +99,68 @@ function holdResponse() {
 afterEach(() => {
   onlineManager.setOnline(true);
   sessionStorage.clear();
+});
+
+describe("sign-in page content", () => {
+  it("shows the brand, the headline and the form of the approved prototype", async () => {
+    renderLogin();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Pedidos, crédito e carteira no mesmo lugar.",
+      }),
+    ).toHaveClass("font-display");
+    expect(
+      screen.getByText("Materiais elétricos com entrega no Nordeste."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Entrar" }),
+    ).toBeInTheDocument();
+    const main = within(screen.getByRole("main"));
+    expect(
+      main.getAllByRole("img").map((image) => image.getAttribute("aria-label")),
+    ).toEqual(["DistriLux", "CITi"]);
+    expect(main.getByRole("img", { name: "DistriLux" })).toHaveAttribute(
+      "viewBox",
+      "0 0 291 58",
+    );
+  });
+
+  it.each([null, "light", "dark"])(
+    "stays dark with the portal theme set to %s",
+    async (theme) => {
+      if (theme) document.documentElement.dataset.theme = theme;
+      try {
+        renderLogin();
+
+        const main = await screen.findByRole("main");
+        expect(main).toHaveAttribute("data-theme", "dark");
+        // The text color inherited from the body is the light theme's.
+        expect(main).toHaveClass("text-ink", "bg-palco");
+      } finally {
+        delete document.documentElement.dataset.theme;
+      }
+    },
+  );
+
+  it("reaches the form first and the pause control last with Tab", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    await screen.findByRole("textbox", { name: "E-mail" });
+
+    const stops = [
+      screen.getByRole("textbox", { name: "E-mail" }),
+      screen.getByLabelText("Senha"),
+      screen.getByRole("button", { name: "Mostrar senha" }),
+      screen.getByRole("button", { name: "Entrar" }),
+      screen.getByRole("button", { name: "Pausar animação" }),
+    ];
+    for (const stop of stops) {
+      await user.tab();
+      expect(stop).toHaveFocus();
+    }
+  });
 });
 
 describe("sign-in page", () => {
@@ -218,7 +281,7 @@ describe("sign-in page", () => {
     writeSessionToken("earlier-token");
     const { router } = renderLogin();
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(readSessionToken()).toBe("earlier-token");
 
@@ -324,7 +387,7 @@ describe("sign-in page", () => {
     await user.type(screen.getByLabelText("Senha"), "secret");
     const button = screen.getByRole("button", { name: "Entrar" });
     button.focus();
-    const form = screen.getByRole("form", { name: "Entrar no portal" });
+    const form = screen.getByRole("form", { name: "Entrar" });
 
     fireEvent.submit(form);
     fireEvent.submit(form);
@@ -339,6 +402,7 @@ describe("sign-in page", () => {
         "aria-disabled",
         "true",
       );
+      expect(button).toHaveAttribute("aria-busy", "true");
       expect(button).toHaveFocus();
     } finally {
       response.release();
@@ -513,7 +577,7 @@ describe("sign-in page", () => {
       writeSessionToken("earlier-token");
       const { router } = renderLogin();
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: "Entrar" }),
       ).toBeInTheDocument();
       expect(readSessionToken()).toBe("earlier-token");
 

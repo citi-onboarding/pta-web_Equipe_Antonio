@@ -1,6 +1,6 @@
 ---
 change_id: show-renewed-contract-situation
-date: 2026-12-07
+date: 2026-12-08
 status: in-progress
 owners: [Squad 08]
 tags: [contracts, compatibility]
@@ -16,30 +16,28 @@ Keep the portal compatible with the fifth contract situation returned by S3-04 w
 
 ## Change made
 
-The contracts response validator accepts `renewed_automatically`. The situation chip displays “Renovado automaticamente” with the existing neutral style. Sample mode includes a fifth invented contract whose dates match the backend's situation rule. The portal continues to display the server's computed situation and deadline.
+The contracts response validator accepts `renewed_automatically`. In `situation-chip.tsx`, `renewed_automatically` maps to the existing neutral `StatusChip` tone (`bg-azul-bg`, `text-ink`, `ring-azul/60`) with the distinct `sync` icon and the label “Renovado automaticamente”. In `contracts-summary.tsx`, a fifth conditional card (`alwaysShown: false`, neutral tone, `sync` icon) is added right after `Vencido` so it appears only when at least one returned contract has `renewed_automatically`. Sample mode (`example-contracts.ts`) includes a fifth invented contract (`EX-2025-018`) consistent with the backend's RN-11 rule without dead sample fields. The portal continues to display the server's computed situation and deadline without marking renewed rows for attention.
 
 ## Resulting behavior
 
 - A manager can load a contract with the renewed situation without a response validation failure.
-- The list labels it “Renovado automaticamente” on desktop and mobile.
-- Sample mode contains all five situations, sorted by notice deadline and consistent with their dates.
-- The list remains accessible at 390 px and 1280 px in both light and dark themes.
+- The table labels it “Renovado automaticamente” with its own `sync` icon (distinct from `check`, `clock`, `alert`, and `cross`) and without an attention mark, on desktop and mobile.
+- Above the table, the summary keeps the four permanent cards when no contract is renewed automatically, and adds the fifth card `Renovado automaticamente` after `Vencido` whenever at least one contract has `renewed_automatically`, with the sum matching the total rows.
+- Sample mode contains all five situations and five summary cards, sorted by notice deadline and consistent with their dates.
+- The list remains accessible (zero WCAG 2.1 AA axe violations and no horizontal scroll) at 390 px and 1280 px in both light and dark themes.
 
 ## Impact
 
-The web response contract now accepts one additional enum value from the back API. No new route, environment variable, secret, customer data, or dependency was introduced. Roll out the compatible web version before the backend begins returning the fifth value. The existing four situations retain their labels and styling.
+The web response contract now accepts one additional enum value from the back API. No new route, environment variable, secret, customer data, or dependency was introduced. Roll out the compatible web version before the backend begins returning the fifth value. The existing four situations retain their labels, icons, attention rules, and styling.
 
 ## Validations executed
 
-- `pnpm lint`: exit 0.
-- `pnpm typecheck`: exit 0.
+- `pnpm vitest run src/features/contracts/ src/app/routes/contracts-page.test.tsx --maxWorkers 2`: TDD Red confirmed (3 expected failures before code fix) → TDD Green exit 0 (4 files, 54 tests passed).
 - `pnpm format:check`: exit 0, `All matched files use Prettier code style!`.
-- `pnpm test`: exit 0, 113 files and 1,847 tests passed.
-- `pnpm test:coverage`: exit 0, 1,847 tests passed; statements 97.66%, branches 95.16%, functions 98.33%, lines 98.36%.
-- `pnpm spec:validate`: exit 0, 10 items passed.
-- `pnpm build`: exit 0, 405 modules transformed.
-- `pnpm exec playwright test e2e/contracts.spec.ts`: exit 0, 6 tests passed, including axe at 390/1280 px in light/dark.
-- `pnpm verify`: exit 0; 113 files and 1,847 tests passed, OpenSpec 10 items passed, and the skills check passed.
+- `pnpm verify`: exit 0 (`tsc --noEmit`, `eslint .`, `vitest run` 127 files / 1,982 tests passed, `openspec validate --all --strict --no-interactive` 10 items passed, and `skills:check` passed).
+- `pnpm test:coverage --maxWorkers 2`: exit 0, 127 files and 1,982 tests passed; statements 97.98%, branches 95.19%, functions 98.72%, lines 98.62% (`src/features/contracts/**` 100% across statements, branches, functions, and lines).
+- `pnpm build`: exit 0, `tsc --noEmit` + Vite production build (428 modules transformed).
+- `pnpm exec playwright test e2e/contracts.spec.ts e2e/distrilux-identity.spec.ts`: exit 0, 120 tests passed (6 in `e2e/contracts.spec.ts`, 114 in `e2e/distrilux-identity.spec.ts`), including axe WCAG 2.1 AA checks at 390 px and 1280 px in light and dark schemes.
 
 ## Related artifacts
 

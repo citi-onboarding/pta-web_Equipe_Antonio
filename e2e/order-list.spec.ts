@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import {
   expect,
   test,
@@ -7,6 +6,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
 
 async function tabTo(page: Page, target: Locator) {
@@ -103,7 +103,7 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         }
 
         const open = page.getByRole("link", {
-          name: /Abrir pedido de Oficina Cambará/,
+          name: /Ver pedido de Oficina Cambará/,
         });
         await expect(open).toBeVisible();
         await tabTo(page, open);
@@ -118,7 +118,7 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         await checkPage(page, testInfo, "order-detail.png");
 
         const back = page.getByRole("link", {
-          name: `← ${heading}`,
+          name: `Voltar para ${heading}`,
           exact: true,
         });
         await tabTo(page, back);

@@ -5,8 +5,9 @@ The S3-04 API will return a fifth contract situation for an auto-renewing contra
 ## What Changes
 
 - Accept `renewed_automatically` in the contracts response boundary.
-- Show it as `Renovado automaticamente` with a text label and status chip.
-- Keep the original four situations, ordering and retry behavior intact; add a fifth fictitious sample so the new label can be reviewed in the normal sample-mode browser tests.
+- Show it as `Renovado automaticamente` with a text label, a distinct icon, and the existing neutral status chip tone.
+- Show a fifth conditional count card (`Renovado automaticamente`, after `Vencido`) in the summary above the contracts table whenever at least one returned contract has `renewed_automatically`.
+- Keep the original four situations, ordering, attention marking and retry behavior intact; add a fifth fictitious sample so all five labels and summary cards can be reviewed in the normal sample-mode browser tests.
 
 ## Capabilities
 

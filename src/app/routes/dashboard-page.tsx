@@ -90,7 +90,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <PageHeading title={navigation.dashboard.label} />
       {source.kind === "example" ? <SampleDataNotice /> : null}
       {/* Today's position, outside the week tabs: the API counts overdue
