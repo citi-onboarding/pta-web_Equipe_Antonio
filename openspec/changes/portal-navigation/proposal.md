@@ -25,9 +25,10 @@ In scope: web presentation, the two browser preferences and the texts above. Out
 - `auth`: The content and appearance of the sign-in page, where the signed-in user's e-mail appears, and perceptible sign-in feedback with reduced motion.
 - `erp-sync-status`: The text of the last successful synchronization and the narrow header.
 - `customer-lookup`: The list's caption, the return link, the sample shortcuts and the browser preferences allowed in local storage.
-- `orders`: The heading, columns and emphasis of the order list, and when its filters can be cleared.
+- `orders`: The heading, columns and emphasis of the order list, when its filters can be cleared, and the finance queue as one card per waiting order.
 - `document-triage`: The upload area, the table of earlier triages and the cards of a result.
 - `contracts`: The heading with the reference date, the count per situation and the rows that need attention.
+- `history-load`: The heading with the time of the latest load, the cards per file and the affected lines in the shared table.
 - `sales-dashboard`: The seller's overdue customers as expandable entries.
 
 ## Impact
