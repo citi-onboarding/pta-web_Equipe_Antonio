@@ -10,19 +10,21 @@ export function CustomerResultsList({
   customers,
   showSeller,
   heading: Heading = "h2",
+  emptyMessage = "Nenhum cliente encontrado na sua busca.",
   linkState,
   onOpen,
 }: {
   customers: CustomerListItem[];
   showSeller: boolean;
   heading?: "h2" | "h3";
+  emptyMessage?: string;
   /** Navigation state each record link carries, such as the list search. */
   linkState?: unknown;
   /** Called when a record link is activated, before it navigates. */
   onOpen?: (event: MouseEvent<HTMLAnchorElement>, code: string) => void;
 }) {
   if (customers.length === 0) {
-    return <p>Nenhum cliente encontrado na sua busca.</p>;
+    return <p>{emptyMessage}</p>;
   }
   return (
     <div className="grid gap-4">

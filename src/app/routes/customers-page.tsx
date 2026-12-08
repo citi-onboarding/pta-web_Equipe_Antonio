@@ -174,16 +174,13 @@ function RecentCustomers({
     content = <CustomerLoadingState />;
   } else if (query.isError) {
     content = <CustomerErrorState onRetry={() => void query.refetch()} />;
-  } else if (query.data.customers.length === 0) {
-    content = (
-      <p>Nenhum pedido recente. Busque um cliente pelo nome, código ou CNPJ.</p>
-    );
   } else {
     content = (
       <CustomerResultsList
         customers={query.data.customers}
         showSeller={role !== "SELLER"}
         heading="h3"
+        emptyMessage="Nenhum pedido recente. Busque um cliente pelo nome, código ou CNPJ."
       />
     );
   }

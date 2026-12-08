@@ -16,12 +16,12 @@
 - [x] 3.1 Add list item and recent response validation, the injected endpoint, lookup sources and the recent query using the existing read retry policy.
 - [x] 3.2 Show the recent section for empty trimmed input, use the shared customer cards and status chips, and preserve the one-character hint and text-search navigation.
 - [x] 3.3 Rerun the Red tests and capture passing output.
-- [ ] 3.4 Obtain approval for Refactor.
+- [x] 3.4 Obtain approval for Refactor.
 
 ## 4. Refactor
 
-- [ ] 4.1 Review the new schema, query and rendering for duplication or unnecessary complexity. Keep observable behavior unchanged and rerun the relevant tests.
-- [ ] 4.2 Review the interface with citi-distrilux-design in both color schemes at both widths. Capture screenshots and verify keyboard interaction, overflow and axe results.
+- [x] 4.1 Review the new schema, query and rendering for duplication or unnecessary complexity. Keep observable behavior unchanged and rerun the relevant tests.
+- [x] 4.2 Review the interface with citi-distrilux-design in both color schemes at both widths. Capture screenshots and verify keyboard interaction, overflow and axe results.
 
 ## 5. Consolidation
 
