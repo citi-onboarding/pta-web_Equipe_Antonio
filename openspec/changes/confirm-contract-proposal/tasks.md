@@ -31,6 +31,6 @@
 ## 5. Consolidation
 
 - [x] 5.1 Add the Playwright + axe keyboard flow for the sample proposal at 390 px and 1280 px in both schemes
-- [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`; record the output
+- [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`; record the output
 - [x] 5.3 Write `docs/changes/confirm-contract-proposal.md` from `docs/templates/change.md` and evaluate an ADR
 - [x] 5.4 Run `openspec validate confirm-contract-proposal --strict` again

@@ -90,7 +90,7 @@ Node 22.23.2, pnpm 12.5.1, on the branch after merging `develop` (`4a94742`):
 - `pnpm build` → `built in 1.30s`.
 - `pnpm exec playwright test e2e/contract-proposal.spec.ts` → `4 passed`
   (390 and 1280 px, light and dark, keyboard, axe, no horizontal scroll).
-- `pnpm test:e2e` → see the pull request.
+- `pnpm test:e2e` → `287 passed (16.5m)`.
 
 ## Related artifacts
 
