@@ -1128,7 +1128,12 @@ describe("application router", () => {
           ),
         ).toBeInTheDocument();
       }
-      if (!pagesWithContent.has(path)) {
+      if (path === "/usuarios") {
+        // No list of users exists in the API yet: the board's frame only.
+        expect(content.textContent).toBe(
+          `Administração · acessos${heading.textContent}Quem pode entrar no portal e com qual perfil.`,
+        );
+      } else if (!pagesWithContent.has(path)) {
         expect(content.textContent).toBe(heading.textContent);
       }
       expect(router.state.location.pathname).toBe(path);
