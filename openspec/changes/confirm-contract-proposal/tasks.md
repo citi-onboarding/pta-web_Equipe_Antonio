@@ -1,0 +1,36 @@
+## 1. SDD
+
+- [ ] 1.1 Write proposal, design, the `document-triage` and `portal-navigation` deltas and this task list; run `openspec validate confirm-contract-proposal --strict`
+- [ ] 1.2 Map every scenario of both deltas to a test (task folder `S3-07-prompt.md`, section 6) and pass the independent prompt review (Gate 1)
+
+## 2. Red — the developer writes the tests first
+
+- [ ] 2.1 Shared helpers: `parseReaisToCents`, `formatCentsForInput` and `daysBetween` tests (accepted forms, refused forms, inclusive limits)
+- [ ] 2.2 Contract and transport: Zod schemas and the four `api/*.ts` functions against MSW (routes, method, no body or only allowed fields, `Authorization`, answers outside the contract, 204)
+- [ ] 2.3 Sample data: the `CF-2026-090` triage and proposal pass the schemas; sample confirmation and discard follow the API rules and keep the decision
+- [ ] 2.4 Form checks and refusal mapping (local rules, four known refusals, general messages)
+- [ ] 2.5 Detail page: `Propor cadastro` eligibility by role, type, customer, status and source kinds; pending, double activation, failures, note text
+- [ ] 2.6 Proposal page: fields, excerpts, calculated mark, empty values, inert markup, time zone, unreadable and decided states, missing parameter
+- [ ] 2.7 Confirmation: payload, conversions, limits, double activation, success navigation with contract list refetch, server refusals, `409` decided, uncertain failures, nothing logged or stored
+- [ ] 2.8 Discard: confirmation step, cancel, success notice, failure
+- [ ] 2.9 Route access by role and visitor; session ends while waiting
+- [ ] 2.10 Run each Red and record the failing assertion (not an import or environment failure)
+
+## 3. Green
+
+- [ ] 3.1 Implement the shared helpers
+- [ ] 3.2 Implement schemas, API functions, source operations and sample data
+- [ ] 3.3 Implement queries/mutations, the form component and the refusal mapper
+- [ ] 3.4 Compose the detail page action, the proposal page and the route in `src/app`
+
+## 4. Refactor
+
+- [ ] 4.1 Remove duplication without changing behavior; keep components rendering only and hooks orchestrating
+- [ ] 4.2 Review the interface with `citi-distrilux-design` in light and dark color schemes at 390 px and 1280 px
+
+## 5. Consolidation
+
+- [ ] 5.1 Add the Playwright + axe keyboard flow for the sample proposal at 390 px and 1280 px in both schemes
+- [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`; record the output
+- [ ] 5.3 Write `docs/changes/confirm-contract-proposal.md` from `docs/templates/change.md` and evaluate an ADR
+- [ ] 5.4 Run `openspec validate confirm-contract-proposal --strict` again
