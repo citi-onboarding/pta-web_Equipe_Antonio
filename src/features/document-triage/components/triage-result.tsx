@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { formatCnpj } from "@/shared/lib/format-cnpj";
 
 import { triageHeading } from "../lib/triage-labels";
@@ -6,10 +8,17 @@ import { AgentSteps } from "./agent-steps";
 import { ResultSection } from "./result-section";
 
 /**
- * Read only (RN-10, RN-19). Everything the server sends is rendered as text:
- * a document can carry instructions or markup, and none of it may act.
+ * Everything the server sends is rendered as text: a document can carry
+ * instructions or markup, and none of it may act. The optional seller action
+ * requests a separate draft; rendering the triage alone does not write one.
  */
-export function TriageResult({ result }: { result: DocumentTriageResult }) {
+export function TriageResult({
+  result,
+  action,
+}: {
+  result: DocumentTriageResult;
+  action?: ReactNode;
+}) {
   const options = result.customer ? [] : result.customerOptions;
 
   return (
@@ -49,6 +58,7 @@ export function TriageResult({ result }: { result: DocumentTriageResult }) {
         </ResultSection>
       ) : null}
       {result.steps.length > 0 ? <AgentSteps steps={result.steps} /> : null}
+      {action}
     </div>
   );
 }

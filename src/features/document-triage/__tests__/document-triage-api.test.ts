@@ -29,6 +29,68 @@ function client() {
 }
 
 describe("document triage API calls", () => {
+  it("creates a PDF draft with only the document id and validates imported lines", async () => {
+    const requests: Request[] = [];
+    const importAnswer = {
+      orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+      lines: [
+        {
+          lineNumber: 1,
+          printedText: "P00011 disjuntor",
+          productCode: "P00011",
+          quantity: 1,
+          unit: "UN",
+          erpUnitPriceCents: 4490,
+          printedUnitPriceCents: 4100,
+          status: "matched",
+        },
+      ],
+    };
+    server.use(
+      http.post(`${triageUrl}/${triageId}/order-draft`, ({ request }) => {
+        requests.push(request);
+        return HttpResponse.json(importAnswer, { status: 201 });
+      }),
+    );
+    const source = createApiDocumentTriageSource(client());
+
+    expect(source).toHaveProperty("createOrderDraft");
+    await expect(source.createOrderDraft(triageId)).resolves.toEqual(
+      importAnswer,
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0].headers.get("Authorization")).toBe("Bearer token");
+    expect(await requests[0].text()).toBe("");
+  });
+
+  it("rejects a creation answer with a negative printed price", async () => {
+    server.use(
+      http.post(`${triageUrl}/${triageId}/order-draft`, () =>
+        HttpResponse.json(
+          {
+            orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+            lines: [
+              {
+                lineNumber: 1,
+                printedText: "Produto",
+                productCode: "P00011",
+                quantity: 1,
+                unit: "UN",
+                erpUnitPriceCents: 4490,
+                printedUnitPriceCents: -1,
+                status: "matched",
+              },
+            ],
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+
+    await expect(
+      createApiDocumentTriageSource(client()).createOrderDraft(triageId),
+    ).rejects.toBeInstanceOf(ApiContractError);
+  });
   it("lists a page of triages with the session token", async () => {
     const received: Request[] = [];
     server.use(

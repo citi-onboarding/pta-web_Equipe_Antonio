@@ -4,6 +4,7 @@ import {
   documentTriageListSchema,
   documentTriageResultSchema,
 } from "../types/document-triage";
+import { orderImportSchema } from "../types/order-import";
 
 /** Invented triages in the API's wire shape. No real customer or document. */
 const order = {
@@ -102,6 +103,53 @@ const wireRecords = [order, contract, other, unreadable, failed];
 const records = wireRecords.map((record) =>
   documentTriageResultSchema.parse(record),
 );
+
+const pdfPrices = [4490, 1890, 3200, 2500, 5900, 8700, 1300, 1000, 1200];
+const pdfQuantities = [2, 3, 1, 4, 1, 2, 5, 10, 8];
+const exampleImport = orderImportSchema.parse({
+  orderId: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101",
+  lines: [
+    ...pdfPrices.map((price, index) => ({
+      lineNumber: index + 1,
+      printedText: `Produto de exemplo ${index + 1}`,
+      productCode: `EX-P-0${index + 11}`,
+      quantity: pdfQuantities[index],
+      unit: index >= 7 ? "M" : "UN",
+      erpUnitPriceCents: price,
+      printedUnitPriceCents:
+        index === 0
+          ? 4100
+          : index === 7
+            ? 900
+            : index === 2 || index === 8
+              ? null
+              : price,
+      status: index >= 7 ? "needs_review" : "matched",
+    })),
+    {
+      lineNumber: 10,
+      printedText: "Peça sem correspondência no catálogo",
+      productCode: null,
+      quantity: 1,
+      unit: "UN",
+      erpUnitPriceCents: null,
+      printedUnitPriceCents: 1500,
+      status: "not_found",
+    },
+  ],
+});
+
+export function createExampleOrderDraft(id: string) {
+  const result = getExampleTriage(id);
+  if (result.documentType !== "order" || result.customer === null) {
+    throw new ApiError("Sample document is not an order with a customer.", {
+      status: 409,
+      url: "example",
+      body: undefined,
+    });
+  }
+  return exampleImport;
+}
 
 const SAMPLE_PDF = `%PDF-1.4
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj

@@ -25,6 +25,7 @@ import {
 } from "@/features/orders/lib/order-problems";
 import {
   orderQueryKey,
+  importLinesQueryOptions,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
 import { useForwardOrder } from "@/features/orders/queries/use-forward-order";
@@ -79,6 +80,7 @@ export function OrderDetailPage({
   const { id = "" } = useParams<{ id: string }>();
   const { state } = useLocation();
   const search: unknown = state?.listSearch;
+  const fileName: unknown = state?.originFileName;
   const validId = orderSchema.shape.id.safeParse(id).success;
 
   return (
@@ -94,7 +96,13 @@ export function OrderDetailPage({
         ← {navigationLabel(navigation.orders, role)}
       </Link>
       {validId ? (
-        <OrderDraft key={id} id={id} role={role} userId={userId} />
+        <OrderDraft
+          key={id}
+          id={id}
+          role={role}
+          userId={userId}
+          originFileName={typeof fileName === "string" ? fileName : undefined}
+        />
       ) : (
         <div className="grid gap-4">
           <PageHeading title="Pedido" />
@@ -109,10 +117,12 @@ function OrderDraft({
   id,
   role,
   userId,
+  originFileName,
 }: {
   id: string;
   role: PortalRole;
   userId: string;
+  originFileName?: string;
 }) {
   const source = useOrdersSource(role);
   const cache = useQueryClient();
@@ -233,6 +243,13 @@ function OrderDraft({
   // appears before the server answers (for instance with 403 or 404).
   const order =
     readFailure || !query.isFetchedAfterMount ? undefined : query.data;
+  const imported = useQuery(
+    importLinesQueryOptions(
+      source,
+      id,
+      order !== undefined && (role === "SELLER" || role === "MANAGER"),
+    ),
+  );
   const [openedEditor, setOpenedEditor] = useState(false);
   const isDraft = order?.status === "DRAFT";
   // Only the seller who owns the order edits it; when the server does not say,
@@ -467,6 +484,14 @@ function OrderDraft({
         refusedCodes={refusal?.productCodes}
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
+        originFileName={originFileName}
+        importLines={imported.data?.orderId === id ? imported.data.lines : []}
+        importLoading={imported.isPending}
+        importError={
+          imported.isError ||
+          (imported.data !== undefined && imported.data.orderId !== id)
+        }
+        onRetryImport={() => void imported.refetch()}
         error={
           inputError ??
           (mutation.error ? saveErrorMessage(mutation.error) : null)

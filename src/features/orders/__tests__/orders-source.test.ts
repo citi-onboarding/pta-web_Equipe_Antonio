@@ -14,6 +14,23 @@ import {
 import { orderQueryOptions } from "../queries/order-queries";
 
 describe("order sources", () => {
+  it("reads a nine-item sample PDF draft and its imported lines without HTTP", async () => {
+    const source = createExampleOrderSource(new QueryClient());
+    const id = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+    expect(source).toHaveProperty("getImportLines");
+    const draft = await source.getOrder(id);
+    const imported = await source.getImportLines(id);
+
+    expect(draft).toMatchObject({
+      status: "DRAFT",
+      totalCents: expect.any(Number),
+    });
+    expect(draft.items).toHaveLength(9);
+    expect(imported.orderId).toBe(id);
+    expect(imported.lines).toHaveLength(10);
+    expect(draft.items[0].unitPriceCents).toBe(4490);
+    expect(imported.lines[0].printedUnitPriceCents).toBe(4100);
+  });
   it("uses the protected API without falling back to a sample on failure", async () => {
     const requests: string[] = [];
     server.use(

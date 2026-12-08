@@ -9,7 +9,15 @@ import { forwardOrder } from "./forward-order";
 import { getFinanceQueue } from "./get-finance-queue";
 import { rejectOrder } from "./reject-order";
 import { getOrder } from "./get-order";
-import { exampleOrders, exampleSeller } from "./example-orders";
+import { getImportLines } from "./get-import-lines";
+import {
+  exampleOrders,
+  exampleSeller,
+  examplePdfImport,
+  examplePdfOrder,
+  examplePdfOrderId,
+  examplePdfProducts,
+} from "./example-orders";
 import { retryExample, submitExample } from "./example-sending";
 import { createExampleStore } from "./example-store";
 import { listOrders } from "./list-orders";
@@ -40,6 +48,7 @@ import type {
 import type { OrderSent } from "../types/order-submission";
 
 import type { OrderItemInput } from "./update-order-items";
+import type { OrderImport } from "../types/order-import";
 
 export type OrderSource = {
   kind: "api" | "example";
@@ -48,6 +57,7 @@ export type OrderSource = {
     sampleCustomer?: { companyName: string; availableCents: number },
   ): Promise<Order>;
   getOrder(id: string): Promise<OrderDetail>;
+  getImportLines(id: string): Promise<OrderImport>;
   listOrders(
     filters: OrderListFilters,
     signal?: AbortSignal,
@@ -67,6 +77,7 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     kind: "api",
     createDraft: (customerCode) => createOrder(client, customerCode),
     getOrder: (id) => getOrder(client, id),
+    getImportLines: (id) => getImportLines(client, id),
     listOrders: (filters, signal) => listOrders(client, filters, signal),
     replaceItems: (id, items) => updateOrderItems(client, id, items),
     searchProducts: (search) => searchProducts(client, search),
@@ -98,6 +109,7 @@ const exampleProducts: Product[] = [
     unit: "UN",
     listPriceCents: 4750,
   },
+  ...examplePdfProducts,
 ];
 
 function notFound(id: string) {
@@ -130,6 +142,13 @@ export function createExampleOrderSource(
     role === "FINANCE" ||
     (role === "SELLER" && seller === exampleSeller);
   const read = (id: string) => {
+    if (id === examplePdfOrderId) {
+      if (!canRead(exampleSeller)) throw notFound(id);
+      return (
+        store.readDraft(id) ??
+        store.addDraft(exampleWriteSchema.parse(examplePdfOrder))
+      );
+    }
     const seed = exampleOrders.find((entry) => entry.summary.id === id);
     if (seed) {
       if (!canRead(seed.summary.seller)) throw notFound(id);
@@ -174,6 +193,13 @@ export function createExampleOrderSource(
     },
     async getOrder(id) {
       return read(id);
+    },
+    async getImportLines(id) {
+      if (role !== "SELLER" && role !== "MANAGER") throw notFound(id);
+      read(id);
+      return id === examplePdfOrderId
+        ? examplePdfImport
+        : { orderId: id, lines: [] };
     },
     async listOrders({ customer, status, seller, page }) {
       if (role === "SELLER" && seller !== undefined) {

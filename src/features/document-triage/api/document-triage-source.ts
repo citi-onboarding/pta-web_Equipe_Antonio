@@ -1,6 +1,7 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import {
+  createExampleOrderDraft,
   getExampleDocument,
   getExampleTriage,
   listExampleTriages,
@@ -10,6 +11,8 @@ import type {
   DocumentTriageList,
   DocumentTriageResult,
 } from "../types/document-triage";
+import type { OrderImport } from "../types/order-import";
+import { createOrderDraft } from "./create-order-draft";
 import { downloadDocument } from "./download-document";
 import { getTriage } from "./get-triage";
 import { listTriages } from "./list-triages";
@@ -22,6 +25,7 @@ export type DocumentTriageSource = {
   list(page: number, signal?: AbortSignal): Promise<DocumentTriageList>;
   get(id: string, signal?: AbortSignal): Promise<DocumentTriageResult>;
   download(id: string): Promise<Blob>;
+  createOrderDraft(id: string): Promise<OrderImport>;
 };
 
 /** Real triages from the portal API, sent with the client's session token. */
@@ -34,6 +38,7 @@ export function createApiDocumentTriageSource(
     list: (page, signal) => listTriages(client, page, signal),
     get: (id, signal) => getTriage(client, id, signal),
     download: (id) => downloadDocument(client, id),
+    createOrderDraft: (id) => createOrderDraft(client, id),
   };
 }
 
@@ -50,5 +55,6 @@ export function createExampleDocumentTriageSource({
     list: async (page) => listExampleTriages(page),
     get: async (id) => getExampleTriage(id),
     download: async (id) => getExampleDocument(id),
+    createOrderDraft: async (id) => createExampleOrderDraft(id),
   };
 }
