@@ -432,12 +432,13 @@ describe("DashboardPage weekly chart", () => {
     expect(await chart.findByRole("alert")).toHaveTextContent(
       "Algumas semanas não carregaram.",
     );
-    expect(weekBars()).toHaveLength(11);
+    // 19/10 and 12/10 failed with it; 26/10 was read before it.
+    expect(weekBars()).toHaveLength(10);
     expect(
       weekBars()
         .map((bar) => bar.getAttribute("aria-label"))
         .join(),
-    ).not.toMatch(/Semana de (19|12)\/10/);
+    ).not.toMatch(/Semana de (26|19|12)\/10/);
     expect(chart.queryByText(/^Faixa normal/)).toBeNull();
     // One automatic retry, then the failure stays.
     expect(
@@ -586,6 +587,60 @@ describe("DashboardPage weekly chart", () => {
     );
     expect(
       await within(analysisCard()).findByText("R$ 12.000,00"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("DashboardPage window over time", () => {
+  it("follows a week that closes while the page is open", async () => {
+    let latest = LATEST;
+    serveDashboard({
+      weekly: (weekStart) => HttpResponse.json(weekBody(weekStart ?? latest)),
+    });
+    const { queryClient } = renderDashboard();
+    await chartReady();
+
+    latest = "2026-12-07";
+    await queryClient.refetchQueries({
+      queryKey: ["sales-dashboard", "api", "weekly-revenue", "latest"],
+    });
+
+    await waitFor(() =>
+      expect(weekBar("07/12")).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(weekBars()).toHaveLength(13);
+    expect(weekBars()[0]).toHaveAccessibleName(/^Semana de 14\/09 /);
+    expect(
+      await screen.findByRole("region", {
+        name: "Faturamento · semana de 07/12 a 13/12",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides a week whose refresh fails after it was drawn", async () => {
+    let failing = false;
+    serveDashboard({
+      weekly: (weekStart) =>
+        weekStart === "2026-11-16" && failing
+          ? problem(500)
+          : coveredWeeks(weekStart),
+    });
+    const { queryClient } = renderDashboard();
+    await chartReady();
+    expect(weekBars()).toHaveLength(13);
+
+    failing = true;
+    await queryClient.refetchQueries({
+      queryKey: ["sales-dashboard", "api", "weekly-revenue", "2026-11-16"],
+    });
+
+    await waitFor(() => expect(weekBars()).toHaveLength(10));
+    const names = weekBars()
+      .map((bar) => bar.getAttribute("aria-label"))
+      .join();
+    expect(names).not.toMatch(/Semana de (23|16|09)\/11/);
+    expect(
+      within(chartRegion()).getByText("Algumas semanas não carregaram."),
     ).toBeInTheDocument();
   });
 });

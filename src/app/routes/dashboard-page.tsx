@@ -31,6 +31,7 @@ import {
   customerCount,
   weekRangeLabel,
 } from "@/features/sales-dashboard/lib/week-label";
+import { CHART_WEEKS } from "@/features/sales-dashboard/lib/week-series";
 import { formatWeeklyChange } from "@/features/sales-dashboard/lib/weekly-change";
 import {
   monthDetailQueryOptions,
@@ -46,7 +47,7 @@ import type {
   OverdueCustomers,
   WeeklyRevenue,
 } from "@/features/sales-dashboard/types/sales-dashboard";
-import { formatCivilLongDate } from "@/shared/lib/civil-date";
+import { addDays, formatCivilLongDate } from "@/shared/lib/civil-date";
 import type { CivilDate } from "@/shared/lib/civil-date";
 import { formatCents } from "@/shared/lib/currency";
 import { useRecifeDate, useRecifeGreeting } from "@/shared/lib/use-recife-date";
@@ -272,7 +273,15 @@ export function DashboardPage() {
   );
 
   const chart = useWeeklyChart(source, offset);
-  const selectedWeek = chosenWeek ?? chart.newestWeek;
+  // A chosen week outside the window (a newer week closed while the page
+  // was open) gives way to the window's newest week.
+  const selectedWeek =
+    chosenWeek &&
+    chart.newestWeek &&
+    chosenWeek <= chart.newestWeek &&
+    chosenWeek > addDays(chart.newestWeek, -7 * CHART_WEEKS)
+      ? chosenWeek
+      : chart.newestWeek;
   // The newest week of the first window shares the request without weekStart.
   const selected = useQuery(
     weeklyRevenueQueryOptions(

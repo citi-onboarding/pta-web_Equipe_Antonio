@@ -37,10 +37,11 @@ export function windowNewestWeek(
 
 /**
  * The thirteen weeks of the window, oldest first. A week without data never
- * becomes a zero: a `not_covered` request removes its week, the week before
- * it and the week read after it from a previous total, because the API
- * answers zero for a week before its history. A failed or pending request
- * removes its week and the week read from it.
+ * becomes a zero. The API answers a previous total of zero for the week
+ * before its history, so a week read from a previous total is kept only when
+ * the request for the week before it answered with figures: a `not_covered`,
+ * failed or pending request there removes it. A request that did not answer
+ * with figures also removes its own week.
  */
 export function weekSlots(
   newestWeek: CivilDate,
@@ -55,11 +56,9 @@ export function weekSlots(
     if (answer.status !== "covered") return;
     const step = REQUEST_STEPS[index];
     totals[step] = answer.revenue.totalCents;
-    totals[step + 1] = answer.revenue.previousTotalCents;
-  });
-  answers.forEach((answer, index) => {
-    if (answer.status === "not-covered" && index > 0)
-      totals[REQUEST_STEPS[index] - 1] = null;
+    const before = answers[index + 1];
+    if (before === undefined || before.status === "covered")
+      totals[step + 1] = answer.revenue.previousTotalCents;
   });
 
   return Array.from({ length: CHART_WEEKS }, (_, position) => {

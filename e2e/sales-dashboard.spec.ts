@@ -37,13 +37,19 @@ function weekBars(page: Page) {
     .getByRole("button");
 }
 
-/** Presses Tab a few times and checks the focus never leaves the window. */
+/**
+ * Presses Tab a few times and checks the focus never reaches the page behind
+ * the window. Past its last control the browser may move the focus to its
+ * own interface, which leaves the document body active.
+ */
 async function expectFocusTrappedIn(page: Page, dialog: Locator) {
   for (let press = 0; press < 12; press += 1) {
     await page.keyboard.press("Tab");
     expect(
-      await dialog.evaluate((element) =>
-        element.contains(document.activeElement),
+      await dialog.evaluate(
+        (element) =>
+          element.contains(document.activeElement) ||
+          document.activeElement === document.body,
       ),
     ).toBe(true);
   }

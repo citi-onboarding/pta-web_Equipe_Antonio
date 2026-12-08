@@ -48,7 +48,7 @@
   --farol: #dce8ff;
   /* Weekly chart: bars against the normal band, the selected week and its
      bolt, the band itself and the sales analysis bars. */
-  --barra-abaixo: #b3c2d9;
+  --barra-abaixo: #7d90b0;
   --barra-faixa: #5c8fe8;
   --barra-acima: #0b4fd6;
   --barra-escolhida: #08245a;
@@ -116,7 +116,7 @@
     --chassi: #0a0d12;
     --pneu: #050608;
     --farol: #cfe2ff;
-    --barra-abaixo: #2c4c85;
+    --barra-abaixo: #4569b3;
     --barra-faixa: #4c8dff;
     --barra-acima: #7db5ff;
     --barra-escolhida: #ffffff;
@@ -171,7 +171,7 @@
   --chassi: #0a0d12;
   --pneu: #050608;
   --farol: #cfe2ff;
-  --barra-abaixo: #2c4c85;
+  --barra-abaixo: #4569b3;
   --barra-faixa: #4c8dff;
   --barra-acima: #7db5ff;
   --barra-escolhida: #ffffff;

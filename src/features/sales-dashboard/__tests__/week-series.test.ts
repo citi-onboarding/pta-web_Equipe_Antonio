@@ -102,17 +102,30 @@ describe("weekSlots", () => {
     expect(totals.slice(9, 12)).toEqual([null, null, null]);
   });
 
-  it("drops a failed week and the week read from its answer", () => {
+  it("drops a failed week, the week read from its answer and the week read before it", () => {
     const answers = allCovered();
     answers[3] = { status: "failed" };
 
     const totals = weekSlots(newest, answers).map((slot) => slot.totalCents);
 
-    // 19/10 failed: 19/10 and 12/10 have no bar, 26/10 keeps its own.
-    expect(totals[7]).toBe(6_000);
-    expect(totals[6]).toBeNull();
-    expect(totals[5]).toBeNull();
+    // 19/10 failed: 19/10 and 12/10 have no bar, and neither has 26/10, read
+    // from the previous total of 02/11 without knowing 19/10 had data.
+    expect(totals[8]).toBe(5_000);
+    expect(totals.slice(5, 8)).toEqual([null, null, null]);
     expect(totals[4]).toBe(9_000);
+  });
+
+  it("never draws the zero read before a request that failed", () => {
+    const answers = allCovered();
+    const start = windowRequestStarts(newest)[4];
+    // The API answers zero for the week before its history.
+    answers[4] = covered(start, 9_000, 0);
+    answers[5] = { status: "failed" };
+
+    const slots = weekSlots(newest, answers);
+
+    expect(slots[3]).toEqual({ start: addDays(start, -7), totalCents: null });
+    expect(slots[4].totalCents).toBe(9_000);
   });
 
   it("draws nothing for a request that has not answered", () => {

@@ -94,11 +94,13 @@ function Bars({
     ? selectedWeek
     : drawn.at(-1)?.start;
 
-  // The newest week is on the right: a narrow screen starts there.
+  // The newest week is on the right: a narrow screen starts there, once per
+  // window, so choosing an older week keeps it in view.
+  const windowEnd = slots.at(-1)?.start;
   useLayoutEffect(() => {
     const area = scrollArea.current;
     if (area) area.scrollLeft = area.scrollWidth;
-  }, [slots]);
+  }, [windowEnd]);
 
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = drawn.length - 1;
