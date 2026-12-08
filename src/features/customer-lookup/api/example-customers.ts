@@ -1,4 +1,4 @@
-import { addDays, todayInRecife } from "@/shared/lib/civil-date";
+import { addDays, daysBetween, todayInRecife } from "@/shared/lib/civil-date";
 
 import { customerRecordSchema } from "../types/customer-lookup";
 import type {
@@ -49,7 +49,7 @@ const identities: ExampleIdentity[] = [
     companyName: "Materiais Sapucaia Ltda",
     negativeAvailable: true,
   },
-  { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda", noTitles: true },
+  { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda" },
   {
     code: "EX-C-9008",
     companyName:
@@ -71,6 +71,11 @@ const identities: ExampleIdentity[] = [
     code: `EX-C-${9100 + index}`,
     companyName: `Ateliê Quila ${String(index + 1).padStart(2, "0")} Ltda`,
   })),
+  {
+    code: "EX-C-9010",
+    companyName: "Redes Guapuruvu Ltda",
+    noTitles: true,
+  },
 ];
 
 export function getExampleCustomers(now: number): CustomerRecord[] {
@@ -131,14 +136,14 @@ function exampleTitles(
     const transferOn = addDays(today, -DAYS_SINCE_TRANSFER);
     return [
       {
-        number: 900_010,
+        number: 9_900_010,
         amountCents: 300_000,
         issuedOn: addDays(transferOn, 1),
         dueOn: addDays(today, 13),
         paidOn: null,
       },
       {
-        number: 900_009,
+        number: 9_900_009,
         amountCents: 800_000,
         issuedOn: addDays(transferOn, -3),
         dueOn: addDays(today, 9),
@@ -168,8 +173,4 @@ function exampleTitles(
 
 function sumCents(titles: ExampleTitle[]): number {
   return titles.reduce((total, title) => total + title.amountCents, 0);
-}
-
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }

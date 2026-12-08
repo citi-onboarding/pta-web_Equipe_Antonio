@@ -27,6 +27,8 @@ describe("example customer source", () => {
     });
     const full = await managerSource().getCustomer("EX-C-9009");
     const [afterTransfer, beforeTransfer] = full.titles;
+    expect(afterTransfer!.number).toBe(9_900_010);
+    expect(beforeTransfer!.number).toBe(9_900_009);
     const record = await source.getCustomer("EX-C-9009");
     expect(record).toMatchObject({
       access: "FORMER_SELLER",
@@ -373,6 +375,30 @@ describe("example customer source", () => {
       },
     ],
     ["EX-C-9006", { availableCents: expect.any(Number) }],
+    [
+      "EX-C-9007",
+      {
+        status: "ATIVO",
+        openCents: 1_800_000,
+        overdueCents: 0,
+        availableCents: 3_200_000,
+        overdueReceivables: [],
+        newOrder: { allowed: true, reasons: [] },
+      },
+    ],
+    [
+      "EX-C-9010",
+      {
+        companyName: "Redes Guapuruvu Ltda",
+        status: "ATIVO",
+        titles: [],
+        openCents: 0,
+        overdueCents: 0,
+        availableCents: 5_000_000,
+        overdueReceivables: [],
+        newOrder: { allowed: true, reasons: [] },
+      },
+    ],
   ] as const)(
     "provides a contract-valid sample state for %s",
     async (code, expected) => {
