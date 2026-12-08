@@ -239,9 +239,13 @@ body {
   font-family: var(--font-sans);
 }
 
-:focus-visible {
-  outline: 2px solid var(--azul);
-  outline-offset: 2px;
+/* In the base layer, so a component that draws its focus elsewhere (such as
+   .ui-stretched) can take the outline off the control itself. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {

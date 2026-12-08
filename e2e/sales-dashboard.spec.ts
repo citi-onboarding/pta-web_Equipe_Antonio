@@ -181,6 +181,32 @@ test("a seller opens their overdue list from the menu", async ({ page }) => {
   );
 });
 
+test("a seller's overdue entry shows a single focus ring, around the whole row", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes-em-atraso");
+
+  const entry = page
+    .getByRole("list", { name: "Clientes em atraso" })
+    .getByRole("button")
+    .first();
+  await expect(entry).toBeVisible();
+  // Tab from the top of the page, as a keyboard user does.
+  for (let step = 0; step < 40; step += 1) {
+    await page.keyboard.press("Tab");
+    if (await entry.evaluate((node) => node === document.activeElement)) break;
+  }
+  await expect(entry).toBeFocused();
+  await expect(entry).toHaveCSS("outline-style", "none");
+  expect(
+    await entry.evaluate((node) => {
+      const ring = getComputedStyle(node, "::after");
+      return [ring.outlineStyle, ring.outlineWidth];
+    }),
+  ).toEqual(["solid", "2px"]);
+});
+
 test("a manager who types the seller's overdue address sees the no-access page", async ({
   page,
 }) => {
