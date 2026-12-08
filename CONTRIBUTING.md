@@ -4,7 +4,7 @@ Thank you for improving the Vite boilerplate. Keep changes reusable, focused, an
 
 ## Requirements
 
-- Node.js 22.12 or later
+- Node.js 22 (22.12 or a later 22.x; `.nvmrc` holds the line)
 - pnpm 12 or later (enable it with `corepack enable`)
 - Git
 - Chromium installed through Playwright for end-to-end tests

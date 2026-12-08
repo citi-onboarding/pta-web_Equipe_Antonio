@@ -19,7 +19,7 @@ A scalable foundation for React single-page applications that consume external A
 
 ## Requirements
 
-- Node.js 22.12 or later
+- Node.js 22 (22.12 or a later 22.x; `.nvmrc` holds the line)
 - pnpm 12 or later (enable it with `corepack enable`)
 - Docker for container validation
 
