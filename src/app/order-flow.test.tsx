@@ -206,6 +206,11 @@ describe("order flow", () => {
     expect(main).toHaveTextContent("R$ 756,00");
     expect(main).toHaveTextContent("Disponível: R$ 20.000,00");
     expect(main).toHaveTextContent("Para revisão");
+    expect(
+      within(main).getByRole("link", {
+        name: "Voltar para Ficha do cliente",
+      }),
+    ).toHaveAttribute("href", "/clientes/C0007");
     expect(reads).toHaveLength(1);
   });
 
