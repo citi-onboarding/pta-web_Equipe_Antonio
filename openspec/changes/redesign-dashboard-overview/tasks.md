@@ -27,7 +27,7 @@ Execute Red, Green and Refactor in order for each slice (A, then B, then C). The
 ## 5. Consolidation
 
 - [x] 5.1 Review the page with `citi-distrilux-design` in light and dark at 390 and 1536 px against the prototype captures, with sample data only, and save the captures outside git.
-- [ ] 5.2 Run, one at a time, `pnpm format:check`, `pnpm verify` (lint, typecheck, unit tests and strict OpenSpec validation), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`.
+- [x] 5.2 Run, one at a time, `pnpm format:check`, `pnpm verify` (lint, typecheck, unit tests and strict OpenSpec validation), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`. Browser tests on `f834c6f`, in three blocks: 284 of 285; the one failure is the `order-editor.spec.ts` timing flake that also fails on `develop` without this change.
 - [x] 5.3 Write `docs/changes/redesign-dashboard-overview.md` and evaluate the need for an ADR.
 
 Archiving waits for the Antonio's explicit confirmation.
