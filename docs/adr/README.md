@@ -23,7 +23,7 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                                                          | Title                                                           | Status   | Superseded by |
 | --------------------------------------------------------------- | --------------------------------------------------------------- | -------- | ------------- |
-| [0012](0012-stored-theme-choice-and-sign-in-scene.md)           | Stored theme choice and animated sign-in scene                  | Proposed | —             |
+| [0012](0012-stored-theme-choice-and-sign-in-scene.md)           | Stored theme choice and animated sign-in scene                  | Accepted | —             |
 | [0011](0011-request-timeout-covers-the-response-body.md)        | The request timeout covers the response body                    | Accepted | —             |
 | [0010](0010-response-headers-on-api-errors.md)                  | Carry the response headers on API errors                        | Accepted | —             |
 | [0009](0009-zod-without-run-time-code-generation.md)            | Run Zod without run-time code generation                        | Accepted | —             |

@@ -1,6 +1,6 @@
 ---
 title: ADR-0012
-status: proposed
+status: accepted
 date: 2026-12-07
 owners: [Antonio]
 tags: [design, accessibility, privacy, web]
@@ -59,8 +59,8 @@ Rejected because it would be lost with every tab, which is when people would not
 
 ## References
 
-- [OpenSpec proposal](../../openspec/changes/portal-navigation/proposal.md)
-- [OpenSpec design](../../openspec/changes/portal-navigation/design.md)
+- [OpenSpec proposal](../../openspec/changes/archive/2026-12-08-portal-navigation/proposal.md)
+- [OpenSpec design](../../openspec/changes/archive/2026-12-08-portal-navigation/design.md)
 - [S2-27 change summary](../changes/portal-navigation.md)
 - [ADR-0005, portal hosting and content security policy](0005-portal-hosting-on-vercel.md)
 - [ADR-0007, web identity and system theme](0007-distrilux-web-identity-and-system-theme.md)

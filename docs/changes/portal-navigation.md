@@ -5,7 +5,7 @@ status: in-progress
 owners: [Alam Menezes, AntonioNetoG]
 tags: [S2-27, Front-09, web]
 related_adrs: [ADR-0007, ADR-0012]
-openspec_change: openspec/changes/portal-navigation/
+openspec_change: openspec/changes/archive/2026-12-08-portal-navigation/
 ---
 
 # S2-27 Visual refinement of the web portal
@@ -36,7 +36,7 @@ Make the portal look like the prototype that DistriLux approved, across its four
 
 ## Impact
 
-The work is confined to the web presentation, two browser preferences and the texts listed in the [proposal](../../openspec/changes/portal-navigation/proposal.md). Business rules, permissions, addresses, requests, integrations and the backend are unchanged. The session token stays in session storage, and the content security policy does not change. Deploy or revert using the normal web build. A rollback leaves the two preferences in the browser, unread and harmless.
+The work is confined to the web presentation, two browser preferences and the texts listed in the [proposal](../../openspec/changes/archive/2026-12-08-portal-navigation/proposal.md). Business rules, permissions, addresses, requests, integrations and the backend are unchanged. The session token stays in session storage, and the content security policy does not change. Deploy or revert using the normal web build. A rollback leaves the two preferences in the browser, unread and harmless.
 
 ADR evaluation: [ADR-0012](../adr/0012-stored-theme-choice-and-sign-in-scene.md) records the stored theme choice, which overrides the system theme of [ADR-0007](../adr/0007-distrilux-web-identity-and-system-theme.md), and the sign-in scene.
 
@@ -67,11 +67,11 @@ The screens were compared with the approved boards at 1536 px and 390 px, in lig
 
 ## Related artifacts
 
-- [OpenSpec proposal](../../openspec/changes/portal-navigation/proposal.md)
-- [Design and reference mapping](../../openspec/changes/portal-navigation/design.md)
-- [Portal presentation requirements](../../openspec/changes/portal-navigation/specs/portal-navigation/spec.md)
-- [Auth requirements](../../openspec/changes/portal-navigation/specs/auth/spec.md)
-- [Tasks and Red, Green, and Refactor evidence](../../openspec/changes/portal-navigation/tasks.md)
+- [OpenSpec proposal](../../openspec/changes/archive/2026-12-08-portal-navigation/proposal.md)
+- [Design and reference mapping](../../openspec/changes/archive/2026-12-08-portal-navigation/design.md)
+- [Portal presentation requirements](../../openspec/changes/archive/2026-12-08-portal-navigation/specs/portal-navigation/spec.md)
+- [Auth requirements](../../openspec/changes/archive/2026-12-08-portal-navigation/specs/auth/spec.md)
+- [Tasks and Red, Green, and Refactor evidence](../../openspec/changes/archive/2026-12-08-portal-navigation/tasks.md)
 - [ADR-0012 Stored theme choice and sign-in scene](../adr/0012-stored-theme-choice-and-sign-in-scene.md)
 
 ## Usage
@@ -84,4 +84,4 @@ When a board and the citi-distrilux-design skill disagree, the board wins. The k
 
 The first pass used the boards only as a reference and animated a decorative edge at screen entry. The second pass replaced that edge with a short fade. No fade keeps a fill, so a finished screen does not stay in its own stacking context. The browser tests wait for the finite entry animations before running axe or clicking, and do not wait for the infinite loading indicator.
 
-The OpenSpec change is archived before the merge, once Antonio confirms it. The pull request, the remote CI, the merge and the DocuData completion are pending.
+Antonio authorized the archive and the squash merge on 2026-12-08: the OpenSpec change is archived as `2026-12-08-portal-navigation`, its deltas are in the main specs, and ADR-0012 is accepted. Pull request #45 has green CI. The DocuData approval stays with Antonio.

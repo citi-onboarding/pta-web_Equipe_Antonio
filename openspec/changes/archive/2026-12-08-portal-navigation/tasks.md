@@ -40,8 +40,8 @@
 - [x] 5.1 Review the views against the boards and the DistriLux design skill on desktop and phone, light and dark, with and without reduced motion.
 - [x] 5.2 Run formatting, lint, typecheck, tests, strict OpenSpec validation, coverage, build, and browser tests. Record commands and outcomes.
 - [x] 5.3 Write the change summary and evaluate the need for an ADR under repository rules.
-- [ ] 5.4 Prepare the PR with evidence and use [task:S2-27] in commits. Record review and any corrections by a different operational team member and verify PR CI.
-- [ ] 5.5 Record Antonio's merge. After the merge, the task author checks the checklist and moves the task to Concluída.
+- [x] 5.4 Prepare the PR with evidence and use [task:S2-27] in commits. Record review and any corrections by a different operational team member and verify PR CI. Under the review rule of 2026-11-30, Antonio's session reviewed and corrected PR #45 (points 45.0 to 45.11, the author did not correct his own PR); CI was green on `63e3232`.
+- [ ] 5.5 Record Antonio's merge. After the merge, the task author checks the checklist and moves the task to Concluída. Antonio authorized the archive and the squash merge of PR #45 on 2026-12-08; the squash commit on `develop` records it. The approval in DocuData stays with Antonio.
 - [x] 5.6 Review the rebuilt shell and shared pieces against the captures with citi-distrilux-design, at desktop and phone widths, in light and dark.
 - [x] 5.7 Review the sign-in page and every screen the same way, with and without reduced motion.
 - [x] 5.8 Rerun formatting, lint, typecheck, tests, strict OpenSpec validation, build and browser tests, and update the change report.
