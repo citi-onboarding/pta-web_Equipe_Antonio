@@ -828,3 +828,86 @@ describe("triage result page", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("PDF draft review corrections", () => {
+  it("keeps imported lines readable after the printed text expires", async () => {
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
+        HttpResponse.json({
+          orderId: draftId,
+          lines: importAnswer.lines.map((line) => ({
+            ...line,
+            printedText: null,
+          })),
+        }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${draftId}`);
+
+    const region = await main().findByRole("region", {
+      name: "Linhas do PDF para revisar",
+    });
+    expect(
+      within(region).getAllByText("Texto do PDF não está mais disponível."),
+    ).toHaveLength(2);
+    expect(
+      main().getByText("No PDF: R$ 41,00 · Vale o ERP: R$ 44,90"),
+    ).toBeInTheDocument();
+    expect(main().queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      409,
+      "order-import-in-progress",
+      "A leitura deste PDF já está em andamento. Tente de novo em instantes.",
+    ],
+    [
+      409,
+      "customer-not-eligible",
+      "Este cliente não pode receber um novo pedido agora.",
+    ],
+    [
+      409,
+      "order-not-draft",
+      "O pedido criado deste PDF não está mais em montagem. Confira seus pedidos.",
+    ],
+    [
+      422,
+      "order-lines-not-found",
+      "Nenhum item de pedido foi encontrado neste PDF.",
+    ],
+  ])(
+    "explains a %s %s refusal without suggesting an uncertain draft",
+    async (status, type, message) => {
+      answerDetail(() => HttpResponse.json(orderResult));
+      server.use(
+        http.post(`${detailUrl}/order-draft`, () =>
+          HttpResponse.json(
+            {
+              type: `https://node-boilerplate.dev/problems/${type}`,
+              title: "Refused",
+              status,
+              detail: "Refused",
+              instance: `/api/v1/document-triage/${triageId}/order-draft`,
+            },
+            { status },
+          ),
+        ),
+      );
+      const { router } = renderPortal("SELLER");
+      await userEvent.setup().click(
+        await main().findByRole("button", {
+          name: "Criar rascunho do pedido",
+        }),
+      );
+
+      expect(await main().findByRole("alert")).toHaveTextContent(message);
+      expect(main().queryByText(/Não foi possível confirmar/)).toBeNull();
+      expect(router.state.location.pathname).toBe(`/triagem/${triageId}`);
+    },
+  );
+});

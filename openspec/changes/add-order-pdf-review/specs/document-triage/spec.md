@@ -50,6 +50,11 @@ The portal SHALL offer `Criar rascunho do pedido` only to a SELLER when a triage
 - **WHEN** creation fails or its answer is outside the published contract
 - **THEN** no order page opens, the triage remains visible and the page announces a failure without automatically retrying
 
+#### Scenario: Definite refusal
+
+- **WHEN** creation answers 409 with type `order-import-in-progress`, `customer-not-eligible` or `order-not-draft`, or 422 with type `order-lines-not-found`
+- **THEN** no order page opens, the triage remains visible, and the page announces that specific refusal instead of asking the seller to check for an unconfirmed draft
+
 ### Requirement: Draft creation uses the published server contract
 
 The portal MUST send only the document identity to the relative S3-03 endpoint, validate its answer, and MUST NOT send PDF text, prices or model credentials from the browser. A repeated request after an uncertain answer SHALL rely on the server's one-draft-per-document rule.

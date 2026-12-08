@@ -7,7 +7,7 @@ export const orderImportSchema = z.object({
   lines: z.array(
     z.object({
       lineNumber: z.number().int().positive(),
-      printedText: z.string(),
+      printedText: z.string().nullable(),
       productCode: z.string().nullable(),
       quantity: z.number().int().positive().nullable(),
       unit: z.string().nullable(),

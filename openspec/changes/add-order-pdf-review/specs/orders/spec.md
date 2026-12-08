@@ -26,6 +26,11 @@ When a draft has imported lines, its editor SHALL show the source PDF name when 
 - **WHEN** the imported-line read fails or returns malformed data
 - **THEN** the editor announces the missing review data and offers a read retry without inventing line results
 
+#### Scenario: Printed text expired
+
+- **WHEN** imported lines arrive with `printedText` null because the source PDF's retention expired or the PDF was deleted
+- **THEN** each review line shows `Texto do PDF não está mais disponível.`, the printed-price notes still appear, and no read error is announced
+
 ### Requirement: Printed prices are context only
 
 The editor SHALL show `No PDF: <printed price> · Vale o ERP: <ERP price>` on each draft item whose imported printed unit price differs from the ERP unit price. It MUST use the confirmed order's ERP price, subtotal and total, and MUST NOT submit a printed price.

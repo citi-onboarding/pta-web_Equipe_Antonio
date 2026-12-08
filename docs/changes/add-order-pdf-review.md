@@ -25,6 +25,8 @@ Let a seller create a draft from an eligible triaged order PDF and review import
 - A seller viewing a classified order with an identified customer can create one draft; the action shows progress and leaves the triage visible on failure. A manager, an ineligible result, or mismatched example/API sources do not offer the action.
 - The immediate editor shows the PDF name. A direct revisit loads review lines and printed-price warnings from the API, without reconstructing a filename absent from its contract.
 - A failed imported-line read shows an error and retry while the confirmed order remains editable. A manual order has no import panel or printed-price warning.
+- Imported lines whose printed text expired (null after the PDF's 90-day retention) show `Texto do PDF não está mais disponível.` and keep their price warnings.
+- Definite creation refusals (409 `order-import-in-progress`, `customer-not-eligible`, `order-not-draft`; 422 `order-lines-not-found`) get their own message; only uncertain failures ask the seller to check the orders.
 - Each price warning compares the PDF price with the confirmed order's ERP unit price. The existing order subtotal and total remain authoritative, and creation never submits the order.
 
 ## Impact
@@ -50,6 +52,14 @@ Windows, Node 26.14.0 and pinned pnpm 12.5.1. The system pnpm launcher is broken
 | `node scripts/check-agent-skills.mjs`                                                                    | 18 mirrored skills and six OpenSpec skills checked.                                                                                         |
 | `git diff --check`                                                                                       | Exit 0.                                                                                                                                     |
 | `vitest run --coverage --maxWorkers 2 --reporter=dot`                                                    | 113 files, 1,864 tests passed; 97.53% statements, 94.63% branches, 98.08% functions, 98.30% lines. Six later route cases passed separately. |
+
+Review correction, Windows with Node 24.22.3 and pnpm 12.5.1 (the system launcher worked):
+
+| Command                                                                                                      | Result                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `pnpm exec vitest run src/app/routes/document-triage-detail-page.test.tsx -t "PDF draft review corrections"` | Red: the five new cases failed before the change. Green: they passed after it. |
+| `pnpm format:check`, `pnpm verify` and `pnpm build`                                                          | See the pull request for the final counts.                                     |
+| `openspec validate add-order-pdf-review --strict`                                                            | `Change 'add-order-pdf-review' is valid`.                                      |
 
 ## Related artifacts
 

@@ -28,7 +28,9 @@ export function ImportLinesPanel({ lines }: { lines: OrderImport["lines"] }) {
                 }
               />
             </div>
-            <p className="break-words">{line.printedText}</p>
+            <p className="break-words">
+              {line.printedText ?? "Texto do PDF não está mais disponível."}
+            </p>
             {line.productCode ? (
               <p className="text-ink-muted text-sm">
                 Produto: {line.productCode}

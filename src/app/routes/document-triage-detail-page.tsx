@@ -10,6 +10,7 @@ import {
 } from "@/features/document-triage/components/triage-states";
 import { triageReadRefusal } from "@/features/document-triage/lib/read-refusal";
 import { isAiSpendLimit } from "@/features/document-triage/lib/ai-spend-limit";
+import { orderProblem } from "@/features/orders/lib/order-problems";
 import { useCreateOrderDraft } from "@/features/document-triage/queries/use-create-order-draft";
 import { useTriage } from "@/features/document-triage/queries/use-triage";
 import { ApiError } from "@/shared/lib/api/errors";
@@ -21,6 +22,17 @@ import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
 import { useOrdersSource } from "../orders-source";
 
+/** Refusals the server reports with certainty; no draft is left to look for. */
+const definiteRefusals: Record<string, string> = {
+  "order-import-in-progress":
+    "A leitura deste PDF já está em andamento. Tente de novo em instantes.",
+  "customer-not-eligible":
+    "Este cliente não pode receber um novo pedido agora.",
+  "order-not-draft":
+    "O pedido criado deste PDF não está mais em montagem. Confira seus pedidos.",
+  "order-lines-not-found": "Nenhum item de pedido foi encontrado neste PDF.",
+};
+
 function draftFailure(error: Error) {
   if (
     isAiSpendLimit(error) ||
@@ -31,6 +43,13 @@ function draftFailure(error: Error) {
     return "Limite de leituras por hora atingido. Tente mais tarde.";
   if (error instanceof ApiError && error.status === 403)
     return "Você não tem acesso para criar este rascunho.";
+  const refusal = definiteRefusals[orderProblem(error)?.type ?? ""];
+  if (
+    error instanceof ApiError &&
+    (error.status === 409 || error.status === 422) &&
+    refusal
+  )
+    return refusal;
   return "Não foi possível confirmar o rascunho. Confira seus pedidos antes de tentar de novo.";
 }
 
