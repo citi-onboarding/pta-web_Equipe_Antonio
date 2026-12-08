@@ -29,7 +29,7 @@ Let sales and finance staff open customers with recent activity immediately and 
 
 ## Impact
 
-The portal expects `GET /api/v1/customers/recent` to return `{ customers: [...] }` and both customer list endpoints to supply `hasOverdue` on every item. The orders filter also consumes the stricter search response. The backend owns portfolio selection, customer ranking and overdue evaluation. The local backend OpenAPI was confirmed to match the expected endpoint and response contract before implementation, and the user confirmed the backend dependency was complete before PR preparation. API responses that omit the flag fail validation.
+The portal expects `GET /api/v1/customers/recent` to return `{ customers: [...] }` and both customer list endpoints to supply `hasOverdue` on every item. The orders filter also consumes the stricter search response. The backend owns portfolio selection, customer ranking and overdue evaluation. The local backend OpenAPI matches the expected endpoint and response contract. Backend PR [#56](https://github.com/citi-onboarding/pta-back_Equipe-Antonio/pull/56) is open; merge it before merging this web change. API responses that omit the flag fail validation.
 
 ## Validations executed
 

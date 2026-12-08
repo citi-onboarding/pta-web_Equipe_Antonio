@@ -25,7 +25,7 @@
 
 ## 5. Consolidation
 
-- [x] 5.1 Compare the response shapes, access rules and bounds with the backend OpenAPI before integration; user confirmed the backend dependency was complete before PR preparation.
+- [x] 5.1 Compare the response shapes, access rules and bounds with the backend OpenAPI; record backend PR [#56](https://github.com/citi-onboarding/pta-back_Equipe-Antonio/pull/56) as open and dependent before merging this web change.
 - [x] 5.2 Run the verification gates in scope, including formatting, typecheck, lint, test coverage, strict OpenSpec validation, build and Playwright. Record actual output.
 - [x] 5.3 Write and index the change summary with test evidence and cache trade-offs.
 - [x] 5.4 Obtain explicit approval to archive the change.
