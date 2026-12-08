@@ -1,7 +1,43 @@
 import { expect, test } from "@playwright/test";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { startSignedIn } from "./auth-session";
+
+/** The start times of the screen entries running on the main area. */
+function entryStarts(main: Locator) {
+  return main.evaluate((element) =>
+    element
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === "portal-enter",
+      )
+      .map((animation) => animation.startTime),
+  );
+}
+
+/** The properties changed by the screen entry of the main area. */
+function entryProperties(main: Locator) {
+  return main.evaluate((element) => {
+    const entry = element
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === "portal-enter",
+      );
+    const timing = ["offset", "computedOffset", "easing", "composite"];
+    return [
+      ...new Set(
+        (entry?.effect as KeyframeEffect | undefined)
+          ?.getKeyframes()
+          .flatMap((frame) => Object.keys(frame))
+          .filter((key) => !timing.includes(key)),
+      ),
+    ];
+  });
+}
 
 /** The CSS animation of an element, as its name and duration. */
 function animationOf(locator: Locator) {
@@ -11,10 +47,55 @@ function animationOf(locator: Locator) {
   });
 }
 
+async function openPath(page: Page, name: string, heading = name) {
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: heading }),
+  ).toBeVisible();
+}
+
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   const moves = reducedMotion === "no-preference";
 
   test.describe(`motion with ${reducedMotion}`, () => {
+    test("restarts the screen entry on every route change", async ({
+      page,
+    }) => {
+      await startSignedIn(page, "SELLER");
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/clientes");
+      const main = page.getByRole("main");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeVisible();
+      // A long entry stays running between two route changes, so a missing
+      // restart shows as the same start time.
+      await page.addStyleTag({ content: ":root { --dur-enter: 5s; }" });
+
+      await openPath(page, "Meus pedidos");
+      if (!moves) {
+        expect(await entryStarts(main)).toEqual([]);
+      } else {
+        await expect
+          .poll(() => entryStarts(main))
+          .toEqual([expect.any(Number)]);
+        expect(await entryProperties(main)).toEqual(["opacity"]);
+      }
+      const [first] = await entryStarts(main);
+
+      await openPath(page, "Clientes");
+      if (!moves) {
+        expect(await entryStarts(main)).toEqual([]);
+      } else {
+        await expect
+          .poll(() => entryStarts(main))
+          .toEqual([expect.any(Number)]);
+        const [second] = await entryStarts(main);
+        expect(second).toBeGreaterThan(first as number);
+      }
+    });
+
     test("fades the screen and the menus in", async ({ page }) => {
       await startSignedIn(page, "SELLER", { menu: "collapsed" });
       await page.setViewportSize({ width: 1280, height: 900 });

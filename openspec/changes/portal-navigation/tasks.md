@@ -14,7 +14,7 @@
 - [x] 2.6 Write failing tests for the shared pieces: page heading, card, status icons, table, filter panel, sample notice, return link and section heading.
 - [x] 2.7 Write failing tests for the sign-in page and its scene.
 - [x] 2.8 Write failing tests for each screen before changing it.
-- [ ] 2.9 Write a failing browser test for the entry effect restarting on a route change.
+- [x] 2.9 Write a failing browser test for the entry effect restarting on a route change.
 
 ## 3. Green
 
