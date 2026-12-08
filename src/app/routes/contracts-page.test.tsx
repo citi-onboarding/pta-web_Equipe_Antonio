@@ -238,6 +238,45 @@ describe("ContractsPage heading and counts", () => {
     expect(screen.queryByText(/^Situação em/)).toBeNull();
   });
 
+  it("counts every contract in exactly one card", async () => {
+    const situations = [
+      "notice_overdue",
+      "notify_by",
+      "notify_by",
+      "on_track",
+      "on_track",
+      "on_track",
+      "expired",
+    ];
+    const [template] = contractList.contracts;
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({
+          ...contractList,
+          contracts: situations.map((situation, index) => ({
+            ...template,
+            number: `CT-${index + 1}`,
+            situation,
+          })),
+        }),
+      ),
+    );
+
+    renderPage();
+
+    await screen.findByText("Contratos · situação em 04/12/2026");
+    const total = counts()
+      .map((card) => Number(card?.match(/\d+$/)?.[0]))
+      .reduce((sum, count) => sum + count, 0);
+    expect(total).toBe(situations.length);
+    expect(counts()).toEqual([
+      "Prazo de aviso vencido1",
+      "Avisar em breve2",
+      "Em dia3",
+      "Vencido1",
+    ]);
+  });
+
   it("keeps the calendar day of the reference date in a time zone west of UTC", async () => {
     vi.stubEnv("TZ", "Pacific/Honolulu");
     server.use(
