@@ -166,7 +166,7 @@ describe.each(Object.entries(endings))("when %s", (_label, endSession) => {
     await vi.waitFor(() => expect(upload.state.received).toBe(true));
 
     await endSession(portal);
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
     await upload.releaseAndSettle();
 
     await expectNothingCrossed(portal);
@@ -190,7 +190,7 @@ describe.each(Object.entries(endings))("when %s", (_label, endSession) => {
     await vi.waitFor(() => expect(download.state.received).toBe(true));
 
     await endSession(portal);
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
     await download.releaseAndSettle();
 
     await expectNothingCrossed(portal);

@@ -163,7 +163,7 @@ describe("triage result page", () => {
     const { router } = renderPortal(null);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(triageRequests).toEqual([]);

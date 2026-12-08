@@ -100,7 +100,7 @@ describe("AppProviders", () => {
     render(<AppProviders />);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("navigation", { name: "Menu principal" }),
@@ -142,7 +142,7 @@ describe("AppProviders", () => {
         expect(router.state.location.pathname).toBe("/entrar"),
       );
       expect(
-        screen.getByRole("heading", { name: "Entrar no portal" }),
+        screen.getByRole("heading", { name: "Entrar" }),
       ).toBeInTheDocument();
       expect(currentUserRequests).toBe(0);
     },
@@ -185,7 +185,7 @@ describe("AppProviders", () => {
     render(<AppProviders />);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(currentUserRequests).toBe(1);
     expect(readSessionToken()).toBeNull();
@@ -320,7 +320,7 @@ describe("AppProviders", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/painel"));
     expect(authorization).toEqual(["Bearer token-manager"]);
     expect(
-      screen.queryByRole("heading", { name: "Entrar no portal" }),
+      screen.queryByRole("heading", { name: "Entrar" }),
     ).not.toBeInTheDocument();
     expect(
       within(await screen.findByRole("complementary")).getByText(manager.email),
@@ -345,7 +345,7 @@ describe("AppProviders", () => {
     // The token is cleared before the form replaces the loading state, so a
     // busy machine can still show "Carregando…" here: wait for the form.
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
   });
@@ -398,7 +398,7 @@ describe("AppProviders", () => {
           );
         }
         expect(
-          await screen.findByRole("heading", { name: "Entrar no portal" }),
+          await screen.findByRole("heading", { name: "Entrar" }),
         ).toBeInTheDocument();
         expect(readSessionToken()).toBeNull();
         expect(router.state.location.pathname).toBe("/entrar");
@@ -461,7 +461,7 @@ describe("AppProviders", () => {
     await user.type(search, "s");
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(
       screen.queryByText("Empresa mantida durante a busca"),
@@ -534,7 +534,7 @@ describe("AppProviders", () => {
 
       await client.invalidateQueries({ queryKey: ["customer-lookup"] });
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: "Entrar" }),
       ).toBeVisible();
       expect(
         screen.queryByText("Empresa carregada antes do 401"),
@@ -601,7 +601,7 @@ describe("AppProviders", () => {
         await screen.findByRole("heading", { name: "Obras Pitanga Ltda" }),
       ).toBeVisible();
       await user.click(await openAccount());
-      await screen.findByRole("heading", { name: "Entrar no portal" });
+      await screen.findByRole("heading", { name: "Entrar" });
       observer.observe(document.body, {
         subtree: true,
         childList: true,
@@ -663,7 +663,7 @@ describe("AppProviders", () => {
     const client = mountedClients[0];
     await client.invalidateQueries({ queryKey: ["customer-lookup"] });
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(document.body).not.toHaveTextContent("Obras Pitanga Ltda");
     expect(document.body).not.toHaveTextContent("26.000,00");
@@ -704,7 +704,7 @@ describe("AppProviders", () => {
       await waitFor(() => expect(started).toHaveLength(2));
       response.release();
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: "Entrar" }),
       ).toBeVisible();
       await new Promise((resolve) => setTimeout(resolve, 500));
       expect(readSessionToken()).toBeNull();
@@ -768,7 +768,7 @@ describe("AppProviders", () => {
     render(<AppProviders />);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(readSessionToken()).toBeNull();
     expect(router.state.location.pathname).toBe("/entrar");
@@ -795,7 +795,7 @@ describe("AppProviders", () => {
       await screen.findByRole("heading", { name: "Painel" });
       await userEvent.click(await openAccount());
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: "Entrar" }),
       ).toBeInTheDocument();
       await waitFor(() => expect(announcements).toHaveLength(1));
       expect(announcements).toEqual([
@@ -836,7 +836,7 @@ describe("AppProviders", () => {
       await waitFor(() => expect(requests).toBe(2), { timeout: 3_000 });
       expect(readSessionToken()).toBe("stale-token");
       expect(
-        screen.getByRole("heading", { name: "Entrar no portal" }),
+        screen.getByRole("heading", { name: "Entrar" }),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Tentar de novo" }),
@@ -868,7 +868,7 @@ describe("AppProviders", () => {
           screen.queryByRole("navigation", { name: "Menu principal" }),
         ).not.toBeInTheDocument();
         expect(
-          screen.queryByRole("heading", { name: "Entrar no portal" }),
+          screen.queryByRole("heading", { name: "Entrar" }),
         ).not.toBeInTheDocument();
       } finally {
         response.release();
@@ -1088,7 +1088,7 @@ describe("AppProviders when the browser blocks site data", () => {
       render(<AppProviders />);
 
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: "Entrar" }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/entrar");
       expect(currentUserRequests).toBe(0);

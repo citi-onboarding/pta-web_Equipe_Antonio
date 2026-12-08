@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode, Ref } from "react";
 
-import { Logo } from "@/shared/ui/logo";
+import { CitiLogo } from "@/shared/ui/citi-logo";
 
 import { signInFormSchema } from "../types/session";
 
@@ -60,10 +60,10 @@ function SignInField({
   const errorId = `${id}-error`;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <label
         htmlFor={id}
-        className="font-display text-ink-muted text-sm font-semibold"
+        className="font-display text-ink-muted text-caption leading-4 font-semibold"
       >
         {label}
       </label>
@@ -145,18 +145,11 @@ export function SignInForm({
       aria-labelledby={headingId}
       noValidate
       onSubmit={handleSubmit}
-      className="border-line bg-surface text-ink mx-auto flex w-full max-w-md flex-col gap-4 rounded-lg border p-6 sm:p-8"
+      className="sign-in-card"
     >
-      <Logo className="mx-auto mb-2 h-auto w-full max-w-2xs" />
-      <div className="border-line grid gap-2 border-b pb-4">
-        <h1
-          id={headingId}
-          className="font-display text-3xl font-extrabold sm:text-4xl"
-        >
-          Entrar no portal
-        </h1>
-        <p className="text-ink-muted">Use o e-mail e a senha da DistriLux.</p>
-      </div>
+      <h2 id={headingId} className="sign-in-card-title">
+        Entrar
+      </h2>
 
       {message ? (
         <p
@@ -217,7 +210,7 @@ export function SignInForm({
         type="submit"
         aria-disabled={pending || undefined}
         aria-busy={pending || undefined}
-        className="ui-interactive border-azul bg-azul font-display text-on-azul hover:bg-azul-hover mt-2 flex h-12 items-center justify-center gap-2 rounded-md border px-4 font-bold"
+        className="ui-interactive border-azul bg-azul font-display text-on-azul hover:bg-azul-hover mt-1 flex h-12 items-center justify-center gap-2 rounded-md border px-4 font-bold"
       >
         {pending ? (
           <>
@@ -228,6 +221,10 @@ export function SignInForm({
           "Entrar"
         )}
       </button>
+
+      <p className="border-line text-ink-muted mt-1 flex items-center justify-center gap-2 border-t pt-3 text-sm">
+        Portal feito com o <CitiLogo className="text-ink h-4 w-auto" />
+      </p>
     </form>
   );
 }

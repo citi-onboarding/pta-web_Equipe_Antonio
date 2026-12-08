@@ -436,7 +436,7 @@ describe("application router", () => {
       name: "Obras Pitanga Ltda",
     });
     await user.click(await openAccount());
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
 
     // User B signs in in the same tab and goes back.
     await user.type(screen.getByLabelText("E-mail"), userB.email);
@@ -564,7 +564,7 @@ describe("application router", () => {
     const router = renderVisitor("/clientes/EX-C-9001");
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
   });
@@ -1072,7 +1072,7 @@ describe("application router", () => {
     await userEvent.click(await openAccount());
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(logouts).toEqual([`Bearer ${tokenFor(user)}`]);
@@ -1282,7 +1282,7 @@ describe("application router", () => {
     await userEvent.click(month);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(

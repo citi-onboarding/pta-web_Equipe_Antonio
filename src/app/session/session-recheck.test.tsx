@@ -189,7 +189,7 @@ describe("background session re-check", () => {
     recheck.release();
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(readSessionToken()).toBeNull();

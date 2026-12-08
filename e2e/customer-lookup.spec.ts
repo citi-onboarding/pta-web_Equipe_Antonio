@@ -134,9 +134,7 @@ test("the next user's back button never shows the previous user's search", async
     page.getByRole("heading", { level: 1, name: "Obras Pitanga Ltda" }),
   ).toBeVisible();
   await (await openAccount(page)).click();
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 
   await page.getByLabel("E-mail").fill(authUsers.MANAGER.email);
   await page.getByLabel("Senha", { exact: true }).fill(authPassword);

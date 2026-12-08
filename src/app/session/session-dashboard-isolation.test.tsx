@@ -201,7 +201,7 @@ describe("sales dashboard figures and the session", () => {
     expect(await screen.findAllByText("R$ 184.500,00")).not.toHaveLength(0);
 
     await userEvent.click(await openAccount());
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
     await userEvent.type(
       screen.getByLabelText("E-mail"),
       "finance@example.test",

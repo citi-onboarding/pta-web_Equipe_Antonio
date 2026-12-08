@@ -3,12 +3,15 @@ import logoPaths from "@/shared/assets/brand/logo-paths.json";
 type LogoProps = {
   variant?: "full" | "no-tagline" | "symbol";
   decorative?: boolean;
+  /** The light around "LUX". Only for the large logo on a dark page. */
+  halo?: boolean;
   className?: string;
 };
 
 export function Logo({
   variant = "full",
   decorative = false,
+  halo = false,
   className,
 }: LogoProps) {
   const { parts, viewBox, viewBoxSemTagline, viewBoxSimbolo } =
@@ -47,7 +50,10 @@ export function Logo({
           transform={variant === "no-tagline" ? "translate(0 9.6)" : undefined}
         >
           <path className="fill-ink" d={parts.distri.d} />
-          <path className="fill-azul" d={parts.lux.d} />
+          <path
+            className={`fill-azul ${halo ? "logo-halo" : ""}`}
+            d={parts.lux.d}
+          />
         </g>
       )}
       {variant === "full" && (

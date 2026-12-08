@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { installAuthApi, openAccount, startSignedIn } from "./auth-session";
 
@@ -94,7 +94,11 @@ const roleRoutes = [
 ] as const;
 
 const specialVisualRoutes = [
-  { path: "/entrar", role: "SELLER", heading: "Entrar no portal" },
+  {
+    path: "/entrar",
+    role: "SELLER",
+    heading: "Pedidos, crédito e carteira no mesmo lugar.",
+  },
   { path: "/qualquer-coisa", role: "SELLER", heading: "Página não encontrada" },
   {
     path: "/painel",
@@ -169,9 +173,7 @@ test("every protected route redirects a signed-out visitor", async ({
   for (const path of ["/", ...protectedRoutes.keys()]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(
-      page.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   }
 });
 
@@ -305,20 +307,84 @@ for (const { path, role, heading } of specialVisualRoutes) {
   }
 }
 
-for (const width of [390, 1280] as const) {
-  test(`centers the sign-in card at ${width} px`, async ({ page }) => {
-    await installAuthApi(page);
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/entrar");
+async function signInBoxes(page: Page, width: number, height: number) {
+  await installAuthApi(page);
+  await page.setViewportSize({ width, height });
+  await page.goto("/entrar");
+  const boxOf = async (name: string, locator: Locator) => {
+    const box = await locator.boundingBox();
+    expect(box, name).not.toBeNull();
+    const { x, y, width: boxWidth, height: boxHeight } = box!;
+    return { left: x, top: y, right: x + boxWidth, bottom: y + boxHeight };
+  };
+  const main = page.getByRole("main");
+  return {
+    logo: await boxOf(
+      "logo",
+      main.getByRole("img", { name: "DistriLux", exact: true }),
+    ),
+    headline: await boxOf("headline", main.getByRole("heading", { level: 1 })),
+    card: await boxOf("card", main.getByRole("form", { name: "Entrar" })),
+    scene: await boxOf("scene", main.locator("[data-paused]")),
+    truck: await boxOf("truck", main.locator("[data-layer='truck']")),
+    pause: await boxOf(
+      "pause",
+      main.getByRole("button", { name: "Pausar animação" }),
+    ),
+    page: await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+    })),
+  };
+}
 
-    const card = await page
-      .getByRole("form", { name: "Entrar no portal" })
-      .boundingBox();
-    expect(card).not.toBeNull();
-    const { x, y, width: cardWidth, height } = card!;
-    expect(Math.abs(x - (width - x - cardWidth))).toBeLessThanOrEqual(1);
-    expect(Math.abs(y - (900 - y - height))).toBeLessThanOrEqual(1);
-    expect(y).toBeGreaterThan(0);
+for (const width of [390, 768] as const) {
+  test(`stacks the sign-in form over the scene at ${width} px`, async ({
+    page,
+  }) => {
+    const { logo, card, headline, scene, pause, ...boxes } = await signInBoxes(
+      page,
+      width,
+      900,
+    );
+
+    expect(boxes.page.width).toBe(width);
+    expect(Math.abs(card.left - (width - card.right))).toBeLessThanOrEqual(1);
+    expect(logo.bottom).toBeLessThanOrEqual(card.top);
+    expect(card.bottom).toBeLessThanOrEqual(headline.top);
+    expect(headline.bottom).toBeLessThanOrEqual(scene.top);
+    expect(scene.left).toBe(0);
+    expect(scene.right).toBe(width);
+    expect(Math.abs(scene.bottom - boxes.page.height)).toBeLessThanOrEqual(1);
+    expect(pause.bottom).toBeLessThanOrEqual(scene.bottom);
+  });
+}
+
+for (const { width, height } of [
+  { width: 1024, height: 768 },
+  { width: 1280, height: 600 },
+  { width: 1707, height: 726 },
+] as const) {
+  test(`puts the sign-in card beside the headline at ${width} px`, async ({
+    page,
+  }) => {
+    const { logo, card, headline, scene, truck, pause, ...boxes } =
+      await signInBoxes(page, width, height);
+
+    expect(boxes.page.width).toBe(width);
+    expect(Math.abs(card.top - (height - card.bottom))).toBeLessThanOrEqual(1);
+    expect(card.top).toBeGreaterThan(0);
+    expect(Math.abs(card.right - card.left - 470)).toBeLessThanOrEqual(1);
+    expect(headline.right).toBeLessThanOrEqual(card.left);
+    expect(logo.left).toBe(headline.left);
+    expect(logo.bottom).toBeLessThanOrEqual(headline.top);
+    // The scene takes the bottom of the window, behind the card, and leaves
+    // the headline clear of the truck.
+    expect(scene.left).toBe(0);
+    expect(scene.right).toBe(width);
+    expect(Math.abs(scene.bottom - height)).toBeLessThanOrEqual(1);
+    expect(headline.bottom).toBeLessThan(truck.top);
+    expect(pause.top).toBeGreaterThanOrEqual(card.bottom);
   });
 }
 

@@ -153,7 +153,7 @@ describe("session cache replacement", () => {
       }
 
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: "Entrar" }),
       ).toBeInTheDocument();
       expect(readSessionToken()).toBeNull();
       expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
@@ -179,7 +179,7 @@ describe("session cache replacement", () => {
     writeSessionToken("old-token");
     const router = renderSessionApp(queryClient, "/entrar");
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     await waitFor(() => expect(readSessionToken()).toBeNull());
     const requestsBeforeLogin = currentUserRequests;

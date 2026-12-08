@@ -76,6 +76,7 @@ const drawings = {
     </>
   ),
   moon: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />,
+  pause: <path d="M8 5v14M16 5v14" />,
   pencil: (
     <>
       <path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8 18.5Z" />
@@ -96,6 +97,7 @@ const drawings = {
       <path d="M19 8v6M16 11h6" />
     </>
   ),
+  play: <path d="M7 4.5v15l12-7.5Z" />,
   pulse: <path d="M2 12h4l3-8 5 16 3-8h5" />,
   send: (
     <>

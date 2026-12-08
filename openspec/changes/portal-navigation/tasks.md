@@ -12,7 +12,7 @@
 - [x] 2.4 Write failing tests for the theme choice: choice, persistence, invalid value, blocked storage, and the browser check with a light system and dark chosen, before and after a reload.
 - [x] 2.5 Write failing tests for the shell: collapsed by default, opened and remembered, order per role, account with `Sair`, sticky header, drawer, ERP text and its turn at midnight in Recife.
 - [x] 2.6 Write failing tests for the shared pieces: page heading, card, status icons, table, filter panel, sample notice, return link and section heading.
-- [ ] 2.7 Write failing tests for the sign-in page and its scene.
+- [x] 2.7 Write failing tests for the sign-in page and its scene.
 - [ ] 2.8 Write failing tests for each screen before changing it.
 - [ ] 2.9 Write a failing browser test for the entry effect restarting on a route change.
 
@@ -25,7 +25,7 @@
 - [x] 3.5 Add the tokens, the background and the theme choice.
 - [x] 3.6 Rebuild the shell: header, ERP status, collapsible menu, order per role, account and drawer.
 - [x] 3.7 Build the shared pieces and adapt their current users.
-- [ ] 3.8 Rebuild the sign-in page with its scene.
+- [x] 3.8 Rebuild the sign-in page with its scene.
 - [ ] 3.9 Rebuild the screens, one by one: orders, customers, customer record, triage, contracts, seller's overdue customers, finance queue, history load, synchronization, users, and the screens without a board.
 - [ ] 3.10 Replace the entry edge with a short fade and animate the menu, the row hover and the bars.
 

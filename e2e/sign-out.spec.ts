@@ -62,9 +62,7 @@ for (const logoutStatus of [204, 503]) {
     await (await openAccount(page)).click();
 
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(
-      page.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
     expect(logouts).toEqual([`Bearer ${tokenFor("SELLER")}`]);
     expect(await storedToken(page)).toBeNull();
     await expect(page.getByText(authUsers.SELLER.email)).toHaveCount(0);
@@ -72,9 +70,7 @@ for (const logoutStatus of [204, 503]) {
     await page.goBack();
 
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(
-      page.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 1, name: "Clientes" }),
     ).toHaveCount(0);
@@ -97,9 +93,7 @@ test("signs out while the browser is offline", async ({ context, page }) => {
   await (await openAccount(page)).click();
 
   await expect(page).toHaveURL(/\/entrar$/);
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   expect(await storedToken(page)).toBeNull();
   await expect(page.getByText(authUsers.SELLER.email)).toHaveCount(0);
 });
@@ -123,9 +117,7 @@ test("signs out from the unavailable session screen while the API is down", asyn
   await page.getByRole("button", { name: "Sair" }).click();
 
   await expect(page).toHaveURL(/\/entrar$/);
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   expect(logouts).toEqual([`Bearer ${tokenFor("MANAGER")}`]);
   expect(await storedToken(page)).toBeNull();
 });
@@ -144,9 +136,7 @@ for (const role of Object.keys(authUsers) as AuthRole[]) {
     await signOut.click();
 
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(
-      page.getByRole("heading", { name: "Entrar no portal" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
     expect(await storedToken(page)).toBeNull();
   });
 }
@@ -209,7 +199,7 @@ test("Sair in one tab ends the other tabs of the same user and keeps another use
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(duplicate).toHaveURL(/\/entrar$/);
   await expect(
-    duplicate.getByRole("heading", { name: "Entrar no portal" }),
+    duplicate.getByRole("heading", { name: "Entrar" }),
   ).toBeVisible();
   await expect(duplicate.getByText(authUsers.MANAGER.email)).toHaveCount(0);
   expect(await storedToken(duplicate)).toBeNull();

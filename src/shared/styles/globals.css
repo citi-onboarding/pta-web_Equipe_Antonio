@@ -52,6 +52,8 @@
   --marca-azul: #0a4fd6;
   --marca-tinta: #0b1220;
   --marca-prata: #6b7583;
+  /* The red lights of the sign-in scene. Not a status. */
+  --sinal: #f2545f;
   --dur-ui: 200ms;
   --portal-header: 60px;
 }
@@ -191,6 +193,12 @@
   --color-marca-prata: var(--marca-prata);
   --color-palco: var(--palco);
   --color-citi: var(--citi);
+  --color-sinal: var(--sinal);
+  --color-cena-predio: var(--cena-predio);
+  --color-cena-lado: var(--cena-lado);
+  --color-cena-telhado: var(--cena-telhado);
+  --color-cena-metal: var(--cena-metal);
+  --color-cena-janela: var(--cena-janela);
   --color-background: var(--surface);
   --color-foreground: var(--ink);
   --font-display: "Saira", "Arial Narrow", system-ui, sans-serif;
@@ -315,6 +323,317 @@ body {
     .portal-sidebar[data-open="true"] .portal-sidebar-toggle {
       inset-inline-start: calc(100% - 16px);
     }
+  }
+
+  /* The sign-in page: one column on narrow screens; on the others, the brand
+     on the left, the card on the right and the scene behind both. */
+  .sign-in-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template:
+      "logo" auto
+      "card" auto
+      "headline" auto
+      "scene" 1fr
+      / minmax(0, 1fr);
+    gap: 20px;
+    justify-items: center;
+    min-block-size: 100dvh;
+    padding: 24px 16px 0;
+    background-image:
+      radial-gradient(
+        circle,
+        color-mix(in srgb, var(--ink) 7%, transparent) 1px,
+        transparent 1.5px
+      ),
+      radial-gradient(
+        64% 60% at 89% 0,
+        color-mix(in srgb, var(--azul) 38%, transparent),
+        transparent
+      );
+    background-size:
+      48px 48px,
+      auto;
+  }
+
+  .sign-in-logo {
+    position: relative;
+    z-index: 1;
+    grid-area: logo;
+    inline-size: 190px;
+  }
+
+  .sign-in-logo::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -110% -18%;
+    background-image: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--azul) 36%, transparent),
+      transparent
+    );
+  }
+
+  .sign-in-logo svg {
+    overflow: visible;
+  }
+
+  .logo-halo {
+    filter: drop-shadow(
+      0 0 6px color-mix(in srgb, var(--azul) 70%, transparent)
+    );
+  }
+
+  /* Over the shadow of the card. */
+  .sign-in-headline {
+    z-index: 2;
+    grid-area: headline;
+    inline-size: 100%;
+    max-inline-size: 470px;
+  }
+
+  .sign-in-headline h1 {
+    font-size: 1.75rem;
+    line-height: 1.08;
+  }
+
+  .sign-in-headline p {
+    margin-block-start: 8px;
+  }
+
+  .sign-in-card {
+    z-index: 1;
+    grid-area: card;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    inline-size: 100%;
+    max-inline-size: 470px;
+    padding: 28px 24px 24px;
+    border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    border-radius: 24px;
+    /* Almost opaque, so that the lights moving behind never reach the text. */
+    background: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface) 76%, var(--azul-bg)) 97%,
+      transparent
+    );
+    box-shadow: 0 24px 72px rgb(0 0 0 / 0.55);
+  }
+
+  .sign-in-card-title {
+    margin-block-end: 6px;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 36px;
+    text-align: center;
+  }
+
+  .sign-in-scene {
+    position: relative;
+    grid-area: scene;
+    place-self: end stretch;
+    margin-inline: -16px;
+    block-size: clamp(170px, 34vw, 280px);
+  }
+
+  .sign-in-pause {
+    position: absolute;
+    inset: auto 12px 10px auto;
+  }
+
+  @media (width >= 64rem) {
+    .sign-in-page {
+      grid-template:
+        "logo card" auto
+        "headline card" auto
+        ". card" 1fr
+        / minmax(0, 1fr) 470px;
+      gap: 0 32px;
+      justify-items: start;
+      padding: 0 6.4vw 0 4.2vw;
+    }
+
+    .sign-in-logo {
+      inline-size: 300px;
+      margin-block-start: 72px;
+    }
+
+    .sign-in-headline {
+      margin-block-start: 23px;
+      max-inline-size: none;
+    }
+
+    .sign-in-headline h1 {
+      max-inline-size: 14.5em;
+      font-size: clamp(2rem, 2.58vw, 2.75rem);
+      line-height: 1.07;
+    }
+
+    .sign-in-headline p {
+      margin-block-start: 9px;
+      font-size: 1.125rem;
+    }
+
+    .sign-in-card {
+      align-self: center;
+      margin-block: 72px;
+      padding: 32px 36px 26px;
+    }
+
+    .sign-in-scene {
+      position: absolute;
+      inset: auto 0 0;
+      margin-inline: 0;
+      block-size: min(27.5vw, 65dvh);
+    }
+
+    .sign-in-pause {
+      inset: auto 24px 20px auto;
+    }
+  }
+
+  /* The drawing. Every measure is a share of its height, so that the pieces
+     stay together at any size. Only transform and opacity move. */
+  .scene {
+    --cena-predio: color-mix(in srgb, var(--cidade-perto) 88%, var(--azul));
+    --cena-lado: color-mix(in srgb, var(--cidade-longe) 80%, var(--palco));
+    --cena-predio-meio: color-mix(
+      in srgb,
+      var(--cena-predio) 62%,
+      var(--estrada)
+    );
+    --cena-predio-base: color-mix(
+      in srgb,
+      var(--cena-predio) 22%,
+      var(--estrada)
+    );
+    --cena-metal: color-mix(in srgb, var(--line-forte) 70%, var(--azul-bg));
+    --cena-telhado: color-mix(
+      in srgb,
+      var(--cena-metal) 28%,
+      var(--cena-predio)
+    );
+    --cena-janela: color-mix(in srgb, var(--warn) 72%, var(--farol));
+    --cena-longe: color-mix(in srgb, var(--cidade-longe) 75%, var(--palco));
+    --cena-nevoa: color-mix(in srgb, var(--cidade-longe) 85%, var(--azul));
+    --cena-cabine: color-mix(in srgb, var(--cabine) 45%, var(--marca-azul));
+    --cena-cabine-sombra: color-mix(
+      in srgb,
+      var(--marca-azul) 58%,
+      var(--marca-tinta)
+    );
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .scene-layer,
+  .scene-ground {
+    position: absolute;
+    inset: 0 auto auto 0;
+    block-size: 100%;
+    max-inline-size: none;
+  }
+
+  .scene-layer {
+    inline-size: auto;
+  }
+
+  .scene-ground {
+    inline-size: 100%;
+  }
+
+  .scene-skyline {
+    --scene-step: calc(-100% / 3);
+    --scene-time: 140s;
+  }
+
+  .scene-city {
+    --scene-step: calc(-100% / 3);
+    --scene-time: 64s;
+  }
+
+  .scene-roadside {
+    --scene-step: calc(-100% / 7);
+    --scene-time: 4.4s;
+  }
+
+  .scene-lanes {
+    --scene-step: calc(-100% / 20);
+    --scene-time: 0.9s;
+  }
+
+  .scene-truck {
+    position: absolute;
+    inset: 59.49% auto auto 22.1%;
+    block-size: 33.57%;
+    aspect-ratio: 2430 / 435;
+  }
+
+  .scene-truck-part {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+    inline-size: 100%;
+  }
+
+  .scene-wheel {
+    position: absolute;
+    inset-block-start: 68.97%;
+    inline-size: 4.362%;
+    aspect-ratio: 1;
+  }
+
+  .scene-wheel-rear {
+    inset-inline-start: 4.486%;
+  }
+
+  .scene-wheel-middle {
+    inset-inline-start: 10.247%;
+  }
+
+  .scene-wheel-front {
+    inset-inline-start: 40.905%;
+  }
+
+  .scene-wind {
+    position: absolute;
+    block-size: 1.5px;
+    background-image: linear-gradient(to right, transparent, var(--energia));
+    opacity: 0.8;
+  }
+
+  .scene-wind-top {
+    inset: 29.9% auto auto -8.2%;
+    inline-size: 7.5%;
+  }
+
+  .scene-wind-middle {
+    inset: 49.4% auto auto -11.7%;
+    inline-size: 11.4%;
+    animation-delay: -0.5s;
+  }
+
+  .scene-wind-bottom {
+    inset: 66.2% auto auto -18.7%;
+    inline-size: 18.7%;
+    animation-delay: -1s;
+  }
+
+  .scene-pulse {
+    position: absolute;
+    inset: 75.8% auto auto 48.2%;
+    block-size: 3.47%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--energia);
+    box-shadow: 0 0 14px 2px var(--energia-halo);
   }
 
   .ui-live-dot {
@@ -445,6 +764,34 @@ body {
     .ui-loading-status::before {
       animation: portal-loading calc(var(--dur-ui) * 4) linear infinite;
     }
+
+    .scene-layer {
+      animation: scene-drive var(--scene-time) linear infinite;
+      will-change: transform;
+    }
+
+    .scene-wheel {
+      animation: scene-turn 0.8s linear infinite;
+      will-change: transform;
+    }
+
+    .scene-truck-body {
+      animation: scene-sway 0.7s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    .scene-wind {
+      animation: scene-wind 1.5s ease-in-out infinite;
+    }
+
+    .scene-pulse {
+      animation: scene-pulse 6s linear infinite;
+      will-change: transform, opacity;
+    }
+
+    .scene[data-paused="true"] * {
+      animation-play-state: paused;
+    }
   }
 }
 
@@ -462,5 +809,57 @@ body {
 @keyframes portal-loading {
   to {
     transform: rotate(1turn);
+  }
+}
+
+/* The sign-in scene. */
+@keyframes scene-drive {
+  to {
+    transform: translateX(var(--scene-step));
+  }
+}
+
+@keyframes scene-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes scene-sway {
+  to {
+    transform: translateY(-0.6%);
+  }
+}
+
+@keyframes scene-wind {
+  from {
+    opacity: 0;
+    transform: translateX(22%);
+  }
+
+  40% {
+    opacity: 0.8;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+}
+
+@keyframes scene-pulse {
+  from {
+    opacity: 0;
+    transform: translateX(-50vw);
+  }
+
+  15%,
+  85% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(50vw);
   }
 }

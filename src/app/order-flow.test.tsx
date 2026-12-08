@@ -660,7 +660,7 @@ describe("order flow", () => {
     );
     renderPortal(null, `/pedidos/${id}`);
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(reads).toBe(0);
   });

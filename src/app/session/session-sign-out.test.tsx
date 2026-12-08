@@ -176,7 +176,7 @@ async function expectSignedOut(
   router: ReturnType<typeof createMemoryRouter>,
 ) {
   expect(
-    await screen.findByRole("heading", { name: "Entrar no portal" }),
+    await screen.findByRole("heading", { name: "Entrar" }),
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/entrar");
   expect(readSessionToken()).toBeNull();
@@ -326,7 +326,7 @@ describe("portal sign-out", () => {
     expect(
       await screen.findByRole(
         "heading",
-        { name: "Entrar no portal" },
+        { name: "Entrar" },
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument();
@@ -457,11 +457,11 @@ describe("portal sign-out", () => {
     await screen.findByRole("heading", { level: 1, name: "Clientes" });
 
     await userEvent.click(await openAccount());
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
     await act(() => router.navigate(-1));
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(
@@ -483,7 +483,7 @@ describe("portal sign-out", () => {
     const { queryClient } = renderSignedInManager();
     await screen.findByRole("heading", { level: 1, name: "Painel" });
     await userEvent.click(await openAccount());
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
 
     await userEvent.type(screen.getByLabelText("E-mail"), seller.email);
     await userEvent.type(screen.getByLabelText("Senha"), "senha-do-teste-1");
