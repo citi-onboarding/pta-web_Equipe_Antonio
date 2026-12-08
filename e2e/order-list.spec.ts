@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import {
   expect,
   test,
@@ -7,6 +6,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
 
 async function tabTo(page: Page, target: Locator) {

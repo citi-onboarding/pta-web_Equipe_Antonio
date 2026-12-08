@@ -57,7 +57,7 @@ export function Drawer({
             event.currentTarget.close();
           }
         }}
-        className="bg-surface text-ink border-line fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r p-0 backdrop:bg-black/50"
+        className="ui-drawer bg-surface text-ink border-line fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r p-0 backdrop:bg-black/50"
       >
         <div className="flex h-full flex-col overflow-y-auto">
           <div className="border-line relative z-10 mb-4 flex items-center justify-between gap-4 border-b p-4">

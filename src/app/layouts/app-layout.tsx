@@ -32,17 +32,13 @@ export function AppLayout({
     previousPath.current = pathname;
 
     // Replay the visual entry without remounting the route or moving focus.
-    const entry = main.current
-      ?.getAnimations?.()
-      .find(
-        (animation) =>
-          "animationName" in animation &&
-          animation.animationName === "portal-enter",
-      );
-    if (entry) {
-      entry.currentTime = 0;
-      entry.play();
-    }
+    // The finished fade keeps no fill, so it is started again: taking its
+    // name away for one style read ends it, and giving it back starts it.
+    const element = main.current;
+    if (!element) return;
+    element.style.animationName = "none";
+    element.getBoundingClientRect();
+    element.style.animationName = "";
   }, [pathname]);
 
   const account = { user, onSignOut, signingOut };

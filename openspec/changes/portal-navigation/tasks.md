@@ -27,7 +27,7 @@
 - [x] 3.7 Build the shared pieces and adapt their current users.
 - [x] 3.8 Rebuild the sign-in page with its scene.
 - [x] 3.9 Rebuild the screens, one by one: orders, customers, customer record, triage, contracts, seller's overdue customers, finance queue, history load, synchronization, users, and the screens without a board.
-- [ ] 3.10 Replace the entry edge with a short fade and animate the menu, the row hover and the bars.
+- [x] 3.10 Replace the entry edge with a short fade and animate the menu, the row hover and the bars.
 
 ## 4. Refactor
 

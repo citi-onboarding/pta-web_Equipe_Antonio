@@ -33,7 +33,7 @@ export function PortalSidebar(account: AccountControlProps) {
       <div
         id={contentId}
         hidden={!open}
-        className="border-line bg-surface relative h-full border-r"
+        className="portal-sidebar-panel border-line bg-surface relative h-full border-r"
       >
         <div className="flex h-full flex-col overflow-x-hidden overflow-y-auto">
           <p className="portal-menu-title font-display text-ink-muted text-caption relative px-6 pt-6 pb-2 font-semibold uppercase">

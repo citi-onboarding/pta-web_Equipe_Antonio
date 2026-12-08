@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { authPassword, authUsers, installAuthApi } from "./auth-session";
 
 const previewApi = "http://localhost:3001";

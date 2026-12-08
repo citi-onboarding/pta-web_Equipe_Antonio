@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { installAuthApi, openAccount, startSignedIn } from "./auth-session";
 
 const visualRoutes = [

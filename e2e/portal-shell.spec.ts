@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { openAccount, startSignedIn } from "./auth-session";
 
 const lightPage = "rgb(255, 255, 255)";
