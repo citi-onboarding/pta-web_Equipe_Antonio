@@ -26,7 +26,7 @@ In the menu, `Clientes em atraso` SHALL show, for a seller, how many customers o
 
 ### Requirement: Error reports carry no response content
 
-When the portal reports an unexpected error to the browser console, the report SHALL contain only the error's name, a fixed message for API errors, the HTTP status when there is one, a short problem code taken from the response when it is a plain identifier, and the context given by the portal. It MUST NOT contain the response body, a message provided by the API, the request address, headers, or the session token.
+When the portal reports an unexpected error to the browser console, the report SHALL contain only the error's name, a fixed message for API, route and validation errors (the message of an error the portal raises itself is kept), the HTTP status when there is one, a short problem code taken from the response when it is a plain identifier, and the context given by the portal. It MUST NOT contain the response body, a message provided by the API, the request address, headers, or the session token.
 
 #### Scenario: A route fails with an API error
 
@@ -37,3 +37,8 @@ When the portal reports an unexpected error to the browser console, the report S
 
 - **WHEN** a route fails with a value that is not an error object
 - **THEN** the report says only that a non-error value was thrown, without the value.
+
+#### Scenario: A validation error
+
+- **WHEN** a value fails validation and the error's message quotes it
+- **THEN** the report has the name `ZodError` and a fixed message, without the value.
