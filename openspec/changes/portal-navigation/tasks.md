@@ -108,7 +108,7 @@ The focused browser run included the production typecheck and build. Vite report
 
 The loading view reuses the stationary indicator style. The browser matrix derives its list of protected addresses from the same approved-board cases.
 
-Technical review: pass after recheck. Surface and control effects animate a decorative edge, keep hit targets and scroll geometry stable, and leave pressed feedback visible with reduced motion. The empty finance outcome region is hidden until it contains a notice. The operational review of the PR is separate.
+Technical review of the first pass: pass after recheck. Surface and control effects animated a decorative edge, kept hit targets and scroll geometry stable, and left pressed feedback visible with reduced motion. The empty finance outcome region is hidden until it contains a notice. The operational review of the PR is separate. This is historical: task 3.10 of the second pass replaced the decorative edge with a short fade.
 
     pnpm format:check
     All matched files use Prettier code style!
