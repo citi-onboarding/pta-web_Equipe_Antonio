@@ -52,6 +52,7 @@ import type { CivilDate } from "@/shared/lib/civil-date";
 import { formatCents } from "@/shared/lib/currency";
 import { useRecifeDate, useRecifeGreeting } from "@/shared/lib/use-recife-date";
 import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon";
 import { Card } from "@/shared/ui/card";
 import { Modal } from "@/shared/ui/modal";
 import { PageHeading } from "@/shared/ui/page-heading";
@@ -59,6 +60,16 @@ import { SectionHeading } from "@/shared/ui/section-heading";
 import { StatusChip } from "@/shared/ui/status-chip";
 import type { StatusTone } from "@/shared/ui/status-chip";
 
+import { openMattersSubtitle } from "../dashboard/agenda";
+import {
+  AgendaCardContent,
+  AgendaWindowContent,
+} from "../dashboard/agenda-panel";
+import type { MatterWithSeller } from "../dashboard/agenda-panel";
+import { TalkToSeller, WeeklySummary } from "../dashboard/message-windows";
+import { useDashboardAgenda } from "../dashboard/use-dashboard-agenda";
+import { weeklySummaryText } from "../dashboard/weekly-summary";
+import type { PortalRole } from "../navigation";
 import { useSalesDashboardSource } from "../sales-dashboard-source";
 
 const bandLabels: Record<BandPosition, { label: string; tone: StatusTone }> = {
@@ -67,7 +78,7 @@ const bandLabels: Record<BandPosition, { label: string; tone: StatusTone }> = {
   above: { label: "Acima do normal", tone: "ok" },
 };
 
-type WindowName = "analysis" | "overdue";
+type WindowName = "analysis" | "overdue" | "agenda" | "summary";
 
 /** The selected week's answer, with a week without data told apart. */
 function WeekResult({
@@ -256,7 +267,7 @@ function MonthlySection({
   );
 }
 
-export function DashboardPage() {
+export function DashboardPage({ role }: { role: PortalRole }) {
   const source = useSalesDashboardSource();
   const today = useRecifeDate();
   const greeting = useRecifeGreeting();
@@ -265,6 +276,8 @@ export function DashboardPage() {
   const [chosenWeek, setChosenWeek] = useState<CivilDate>();
   const [openWindow, setOpenWindow] = useState<WindowName>();
   const analysisCard = useRef<HTMLElement>(null);
+  const agendaCard = useRef<HTMLElement>(null);
+  const [talkTo, setTalkTo] = useState<MatterWithSeller>();
   const overdueCard = useRef<HTMLElement>(null);
   const overdueIndicator = useRef<HTMLElement>(null);
   // The overdue window grows from the control's card that opened it.
@@ -293,6 +306,21 @@ export function DashboardPage() {
   const band = chart.status === "ready" ? chart.band : undefined;
   const revenue = selected.isError ? undefined : selected.data;
   const overdueList = overdue.isError ? undefined : overdue.data;
+  const agenda = useDashboardAgenda(role, source, overdue);
+  const openMatters =
+    agenda.status === "ready"
+      ? agenda.matters.filter(
+          (matter) => !agenda.handled.has(matter.customerCode),
+        ).length
+      : 0;
+  const selectedRevenue =
+    revenue && selectedWeek
+      ? {
+          start: selectedWeek,
+          revenue,
+          band: band ? bandPosition(band, revenue.totalCents) : undefined,
+        }
+      : undefined;
 
   function moveWindow(by: number) {
     setOffset((current) => Math.max(0, current + by));
@@ -306,7 +334,19 @@ export function DashboardPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeading eyebrow={formatCivilLongDate(today)} title={greeting} />
+      <PageHeading
+        eyebrow={formatCivilLongDate(today)}
+        title={greeting}
+        subtitle={openMattersSubtitle(openMatters)}
+        action={
+          selectedRevenue ? (
+            <Button onClick={() => setOpenWindow("summary")}>
+              <Icon name="copy" />
+              Resumo da semana
+            </Button>
+          ) : undefined
+        }
+      />
       {source.kind === "example" ? <SampleDataNotice /> : null}
       <WeeklyChart
         chart={chart}
@@ -335,7 +375,13 @@ export function DashboardPage() {
         className="flex flex-col gap-4"
       >
         <SectionHeading id={detailsHeadingId} title="Detalhes da semana" />
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Card title="Pautas da semana" headingLevel={3} ref={agendaCard}>
+            <AgendaCardContent
+              agenda={agenda}
+              onSeeAll={() => setOpenWindow("agenda")}
+            />
+          </Card>
           <Card title="Análise de vendas" headingLevel={3} ref={analysisCard}>
             <WeekResult query={selected}>
               {(weekRevenue) =>
@@ -377,6 +423,42 @@ export function DashboardPage() {
         ) : (
           <WeekResult query={selected}>{() => null}</WeekResult>
         )}
+      </Modal>
+      <Modal
+        title="Pautas da semana"
+        open={openWindow === "agenda"}
+        origin={agendaCard}
+        onClose={() => setOpenWindow(undefined)}
+      >
+        <AgendaWindowContent agenda={agenda} onTalk={setTalkTo} />
+      </Modal>
+      <Modal
+        title={talkTo ? `Mensagem para ${talkTo.seller}` : "Mensagem"}
+        open={talkTo !== undefined}
+        onClose={() => setTalkTo(undefined)}
+      >
+        {talkTo ? (
+          <TalkToSeller
+            key={talkTo.customerCode}
+            matter={talkTo}
+            onCancel={() => setTalkTo(undefined)}
+          />
+        ) : null}
+      </Modal>
+      <Modal
+        title="Resumo da semana"
+        open={openWindow === "summary"}
+        onClose={() => setOpenWindow(undefined)}
+      >
+        <WeeklySummary
+          initialText={weeklySummaryText({
+            week: selectedRevenue,
+            overdue: overdueList,
+            matterCount:
+              agenda.status === "ready" ? agenda.matters.length : undefined,
+          })}
+          onCancel={() => setOpenWindow(undefined)}
+        />
       </Modal>
       <Modal
         title="Clientes em atraso"

@@ -32,7 +32,9 @@ const pages = {
     <OrdersPage role={user.role} />
   ),
   [navigation.triage.path]: () => <DocumentTriagePage />,
-  [navigation.dashboard.path]: () => <DashboardPage />,
+  [navigation.dashboard.path]: (user: PortalUser) => (
+    <DashboardPage role={user.role} />
+  ),
   [navigation.atRiskCustomers.path]: () => <AtRiskCustomersPage />,
   [navigation.overdueCustomers.path]: () => <OverdueCustomersPage />,
   [navigation.contracts.path]: () => <ContractsPage />,
