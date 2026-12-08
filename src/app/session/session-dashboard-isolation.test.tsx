@@ -209,7 +209,9 @@ describe("sales dashboard figures and the session", () => {
     await userEvent.type(screen.getByLabelText("Senha"), "senha-do-teste-1");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
-    const panel = await screen.findByRole("tabpanel", { name: "Semana" });
+    const panel = await screen.findByRole("region", {
+      name: "Faturamento semana a semana",
+    });
     expect(within(panel).getAllByRole("status")[0]).toHaveTextContent(
       "Carregando…",
     );
@@ -220,9 +222,6 @@ describe("sales dashboard figures and the session", () => {
 
     expect(await screen.findAllByText("R$ 9.999,00")).not.toHaveLength(0);
     expect(document.body).not.toHaveTextContent("184.500,00");
-    await userEvent.click(
-      screen.getByRole("tab", { name: "Clientes em atraso" }),
-    );
     expect(
       await screen.findByText("Nenhum cliente em atraso."),
     ).toBeInTheDocument();
