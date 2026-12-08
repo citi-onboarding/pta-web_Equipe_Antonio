@@ -167,6 +167,31 @@ describe("T07 the queue rows", () => {
     expect(rows()[0]).toHaveTextContent("R$ 0,00");
   });
 
+  it("paints the excess as bad only when the order passes the limit", async () => {
+    serve({
+      orders: [
+        row(1, { totalCents: 2_500_000, exceedsCents: 0 }),
+        row(2, { exceedsCents: 180_000 }),
+      ],
+    });
+    renderQueue();
+
+    await screen.findByText("Cliente 1");
+    const excess = (card: HTMLElement) =>
+      within(card).getAllByRole("definition")[2];
+    const [inside, over] = rows();
+    expect(excess(inside)).toHaveTextContent("R$ 0,00");
+    expect(excess(inside)).not.toHaveClass("text-bad");
+    expect(excess(inside)).toHaveClass("text-ink");
+    expect(excess(over)).toHaveTextContent("R$ 1.800,00");
+    expect(excess(over)).toHaveClass("text-bad");
+    expect(
+      [...(inside.querySelector(".queue-bar")?.children ?? [])].map(
+        (part) => (part as HTMLElement).dataset.part,
+      ),
+    ).toEqual(["available"]);
+  });
+
   it("shows the justification as plain text and lets it wrap", async () => {
     const text = '<b>x</b> & "y"';
     serve({

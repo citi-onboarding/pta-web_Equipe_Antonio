@@ -105,7 +105,9 @@ function QueueCard({
         </div>
         <div className={figureClass}>
           <dt className="text-ink-muted text-sm">Passou</dt>
-          <dd className={`${figureValueClass} text-bad`}>
+          <dd
+            className={`${figureValueClass} ${order.exceedsCents > 0 ? "text-bad" : "text-ink"}`}
+          >
             {formatCents(order.exceedsCents)}
           </dd>
         </div>

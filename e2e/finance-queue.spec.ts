@@ -101,9 +101,9 @@ for (const width of [390, 1280]) {
         "Justificativa",
       ]);
       await expect(card.getByRole("definition")).toHaveText([
-        /^R\$\s960,00$/,
-        /^−?R\$\s[\d.]+,\d{2}$/,
-        /^R\$\s[\d.]+,\d{2}$/,
+        /^R\$\s33\.800,00$/,
+        /^R\$\s32\.000,00$/,
+        /^R\$\s1\.800,00$/,
         "Análise de crédito solicitada.",
       ]);
       await expect(
