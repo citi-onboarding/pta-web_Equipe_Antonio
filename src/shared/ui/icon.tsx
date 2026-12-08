@@ -22,6 +22,7 @@ const drawings = {
       <path d="M6 12h.01M18 12h.01" />
     </>
   ),
+  bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7Z" />,
   cart: (
     <>
       <circle cx="9" cy="20" r="1.4" />
@@ -44,6 +45,7 @@ const drawings = {
       <path d="M12 7v5l3.5 2" />
     </>
   ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
   contract: (
     <>
       <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z" />

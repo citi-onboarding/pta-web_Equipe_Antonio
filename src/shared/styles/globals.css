@@ -851,6 +851,25 @@ body {
     border-color: var(--bad);
   }
 
+  /* A modal window: up to 940 px wide, its own scroll inside the screen. */
+  .ui-modal {
+    inline-size: min(940px, 100% - 32px);
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 32px);
+    margin: auto;
+    overflow-y: auto;
+    box-shadow: var(--shadow-card);
+  }
+
+  .ui-modal::backdrop {
+    background: color-mix(in srgb, var(--palco) 72%, transparent);
+  }
+
+  .ui-modal-close {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
   /* As many equal cards side by side as fit, up to the whole width. */
   .card-columns {
     display: grid;
