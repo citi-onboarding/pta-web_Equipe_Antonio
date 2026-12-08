@@ -56,6 +56,8 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await expect(order).toHaveAccessibleDescription(restriction);
   await page.getByRole("link", { name: "← Clientes" }).focus();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Atualizar" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(order).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/clientes\/EX-C-9001$/);
@@ -195,4 +197,40 @@ for (const width of [390, 1280]) {
       }
     });
   }
+}
+
+for (const width of [390, 1280]) {
+  test(`a sample record is refreshed with the keyboard at ${width} px`, async ({
+    page,
+  }) => {
+    const customerRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/v1/customers")) {
+        customerRequests.push(request.url());
+      }
+    });
+    await startSignedIn(page, "SELLER");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/clientes/EX-C-9001");
+    await expect(page.getByText(/^Dados de \d{2}\/\d{2} às/)).toBeVisible();
+    await page.getByRole("link", { name: "← Clientes" }).focus();
+    await page.keyboard.press("Tab");
+    const refresh = page.getByRole("button", { name: "Atualizar" });
+    await expect(refresh).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main").getByRole("status")).toHaveText(
+      /^Atualizado às \d{2}h\d{2}$/,
+    );
+    await expect(refresh).toBeFocused();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    const accessibility = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(accessibility.violations).toEqual([]);
+    expect(customerRequests).toEqual([]);
+  });
 }

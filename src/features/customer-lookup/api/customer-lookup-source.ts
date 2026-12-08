@@ -6,8 +6,10 @@ import { customerSearchResultSchema } from "../types/customer-lookup";
 import type {
   CustomerRecord,
   CustomerSearchResult,
+  RefreshedCustomerRecord,
 } from "../types/customer-lookup";
 import { getCustomer } from "./get-customer";
+import { refreshCustomer } from "./refresh-customer";
 import { searchCustomers } from "./search-customers";
 import { EXAMPLE_SELLER, getExampleCustomers } from "./example-customers";
 
@@ -20,6 +22,7 @@ export type CustomerLookupSource = {
     signal?: AbortSignal,
   ): Promise<CustomerSearchResult>;
   getCustomer(code: string, signal?: AbortSignal): Promise<CustomerRecord>;
+  refreshCustomer(code: string): Promise<RefreshedCustomerRecord>;
 };
 
 export function createApiCustomerLookupSource(
@@ -30,6 +33,7 @@ export function createApiCustomerLookupSource(
     searchCustomers: (search, signal) =>
       searchCustomers(client, search, signal),
     getCustomer: (code, signal) => getCustomer(client, code, signal),
+    refreshCustomer: (code) => refreshCustomer(client, code),
   };
 }
 
@@ -80,6 +84,25 @@ export function createExampleCustomerLookupSource(
         });
       }
       return customer;
+    },
+    async refreshCustomer(code) {
+      const time = now();
+      const customer = getExampleCustomers(time).find(
+        (record) => record.code === code,
+      );
+      // Like the server's refresh, and unlike the read, a customer outside the
+      // portfolio is not found.
+      if (
+        !customer ||
+        (role === "SELLER" && customer.seller !== EXAMPLE_SELLER)
+      ) {
+        throw new ApiError("Customer not found.", {
+          status: 404,
+          url: `api/v1/customers/${encodeURIComponent(code)}/refresh`,
+          body: undefined,
+        });
+      }
+      return { ...customer, refreshedAt: new Date(time).toISOString() };
     },
   };
 }

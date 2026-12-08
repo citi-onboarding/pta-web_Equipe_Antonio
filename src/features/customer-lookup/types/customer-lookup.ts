@@ -1,7 +1,19 @@
 import { z } from "zod";
 
+import { parseAbsolute } from "@/shared/lib/datetime";
+
 const centsSchema = z.number().int();
 const civilDateSchema = z.iso.date();
+// Only what the screen can format: `parseAbsolute` needs seconds and takes at
+// most three fraction digits.
+const dateTimeSchema = z.iso.datetime({ offset: true }).refine((value) => {
+  try {
+    parseAbsolute(value);
+    return true;
+  } catch {
+    return false;
+  }
+});
 
 export const customerStatusSchema = z.enum(["ATIVO", "BLOQUEADO", "INATIVO"]);
 
@@ -45,6 +57,7 @@ export const customerRecordSchema = customerSummarySchema
       reasons: z.array(newOrderReasonSchema),
     }),
     asOf: civilDateSchema,
+    dataAsOf: dateTimeSchema.nullable(),
   })
   .superRefine((record, context) => {
     const expectedReasons: z.infer<typeof newOrderReasonSchema>[] = [];
@@ -80,9 +93,28 @@ export const customerRecordSchema = customerSummarySchema
     }
   });
 
+export const refreshedCustomerRecordSchema = customerRecordSchema.safeExtend({
+  refreshedAt: dateTimeSchema,
+});
+
+const problemBase = "https://node-boilerplate.dev/problems/";
+
+export const refreshTooSoonProblemSchema = z.object({
+  type: z.literal(`${problemBase}customer-refresh-too-soon`),
+  retryAfter: z.number().int().min(1).max(120),
+});
+
+export const refreshUnavailableProblemSchema = z.object({
+  type: z.literal(`${problemBase}customer-refresh-unavailable`),
+  record: customerRecordSchema,
+});
+
 export type CustomerStatus = z.infer<typeof customerStatusSchema>;
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 export type CustomerSearchResult = z.infer<typeof customerSearchResultSchema>;
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;
 export type NewOrderReason = z.infer<typeof newOrderReasonSchema>;
 export type CustomerRecord = z.infer<typeof customerRecordSchema>;
+export type RefreshedCustomerRecord = z.infer<
+  typeof refreshedCustomerRecordSchema
+>;

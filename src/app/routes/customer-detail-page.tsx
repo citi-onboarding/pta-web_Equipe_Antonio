@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
+import { CustomerDataFreshness } from "@/features/customer-lookup/components/customer-data-freshness";
 import {
   CustomerErrorState,
   CustomerLoadingState,
@@ -13,6 +14,7 @@ import { CustomerRecordHeader } from "@/features/customer-lookup/components/cust
 import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-block";
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import { useRefreshCustomer } from "@/features/customer-lookup/queries/use-refresh-customer";
 import { PageHeading } from "@/shared/ui/page-heading";
 import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
 import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
@@ -82,6 +84,7 @@ export function CustomerDetailPage({
     },
   });
   const query = useQuery(customerRecordQueryOptions(source, code ?? ""));
+  const refreshing = useRefreshCustomer(source, code ?? "");
   const specificError = query.error
     ? recordErrorMessage(query.error)
     : undefined;
@@ -99,7 +102,16 @@ export function CustomerDetailPage({
       </Link>
       {record ? (
         <>
-          <CustomerRecordHeader customer={record} />
+          <CustomerRecordHeader
+            customer={record}
+            freshness={
+              <CustomerDataFreshness
+                dataAsOf={record.dataAsOf}
+                outcome={refreshing.outcome}
+                onRefresh={refreshing.refresh}
+              />
+            }
+          />
           <CreditLimitBox customer={record} />
           <OverdueReceivables customer={record} />
           <NewOrderBlock

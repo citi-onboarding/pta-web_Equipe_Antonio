@@ -112,6 +112,11 @@ export function formatRecifeTime(timestamp: number): string {
   return `${parts.hour}:${parts.minute}`;
 }
 
+/** `HHhMM` in Recife time, as `formatRecifeDateTime` writes the hour. */
+export function formatRecifeHour(timestamp: number): string {
+  return formatRecifeTime(timestamp).replace(":", "h");
+}
+
 export function formatRecifeDateTime(timestamp: number): string {
   const parts = Object.fromEntries(
     recifeDateTime

@@ -54,6 +54,7 @@ const customer = {
   overdueReceivables: [],
   newOrder: { allowed: true, reasons: [] },
   asOf: "2026-12-02",
+  dataAsOf: "2026-12-02T13:00:00.000Z",
 };
 const product = {
   code: "P00012",
