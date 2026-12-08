@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Icon } from "@/shared/ui/icon";
 
-import { bandPosition } from "../lib/normal-band";
+import { bandOnChart, bandPosition } from "../lib/normal-band";
 import type { BandPosition, NormalBand } from "../lib/normal-band";
 import { formatCompactCents, weekRangeLabel } from "../lib/week-label";
 import type { WeekSlot } from "../lib/week-series";
@@ -35,14 +35,12 @@ function percentOf(cents: number, scale: number) {
 }
 
 function BandSlice({ band, scale }: { band: NormalBand; scale: number }) {
+  const { bottom, height } = bandOnChart(band, scale);
   return (
     <span
       aria-hidden="true"
       className="ui-week-band"
-      style={{
-        bottom: percentOf(band.lowCents, scale),
-        height: percentOf(band.highCents - band.lowCents, scale),
-      }}
+      style={{ bottom: `${bottom * 100}%`, height: `${height * 100}%` }}
     />
   );
 }
