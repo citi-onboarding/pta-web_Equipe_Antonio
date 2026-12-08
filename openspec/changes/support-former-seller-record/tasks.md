@@ -30,6 +30,6 @@
 
 ## 6. Review fixes
 
-- [ ] 6.1 Red: cover sample credit derived from sample titles on several days, newest-first title order, and a relative transfer date.
-- [ ] 6.2 Green: derive every FULL sample's titles from its credit figures and compute the transfer dates from the Recife day, with one transfer date shared by the record and the former-seller filter.
-- [ ] 6.3 Rerun the affected tests and the repository gates.
+- [x] 6.1 Red: cover sample credit derived from sample titles on several days, newest-first title order, and a relative transfer date.
+- [x] 6.2 Green: derive every FULL sample's titles from its credit figures and compute the transfer dates from the Recife day, with one transfer date shared by the record and the former-seller filter.
+- [x] 6.3 Rerun the affected tests and the repository gates.

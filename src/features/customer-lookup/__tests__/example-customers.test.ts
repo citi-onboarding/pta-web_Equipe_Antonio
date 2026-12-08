@@ -76,10 +76,13 @@ describe("example customer source", () => {
       if (record.access !== "FULL") continue;
       const unpaid = record.titles.filter((title) => title.paidOn === null);
       const overdue = unpaid.filter((title) => title.dueOn < record.asOf);
+      const sum = (titles: typeof unpaid) =>
+        titles.reduce((total, title) => total + title.amountCents, 0);
       expect(
-        unpaid.reduce((sum, title) => sum + title.amountCents, 0),
+        sum(unpaid.filter((title) => title.dueOn >= record.asOf)),
         record.code,
       ).toBe(record.openCents);
+      expect(sum(overdue), record.code).toBe(record.overdueCents);
       expect(
         record.overdueReceivables.map(({ number, amountCents, dueOn }) => ({
           number,

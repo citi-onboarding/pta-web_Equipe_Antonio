@@ -14,6 +14,7 @@ import { getCustomer } from "./get-customer";
 import { searchCustomers } from "./search-customers";
 import {
   EXAMPLE_SELLER,
+  exampleTransferOn,
   getExampleCustomers,
   isFormerSellerExample,
 } from "./example-customers";
@@ -111,11 +112,12 @@ export function createExampleCustomerLookupSource(
         role === "SELLER" &&
         isFormerSellerExample(customer.code, EXAMPLE_SELLER)
       ) {
+        const transferOn = exampleTransferOn(now());
         return customerRecordSchema.parse({
           ...customer,
           access: "FORMER_SELLER",
           titles: customer.titles.filter(
-            (title) => title.issuedOn < "2026-11-20",
+            (title) => title.issuedOn < transferOn,
           ),
           creditLimitCents: null,
           openCents: null,

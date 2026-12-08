@@ -17,7 +17,18 @@ type ExampleIdentity = {
   overdue?: boolean;
   negativeAvailable?: boolean;
   formerSeller?: string;
+  noTitles?: boolean;
 };
+
+type ExampleTitle = CustomerRecord["titles"][number];
+
+const CREDIT_LIMIT_CENTS = 5_000_000;
+const DAYS_SINCE_TRANSFER = 18;
+
+/** The Recife day the invented customer moved to its current seller. */
+export function exampleTransferOn(now: number): string {
+  return addDays(todayInRecife(now), -DAYS_SINCE_TRANSFER);
+}
 
 const identities: ExampleIdentity[] = [
   { code: "EX-C-9001", companyName: "Obras Pitanga Ltda", overdue: true },
@@ -35,7 +46,7 @@ const identities: ExampleIdentity[] = [
     companyName: "Materiais Sapucaia Ltda",
     negativeAvailable: true,
   },
-  { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda" },
+  { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda", noTitles: true },
   {
     code: "EX-C-9008",
     companyName:
@@ -64,7 +75,12 @@ export function getExampleCustomers(now: number): CustomerRecord[] {
   return identities.map((identity, index) => {
     const status = identity.status ?? "ATIVO";
     const reasons: NewOrderReason[] = [];
-    if (identity.overdue) reasons.push("OVERDUE_RECEIVABLES");
+    const titles = exampleTitles(identity, index, today);
+    const unpaid = titles.filter((title) => title.paidOn === null);
+    const overdue = unpaid.filter((title) => title.dueOn < today);
+    const openCents = sumCents(unpaid.filter((title) => title.dueOn >= today));
+    const overdueCents = sumCents(overdue);
+    if (overdue.length > 0) reasons.push("OVERDUE_RECEIVABLES");
     if (status === "BLOQUEADO") reasons.push("CUSTOMER_BLOCKED");
     if (status === "INATIVO") reasons.push("CUSTOMER_INACTIVE");
 
@@ -78,52 +94,17 @@ export function getExampleCustomers(now: number): CustomerRecord[] {
       access: "FULL",
       seller: identity.seller ?? EXAMPLE_SELLER,
       status,
-      titles: identity.overdue
-        ? [
-            {
-              number: 900_001 + index,
-              amountCents: 600_000,
-              issuedOn: addDays(today, -42),
-              dueOn: addDays(today, -12),
-              paidOn: null,
-            },
-          ]
-        : identity.formerSeller
-          ? [
-              {
-                number: 900_009,
-                amountCents: 800_000,
-                issuedOn: "2026-11-17",
-                dueOn: "2026-12-17",
-                paidOn: "2026-11-27",
-              },
-              {
-                number: 900_010,
-                amountCents: 300_000,
-                issuedOn: "2026-11-21",
-                dueOn: "2026-12-21",
-                paidOn: null,
-              },
-            ]
-          : [],
-      creditLimitCents: 5_000_000,
-      openCents: identity.negativeAvailable ? 5_050_000 : 1_800_000,
-      overdueCents: identity.overdue ? 600_000 : 0,
-      availableCents: identity.negativeAvailable
-        ? -50_000
-        : identity.overdue
-          ? 2_600_000
-          : 3_200_000,
-      overdueReceivables: identity.overdue
-        ? [
-            {
-              number: 900_001 + index,
-              amountCents: 600_000,
-              dueOn: addDays(today, -12),
-              daysOverdue: 12,
-            },
-          ]
-        : [],
+      titles,
+      creditLimitCents: CREDIT_LIMIT_CENTS,
+      openCents,
+      overdueCents,
+      availableCents: CREDIT_LIMIT_CENTS - openCents - overdueCents,
+      overdueReceivables: overdue.map((title) => ({
+        number: title.number,
+        amountCents: title.amountCents,
+        dueOn: title.dueOn,
+        daysOverdue: daysBetween(title.dueOn, today),
+      })),
       newOrder: { allowed: reasons.length === 0, reasons },
       asOf: today,
     });
@@ -134,4 +115,58 @@ export function isFormerSellerExample(code: string, seller: string): boolean {
   return identities.some(
     (identity) => identity.code === code && identity.formerSeller === seller,
   );
+}
+
+/** Titles newest first, as the API orders them; credit is derived from them. */
+function exampleTitles(
+  identity: ExampleIdentity,
+  index: number,
+  today: string,
+): ExampleTitle[] {
+  if (identity.noTitles) return [];
+  if (identity.formerSeller) {
+    const transferOn = addDays(today, -DAYS_SINCE_TRANSFER);
+    return [
+      {
+        number: 900_010,
+        amountCents: 300_000,
+        issuedOn: addDays(transferOn, 1),
+        dueOn: addDays(today, 13),
+        paidOn: null,
+      },
+      {
+        number: 900_009,
+        amountCents: 800_000,
+        issuedOn: addDays(transferOn, -3),
+        dueOn: addDays(today, 9),
+        paidOn: addDays(transferOn, 7),
+      },
+    ];
+  }
+  const openTitle: ExampleTitle = {
+    number: 910_001 + index,
+    amountCents: identity.negativeAvailable ? 5_050_000 : 1_800_000,
+    issuedOn: addDays(today, -5),
+    dueOn: addDays(today, 25),
+    paidOn: null,
+  };
+  if (!identity.overdue) return [openTitle];
+  return [
+    openTitle,
+    {
+      number: 900_001 + index,
+      amountCents: 600_000,
+      issuedOn: addDays(today, -42),
+      dueOn: addDays(today, -12),
+      paidOn: null,
+    },
+  ];
+}
+
+function sumCents(titles: ExampleTitle[]): number {
+  return titles.reduce((total, title) => total + title.amountCents, 0);
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }

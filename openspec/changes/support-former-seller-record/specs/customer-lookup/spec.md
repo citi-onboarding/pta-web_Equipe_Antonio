@@ -75,7 +75,7 @@ Real customer reads SHALL use the protected portal API with the session Bearer t
 
 ### Requirement: Invented examples are explicit and deterministic
 
-The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and current/former portfolio rules. Every FULL example MUST derive its credit from its own titles as the server does: open cents SHALL equal the sum of unpaid titles, the overdue receivables SHALL be exactly the unpaid titles due before `asOf`, and titles SHALL be ordered by issue date and title number, newest first. Example dates, including the transfer date, SHALL be relative to the Recife day so that these rules hold on any day.
+The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and current/former portfolio rules. Every FULL example MUST derive its credit from its own titles as the server does: open cents SHALL equal the sum of unpaid titles due on or after `asOf`, overdue cents SHALL equal the sum of unpaid titles due before `asOf`, the overdue receivables SHALL be exactly those overdue titles, and titles SHALL be ordered by issue date and title number, newest first. Example dates, including the transfer date, SHALL be relative to the Recife day so that these rules hold on any day.
 
 #### Scenario: Source setting and notices
 
@@ -116,7 +116,7 @@ The default customer source SHALL remain `example` for unrelated customer views;
 #### Scenario: Sample credit agrees with sample titles
 
 - **WHEN** every FULL sample is read on `2026-11-29`, `2026-12-08` and `2026-12-22`
-- **THEN** each sample's open cents equal the sum of its unpaid titles and its overdue receivables are exactly its unpaid titles due before `asOf`
+- **THEN** each sample's open cents equal its unpaid titles due on or after `asOf`, its overdue cents equal its unpaid titles due before `asOf`, and its overdue receivables are exactly those overdue titles
 - **AND** at least one FULL sample has no titles and no open cents, and the transferred sample keeps one title issued before the transfer and paid after it, and one unpaid title issued after it
 
 #### Scenario: Administrator sample access
