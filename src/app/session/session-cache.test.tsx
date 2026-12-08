@@ -41,11 +41,18 @@ const newUser = {
   role: "SELLER",
 };
 
-/** The session loader is any status outside the header, which holds the ERP sync badge. */
+/**
+ * The session loader replaces the whole portal: any status outside the
+ * header, which holds the ERP sync badge, and outside the page's own content,
+ * where the dashboard shows its figures loading.
+ */
 function sessionLoadersOnScreen() {
   return screen
     .queryAllByRole("status")
-    .filter((element) => element.closest("header") === null);
+    .filter(
+      (element) =>
+        element.closest("header") === null && element.closest("main") === null,
+    );
 }
 
 function holdResponse() {

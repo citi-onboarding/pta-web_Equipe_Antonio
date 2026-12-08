@@ -64,11 +64,11 @@ describe("example weekly revenue", () => {
 
 describe("example weekly coverage", () => {
   // Monday 2026-11-30 00:00 in Recife: the last closed week starts 2026-11-23,
-  // so the sample covers the weeks from 2026-11-02 to 2026-11-23.
+  // so the sample covers the fourteen weeks from 2026-08-24 to 2026-11-23.
   const mondayInRecife = Date.UTC(2026, 10, 30, 3, 0);
 
-  it("starts on the third week before the last closed week, compared with zero", async () => {
-    const revenue = await getExampleWeeklyRevenue("2026-11-02", mondayInRecife);
+  it("starts on the thirteenth week before the last closed week, compared with zero", async () => {
+    const revenue = await getExampleWeeklyRevenue("2026-08-24", mondayInRecife);
 
     expect(weeklyRevenueSchema.parse(revenue)).toEqual(revenue);
     expect(revenue.totalCents).toBeGreaterThan(0);
@@ -79,7 +79,7 @@ describe("example weekly coverage", () => {
 
   it("refuses the week before its first week as a week without data", async () => {
     const failure = await getExampleWeeklyRevenue(
-      "2026-10-26",
+      "2026-08-17",
       mondayInRecife,
     ).then(
       () => undefined,
@@ -90,11 +90,18 @@ describe("example weekly coverage", () => {
     expect(failure && isWeekNotCovered(failure)).toBe(true);
   });
 
-  it("keeps the second covered week chained to the first", async () => {
-    const first = await getExampleWeeklyRevenue("2026-11-02", mondayInRecife);
-    const second = await getExampleWeeklyRevenue("2026-11-09", mondayInRecife);
-
-    expect(second.previousTotalCents).toBe(first.totalCents);
+  it("keeps every covered week chained to the one before it", async () => {
+    let previous = await getExampleWeeklyRevenue("2026-08-24", mondayInRecife);
+    for (let step = 1; step < 14; step += 1) {
+      const revenue = await getExampleWeeklyRevenue(
+        addDays("2026-08-24", 7 * step),
+        mondayInRecife,
+      );
+      expect(revenue.previousTotalCents).toBe(previous.totalCents);
+      expect(revenue.totalCents).not.toBe(previous.totalCents);
+      previous = revenue;
+    }
+    expect(previous.week.start).toBe("2026-11-23");
   });
 });
 

@@ -6,8 +6,8 @@ import { startSignedIn } from "./auth-session";
 
 // The preview build runs with VITE_SALES_DASHBOARD_SOURCE=example
 // (playwright.config.ts), so the page reads the sample data, which covers the
-// last closed week and the three weeks before it. The fourth step back
-// reaches a week without data.
+// last closed week and the thirteen weeks before it. One window back reaches
+// the first sample week, and the weeks before it have no data.
 
 async function expectAccessible(page: Page) {
   const accessibility = await new AxeBuilder({ page })
@@ -22,8 +22,6 @@ async function expectNoHorizontalScroll(page: Page) {
   );
   expect(overflow).toBe(false);
 }
-
-const weekLabel = /^\d{2}\/\d{2}\/\d{4} a \d{2}\/\d{2}\/\d{4}$/;
 
 /** Presses Tab from where the focus is until the target has it. */
 async function tabTo(page: Page, target: Locator, maxPresses = 40) {
@@ -41,7 +39,7 @@ async function tabTo(page: Page, target: Locator, maxPresses = 40) {
 
 for (const width of [390, 1280] as const) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`a manager goes back by keyboard to the week without data at ${width} px in ${colorScheme}`, async ({
+    test(`a manager goes back by keyboard to the first sample week at ${width} px in ${colorScheme}`, async ({
       page,
     }, testInfo) => {
       const requests: string[] = [];
@@ -54,57 +52,50 @@ for (const width of [390, 1280] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme });
       await page.goto("/painel");
-      const panel = page.getByRole("tabpanel", { name: "Semana" });
-      await expect(
-        panel.getByRole("region", { name: "Por vendedor" }),
-      ).toBeVisible();
+      const chart = page.getByRole("region", {
+        name: "Faturamento semana a semana",
+      });
+      const bars = chart
+        .getByRole("group", { name: "Semanas do gráfico" })
+        .getByRole("button");
+      await expect(bars).toHaveCount(13);
+      const newest = await bars.last().getAttribute("aria-label");
 
-      const previous = page.getByRole("button", { name: "Semana anterior" });
-      const label = panel.getByText(weekLabel);
-      await tabTo(page, previous);
-      for (let step = 1; step <= 4; step += 1) {
-        const before = await label.textContent();
-        await page.keyboard.press("Enter");
-        await expect(label).not.toHaveText(before ?? "");
-        if (step < 4) {
-          await expect(
-            panel.getByRole("region", { name: "Por vendedor" }),
-          ).toBeVisible();
-        }
-      }
+      const older = chart.getByRole("button", { name: "Semanas anteriores" });
+      const newer = chart.getByRole("button", { name: "Semanas seguintes" });
+      await expect(newer).toHaveAttribute("aria-disabled", "true");
+      await tabTo(page, older);
+      await page.keyboard.press("Enter");
 
-      await expect(panel.getByRole("status")).toHaveText(
-        "Sem dados para esta semana",
-      );
-      await expect(label).toBeVisible();
-      await expect(panel.getByRole("alert")).toHaveCount(0);
+      // Only the first sample week has data: one bar, no band, no way back.
+      await expect(bars).toHaveCount(1);
+      await expect(bars.first()).toHaveAttribute("aria-pressed", "true");
+      await expect(chart.getByText(/^Faixa normal/)).toHaveCount(0);
+      await expect(chart.getByText("sem dados").first()).toBeVisible();
+      await expect(chart.getByRole("alert")).toHaveCount(0);
+      await expect(older).toHaveAttribute("aria-disabled", "true");
+      await expect(older).toBeFocused();
       await expect(
-        panel.getByRole("button", { name: "Tentar novamente" }),
-      ).toHaveCount(0);
-      await expect(
-        panel.getByRole("region", { name: "Por vendedor" }),
-      ).toHaveCount(0);
-      await expect(previous).toBeDisabled();
+        page.getByRole("region", { name: /^Faturamento · semana de / }),
+      ).toContainText("R$");
 
-      // Semana anterior was disabled with the focus on it; the next Tab
-      // must still lead to Próxima semana, not back to the top of the page.
-      const next = page.getByRole("button", { name: "Próxima semana" });
+      // Semanas anteriores stays in the tab order while unavailable; the next
+      // Tab leads to Semanas seguintes.
       await page.keyboard.press("Tab");
-      await expect(next).toBeFocused();
+      await expect(newer).toBeFocused();
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);
       await page.screenshot({
         path: testInfo.outputPath(
-          `dashboard-no-data-${width}-${colorScheme}.png`,
+          `dashboard-first-week-${width}-${colorScheme}.png`,
         ),
         fullPage: true,
       });
 
       await page.keyboard.press("Enter");
-      await expect(
-        panel.getByRole("region", { name: "Por vendedor" }),
-      ).toBeVisible();
-      await expect(previous).toBeEnabled();
+      await expect(bars).toHaveCount(13);
+      await expect(bars.last()).toHaveAttribute("aria-label", newest ?? "");
+      await expect(newer).toHaveAttribute("aria-disabled", "true");
       expect(requests).toEqual([]);
     });
   }

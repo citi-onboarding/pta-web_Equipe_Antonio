@@ -50,3 +50,36 @@ if (typeof window !== "undefined") {
     });
   }
 }
+
+// jsdom has the dialog element but not its modal API (showModal, close, the
+// cancel on Escape). This stands in for the browser; Playwright exercises
+// the real one, with the page behind made inert.
+if (
+  typeof HTMLDialogElement !== "undefined" &&
+  typeof HTMLDialogElement.prototype.showModal !== "function"
+) {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        if (!this.hasAttribute("open")) return;
+        this.removeAttribute("open");
+        this.dispatchEvent(new Event("close"));
+      },
+    },
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const dialog = Array.from(
+      document.querySelectorAll<HTMLDialogElement>("dialog[open]"),
+    ).at(-1);
+    if (dialog?.dispatchEvent(new Event("cancel", { cancelable: true })))
+      dialog.close();
+  });
+}

@@ -6,7 +6,7 @@ import { OverdueCustomersTable } from "./overdue-customers-table";
 
 it("uses the approved typography for the seller filter label", async () => {
   const overdue = await getExampleOverdueCustomers();
-  render(<OverdueCustomersTable overdue={overdue} showSeller />);
+  render(<OverdueCustomersTable overdue={overdue} />);
   const label = screen.getByLabelText("Vendedor").closest("label");
   expect(label?.querySelector("span")).toHaveClass(
     "font-display",
