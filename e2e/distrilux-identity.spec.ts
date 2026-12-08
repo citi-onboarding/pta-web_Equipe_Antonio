@@ -4,6 +4,9 @@ import type { Locator, Page } from "@playwright/test";
 import AxeBuilder from "./axe";
 import { installAuthApi, openAccount, startSignedIn } from "./auth-session";
 
+// The dashboard's level-1 heading greets by the hour in Recife.
+const dashboardGreeting = /^(Bom dia|Boa tarde|Boa noite)$/;
+
 const visualRoutes = [
   { path: "/clientes", role: "SELLER", heading: "Clientes" },
   {
@@ -24,7 +27,7 @@ const visualRoutes = [
     role: "SELLER",
     heading: "Clientes em atraso",
   },
-  { path: "/painel", role: "MANAGER", heading: "Painel" },
+  { path: "/painel", role: "MANAGER", heading: dashboardGreeting },
   { path: "/clientes-em-risco", role: "MANAGER", heading: "Clientes em risco" },
   {
     path: "/clientes/EX-C-9001",
@@ -34,7 +37,7 @@ const visualRoutes = [
   { path: "/clientes", role: "MANAGER", heading: "Clientes" },
   { path: "/pedidos", role: "MANAGER", heading: "Pedidos" },
   { path: "/triagem", role: "MANAGER", heading: "Triagem" },
-  { path: "/painel", role: "FINANCE", heading: "Painel" },
+  { path: "/painel", role: "FINANCE", heading: dashboardGreeting },
   { path: "/clientes", role: "FINANCE", heading: "Clientes" },
   { path: "/pedidos", role: "FINANCE", heading: "Pedidos" },
   { path: "/contratos", role: "MANAGER", heading: "Contratos" },
@@ -54,7 +57,7 @@ const visualRoutes = [
 
 // Each address once, with the heading of the first role listed for it. A role
 // listed further down looks up its own heading.
-const protectedRoutes = new Map<string, string>();
+const protectedRoutes = new Map<string, string | RegExp>();
 for (const { path, heading } of visualRoutes) {
   if (!protectedRoutes.has(path)) protectedRoutes.set(path, heading);
 }

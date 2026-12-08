@@ -19,10 +19,12 @@ const landingByRole = {
   FINANCE: "/painel",
   ADMIN: "/usuarios",
 } as const;
+// The dashboard's level-1 heading greets by the hour in Recife.
+const dashboardGreeting = /^(Bom dia|Boa tarde|Boa noite)$/;
 const titleByRole = {
   SELLER: "Clientes",
-  MANAGER: "Painel",
-  FINANCE: "Painel",
+  MANAGER: dashboardGreeting,
+  FINANCE: dashboardGreeting,
   ADMIN: "Usuários",
 } as const;
 
@@ -184,8 +186,8 @@ test("Sair in one tab ends the other tabs of the same user and keeps another use
   await startSignedIn(sellerTab, "SELLER");
   const sellerLogouts = await recordLogout(sellerTab, 204);
   for (const [tab, path, title] of [
-    [page, "/painel", "Painel"],
-    [duplicate, "/painel", "Painel"],
+    [page, "/painel", dashboardGreeting],
+    [duplicate, "/painel", dashboardGreeting],
     [sellerTab, "/clientes", "Clientes"],
   ] as const) {
     await tab.goto(path);
