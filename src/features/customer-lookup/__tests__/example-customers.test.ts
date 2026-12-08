@@ -25,7 +25,10 @@ describe("example customer source", () => {
         expect.objectContaining({ code: "EX-C-9009", seller: "Nilo Serafim" }),
       ],
     });
-    await expect(source.getCustomer("EX-C-9009")).resolves.toMatchObject({
+    const full = await managerSource().getCustomer("EX-C-9009");
+    const [afterTransfer, beforeTransfer] = full.titles;
+    const record = await source.getCustomer("EX-C-9009");
+    expect(record).toMatchObject({
       access: "FORMER_SELLER",
       creditLimitCents: null,
       openCents: null,
@@ -33,10 +36,10 @@ describe("example customer source", () => {
       availableCents: null,
       overdueReceivables: null,
       newOrder: null,
-      titles: [
-        { number: 900_009, issuedOn: "2026-11-17", paidOn: "2026-11-27" },
-      ],
+      titles: [beforeTransfer],
     });
+    expect(beforeTransfer!.paidOn).not.toBeNull();
+    expect(beforeTransfer!.paidOn! > afterTransfer!.issuedOn).toBe(true);
   });
 
   it("denies ADMIN sample customer reads without exposing records", async () => {
@@ -50,18 +53,63 @@ describe("example customer source", () => {
   });
 
   it.each(["MANAGER", "FINANCE"] as const)(
-    "returns FULL with both pre- and post-transfer titles for %s",
+    "returns FULL with both pre- and post-transfer titles for %s, newest first",
     async (role) => {
       const source = createExampleCustomerLookupSource(role, () => now);
-      await expect(source.getCustomer("EX-C-9009")).resolves.toMatchObject({
-        access: "FULL",
-        titles: [
-          expect.objectContaining({ number: 900_009, issuedOn: "2026-11-17" }),
-          expect.objectContaining({ number: 900_010, issuedOn: "2026-11-21" }),
-        ],
-      });
+      const record = await source.getCustomer("EX-C-9009");
+      expect(record.access).toBe("FULL");
+      expect(record.titles).toHaveLength(2);
+      const [newer, older] = record.titles;
+      expect(newer!.issuedOn > older!.issuedOn).toBe(true);
+      expect(newer!.paidOn).toBeNull();
+      expect(older!.paidOn).not.toBeNull();
     },
   );
+
+  it.each([
+    "2026-11-29T15:00:00Z",
+    "2026-12-08T15:00:00Z",
+    "2026-12-22T15:00:00Z",
+  ])("derives every FULL sample's credit from its titles on %s", (iso) => {
+    const records = getExampleCustomers(Date.parse(iso));
+    for (const record of records) {
+      if (record.access !== "FULL") continue;
+      const unpaid = record.titles.filter((title) => title.paidOn === null);
+      const overdue = unpaid.filter((title) => title.dueOn < record.asOf);
+      expect(
+        unpaid.reduce((sum, title) => sum + title.amountCents, 0),
+        record.code,
+      ).toBe(record.openCents);
+      expect(
+        record.overdueReceivables.map(({ number, amountCents, dueOn }) => ({
+          number,
+          amountCents,
+          dueOn,
+        })),
+        record.code,
+      ).toEqual(
+        overdue.map(({ number, amountCents, dueOn }) => ({
+          number,
+          amountCents,
+          dueOn,
+        })),
+      );
+      const order = [...record.titles].sort(
+        (left, right) =>
+          right.issuedOn.localeCompare(left.issuedOn) ||
+          right.number - left.number,
+      );
+      expect(record.titles, record.code).toEqual(order);
+    }
+    expect(
+      records.some(
+        (record) =>
+          record.access === "FULL" &&
+          record.titles.length === 0 &&
+          record.openCents === 0,
+      ),
+    ).toBe(true);
+  });
 
   it("validates every invented record and summary, including records beyond the result cap", () => {
     const records = getExampleCustomers(now);

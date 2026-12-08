@@ -176,8 +176,7 @@ test("a former seller sees only served titles without credit or order actions", 
   const titles = page.getByRole("region", { name: "Títulos", exact: true });
   await expect(titles).toContainText("900009");
   await expect(titles).toContainText("R$ 8.000,00");
-  await expect(titles).toContainText("17/11/2026");
-  await expect(titles).toContainText("Pago em 27/11/2026");
+  await expect(titles).toContainText(/Pago em \d{2}\/\d{2}\/\d{4}/);
   await expect(titles).not.toContainText("900010");
   await expect(
     page.getByRole("region", { name: "Limite disponível" }),
@@ -217,7 +216,7 @@ test("a blocked full record announces its reason above credit", async ({
 });
 
 for (const role of ["MANAGER", "FINANCE"] as const) {
-  test(`${role} sees every title and the blocked banner on a FULL record`, async ({
+  test(`${role} sees every title on a FULL record and the blocked banner on a blocked one`, async ({
     page,
   }) => {
     await startSignedIn(page, role);
@@ -242,7 +241,7 @@ test("allowed and empty-title FULL records have no block banner", async ({
   page,
 }) => {
   await startSignedIn(page, "SELLER");
-  await page.goto("/clientes/EX-C-9005");
+  await page.goto("/clientes/EX-C-9007");
   await expect(
     page.getByRole("region", { name: "Títulos", exact: true }),
   ).toContainText("Nenhum título disponível.");

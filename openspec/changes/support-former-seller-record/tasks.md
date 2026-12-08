@@ -27,3 +27,9 @@
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`; record real results.
 - [x] 5.2 Run strict OpenSpec validation and write the change summary; assess ADR need.
 - [x] 5.3 Obtain independent Portão 2 diff review, resolve proven blockers, and prepare PR material without publishing.
+
+## 6. Review fixes
+
+- [ ] 6.1 Red: cover sample credit derived from sample titles on several days, newest-first title order, and a relative transfer date.
+- [ ] 6.2 Green: derive every FULL sample's titles from its credit figures and compute the transfer dates from the Recife day, with one transfer date shared by the record and the former-seller filter.
+- [ ] 6.3 Rerun the affected tests and the repository gates.
