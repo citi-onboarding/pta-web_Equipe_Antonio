@@ -96,7 +96,15 @@ it("does not open a proposal after sign-out while creation is pending", async ()
     .click(await main().findByRole("button", { name: "Propor cadastro" }));
   await vi.waitFor(() => expect(held.state.received).toBe(true));
   await signOut();
+  // The boundary would redirect a late navigation back to /entrar, so every
+  // location after sign-out is recorded, not only the last one.
+  const visited: string[] = [];
+  const stop = router.subscribe((state) => {
+    visited.push(state.location.pathname);
+  });
   await held.releaseAndSettle();
+  stop();
+  expect(visited).toEqual([]);
   expect(router.state.location.pathname).toBe("/entrar");
 });
 
@@ -114,6 +122,14 @@ it("does not open contracts after sign-out while confirmation is pending", async
     .click(await main().findByRole("button", { name: "Confirmar e salvar" }));
   await vi.waitFor(() => expect(held.state.received).toBe(true));
   await signOut();
+  // The boundary would redirect a late navigation back to /entrar, so every
+  // location after sign-out is recorded, not only the last one.
+  const visited: string[] = [];
+  const stop = router.subscribe((state) => {
+    visited.push(state.location.pathname);
+  });
   await held.releaseAndSettle();
+  stop();
+  expect(visited).toEqual([]);
   expect(router.state.location.pathname).toBe("/entrar");
 });

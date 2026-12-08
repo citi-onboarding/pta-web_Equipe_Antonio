@@ -65,6 +65,39 @@ it("shows the proposed fields and their excerpts to the manager", async () => {
   expect(main().getByLabelText("Volume mínimo mensal (R$)")).toHaveValue(
     "30.000,00",
   );
+  expect(main().getByLabelText("Número do contrato")).toHaveValue(
+    "CF-2026-090",
+  );
+  expect(main().getByLabelText("Aviso prévio (dias)")).toHaveValue("45");
+  // Each field is described by its own excerpt, so it reads beside the field.
+  const { evidence } = proposal;
+  for (const [field, excerpts] of [
+    ["Número do contrato", [evidence.number]],
+    ["Código do cliente", [evidence.customer]],
+    ["Início da vigência", [evidence.startsOn, evidence.signedOn]],
+    ["Fim da vigência", ["Sem trecho no PDF.", evidence.durationMonths]],
+    ["Aviso prévio (dias)", [evidence.noticeDays]],
+    ["Prazo de pagamento (dias)", [evidence.paymentTermsDays]],
+    ["Volume mínimo mensal (R$)", [evidence.minimumMonthlyCents]],
+  ] as const) {
+    for (const excerpt of excerpts) {
+      expect(main().getByLabelText(field)).toHaveAccessibleDescription(
+        expect.stringContaining(excerpt),
+      );
+    }
+  }
+  expect(
+    main().getByRole("group", { name: "Renovação automática" }),
+  ).toHaveAccessibleDescription(expect.stringContaining(evidence.autoRenewal));
+  expect(
+    main().getByRole("group", { name: "Tem aditivo" }),
+  ).toHaveAccessibleDescription(expect.stringContaining("Sem trecho no PDF."));
+  // An excerpt never describes another field.
+  expect(
+    main().getByLabelText("Aviso prévio (dias)"),
+  ).not.toHaveAccessibleDescription(
+    expect.stringContaining(evidence.paymentTermsDays),
+  );
   expect(
     within(
       screen.getByRole("navigation", { name: "Menu principal" }),
@@ -208,6 +241,14 @@ it.each(["confirmed", "discarded"] as const)(
     expect(
       main().queryByRole("button", { name: "Confirmar e salvar" }),
     ).not.toBeInTheDocument();
+    expect(
+      main().queryByRole("button", { name: "Descartar" }),
+    ).not.toBeInTheDocument();
+    if (status === "confirmed") {
+      expect(
+        main().getByRole("link", { name: "Ver contratos" }),
+      ).toHaveAttribute("href", "/contratos");
+    }
   },
 );
 

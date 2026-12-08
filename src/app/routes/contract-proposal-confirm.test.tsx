@@ -225,17 +225,32 @@ it.each([
         HttpResponse.json(problem(status, detail), { status }),
       ),
     );
-    const { router } = await open();
-    await userEvent
-      .setup()
-      .click(main().getByRole("button", { name: "Confirmar e salvar" }));
-    expect(await main().findByText(message)).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(
-      `/triagem/${contractTriageId}/contrato`,
-    );
-    expect(main().getByLabelText("Número do contrato")).toHaveValue(
-      "CF-2026-090",
-    );
+    const recorder = recordRequests(["/api/v1/contract-proposals"]);
+    try {
+      const { router } = await open();
+      await userEvent
+        .setup()
+        .click(main().getByRole("button", { name: "Confirmar e salvar" }));
+      expect(await main().findByText(message)).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(
+        `/triagem/${contractTriageId}/contrato`,
+      );
+      expect(main().getByLabelText("Número do contrato")).toHaveValue(
+        "CF-2026-090",
+      );
+      // A general refusal names no field.
+      expect(
+        main()
+          .getAllByRole("textbox")
+          .filter((input) => input.getAttribute("aria-invalid") === "true"),
+      ).toEqual([]);
+      expect(main().getAllByRole("alert")).toHaveLength(1);
+      expect(
+        recorder.requests.filter((request) => request.method === "POST"),
+      ).toHaveLength(1);
+    } finally {
+      recorder.stop();
+    }
   },
 );
 
@@ -345,27 +360,37 @@ it("puts each local refusal beside its field and sends nothing", async () => {
 
     expect(
       await main().findByLabelText("Número do contrato"),
-    ).toHaveAccessibleDescription("Preencha este campo.");
+    ).toHaveAccessibleDescription(
+      expect.stringContaining("Preencha este campo."),
+    );
     expect(main().getByLabelText("Número do contrato")).toHaveFocus();
     expect(
       main().getByLabelText("Aviso prévio (dias)"),
-    ).toHaveAccessibleDescription("O aviso precisa ser menor que a vigência.");
+    ).toHaveAccessibleDescription(
+      expect.stringContaining("O aviso precisa ser menor que a vigência."),
+    );
     expect(
       main().getByRole("group", { name: "Renovação automática" }),
-    ).toHaveAccessibleDescription("Escolha Sim ou Não.");
+    ).toHaveAccessibleDescription(
+      expect.stringContaining("Escolha Sim ou Não."),
+    );
     expect(
       main().getByLabelText("Prazo de pagamento (dias)"),
     ).toHaveAccessibleDescription(
-      "Use um número inteiro de dias, de 0 a 3650.",
+      expect.stringContaining("Use um número inteiro de dias, de 0 a 3650."),
     );
     expect(
       main().getByLabelText("Volume mínimo mensal (R$)"),
     ).toHaveAccessibleDescription(
-      "Use um valor em reais, como 35.000,00, até 21.474.836,47.",
+      expect.stringContaining(
+        "Use um valor em reais, como 35.000,00, até 21.474.836,47.",
+      ),
     );
     expect(
       main().getByRole("group", { name: "Tem aditivo" }),
-    ).not.toHaveAccessibleDescription();
+    ).not.toHaveAccessibleDescription(
+      expect.stringContaining("Escolha Sim ou Não."),
+    );
     expect(
       recorder.requests.filter((request) => request.method === "POST"),
     ).toHaveLength(0);

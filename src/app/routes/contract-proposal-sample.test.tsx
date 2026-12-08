@@ -71,6 +71,8 @@ it("confirms the sample without HTTP and leaves the sample contract list unchang
         "Contratos inventados · a lista real ainda não está ligada.",
       ),
     ).toBeInTheDocument();
+    // Decision D2: the sample list does not gain the confirmed contract.
+    expect(main().queryByText(/CF-2026-090/)).not.toBeInTheDocument();
     await router.navigate(`/triagem/${sampleContractTriageId}`);
     await userEvent
       .setup()

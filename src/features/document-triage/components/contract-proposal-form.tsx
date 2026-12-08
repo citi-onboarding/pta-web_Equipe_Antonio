@@ -73,6 +73,13 @@ export function ContractProposalForm({
       {fields.map(({ key, label, evidence, type }) => {
         const excerpt = proposal.evidence[evidence];
         const choice = key === "autoRenewal" || key === "hasAmendment";
+        // The error, when there is one, then the excerpt the value came from.
+        const describedBy = [
+          errors[key] ? `proposal-${key}-error` : null,
+          `proposal-${key}-excerpt`,
+        ]
+          .filter(Boolean)
+          .join(" ");
         return (
           <div
             key={key}
@@ -80,11 +87,7 @@ export function ContractProposalForm({
           >
             <div className="grid min-w-0 gap-2">
               {choice ? (
-                <fieldset
-                  aria-describedby={
-                    errors[key] ? `proposal-${key}-error` : undefined
-                  }
-                >
+                <fieldset aria-describedby={describedBy}>
                   <legend className="font-display text-ink-muted font-semibold">
                     {label}
                   </legend>
@@ -119,9 +122,7 @@ export function ContractProposalForm({
                   value={values[key]}
                   onChange={(event) => onChange(key, event.target.value)}
                   aria-invalid={!!errors[key]}
-                  aria-describedby={
-                    errors[key] ? `proposal-${key}-error` : undefined
-                  }
+                  aria-describedby={describedBy}
                   className="border-line-forte bg-surface text-ink min-h-12 w-full min-w-0 rounded-md border px-3 tabular-nums"
                 />
               )}
@@ -145,7 +146,10 @@ export function ContractProposalForm({
                 </p>
               )}
             </div>
-            <div className="border-line text-ink-muted min-w-0 border-l pl-3">
+            <div
+              id={`proposal-${key}-excerpt`}
+              className="border-line text-ink-muted min-w-0 border-l pl-3"
+            >
               <p className="font-display text-caption font-semibold">
                 Trecho do PDF
               </p>

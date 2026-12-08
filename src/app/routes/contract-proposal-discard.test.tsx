@@ -93,12 +93,18 @@ it("cancels without a request and keeps values", async () => {
   const recorder = recordRequests(["/api/v1/contract-proposals"]);
   try {
     await open();
+    const money = main().getByLabelText("Volume mínimo mensal (R$)");
+    await userEvent.setup().clear(money);
+    await userEvent.setup().type(money, "35.000,00");
     await userEvent
       .setup()
       .click(main().getByRole("button", { name: "Descartar" }));
     await userEvent
       .setup()
       .click(main().getByRole("button", { name: "Cancelar" }));
+    expect(main().getByLabelText("Volume mínimo mensal (R$)")).toHaveValue(
+      "35.000,00",
+    );
     expect(
       main().queryByRole("button", { name: "Confirmar descarte" }),
     ).not.toBeInTheDocument();
