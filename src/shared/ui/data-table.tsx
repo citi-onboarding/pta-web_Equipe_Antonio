@@ -40,7 +40,7 @@ export function DataTable<Row>({
         <table
           role="table"
           aria-label={label}
-          className="block w-full border-collapse text-left text-sm font-medium @3xl:table"
+          className="block w-full border-collapse text-left text-sm font-medium tabular-nums @3xl:table"
         >
           <thead
             role="rowgroup"
@@ -52,7 +52,7 @@ export function DataTable<Row>({
                   key={header}
                   scope="col"
                   role="columnheader"
-                  className={`font-display text-ink-muted h-11 px-3 py-2 text-xs font-semibold tracking-wider uppercase ${
+                  className={`font-display text-ink-muted text-caption h-11 px-3 py-2 font-semibold tracking-wider uppercase ${
                     index === 0 ? "pl-4 text-left" : "text-center"
                   }`}
                 >
