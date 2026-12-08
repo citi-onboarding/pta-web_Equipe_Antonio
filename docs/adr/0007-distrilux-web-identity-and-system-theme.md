@@ -57,3 +57,4 @@ Excluded by the task owner for this migration. Both add interface state or motio
 - [OpenSpec design](../../openspec/changes/archive/2026-12-05-migrate-distrilux-identity/design.md)
 - [S1-I02 change summary](../changes/migrate-distrilux-identity.md)
 - [DistriLux design skill](../../.agents/skills/citi-distrilux-design/SKILL.md)
+- [ADR-0012, which later added the theme choice and the sign-in scene](0012-stored-theme-choice-and-sign-in-scene.md)

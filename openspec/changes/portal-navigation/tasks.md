@@ -2,12 +2,19 @@
 
 - [x] 1.1 Confirm the approved boards, existing views and presentation scope.
 - [x] 1.2 Record the reference mapping and observable layout and motion requirements.
+- [x] 1.3 Rewrite the proposal, design and deltas so that the screens reproduce the approved prototype, and write ADR-0012.
 
 ## 2. Red
 
 - [x] 2.1 Add Vitest and Testing Library coverage around existing shared presentation and accessible pending, selected, and focus semantics.
 - [x] 2.2 Extend Playwright and axe coverage for sign-in and representative routes of each role at phone and desktop widths in light and dark, including local table scrolling and the computed motion and feedback contract in both preference modes.
 - [x] 2.3 Run focused tests and record assertion-level failures against the current implementation.
+- [ ] 2.4 Write failing tests for the theme choice: choice, persistence, invalid value, blocked storage, and the browser check with a light system and dark chosen, before and after a reload.
+- [ ] 2.5 Write failing tests for the shell: collapsed by default, opened and remembered, order per role, account with `Sair`, sticky header, drawer, ERP text and its turn at midnight in Recife.
+- [ ] 2.6 Write failing tests for the shared pieces: page heading, card, status icons, table, filter panel, sample notice, return link and section heading.
+- [ ] 2.7 Write failing tests for the sign-in page and its scene.
+- [ ] 2.8 Write failing tests for each screen before changing it.
+- [ ] 2.9 Write a failing browser test for the entry effect restarting on a route change.
 
 ## 3. Green
 
@@ -15,10 +22,18 @@
 - [x] 3.2 Apply the reference mapping to dashboard, customer, order, document and administration views, and extend those patterns to the remaining existing routes.
 - [x] 3.3 Add restrained entry, pending and interaction effects with static feedback when reduced motion is requested.
 - [x] 3.4 Rerun the Red tests and record the passing output.
+- [ ] 3.5 Add the tokens, the background and the theme choice.
+- [ ] 3.6 Rebuild the shell: header, ERP status, collapsible menu, order per role, account and drawer.
+- [ ] 3.7 Build the shared pieces and adapt their current users.
+- [ ] 3.8 Rebuild the sign-in page with its scene.
+- [ ] 3.9 Rebuild the screens, one by one: orders, customers, customer record, triage, contracts, seller's overdue customers, finance queue, history load, synchronization, users, and the screens without a board.
+- [ ] 3.10 Replace the entry edge with a short fade and animate the menu, the row hover and the bars.
 
 ## 4. Refactor
 
 - [x] 4.1 Remove duplication in the presentation layer using existing shared components where appropriate and rerun the focused tests.
+- [ ] 4.2 Move the decorative classes to the components layer and stop the browser matrix from losing repeated routes.
+- [ ] 4.3 Remove styles left without use by the new pieces and rerun the focused tests.
 
 ## 5. Consolidation
 
@@ -27,6 +42,11 @@
 - [x] 5.3 Write the change summary and evaluate the need for an ADR under repository rules.
 - [ ] 5.4 Prepare the PR with evidence and use [task:S2-27] in commits. Record review and any corrections by a different operational team member and verify PR CI.
 - [ ] 5.5 Record Antonio's merge. After the merge, the task author checks the checklist and moves the task to Concluída.
+- [ ] 5.6 Review the rebuilt shell and shared pieces against the captures with citi-distrilux-design, at desktop and phone widths, in light and dark.
+- [ ] 5.7 Review the sign-in page and every screen the same way, with and without reduced motion.
+- [ ] 5.8 Rerun formatting, lint, typecheck, tests, strict OpenSpec validation, build and browser tests, and update the change report.
+
+The evidence below belongs to the first pass, before the proposal was rewritten.
 
 ## Red evidence
 
