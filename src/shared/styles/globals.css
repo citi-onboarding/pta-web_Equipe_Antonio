@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* The menu entry of the open page; a named variant keeps class lists free
+   of arbitrary values. */
+@custom-variant aria-current-page (&[aria-current="page"]);
+
 /* Values: assets/tokens.css of the citi-distrilux-design skill, plus the ones
    measured on the approved prototype (ADR-0012). */
 :root {
