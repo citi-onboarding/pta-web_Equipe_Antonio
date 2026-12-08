@@ -14,18 +14,22 @@ export function DownloadPdfButton({
   source,
   id,
   fileName,
+  variant = "secondary",
 }: {
   source: DocumentTriageSource;
   id: string;
   fileName: string;
+  /** `link` sits beside links, as in a table row. */
+  variant?: "secondary" | "link";
 }) {
   const file = useDownloadDocument({ source, id, fileName });
 
   return (
     <div className="flex flex-col items-start gap-2">
       <Button
-        variant="secondary"
+        variant={variant}
         size="sm"
+        className={variant === "secondary" ? "min-h-10 px-4" : ""}
         aria-label={`Baixar PDF: ${fileName}`}
         disabled={file.isPending}
         onClick={file.download}

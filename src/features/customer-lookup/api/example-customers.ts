@@ -9,6 +9,9 @@ import type {
 
 export const EXAMPLE_SELLER = "Marina Teixeira";
 
+/** Searches that find sample customers, whoever is signed in. */
+export const EXAMPLE_SEARCHES = ["Pitanga", "Elétrica", "Quila", "Ltda"];
+
 type ExampleIdentity = {
   code: string;
   companyName: string;

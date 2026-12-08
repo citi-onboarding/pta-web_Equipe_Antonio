@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
 
 /** Opens a new sample draft and adds one product to it, all by keyboard. */

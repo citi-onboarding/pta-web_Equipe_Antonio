@@ -86,7 +86,13 @@ describe("earlier triages", () => {
     answerList(() => HttpResponse.json(triageList));
     renderList();
 
-    const row = within(await screen.findByRole("listitem"));
+    const [header, first] = await screen.findAllByRole("row");
+    expect(
+      within(header)
+        .getAllByRole("columnheader")
+        .map((column) => column.textContent),
+    ).toEqual(["Arquivo", "Data", "Tipo", "Cliente", "Ações"]);
+    const row = within(first);
     expect(row.getByText(order.fileName)).toBeInTheDocument();
     expect(row.getByText("01/12 às 22h30")).toBeInTheDocument();
     expect(row.getByText("Pedido")).toBeInTheDocument();
@@ -110,7 +116,7 @@ describe("earlier triages", () => {
     );
     renderList();
 
-    const rows = await screen.findAllByRole("listitem");
+    const [, ...rows] = await screen.findAllByRole("row");
     expect(rows[0]).toHaveTextContent("Não lido");
     expect(rows[0]).toHaveTextContent("Cliente não identificado");
     expect(rows[1]).toHaveTextContent("Falhou");

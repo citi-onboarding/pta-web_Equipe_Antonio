@@ -8,12 +8,12 @@ Show the administrator, on screen only, what the latest completed legacy history
 
 ### Requirement: Load summary per file
 
-The history load page SHALL show the date and time of the latest completed load in Recife time and, for each source file, the numbers of lines read, corrected, discarded and pending, formatted with Brazilian thousands separators. For each file it SHALL list the problem types with their action and number of lines, using Portuguese labels for known reason codes and the code itself for an unknown one.
+The history load page SHALL show, above its title, `Administração · última carga em dd/mm às HHhMM` with the date and time of the latest completed load in Recife time, or `Administração` while the report is loading, has failed or has no load, and below the title `O que a última carga leu, corrigiu, descartou e deixou pendente em cada arquivo.`. For each source file it SHALL show one card named after the file with the numbers of lines read, corrected, discarded and pending, formatted with Brazilian thousands separators. For each file it SHALL list the problem types with their action and number of lines, using Portuguese labels for known reason codes and the code itself for an unknown one.
 
 #### Scenario: Completed load
 
 - **WHEN** the administrator opens the page and the report has the orders file with 15359 read, 412 corrected, 30 discarded and 18 pending lines
-- **THEN** the page shows "Pedidos 2025-2026 - Comercial.xlsx" with 15.359 lidas, 412 corrigidas, 30 descartadas and 18 pendentes, and the load's date and time
+- **THEN** the page shows "Pedidos 2025-2026 - Comercial.xlsx" with 15.359 lidas, 412 corrigidas, 30 descartadas and 18 pendentes, and `Administração · última carga em` with the load's date and time
 
 #### Scenario: Load time with more than three fractional digits
 
@@ -28,7 +28,7 @@ The history load page SHALL show the date and time of the latest completed load 
 #### Scenario: No completed load
 
 - **WHEN** the report has no run
-- **THEN** the page shows "A carga ainda não rodou" and no summary, filter or list
+- **THEN** the page shows "A carga ainda não rodou", `Administração` above the title and no summary, filter or list
 
 ### Requirement: Filterable list of affected lines
 
@@ -115,3 +115,12 @@ Only the ADMIN role SHALL reach the page from the menu or by address. Any other 
 
 - **WHEN** a signed-in SELLER opens `/carga-do-historico`
 - **THEN** the portal shows "Você não tem acesso a esta página" and sends no history load request
+
+### Requirement: The affected lines follow the approved board
+
+The list of affected lines SHALL sit under the level-2 heading `Linhas afetadas`, with the file and problem-type filters in one filter card, and SHALL show the lines in the shared table with the columns `Arquivo`, `Linha`, `Ação` and `Tipo de problema`. The heading SHALL keep receiving the focus after a page change.
+
+#### Scenario: Columns of the list
+
+- **WHEN** the administrator opens the page with a corrected and a pending line
+- **THEN** the table headed `Arquivo`, `Linha`, `Ação` and `Tipo de problema` shows both lines under `Linhas afetadas`

@@ -1,5 +1,5 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -105,7 +105,12 @@ describe("T19 the sample flow across roles", () => {
     // Finance sees both orders, oldest first, and decides each.
     const finance = openAs(cache, "FINANCE", "/fila-do-financeiro");
     await screen.findByText("Elétrica Suape");
-    const [first, second] = screen.getAllByRole("row").slice(1);
+    expect(
+      screen.getByText("Dados de exemplo · estes pedidos não vêm do servidor."),
+    ).toBeVisible();
+    const [first, second] = within(
+      screen.getByRole("list", { name: "Pedidos aguardando o financeiro" }),
+    ).getAllByRole("listitem");
     expect(first).toHaveTextContent("Elétrica Zimbro Ltda");
     expect(second).toHaveTextContent("Elétrica Suape");
     expect(second).toHaveTextContent("Cliente paga os títulos na sexta");

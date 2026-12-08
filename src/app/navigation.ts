@@ -83,8 +83,34 @@ export function navigationLabel(entry: NavigationEntry, role: PortalRole) {
   return role === "SELLER" ? (entry.sellerLabel ?? entry.label) : entry.label;
 }
 
+type Destination = keyof typeof navigation;
+
+// The order of the approved prototype. The permissions stay above: an entry
+// listed here for a role that may not open it does not appear.
+const menuOrder = {
+  SELLER: [
+    "customers",
+    "orders",
+    "triage",
+    "atRiskCustomers",
+    "overdueCustomers",
+  ],
+  MANAGER: [
+    "dashboard",
+    "orders",
+    "customers",
+    "atRiskCustomers",
+    "triage",
+    "contracts",
+    "financeQueue",
+  ],
+  FINANCE: ["customers", "orders", "dashboard", "financeQueue"],
+  ADMIN: ["users", "historyImport", "synchronization"],
+} satisfies Record<PortalRole, readonly Destination[]>;
+
+/** The destinations a role may open, in the order of its menu. */
 export function menuForRole(role: PortalRole) {
-  return Object.values<NavigationEntry>(navigation).filter((entry) =>
-    entry.roles.includes(role),
-  );
+  return menuOrder[role]
+    .map((destination: Destination) => navigation[destination])
+    .filter((entry) => (entry.roles as readonly PortalRole[]).includes(role));
 }

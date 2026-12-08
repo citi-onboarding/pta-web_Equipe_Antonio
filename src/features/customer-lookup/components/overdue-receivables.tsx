@@ -18,7 +18,7 @@ export function OverdueReceivables({
           {customer.overdueReceivables.map((receivable) => (
             <li
               key={receivable.number}
-              className="border-line grid min-w-0 gap-2 rounded-md border p-3 sm:grid-cols-4"
+              className="border-line grid min-w-0 grid-cols-2 gap-2 rounded-md border p-3 text-center sm:grid-cols-4"
             >
               <div className="min-w-0">
                 <p className="text-ink-muted text-sm">Título</p>
@@ -32,14 +32,14 @@ export function OverdueReceivables({
               </div>
               <div className="min-w-0">
                 <p className="text-ink-muted text-sm">Dias de atraso</p>
-                <p>
+                <p className="text-bad font-semibold">
                   {receivable.daysOverdue}{" "}
                   {receivable.daysOverdue === 1 ? "dia" : "dias"}
                 </p>
               </div>
               <div className="min-w-0">
                 <p className="text-ink-muted text-sm">Valor</p>
-                <p className="tabular-nums">
+                <p className="font-semibold tabular-nums">
                   {formatCents(receivable.amountCents)}
                 </p>
               </div>

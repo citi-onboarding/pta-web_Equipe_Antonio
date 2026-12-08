@@ -48,8 +48,6 @@ const spacingScale = new Set(["0", "1", "2", "3", "4", "6", "8", "12", "16"]);
 const approvedSpacingExceptions: Record<string, ReadonlySet<string>> = {
   // The design skill's StatusChip contract specifies these compact dimensions.
   "src/shared/ui/status-chip.tsx": new Set(["gap-1.5", "px-2.5"]),
-  // The negative pixel margin overlaps the tab border; it is not layout spacing.
-  "src/features/sales-dashboard/components/tabs.tsx": new Set(["-mb-px"]),
 };
 
 // Exceptions below are written with "/", also on Windows.

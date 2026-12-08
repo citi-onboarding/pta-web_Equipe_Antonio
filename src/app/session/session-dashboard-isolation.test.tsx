@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
@@ -12,12 +12,16 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen, openAccount } from "@/shared/testing/portal-shell";
 
 import { DashboardPage } from "../routes/dashboard-page";
 import { LoginPage } from "../routes/login-page";
 import { PortalClientsContext } from "./portal-clients";
 import { SessionBoundary } from "./session-boundary";
 import { SessionPage } from "./session-route-pages";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
 
@@ -196,10 +200,8 @@ describe("sales dashboard figures and the session", () => {
     renderSignedInManager();
     expect(await screen.findAllByText("R$ 184.500,00")).not.toHaveLength(0);
 
-    await userEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", { name: "Sair" }),
-    );
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await userEvent.click(await openAccount());
+    await screen.findByRole("heading", { name: "Entrar" });
     await userEvent.type(
       screen.getByLabelText("E-mail"),
       "finance@example.test",
@@ -207,7 +209,9 @@ describe("sales dashboard figures and the session", () => {
     await userEvent.type(screen.getByLabelText("Senha"), "senha-do-teste-1");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
-    const panel = await screen.findByRole("tabpanel", { name: "Semana" });
+    const panel = await screen.findByRole("region", {
+      name: "Faturamento semana a semana",
+    });
     expect(within(panel).getAllByRole("status")[0]).toHaveTextContent(
       "Carregando…",
     );
@@ -218,9 +222,6 @@ describe("sales dashboard figures and the session", () => {
 
     expect(await screen.findAllByText("R$ 9.999,00")).not.toHaveLength(0);
     expect(document.body).not.toHaveTextContent("184.500,00");
-    await userEvent.click(
-      screen.getByRole("tab", { name: "Clientes em atraso" }),
-    );
     expect(
       await screen.findByText("Nenhum cliente em atraso."),
     ).toBeInTheDocument();

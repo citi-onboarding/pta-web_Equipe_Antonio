@@ -8,18 +8,23 @@ Tell authenticated portal users how old the ERP data is so they can judge its fr
 
 ### Requirement: The portal displays the last fully successful ERP synchronization
 
-The portal SHALL show one status badge in the common authenticated header. It SHALL display the timestamp of the last fully successful synchronization in Recife time, using the format `dd/mm às HHhMM` in Brazilian Portuguese.
+The portal SHALL show one status badge in the common authenticated header. It SHALL display the timestamp of the last fully successful synchronization in Recife time, in Brazilian Portuguese: `ERP sincronizado hoje às HH:MM` when it happened on the current Recife calendar day and `ERP sincronizado em dd/mm às HH:MM` otherwise. The text SHALL change from the first form to the second by itself at midnight in Recife, without a new request.
 
 #### Scenario: T01 — Successful synchronization in the authenticated portal
 
 - **WHEN** a SELLER, MANAGER, FINANCE, or ADMIN opens a permitted portal destination and the status reports a recent successful synchronization at 10h40 on 24/11
-- **THEN** exactly one header badge displays `Atualizado em 24/11 às 10h40` in its normal state, including when a later attempt failed.
+- **THEN** exactly one header badge displays, on that day, `ERP sincronizado hoje às 10:40` in its normal state, with a decorative green mark, including when a later attempt failed.
 
 #### Scenario: T07 — Format valid timestamps with offsets and fractional seconds
 
 - **WHEN** different offset representations of the same valid instant arrive, including a timestamp around midnight in Recife and a timestamp with six fractional digits
-- **THEN** equivalent instants show the same Recife display regardless of the browser timezone, and `2026-11-24T02:05:00Z` displays as `23/11 às 23h05`.
-- **AND** `2026-11-24T13:40:00.123456Z` is accepted, contributes 123 milliseconds to the freshness calculation, and displays as `24/11 às 10h40`.
+- **THEN** equivalent instants show the same Recife display regardless of the browser timezone, and `2026-11-24T02:05:00Z` displays as `ERP sincronizado hoje às 23:05` while it is 23/11 in Recife and as `ERP sincronizado em 23/11 às 23:05` from 24/11 on.
+- **AND** `2026-11-24T13:40:00.123456Z` is accepted, contributes 123 milliseconds to the freshness calculation, and displays as `ERP sincronizado hoje às 10:40` on 24/11.
+
+#### Scenario: T17 — The day turns in Recife
+
+- **WHEN** the badge displays `ERP sincronizado hoje às 23:50` and midnight passes in Recife before the next status request
+- **THEN** it displays `ERP sincronizado em 24/11 às 23:50`, whatever the time zone of the browser, and no request is made because of the change
 
 ### Requirement: The portal communicates unavailable and empty status
 
@@ -45,7 +50,7 @@ The portal SHALL distinguish pending requests, invalid or unavailable responses,
 - **WHEN** an initial request times out or fails on the server
 - **THEN** the status error appears after the configured retry and the current page remains usable.
 - **WHEN** a refresh fails for an authorized session after valid status was displayed
-- **THEN** the last validated timestamp remains visible with the status error as a separate sentence, `Atualizado em 24/11 às 13h02. Não foi possível consultar a sincronização do ERP`, in the normal state while the failure happens before the overdue limit.
+- **THEN** the last validated timestamp remains visible with the status error as a separate sentence, `ERP sincronizado hoje às 13:02. Não foi possível consultar a sincronização do ERP`, in the normal state while the failure happens before the overdue limit.
 - **AND** it shows the late-round warning once a request made after the limit also fails (T15).
 - **AND** the next valid response replaces the displayed status and clears the refresh error.
 
@@ -108,7 +113,7 @@ The portal SHALL treat the ERP data as late when a round that should have comple
 #### Scenario: T14 — A return to the tab confirms with the API before warning
 
 - **WHEN** the tab returns at 13h30 holding an answer obtained at 12h10 for a success at 12h03, and the server already reports a success at 13h03
-- **THEN** the portal requests the status at once and displays `Atualizado em 24/11 às 13h03` without showing the warning at any moment, including while the request is pending.
+- **THEN** the portal requests the status at once and displays `ERP sincronizado hoje às 13:03` without showing the warning at any moment, including while the request is pending.
 - **WHEN** the tab returns after the limit with an answer obtained before it, and the server still reports the old success
 - **THEN** the warning appears after the answer to the request made at the return.
 
@@ -130,7 +135,7 @@ The portal SHALL treat the ERP data as late when a round that should have comple
 
 - **WHEN** an authenticated user with a late-round warning resizes the portal between 390 px and 1280 px in either color scheme
 - **THEN** the badge and header controls remain visible without horizontal overflow, the mobile drawer remains keyboard-operable, and the status passes automated accessibility checks including contrast.
-- **AND** at 390 px the menu, the brand, the user's e-mail (truncated when long) and `Sair` share the first header row, the badge takes the second row, and the warning icon stays beside its text.
+- **AND** at 390 px the menu control and the brand share the first header row, the badge takes the second row, and the warning icon stays beside its text.
 
 ### Requirement: An administrator runs a synchronization on demand
 
@@ -185,12 +190,12 @@ The `<fim>` SHALL be the end of the pause in Recife time: `HH:MM` when it falls 
 
 ### Requirement: The synchronization page lists the latest runs
 
-The `Sincronização` page SHALL list the 10 most recent runs from `GET /api/v1/erp-sync/runs`, newest first, each with its kind (`Sincronização do ERP` or `Carga do histórico`), start time in Recife (`dd/mm às HHhMM`), result in Portuguese with text and glyph (`Concluída`, `Em andamento`, `Interrompida`, `Falhou`), the failure kind when present, and the number of saved records. It SHALL show `Carregando…` while pending, `Nenhuma execução registrada.` when empty, and an error with `Tentar novamente` when the read fails or breaks the contract.
+The `Sincronização` page SHALL show `Administração · ERP` above its title and `Rode uma sincronização com o ERP e confira as 10 últimas execuções.` below it, then a card with `Sincronizar agora`. It SHALL list the 10 most recent runs from `GET /api/v1/erp-sync/runs`, newest first, in the shared table named `Últimas execuções` with the columns `Execução`, `Início`, `Resultado` and `Registros`: the kind (`Sincronização do ERP` or `Carga do histórico`), the start time in Recife (`dd/mm às HHhMM`), the result in Portuguese with text and glyph (`Concluída`, `Em andamento`, `Interrompida`, `Falhou`), and the number of saved records, with Brazilian thousands separators, and the failure kind below it when present. Failed and interrupted runs SHALL be marked as needing attention. It SHALL show `Carregando…` while pending, `Nenhuma execução registrada.` when empty, and an error with `Tentar novamente` when the read fails or breaks the contract.
 
 #### Scenario: Recent runs
 
 - **WHEN** an admin opens `/sincronizacao` and the API returns a completed ERP sync with 120 saved records and a failed run with kind `unavailable`
-- **THEN** both runs appear in the returned order with their kind, Recife start time, result label and glyph, `120 registros salvos`, and the failure kind
+- **THEN** both runs appear in the returned order with their kind, Recife start time, result label and glyph, `120 registros salvos`, and the failure kind, and only the failed run is marked
 
 #### Scenario: Runs cannot be read
 
