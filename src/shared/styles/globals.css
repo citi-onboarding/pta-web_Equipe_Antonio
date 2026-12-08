@@ -46,6 +46,16 @@
   --chassi: #1b222c;
   --pneu: #12161c;
   --farol: #dce8ff;
+  /* Weekly chart: bars against the normal band, the selected week and its
+     bolt, the band itself and the sales analysis bars. */
+  --barra-abaixo: #b3c2d9;
+  --barra-faixa: #5c8fe8;
+  --barra-acima: #0b4fd6;
+  --barra-escolhida: #08245a;
+  --barra-raio: #7db5ff;
+  --barra-venda: #0a4fd6;
+  --faixa-normal: rgb(10 79 214 / 0.08);
+  --brilho-barra: 0 0 #0000;
   color-scheme: light;
   /* The same in both themes. */
   --palco: #050807;
@@ -106,6 +116,14 @@
     --chassi: #0a0d12;
     --pneu: #050608;
     --farol: #cfe2ff;
+    --barra-abaixo: #2c4c85;
+    --barra-faixa: #4c8dff;
+    --barra-acima: #7db5ff;
+    --barra-escolhida: #ffffff;
+    --barra-raio: #0a4fd6;
+    --barra-venda: #7db5ff;
+    --faixa-normal: rgb(125 181 255 / 0.1);
+    --brilho-barra: 0 0 14px rgb(125 181 255 / 0.55);
     color-scheme: dark;
   }
 }
@@ -153,6 +171,14 @@
   --chassi: #0a0d12;
   --pneu: #050608;
   --farol: #cfe2ff;
+  --barra-abaixo: #2c4c85;
+  --barra-faixa: #4c8dff;
+  --barra-acima: #7db5ff;
+  --barra-escolhida: #ffffff;
+  --barra-raio: #0a4fd6;
+  --barra-venda: #7db5ff;
+  --faixa-normal: rgb(125 181 255 / 0.1);
+  --brilho-barra: 0 0 14px rgb(125 181 255 / 0.55);
   color-scheme: dark;
 }
 
@@ -195,6 +221,13 @@
   --color-chassi: var(--chassi);
   --color-pneu: var(--pneu);
   --color-farol: var(--farol);
+  --color-barra-abaixo: var(--barra-abaixo);
+  --color-barra-faixa: var(--barra-faixa);
+  --color-barra-acima: var(--barra-acima);
+  --color-barra-escolhida: var(--barra-escolhida);
+  --color-barra-raio: var(--barra-raio);
+  --color-barra-venda: var(--barra-venda);
+  --color-faixa-normal: var(--faixa-normal);
   --color-marca-azul: var(--marca-azul);
   --color-marca-tinta: var(--marca-tinta);
   --color-marca-prata: var(--marca-prata);
@@ -868,6 +901,34 @@ body {
   .ui-modal-close {
     inline-size: 40px;
     block-size: 40px;
+  }
+
+  /* Weekly chart: the plot keeps its height while the bars change; the
+     band is a strip behind the bars. */
+  .ui-week-plot {
+    position: relative;
+    block-size: 12rem;
+  }
+
+  .ui-week-band {
+    position: absolute;
+    inset-inline: 0;
+    border-block: 1px dashed var(--barra-faixa);
+    background: var(--faixa-normal);
+  }
+
+  /* The glow of the selected week and the weeks above the band (dark). */
+  .ui-week-bar-glow {
+    box-shadow: var(--brilho-barra);
+  }
+
+  /* The previous week's amount, as a dashed outline behind the bar. */
+  .ui-sales-previous {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border: 1px dashed var(--line-forte);
+    border-radius: 4px;
   }
 
   /* As many equal cards side by side as fit, up to the whole width. */

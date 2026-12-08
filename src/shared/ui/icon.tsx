@@ -15,6 +15,12 @@ const drawings = {
       <path d="m11 18-6-6 6-6" />
     </>
   ),
+  "arrow-right": (
+    <>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </>
+  ),
   banknote: (
     <>
       <rect x="2" y="6" width="20" height="12" rx="2" />
