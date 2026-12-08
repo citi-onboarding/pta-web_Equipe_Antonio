@@ -40,7 +40,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 const notice =
-  "O resultado é uma sugestão da IA. Nada foi gravado em pedido, contrato ou cliente.";
+  "O resultado é uma sugestão da IA. A triagem, por si só, não grava pedido, contrato ou cliente.";
 const sampleNotice =
   "Demonstração: o arquivo escolhido não é enviado nem lido; o resultado é sempre o mesmo exemplo.";
 const detailUrl = `${triageUrl}/${triageId}`;

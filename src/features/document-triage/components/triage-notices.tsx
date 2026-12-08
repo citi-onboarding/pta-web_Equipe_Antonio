@@ -9,8 +9,8 @@ export function TriageNotices({ isSample }: { isSample: boolean }) {
         role="note"
         className="border-line bg-surface-alt text-ink rounded-md border px-3 py-2 text-sm font-semibold"
       >
-        O resultado é uma sugestão da IA. Nada foi gravado em pedido, contrato
-        ou cliente.
+        O resultado é uma sugestão da IA. A triagem, por si só, não grava
+        pedido, contrato ou cliente.
       </p>
       {isSample ? (
         <p

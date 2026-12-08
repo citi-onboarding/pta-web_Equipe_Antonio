@@ -59,7 +59,7 @@ function createProtectedChildren(): RouteObject[] {
       element: (
         <SessionPage
           path={navigation.triage.path}
-          createPage={() => <DocumentTriageDetailPage />}
+          createPage={(user) => <DocumentTriageDetailPage role={user.role} />}
         />
       ),
     },
