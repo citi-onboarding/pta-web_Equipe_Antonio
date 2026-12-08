@@ -42,18 +42,20 @@ ADR evaluation: [ADR-0012](../adr/0012-stored-theme-choice-and-sign-in-scene.md)
 
 ## Validations executed
 
-pnpm 12.5.1 and Node.js 24.12.0. Integration base: `develop` at `54be26a`. Run on 2026-12-08 on the sources of the last code commit, `d9f242e`.
+pnpm 12.5.1 and Node.js 24.12.0. Integration base: `develop` at `54be26a`. Run on 2026-12-08 on the sources of the last code commit, `cfa40aa`.
 
 | Command                                                                                          | Observed result                                                                                                |
 | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `pnpm format:check`                                                                              | All matched files use Prettier code style.                                                                     |
-| `pnpm verify`                                                                                    | Typecheck, lint, 1,977 tests in 127 files, strict OpenSpec validation (10 items), and the skills check passed. |
+| `pnpm verify`                                                                                    | Typecheck, lint, 1,979 tests in 127 files, strict OpenSpec validation (10 items), and the skills check passed. |
 | `pnpm build`                                                                                     | Typecheck and Vite build passed. Vite reported the existing warning for a chunk above 500 kB.                  |
+| `pnpm test:coverage`                                                                             | 1,979 tests passed; statements 97.98%, branches 95.11%, functions 98.72%, lines 98.62%.                        |
+| `pnpm test:e2e`                                                                                  | 283 passed (6.9 min), Chromium, one worker: the whole suite.                                                   |
 | `pnpm test:e2e e2e/distrilux-identity.spec.ts`                                                   | 114 passed (2.5 min). The matrix covers each role's screens at 390 px and 1280 px in light and dark, with axe. |
 | `pnpm test:e2e e2e/portal-shell.spec.ts e2e/portal-motion.spec.ts e2e/navigation-drawer.spec.ts` | 25 passed (18.7 s), including the entry restart on a route change and both motion preferences.                 |
 | `pnpm test:e2e e2e/sign-in.spec.ts`                                                              | 27 passed (26.6 s).                                                                                            |
 
-The full Playwright suite has not run on the final sources yet. Tasks 5.7 and 5.8 stay open until it does.
+The build with every `VITE_*_SOURCE` set to `example` was served with the `vercel.json` headers, changing only the API origin in `connect-src` to the local one the browser mocks answered. Chromium visited every screen of each role in light and dark (62 visits), the sign-in page with and without reduced motion, and a draft order opened from a customer record, opening the menu and the first disclosure on each page. It recorded no `securitypolicyviolation` event, no CSP message in the console and no page error.
 
 The screens were compared with the approved boards at 1536 px and 390 px, in light and dark, using the repository's example data. The differences that remain are deliberate and listed in the pull request.
 

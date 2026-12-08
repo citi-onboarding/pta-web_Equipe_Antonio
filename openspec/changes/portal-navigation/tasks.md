@@ -43,8 +43,8 @@
 - [ ] 5.4 Prepare the PR with evidence and use [task:S2-27] in commits. Record review and any corrections by a different operational team member and verify PR CI.
 - [ ] 5.5 Record Antonio's merge. After the merge, the task author checks the checklist and moves the task to Concluída.
 - [x] 5.6 Review the rebuilt shell and shared pieces against the captures with citi-distrilux-design, at desktop and phone widths, in light and dark.
-- [ ] 5.7 Review the sign-in page and every screen the same way, with and without reduced motion.
-- [ ] 5.8 Rerun formatting, lint, typecheck, tests, strict OpenSpec validation, build and browser tests, and update the change report.
+- [x] 5.7 Review the sign-in page and every screen the same way, with and without reduced motion.
+- [x] 5.8 Rerun formatting, lint, typecheck, tests, strict OpenSpec validation, build and browser tests, and update the change report.
 
 The evidence below belongs to the first pass, before the proposal was rewritten.
 
