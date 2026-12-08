@@ -36,5 +36,5 @@ export function menuEntryLabel(link: HTMLElement) {
   const copy = link.cloneNode(true) as HTMLElement;
   for (const extra of copy.querySelectorAll('.sr-only, [aria-hidden="true"]'))
     extra.remove();
-  return copy.textContent;
+  return copy.textContent.trim();
 }

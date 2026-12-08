@@ -160,7 +160,7 @@ describe("menu counts", () => {
 
     expect(
       await menu().findByRole("link", {
-        name: "Clientes em atraso, 2 clientes",
+        name: "Clientes em atraso (2 clientes)",
       }),
     ).toHaveAttribute("href", "/clientes-em-atraso");
     expect(entry("Clientes em atraso")).toHaveTextContent(/2$/);
@@ -172,7 +172,7 @@ describe("menu counts", () => {
     renderMenu("SELLER");
     expect(
       await menu().findByRole("link", {
-        name: "Clientes em atraso, 1 cliente",
+        name: "Clientes em atraso (1 cliente)",
       }),
     ).toBeVisible();
   });
@@ -187,7 +187,7 @@ describe("menu counts", () => {
 
       expect(
         await menu().findByRole("link", {
-          name: "Fila do financeiro, 3 pedidos aguardando",
+          name: "Fila do financeiro (3 pedidos aguardando)",
         }),
       ).toHaveAttribute("href", "/fila-do-financeiro");
       expect(requested).toEqual(["/api/v1/finance-queue"]);
@@ -220,7 +220,7 @@ describe("menu counts", () => {
     release();
     expect(
       await menu().findByRole("link", {
-        name: "Fila do financeiro, 1 pedido aguardando",
+        name: "Fila do financeiro (1 pedido aguardando)",
       }),
     ).toBeVisible();
   });

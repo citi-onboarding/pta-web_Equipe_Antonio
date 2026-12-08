@@ -7,7 +7,9 @@ type NavigationLinkProps = {
   icon?: ReactNode;
   /**
    * Work waiting behind the entry: the number is shown, and its words, such
-   * as `2 clientes`, join the link's name instead, so it is read once.
+   * as `2 clientes`, join the link's name in parentheses, so it is read
+   * once. Parentheses, not a comma: a browser may put a space before the
+   * hidden words.
    */
   count?: { value: number; words: string };
   children: ReactNode;
@@ -28,7 +30,8 @@ export function NavigationLink({
       {children}
       {count ? (
         <>
-          <span className="sr-only">{`, ${count.words}`}</span>
+          {" "}
+          <span className="sr-only">{`(${count.words})`}</span>
           <span
             aria-hidden="true"
             className="border-line-forte text-ink text-caption ms-auto grid h-6 min-w-6 shrink-0 place-items-center rounded-full border px-1 font-bold tabular-nums"
