@@ -103,7 +103,7 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         }
 
         const open = page.getByRole("link", {
-          name: /Abrir pedido de Oficina Cambará/,
+          name: /Ver pedido de Oficina Cambará/,
         });
         await expect(open).toBeVisible();
         await tabTo(page, open);

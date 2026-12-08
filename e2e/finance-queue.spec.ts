@@ -129,7 +129,7 @@ for (const width of [390, 1280]) {
       // In-app navigation only: a new page load would drop the sample store.
       await openMenuLink(page, "Pedidos");
       await page
-        .getByRole("link", { name: new RegExp(`Abrir pedido de ${customer}`) })
+        .getByRole("link", { name: new RegExp(`Ver pedido de ${customer}`) })
         .click();
       await expect(
         page.getByText(

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatRecifeDateTime,
+  formatRecifeFullDateTime,
   formatRecifeDayMonth,
   formatRecifeTime,
   isSameRecifeDay,
@@ -50,6 +51,15 @@ describe("formatRecifeDateTime", () => {
       );
     },
   );
+});
+
+describe("formatRecifeFullDateTime", () => {
+  it.each([
+    ["2026-11-24T02:05:00Z", "23/11/2026 às 23h05"],
+    ["2027-01-01T02:59:00Z", "31/12/2026 às 23h59"],
+  ])("adds the Recife year to %s", (instant, text) => {
+    expect(formatRecifeFullDateTime(parseAbsolute(instant))).toBe(text);
+  });
 });
 
 describe("formatRecifeTime", () => {

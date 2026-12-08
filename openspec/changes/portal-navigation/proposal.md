@@ -25,6 +25,7 @@ In scope: web presentation, the two browser preferences and the texts above. Out
 - `auth`: The content and appearance of the sign-in page, where the signed-in user's e-mail appears, and perceptible sign-in feedback with reduced motion.
 - `erp-sync-status`: The text of the last successful synchronization and the narrow header.
 - `customer-lookup`: The list's caption, the return link, the sample shortcuts and the browser preferences allowed in local storage.
+- `orders`: The heading, columns and emphasis of the order list, and when its filters can be cleared.
 - `sales-dashboard`: The seller's overdue customers as expandable entries.
 
 ## Impact

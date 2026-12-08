@@ -131,3 +131,10 @@ export function formatRecifeDateTime(timestamp: number): string {
   );
   return `${parts.day}/${parts.month} às ${parts.hour}h${parts.minute}`;
 }
+
+/** `dd/mm/yyyy às HHhMM` in Recife, for lists that span years. */
+export function formatRecifeFullDateTime(timestamp: number): string {
+  const [year, month, day] = recifeDate(timestamp).split("-");
+  const time = formatRecifeTime(timestamp).replace(":", "h");
+  return `${day}/${month}/${year} às ${time}`;
+}
