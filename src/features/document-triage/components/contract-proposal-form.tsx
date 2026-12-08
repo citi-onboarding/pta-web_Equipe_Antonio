@@ -146,7 +146,10 @@ export function ContractProposalForm({
               )}
             </div>
             <div className="border-line text-ink-muted min-w-0 border-l pl-3">
-              {excerpt ?? "Sem trecho no PDF."}
+              <p className="font-display text-caption font-semibold">
+                Trecho do PDF
+              </p>
+              <p>{excerpt ?? "Sem trecho no PDF."}</p>
               {key === "startsOn" && proposal.evidence.signedOn && (
                 <p>{proposal.evidence.signedOn}</p>
               )}

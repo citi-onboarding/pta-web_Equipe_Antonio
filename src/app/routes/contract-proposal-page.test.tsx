@@ -50,6 +50,8 @@ it("shows the proposed fields and their excerpts to the manager", async () => {
       name: "Conferir contrato proposto",
     }),
   ).toBeInTheDocument();
+  // Each of the nine fields names the PDF as the source of its excerpt.
+  expect(await main().findAllByText("Trecho do PDF")).toHaveLength(9);
   expect(router.state.location.pathname).toBe(
     `/triagem/${contractTriageId}/contrato`,
   );

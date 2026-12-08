@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { authPassword, authUsers, installAuthApi } from "./auth-session";
+import AxeBuilder from "./axe";
 
 const sampleId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d006";
 
