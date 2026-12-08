@@ -121,6 +121,19 @@ function serveRun(body: unknown, status = 200, hold?: Promise<void>) {
   return posts;
 }
 
+/** A row's cells, without the titles shown only on narrow screens. */
+function cellValues(row: HTMLElement) {
+  return within(row)
+    .getAllByRole("cell")
+    .map((cell) => {
+      const copy = cell.cloneNode(true) as HTMLElement;
+      copy
+        .querySelectorAll("[data-mobile-label]")
+        .forEach((label) => label.remove());
+      return copy.textContent;
+    });
+}
+
 afterEach(() => {
   sessionStorage.clear();
   vi.useRealTimers();
@@ -130,14 +143,40 @@ describe("synchronization page", () => {
   it("lists the latest runs with kind, Recife start, result and saved records", async () => {
     const reads = serveRuns();
     renderSync();
-    const runs = await screen.findByRole("region", {
+    expect(screen.getByText("Administração · ERP")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Rode uma sincronização com o ERP e confira as 10 últimas execuções.",
+      ),
+    ).toBeVisible();
+    const runs = await screen.findByRole("table", {
       name: "Últimas execuções",
     });
-    const items = await within(runs).findAllByRole("listitem");
+    expect(
+      within(runs)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["Execução", "Início", "Resultado", "Registros"]);
+    const items = within(runs).getAllByRole("row").slice(1);
     expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent("Sincronização do ERP");
-    expect(items[0]).toHaveTextContent("Início em 05/12 às 10h40");
-    expect(items[0]).toHaveTextContent("120 registros salvos");
+    expect(items.map(cellValues)).toEqual([
+      [
+        "Sincronização do ERP",
+        "05/12 às 10h40",
+        "Concluída",
+        "120 registros salvos",
+      ],
+      [
+        "Sincronização do ERP",
+        "05/12 às 07h00",
+        "Falhou",
+        "1 registro salvoo ERP está fora do ar",
+      ],
+    ]);
+    expect(items.map((item) => item.getAttribute("data-attention"))).toEqual([
+      null,
+      "true",
+    ]);
     for (const [item, label, icon] of [
       [items[0], "Concluída", "check"],
       [items[1], "Falhou", "alert"],
@@ -148,8 +187,6 @@ describe("synchronization page", () => {
           .parentElement?.querySelector("svg[aria-hidden=true]"),
       ).toHaveAttribute("data-icon", icon);
     }
-    expect(items[1]).toHaveTextContent("1 registro salvo");
-    expect(items[1]).toHaveTextContent("Motivo: o ERP está fora do ar");
     expect(reads).toEqual(["Bearer admin-token"]);
   });
 
@@ -192,7 +229,7 @@ describe("synchronization page", () => {
     const held = new Promise<void>((resolve) => (release = resolve));
     const posts = serveRun({ status: "completed" }, 200, held);
     renderSync();
-    await screen.findAllByRole("listitem");
+    await screen.findByRole("table", { name: "Últimas execuções" });
     await waitFor(() => expect(statusReads).toHaveLength(1));
     const banner = screen.getByRole("banner");
     await waitFor(() => expect(banner).toHaveTextContent("05/12 às 09h00"));
@@ -256,7 +293,7 @@ describe("synchronization page", () => {
     const runReads = serveRuns();
     serveRun(body, status);
     renderSync();
-    await screen.findAllByRole("listitem");
+    await screen.findByRole("table", { name: "Últimas execuções" });
     await userEvent.click(
       screen.getByRole("button", { name: "Sincronizar agora" }),
     );
@@ -272,7 +309,7 @@ describe("synchronization page", () => {
     serveRuns();
     server.use(http.post(runUrl, () => HttpResponse.error()));
     renderSync();
-    await screen.findAllByRole("listitem");
+    await screen.findByRole("table", { name: "Últimas execuções" });
     await userEvent.click(
       screen.getByRole("button", { name: "Sincronizar agora" }),
     );

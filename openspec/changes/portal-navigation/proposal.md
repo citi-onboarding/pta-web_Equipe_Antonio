@@ -23,7 +23,7 @@ In scope: web presentation, the two browser preferences and the texts above. Out
 
 - `portal-navigation`: The header, the order of the menu, the collapsible menu, the theme choice, the account in the menu, screens that reproduce the boards, and motion that respects user preferences.
 - `auth`: The content and appearance of the sign-in page, where the signed-in user's e-mail appears, and perceptible sign-in feedback with reduced motion.
-- `erp-sync-status`: The text of the last successful synchronization and the narrow header.
+- `erp-sync-status`: The text of the last successful synchronization, the narrow header, and the synchronization page's heading and table of runs.
 - `customer-lookup`: The list's caption, the return link, the sample shortcuts and the browser preferences allowed in local storage.
 - `orders`: The heading, columns and emphasis of the order list, when its filters can be cleared, and the finance queue as one card per waiting order.
 - `document-triage`: The upload area, the table of earlier triages and the cards of a result.

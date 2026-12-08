@@ -94,3 +94,17 @@ The portal SHALL treat the ERP data as late when a round that should have comple
 - **WHEN** an authenticated user with a late-round warning resizes the portal between 390 px and 1280 px in either color scheme
 - **THEN** the badge and header controls remain visible without horizontal overflow, the mobile drawer remains keyboard-operable, and the status passes automated accessibility checks including contrast.
 - **AND** at 390 px the menu control and the brand share the first header row, the badge takes the second row, and the warning icon stays beside its text.
+
+### Requirement: The synchronization page lists the latest runs
+
+The `Sincronização` page SHALL show `Administração · ERP` above its title and `Rode uma sincronização com o ERP e confira as 10 últimas execuções.` below it, then a card with `Sincronizar agora`. It SHALL list the 10 most recent runs from `GET /api/v1/erp-sync/runs`, newest first, in the shared table named `Últimas execuções` with the columns `Execução`, `Início`, `Resultado` and `Registros`: the kind (`Sincronização do ERP` or `Carga do histórico`), the start time in Recife (`dd/mm às HHhMM`), the result in Portuguese with text and glyph (`Concluída`, `Em andamento`, `Interrompida`, `Falhou`), and the number of saved records, with Brazilian thousands separators, and the failure kind below it when present. Failed and interrupted runs SHALL be marked as needing attention. It SHALL show `Carregando…` while pending, `Nenhuma execução registrada.` when empty, and an error with `Tentar novamente` when the read fails or breaks the contract.
+
+#### Scenario: Recent runs
+
+- **WHEN** an admin opens `/sincronizacao` and the API returns a completed ERP sync with 120 saved records and a failed run with kind `unavailable`
+- **THEN** both runs appear in the returned order with their kind, Recife start time, result label and glyph, `120 registros salvos`, and the failure kind, and only the failed run is marked
+
+#### Scenario: Runs cannot be read
+
+- **WHEN** the runs request fails with 500
+- **THEN** the list shows `Não foi possível carregar as execuções.` with `Tentar novamente`, and `Sincronizar agora` stays usable

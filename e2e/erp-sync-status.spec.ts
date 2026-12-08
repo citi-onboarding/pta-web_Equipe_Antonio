@@ -209,3 +209,77 @@ test("keeps the brand and the menu on the first header row at 390 px", async ({
     390,
   );
 });
+
+for (const width of [390, 1280] as const) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`an admin reads the latest runs at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "ADMIN");
+      const run = {
+        id: 2,
+        kind: "erp_sync",
+        startedAt: "2026-12-05T13:40:00.000Z",
+        endedAt: "2026-12-05T13:42:00.000Z",
+        result: "completed",
+        failureKind: null,
+        failureHttpStatus: null,
+        recordsSaved: {
+          customers: 100,
+          products: 15,
+          receivables: 5,
+          total: 120,
+        },
+        rateLimitWaits: 0,
+        outageRetries: 0,
+      };
+      await page.route("**/api/v1/erp-sync/runs**", async (route) => {
+        if (route.request().method() === "OPTIONS") {
+          await route.fulfill({ status: 204, headers: apiCorsHeaders(route) });
+          return;
+        }
+        await fulfillApi(route, 200, {
+          items: [
+            run,
+            {
+              ...run,
+              id: 1,
+              startedAt: "2026-12-05T10:00:00.000Z",
+              result: "failed",
+              failureKind: "unavailable",
+              failureHttpStatus: 503,
+              recordsSaved: { ...run.recordsSaved, total: 0 },
+            },
+          ],
+          page: 1,
+          pageSize: 10,
+          total: 2,
+        });
+      });
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/sincronizacao");
+
+      const runs = page.getByRole("table", { name: "Últimas execuções" });
+      await expect(runs.getByRole("row")).toHaveCount(3);
+      await expect(runs.getByRole("row").nth(1)).toContainText(
+        "05/12 às 10h40",
+      );
+      await expect(runs.getByRole("row").nth(2)).toContainText(
+        "o ERP está fora do ar",
+      );
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(violations).toEqual([]);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(overflow).toBe(false);
+      await page.screenshot({
+        path: testInfo.outputPath(`sync-runs-${width}-${colorScheme}.png`),
+        fullPage: true,
+      });
+    });
+  }
+}
