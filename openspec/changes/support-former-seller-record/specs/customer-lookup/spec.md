@@ -2,7 +2,7 @@
 
 ### Requirement: Display server credit and civil dates exactly
 
-A loaded FULL record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the FULL record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `← Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. For FULL access, `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals. A FORMER_SELLER record SHALL show the same identity and server civil dates but MUST NOT show the credit or overdue sections.
+A loaded FULL record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the FULL record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `Voltar para Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. For FULL access, `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. Above those rows, a decorative bar hidden from assistive technology SHALL divide the limit among the open, overdue and available amounts. A zero or negative amount SHALL take no part of the bar, which MUST stay inside its card whatever the amounts are. The page SHALL show `Cadastro · situação em dd/mm` with the day the record refers to, or the current day in Recife until it is known. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals. A FORMER_SELLER record SHALL show the same identity and server civil dates but MUST NOT show the credit or overdue sections.
 
 #### Scenario: Customer credit and overdue title
 
@@ -14,19 +14,28 @@ A loaded FULL record SHALL show the company name as the sole page heading, statu
 #### Scenario: Overdue badge beside the status
 
 - **WHEN** an active record has one or more overdue receivables
-- **THEN** the `Ativo` badge and a `Títulos vencidos` badge appear side by side under the company name, each with text and its own glyph
+- **THEN** the `Ativo` badge and a `Títulos vencidos` badge appear side by side after the company name, each with text and its own glyph
 - **WHEN** the record has no overdue receivables
 - **THEN** only the status badge appears
 
 #### Scenario: Back link without a search
 
 - **WHEN** a user opens `/clientes/<code>` directly
-- **THEN** `← Clientes` points to `/clientes` and following it shows an empty search
+- **THEN** `Voltar para Clientes` points to `/clientes` and following it shows an empty search
 
 #### Scenario: Available figure is never recalculated
 
 - **WHEN** the same record instead reports available cents of 1 or -50000
 - **THEN** the available row shows respectively `R$ 0,01` or `−R$ 500,00`, regardless of the other amounts
+
+#### Scenario: Credit bar
+
+- **WHEN** a record has credit 5000000, open 1800000, overdue 600000 and available 2600000 cents
+- **THEN** the bar has three parts in this order, open, overdue and available, proportional to 18, 6 and 26
+- **WHEN** the available amount is negative, or an amount is zero
+- **THEN** the bar has no part for it and the others keep their proportions
+- **WHEN** the limit and every amount are zero
+- **THEN** the bar is empty
 
 #### Scenario: Civil dates and singular days
 
