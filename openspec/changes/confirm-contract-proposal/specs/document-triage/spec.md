@@ -37,7 +37,7 @@ Both triage pages SHALL show, in every state, the note `O resultado é uma suges
 
 ### Requirement: The manager requests a contract proposal from an eligible triage
 
-The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, the triage is `classified` as a contract with an identified customer, and the triage and contract sources are both API or both example. Activating it SHALL request a proposal for that triage once, announce `Lendo o contrato…` while waiting up to 90 seconds, and then open `/triagem/{id}/contrato?proposta={proposalId}` without confirming anything. A failure SHALL keep the triage result visible, SHALL NOT be retried automatically, and SHALL be announced as `A leitura do PDF está indisponível agora` for `503`, `Este PDF já teve uma proposta confirmada ou descartada.` for `409`, `Você não tem acesso para propor este cadastro.` for `403`, and `Não foi possível criar a proposta. Tente de novo.` otherwise, including an answer outside the contract.
+The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, the triage is `classified` as a contract with an identified customer, and the triage and contract sources are both API or both example. Activating it SHALL request a proposal for that triage once, announce `Lendo o contrato…` while waiting up to 130 seconds (longer than the 120 seconds the API gives the model), and then open `/triagem/{id}/contrato?proposta={proposalId}` without confirming anything. A failure SHALL keep the triage result visible, SHALL NOT be retried automatically, and SHALL be announced as `A leitura do PDF está indisponível agora` for `503`, `Este PDF já teve uma proposta confirmada ou descartada.` for `409`, `Você não tem acesso para propor este cadastro.` for `403`, `A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.` when no answer arrives within 130 seconds, and `Não foi possível criar a proposta. Tente de novo.` otherwise, including an answer outside the contract.
 
 #### Scenario: Eligible contract
 
@@ -66,13 +66,13 @@ The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, t
 
 #### Scenario: A slow proposal still arrives
 
-- **WHEN** the proposal answer arrives after 60 seconds
-- **THEN** the proposal page opens without any error
+- **WHEN** the proposal answer arrives after 100 seconds
+- **THEN** the proposal page opens without any error and exactly one proposal request was made
 
 #### Scenario: No answer within the limit
 
-- **WHEN** nothing arrives within 90 seconds
-- **THEN** `Não foi possível criar a proposta. Tente de novo.` appears, the triage result stays visible, and exactly one proposal request was made
+- **WHEN** nothing arrives within 130 seconds
+- **THEN** `A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.` appears, the triage result stays visible, and exactly one proposal request was made
 
 ### Requirement: The proposal page shows each proposed field beside its PDF excerpt
 

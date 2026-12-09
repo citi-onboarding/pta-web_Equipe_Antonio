@@ -311,6 +311,10 @@ describe("other proposal failures", () => {
       new ApiContractError("Bad answer", { status: 201, url: "x", issues: [] }),
       "Não foi possível criar a proposta. Tente de novo.",
     ],
+    [
+      new DOMException("API request timed out.", "TimeoutError"),
+      "A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.",
+    ],
   ])("explains a failed request (%s)", (error, message) => {
     expect(proposalRequestFailure(error)).toBe(message);
   });

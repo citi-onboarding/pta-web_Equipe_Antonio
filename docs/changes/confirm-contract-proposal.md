@@ -46,7 +46,7 @@ only.
 ## Resulting behavior
 
 - A manager on an eligible contract activates `Propor cadastro`, sees
-  `Lendo o contrato…` for up to 90 seconds and lands on `Conferir contrato
+  `Lendo o contrato…` for up to 130 seconds and lands on `Conferir contrato
 proposto`. Repeated clicks send one request; failures are explained and the
   result stays.
 - Each proposed value appears prefilled with its excerpt, or `Sem trecho no
@@ -119,9 +119,10 @@ exemplo.pdf` is in the triage list.
 
 ## Implementation notes
 
-- The browser waits 90 seconds for the proposal; the API allows the model 120
-  seconds. If the browser gives up first, asking again returns the pending
-  proposal without a new reading.
+- The browser waits 130 seconds for the proposal, longer than the 120 seconds
+  the API allows the model, so the manager receives the API's own answer. If
+  the browser still gives up, the message says the reading may still be
+  running; asking again returns the pending proposal without a new reading.
 - A confirmation whose answer is lost may still have saved the contract, so
   the message asks to check the contract list before trying again.
 - The sample proposal keeps its decision per page load (module-level source).

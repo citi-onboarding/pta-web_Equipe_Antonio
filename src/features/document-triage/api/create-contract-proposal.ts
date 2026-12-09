@@ -2,8 +2,12 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { contractProposalResponseSchema } from "../types/contract-proposal";
 
-/** The model reads the contract, which may take a minute (as the upload). */
-const PROPOSAL_TIMEOUT_MS = 90_000;
+/**
+ * The API gives the model up to 120 s to read the contract; the extra time
+ * covers reading the PDF and storing the proposal, so the browser receives the
+ * API's own answer (the proposal or a 503) instead of giving up first.
+ */
+const PROPOSAL_TIMEOUT_MS = 130_000;
 
 /**
  * Asks the API to read a classified contract into a pending proposal. Only the

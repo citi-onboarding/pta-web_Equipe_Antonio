@@ -297,6 +297,15 @@ export function discardRefusal(
 
 /** Why `Propor cadastro` did not lead to a proposal. */
 export function proposalRequestFailure(error: unknown): string {
+  // The API may still finish and store the proposal; asking again returns it.
+  // A `DOMException` is not an `Error` in every environment, so check the name.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "TimeoutError"
+  )
+    return "A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.";
   switch (statusOf(error)) {
     case 503:
       return "A leitura do PDF está indisponível agora";

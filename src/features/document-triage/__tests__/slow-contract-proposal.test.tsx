@@ -78,29 +78,52 @@ describe("a slow contract proposal", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("gives up after 90 seconds with one request", async () => {
+  // The API gives the model up to 120 s; the browser must not give up first.
+  it("accepts an answer after 100 seconds", async () => {
+    const { onProposed, fetch } = proposeThroughAction(100_000);
+
+    await advance(100_000);
+    await advance(0);
+
+    expect(onProposed).toHaveBeenCalledWith(
+      expect.objectContaining({ id: proposal.id }),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("gives up after 130 seconds with one request", async () => {
     const { onProposed, fetch } = proposeThroughAction(null);
 
-    await advance(89_999);
+    await advance(129_999);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await advance(1);
     // The query cache notifies React on a timer that a fake clock runs 1 ms on.
     await advance(1);
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Não foi possível criar a proposta. Tente de novo.",
+      "A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.",
     );
     expect(onProposed).not.toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledOnce();
   });
 
-  it("times out the request itself at 90 seconds", async () => {
+  it("times out the request itself at 130 seconds", async () => {
+    const fetch = slowFetch(null);
+    let settled = false;
     const rejected = expect(
-      createContractProposal(slowClient(slowFetch(null)), contractTriageId),
+      createContractProposal(slowClient(fetch), contractTriageId).finally(
+        () => {
+          settled = true;
+        },
+      ),
     ).rejects.toHaveProperty("name", "TimeoutError");
 
-    await vi.advanceTimersByTimeAsync(90_000);
+    await vi.advanceTimersByTimeAsync(129_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
 
     await rejected;
+    expect(fetch).toHaveBeenCalledOnce();
   });
 });
