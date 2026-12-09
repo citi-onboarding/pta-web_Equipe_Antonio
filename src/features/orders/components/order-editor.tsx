@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
-import type { Order, Product } from "../types/order";
+import type { CreditSource, Order, Product } from "../types/order";
 import { CreditSummary } from "./credit-summary";
 import { OrderItemsTable } from "./order-items-table";
 import { ImportLinesPanel } from "./import-lines-panel";
@@ -13,6 +13,7 @@ import { ProductSearch } from "./product-search";
 
 export function OrderEditor({
   order,
+  creditSource,
   sample,
   search,
   onSearch,
@@ -40,6 +41,7 @@ export function OrderEditor({
   onRetryImport,
 }: {
   order: Order;
+  creditSource?: CreditSource;
   sample: boolean;
   search: string;
   onSearch: (value: string) => void;
@@ -151,7 +153,7 @@ export function OrderEditor({
         importLines={importLines}
         onUnsaved={onUnsaved}
       />
-      <CreditSummary order={order} />
+      <CreditSummary order={order} creditSource={creditSource} />
     </div>
   );
 }

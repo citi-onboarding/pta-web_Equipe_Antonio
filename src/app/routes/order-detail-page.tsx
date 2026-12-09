@@ -8,6 +8,8 @@ import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
 import { LeaveWhileSavingNotice } from "@/features/orders/components/leave-while-saving-notice";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
+import { OrderAlert } from "@/features/orders/components/order-notice";
+import { ReturnToDraftPanel } from "@/features/orders/components/return-to-draft-panel";
 import { OrderView } from "@/features/orders/components/order-view";
 import { SubmitPanel } from "@/features/orders/components/submit-panel";
 import {
@@ -31,6 +33,7 @@ import {
 import { useForwardOrder } from "@/features/orders/queries/use-forward-order";
 import { useFollowedOrder } from "@/features/orders/queries/use-followed-order";
 import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
+import { useReturnToDraft } from "@/features/orders/queries/use-return-to-draft";
 import { useUnsavedQuantities } from "@/features/orders/queries/use-unsaved-quantities";
 import {
   orderSchema,
@@ -130,6 +133,7 @@ function OrderDraft({
   const submission = useOrderSubmission(source, id, userId);
   // A forward ends the blocked-send alert of this page: the order moved on.
   const forwarding = useForwardOrder(source, id, submission.clear);
+  const returning = useReturnToDraft(source, id, submission.clear);
   const followUp = useFollowedOrder(source, id, submission);
   const { query } = followUp;
   const quantities = useUnsavedQuantities();
@@ -190,6 +194,7 @@ function OrderDraft({
       // The replacement answers neither the history nor the sending flag.
       cache.setQueryData<OrderDetail>(orderKey, (previous) => ({
         ...confirmed,
+        canReturnToDraft: false,
         history: previous?.history ?? [],
         submissionEnabled: previous?.submissionEnabled ?? false,
       }));
@@ -427,6 +432,10 @@ function OrderDraft({
   const financeArea = (
     <FinanceArea order={order} role={role} forwarding={forwarding} />
   );
+  const returnMessage = returning.messageFor(order.status);
+  const returnFailure = returnMessage ? (
+    <OrderAlert>{returnMessage}</OrderAlert>
+  ) : null;
   const refusal =
     submission.outcome?.kind === "failed" &&
     submission.outcome.problem.kind === "erp-refused"
@@ -442,6 +451,16 @@ function OrderDraft({
           <>
             {sendArea}
             {financeArea}
+            {order.canReturnToDraft ? (
+              <ReturnToDraftPanel
+                pending={returning.pending}
+                isOwner={order.isOwner !== false}
+                onReturn={() =>
+                  returning.returnToDraft(order.isOwner !== false)
+                }
+              />
+            ) : null}
+            {returnFailure}
           </>
         }
       />
@@ -459,6 +478,7 @@ function OrderDraft({
       ) : null}
       <OrderEditor
         order={{ ...order, credit: order.credit }}
+        creditSource={order.credit.source}
         sample={source.kind === "example"}
         search={search}
         onSearch={setSearch}
@@ -499,6 +519,7 @@ function OrderDraft({
       />
       {sendArea}
       {financeArea}
+      {returnFailure}
       <OrderHistory history={order.history} />
     </>
   );

@@ -261,3 +261,43 @@ describe("what is reported", () => {
       expect(reportedStatus(financeProblem(action, error), error)).toBe(status);
   });
 });
+
+describe("S3-12 approval ceiling conflict", () => {
+  it.each([
+    [0, "Precisa da diretoria: passa 0% do limite"],
+    [1500, "Precisa da diretoria: passa 15% do limite"],
+    [2000, "Precisa da diretoria: passa 20% do limite"],
+    [2001, "Precisa da diretoria: passa 20,01% do limite"],
+    [3200, "Precisa da diretoria: passa 32% do limite"],
+    [null, "Precisa da diretoria: o cliente está sem limite de crédito."],
+  ] as const)(
+    "uses fixed copy for %s basis points",
+    (exceedsBasisPoints, message) => {
+      expect(
+        financeProblem(
+          "approve",
+          failure(409, "order-over-approval-ceiling", {
+            creditLimitCents: exceedsBasisPoints === null ? -100 : 10_000_000,
+            totalCents: 6_000_000,
+            exceedsCents: 3_200_000,
+            exceedsBasisPoints,
+          }),
+        ),
+      ).toEqual({ kind: "over-ceiling", message });
+    },
+  );
+
+  it("handles malformed credit figures as an unexpected approval response", () => {
+    expect(
+      financeProblem(
+        "approve",
+        failure(409, "order-over-approval-ceiling", {
+          creditLimitCents: 10_000_000,
+          totalCents: 6_000_000,
+          exceedsCents: 3_200_000,
+          exceedsBasisPoints: "3200",
+        }),
+      ),
+    ).toMatchObject({ kind: "unexpected" });
+  });
+});
