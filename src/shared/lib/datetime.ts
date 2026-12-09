@@ -99,9 +99,14 @@ const recifeDay = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+/** The calendar day of a moment in Recife, as `YYYY-MM-DD`. */
+export function recifeDate(timestamp: number): string {
+  return recifeDay.format(timestamp);
+}
+
 /** Whether two moments fall on the same calendar day in Recife. */
 export function isSameRecifeDay(first: number, second: number): boolean {
-  return recifeDay.format(first) === recifeDay.format(second);
+  return recifeDate(first) === recifeDate(second);
 }
 
 /** `HH:MM` in Recife time, for a moment later the same day. */
@@ -112,6 +117,12 @@ export function formatRecifeTime(timestamp: number): string {
   return `${parts.hour}:${parts.minute}`;
 }
 
+/** `dd/mm` in Recife. */
+export function formatRecifeDayMonth(timestamp: number): string {
+  const [, month, day] = recifeDate(timestamp).split("-");
+  return `${day}/${month}`;
+}
+
 export function formatRecifeDateTime(timestamp: number): string {
   const parts = Object.fromEntries(
     recifeDateTime
@@ -119,4 +130,11 @@ export function formatRecifeDateTime(timestamp: number): string {
       .map(({ type, value }) => [type, value]),
   );
   return `${parts.day}/${parts.month} às ${parts.hour}h${parts.minute}`;
+}
+
+/** `dd/mm/yyyy às HHhMM` in Recife, for lists that span years. */
+export function formatRecifeFullDateTime(timestamp: number): string {
+  const [year, month, day] = recifeDate(timestamp).split("-");
+  const time = formatRecifeTime(timestamp).replace(":", "h");
+  return `${day}/${month}/${year} às ${time}`;
 }

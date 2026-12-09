@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiClient } from "@/shared/lib/api/create-client";
@@ -13,9 +13,13 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen, openAccount } from "@/shared/testing/portal-shell";
 
 import { portalRoutes } from "../router";
 import { PortalClientsContext } from "../session/portal-clients";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const apiOrigin = "http://localhost:3001";
 
@@ -65,10 +69,13 @@ it("does not ask for the ERP status after Sair", async () => {
     </QueryClientProvider>,
   );
   const header = screen.getByRole("banner");
-  expect(await within(header).findByText(/Atualizado em/)).toBeInTheDocument();
+  expect(
+    await within(header).findByText(/ERP sincronizado hoje/),
+  ).toBeInTheDocument();
   const before = sent.length;
 
-  await userEvent.click(within(header).getByRole("button", { name: "Sair" }));
+  const signOut = await openAccount();
+  await userEvent.click(signOut);
   await screen.findByRole("button", { name: /entrar/i });
   await new Promise((r) => setTimeout(r, 300));
 

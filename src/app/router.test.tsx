@@ -10,7 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiContractsSource } from "@/features/contracts/api/contracts-source";
@@ -31,10 +31,18 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import {
+  keepPortalMenuOpen,
+  openAccount,
+  portalMenu,
+} from "@/shared/testing/portal-shell";
 
 import { portalRoutes } from "./router";
 import { endRejectedSession } from "./session/end-rejected-session";
 import { PortalClientsContext } from "./session/portal-clients";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const dashboardSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
@@ -105,11 +113,11 @@ const cases = [
     landing: "/painel",
     title: "Painel",
     menu: [
-      ["Clientes", "/clientes"],
-      ["Pedidos", "/pedidos"],
-      ["Triagem", "/triagem"],
       ["Painel", "/painel"],
+      ["Pedidos", "/pedidos"],
+      ["Clientes", "/clientes"],
       ["Clientes em risco", "/clientes-em-risco"],
+      ["Triagem", "/triagem"],
       ["Contratos", "/contratos"],
       ["Fila do financeiro", "/fila-do-financeiro"],
     ],
@@ -227,20 +235,23 @@ function renderVisitor(path: string) {
 
 afterEach(() => sessionStorage.clear());
 
+/** The dashboard's level-1 heading greets by the hour in Recife. */
+const GREETING = /^(Bom dia|Boa tarde|Boa noite)$/;
+
 describe("application router", () => {
   it.each(cases)("opens the landing page and menu for $role", async (user) => {
     const router = renderPortal(user);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: user.title }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: user.landing === "/painel" ? GREETING : user.title,
+      }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(user.landing);
 
-    const header = screen.getByRole("banner");
-    expect(within(header).getByText(user.email)).toBeInTheDocument();
-    expect(
-      within(header).getByRole("button", { name: "Sair" }),
-    ).toBeInTheDocument();
+    expect(portalMenu().getByText(user.email)).toBeInTheDocument();
+    expect(await openAccount()).toBeInTheDocument();
 
     const menu = screen.getByRole("navigation", { name: "Menu principal" });
     const links = within(menu).getAllByRole("link");
@@ -265,7 +276,7 @@ describe("application router", () => {
         }),
       ).toBeInTheDocument();
       expect(
-        within(main).getByRole("link", { name: "← Clientes" }),
+        within(main).getByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveAttribute("href", "/clientes");
       expect(
         within(
@@ -308,7 +319,9 @@ describe("application router", () => {
     expect(badge.parentElement?.parentElement).toBe(
       status.parentElement?.parentElement,
     );
-    expect(badge.parentElement).toHaveTextContent("×Títulos vencidos");
+    expect(
+      badge.parentElement?.querySelector("svg[aria-hidden=true]"),
+    ).toHaveAttribute("data-icon", "alert");
 
     cleanup();
     renderPortal(cases[0], "/clientes/EX-C-9005");
@@ -331,7 +344,9 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    const back = await screen.findByRole("link", { name: "← Clientes" });
+    const back = await screen.findByRole("link", {
+      name: "Voltar para Clientes",
+    });
     expect(back).toHaveAttribute("href", "/clientes");
 
     await user.click(back);
@@ -371,7 +386,9 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Voltar para Clientes" }),
+    );
     expect(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     ).toHaveFocus();
@@ -496,8 +513,8 @@ describe("application router", () => {
       level: 1,
       name: "Obras Pitanga Ltda",
     });
-    await user.click(screen.getByRole("button", { name: "Sair" }));
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await user.click(await openAccount());
+    await screen.findByRole("heading", { name: "Entrar" });
 
     // User B signs in in the same tab and goes back.
     await user.type(screen.getByLabelText("E-mail"), userB.email);
@@ -507,7 +524,7 @@ describe("application router", () => {
     );
     await user.click(screen.getByRole("button", { name: "Entrar" }));
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Painel" }),
+      await screen.findByRole("heading", { level: 1, name: GREETING }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/painel");
     customerRequests.length = 0;
@@ -558,18 +575,22 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Voltar para Clientes" }),
+    );
     stop();
     expect(addresses.length).toBeGreaterThan(0);
     for (const address of addresses) {
       expect(address).not.toMatch(/pitanga|busca/i);
     }
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage)).toEqual(["distrilux.menu"]);
   });
 
   it("opens a record directly with a back link to the empty customer list", async () => {
     const router = renderPortal(cases[0], "/clientes/EX-C-9001");
-    const back = await screen.findByRole("link", { name: "← Clientes" });
+    const back = await screen.findByRole("link", {
+      name: "Voltar para Clientes",
+    });
     expect(back).toHaveAttribute("href", "/clientes");
     await userEvent.click(back);
     expect(router.state.location.state).toBeNull();
@@ -623,12 +644,14 @@ describe("application router", () => {
       );
       renderPortal(cases[3], path);
 
-      expect(
-        await screen.findByRole("heading", {
-          level: 1,
-          name: "Você não tem acesso a esta página",
-        }),
-      ).toBeInTheDocument();
+      const denied = await screen.findByRole("heading", {
+        level: 1,
+        name: "Você não tem acesso a esta página",
+      });
+      // The shared page heading carries the explanation as its subtitle.
+      expect(denied.parentElement?.textContent).toBe(
+        "Você não tem acesso a esta páginaO seu perfil não tem acesso a este endereço.",
+      );
       expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
       expect(customerRequests).toBe(0);
     },
@@ -638,7 +661,7 @@ describe("application router", () => {
     const router = renderVisitor("/clientes/EX-C-9001");
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
   });
@@ -676,6 +699,10 @@ describe("application router", () => {
 
     const main = screen.getByRole("main");
     expect(await within(main).findByText("R$ 0,01")).toBeVisible();
+    // The day the record refers to, not today.
+    expect(
+      within(main).getByText("Cadastro · situação em 29/11"),
+    ).toBeVisible();
     expect(main).toHaveTextContent("01/12/2026");
     expect(main).toHaveTextContent("30/11/2026");
     expect(main).toHaveTextContent("1 dia");
@@ -844,7 +871,9 @@ describe("application router", () => {
     );
     const router = renderPortal(cases[1], "/clientes/EX-C-9001");
     await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
-    await userEvent.click(screen.getByRole("link", { name: "← Clientes" }));
+    await userEvent.click(
+      screen.getByRole("link", { name: "Voltar para Clientes" }),
+    );
     await screen.findByRole("heading", { name: "Clientes" });
     await router.navigate("/clientes/EX-C-9001");
     expect(
@@ -899,7 +928,9 @@ describe("application router", () => {
           .queryAllByRole("heading", { level: 1 })
           .map((heading) => heading.textContent),
       ).toEqual(["Ficha do cliente"]);
-      const back = within(main).getByRole("link", { name: "← Clientes" });
+      const back = within(main).getByRole("link", {
+        name: "Voltar para Clientes",
+      });
       expect(back).toHaveAttribute("href", "/clientes");
       await userEvent.click(back);
       expect(router.state.location.pathname).toBe("/clientes");
@@ -928,7 +959,7 @@ describe("application router", () => {
       expect(await within(main).findByText("Carregando…")).toBeVisible();
       expect(headings()).toEqual(["Ficha do cliente"]);
       expect(
-        within(main).getByRole("link", { name: "← Clientes" }),
+        within(main).getByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveAttribute("href", "/clientes");
       release();
       expect(
@@ -939,7 +970,7 @@ describe("application router", () => {
       ).toBeVisible();
       expect(headings()).toEqual(["Obras Pitanga Ltda"]);
       expect(
-        within(main).getAllByRole("link", { name: "← Clientes" }),
+        within(main).getAllByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveLength(1);
     } finally {
       release();
@@ -1125,12 +1156,10 @@ describe("application router", () => {
     expect(requests).toBe(3);
   });
 
-  it.each(cases)("offers an available Sair control to $role", (user) => {
+  it.each(cases)("offers an available Sair control to $role", async (user) => {
     renderPortal(user);
 
-    const signOut = within(screen.getByRole("banner")).getByRole("button", {
-      name: "Sair",
-    });
+    const signOut = await openAccount();
     expect(signOut).toBeEnabled();
     expect(signOut).not.toHaveAttribute("aria-disabled");
   });
@@ -1145,14 +1174,10 @@ describe("application router", () => {
     );
     const router = renderPortal(user);
 
-    await userEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", {
-        name: "Sair",
-      }),
-    );
+    await userEvent.click(await openAccount());
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(logouts).toEqual([`Bearer ${tokenFor(user)}`]);
@@ -1173,23 +1198,31 @@ describe("application router", () => {
       const content = screen.getByRole("main");
       const heading = await within(content).findByRole("heading", {
         level: 1,
-        name: title,
+        name: path === "/painel" ? GREETING : title,
       });
-      expect(content).toHaveTextContent(title);
+      if (path !== "/painel") expect(content).toHaveTextContent(title);
       if (path === "/clientes") {
         expect(heading).toHaveTextContent("Clientes");
         expect(content).toHaveTextContent(
-          user.role === "SELLER"
-            ? "Mostrando só a sua carteira."
-            : "Clientes de todas as carteiras.",
+          "Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.",
         );
       }
       if (path === "/contratos") {
         expect(
-          await within(content).findByText(/^Situação em \d{2}\/\d{2}\/\d{4}$/),
+          await within(content).findByRole("table", { name: "Contratos" }),
+        ).toBeInTheDocument();
+        expect(
+          within(content).getByText(
+            /^Contratos · situação em \d{2}\/\d{2}\/\d{4}$/,
+          ),
         ).toBeInTheDocument();
       }
-      if (!pagesWithContent.has(path)) {
+      if (path === "/usuarios") {
+        // No list of users exists in the API yet: the board's frame only.
+        expect(content.textContent).toBe(
+          `Administração · acessos${heading.textContent}Quem pode entrar no portal e com qual perfil.`,
+        );
+      } else if (!pagesWithContent.has(path)) {
         expect(content.textContent).toBe(heading.textContent);
       }
       expect(router.state.location.pathname).toBe(path);
@@ -1215,7 +1248,7 @@ describe("application router", () => {
 
   it.each([
     { ...cases[0], restrictedPath: "/usuarios", destinationTitle: "Usuários" },
-    { ...cases[0], restrictedPath: "/painel", destinationTitle: "Painel" },
+    { ...cases[0], restrictedPath: "/painel", destinationTitle: GREETING },
     {
       ...cases[0],
       restrictedPath: "/contratos",
@@ -1279,32 +1312,34 @@ describe("application router", () => {
   it("renders the not-found route in Portuguese", () => {
     renderPortal(cases[0], "/qualquer-coisa");
 
-    expect(
-      screen.getByRole("heading", { name: "Página não encontrada" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("O endereço solicitado não existe."),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Página não encontrada",
+    });
+    // The shared page heading: eyebrow, title and subtitle.
+    expect(heading.parentElement?.textContent).toBe(
+      "Erro 404Página não encontradaO endereço solicitado não existe.",
+    );
     expect(
       screen.getByRole("link", { name: "Voltar ao início" }),
     ).toHaveAttribute("href", "/");
   });
 
-  it("shows the dashboard tabs to a finance user", async () => {
+  it("shows the one-page dashboard to a finance user", async () => {
     renderPortal(cases[2], "/painel");
 
-    expect(
-      await screen.findByRole("tab", { name: "Semana" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Clientes em atraso" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Evolução mensal" }),
-    ).toBeInTheDocument();
+    for (const name of [
+      "Faturamento semana a semana",
+      "Hoje · em atraso",
+      "Análise de vendas",
+      "Clientes em atraso",
+      "Evolução mensal",
+    ])
+      expect(await screen.findByRole("region", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(
       within(
-        await screen.findByRole("region", { name: "Faturamento da semana" }),
+        await screen.findByRole("region", { name: /^Faturamento · semana de/ }),
       ).getByText(/^R\$ /),
     ).toBeInTheDocument();
   });
@@ -1350,9 +1385,8 @@ describe("application router", () => {
     const queryClient = createQueryClient();
     const router = renderPortal(cases[1], "/painel", queryClient);
     const writes = vi.spyOn(Storage.prototype, "setItem");
-    await userEvent.click(screen.getByRole("tab", { name: "Evolução mensal" }));
     const panel = within(
-      screen.getByRole("tabpanel", { name: "Evolução mensal" }),
+      await screen.findByRole("region", { name: "Evolução mensal" }),
     );
     const month = await panel.findByRole("button", {
       name: /^jan\/2025, parcial, R\$\s123\.456,78/,
@@ -1362,11 +1396,11 @@ describe("application router", () => {
     await userEvent.click(month);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(
-      screen.queryByRole("tabpanel", { name: "Evolução mensal" }),
+      screen.queryByRole("region", { name: "Evolução mensal" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/123\.456,78/)).not.toBeInTheDocument();
     expect(

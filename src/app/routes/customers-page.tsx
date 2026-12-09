@@ -14,11 +14,19 @@ import {
   CustomerLoadingState,
   CustomerSampleNotice,
 } from "@/features/customer-lookup/components/customer-search-states";
+import { SampleSearches } from "@/features/customer-lookup/components/sample-searches";
+import { formatCivilDayMonth } from "@/shared/lib/civil-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { useRecifeDate } from "@/shared/lib/use-recife-date";
 import {
   SHORT_SEARCH_HINT,
   useShortSearchHint,
 } from "@/shared/lib/use-short-search-hint";
+import {
+  FilterField,
+  filterControl,
+  FilterPanel,
+} from "@/shared/ui/filter-panel";
 import { PageHeading } from "@/shared/ui/page-heading";
 
 import {
@@ -47,7 +55,13 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 
 function isInViewport(element: Element): boolean {
   const { top, bottom } = element.getBoundingClientRect();
-  return top >= 0 && bottom <= window.innerHeight;
+  // The header stays over the top of the page, which has this padding for it.
+  const covered = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue(
+      "scroll-padding-top",
+    ),
+  );
+  return top >= (covered || 0) && bottom <= window.innerHeight;
 }
 
 /**
@@ -148,7 +162,9 @@ function CustomerSearch({
       </p>
       <div ref={results} aria-busy={updating} className="grid gap-4">
         {data.customers.length === 20 ? (
-          <p>Mostrando os 20 primeiros. Refine a busca.</p>
+          <p className="text-ink-muted text-sm">
+            Mostrando os 20 primeiros. Refine a busca.
+          </p>
         ) : null}
         <CustomerResultsList
           customers={data.customers}
@@ -211,6 +227,7 @@ export function CustomersPage({
   // navigation it did not make (the menu link, the back link) replaces it.
   const location = useLocation();
   const navigate = useNavigate();
+  const today = useRecifeDate();
   const rememberedSearch = customerSearchFromState(location.state, userId);
   const [search, setSearch] = useState(rememberedSearch);
   // Where the list was when a record was opened, brought back once.
@@ -271,35 +288,34 @@ export function CustomersPage({
 
   return (
     <div className="grid gap-6">
-      <PageHeading title={navigation.customers.label} />
+      <PageHeading
+        eyebrow={`Cadastro · situação em ${formatCivilDayMonth(today)}`}
+        title={navigation.customers.label}
+        subtitle="Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos."
+      />
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
-      <p className="text-ink-muted">
-        {role === "SELLER"
-          ? "Mostrando só a sua carteira."
-          : "Clientes de todas as carteiras."}
-      </p>
-      <div className="grid gap-4">
-        <label
-          htmlFor="customer-search"
-          className="font-display text-ink-muted font-semibold"
-        >
-          Buscar cliente
-        </label>
-        <input
-          id="customer-search"
-          type="search"
-          maxLength={MAX_CUSTOMER_SEARCH_LENGTH}
-          value={search}
-          aria-describedby={showHint ? "customer-search-hint" : undefined}
-          onChange={(event) => changeSearch(event.currentTarget.value)}
-          placeholder="Buscar por nome, código ou CNPJ (com ou sem pontuação)"
-          className="bg-surface text-ink border-line-forte placeholder:text-ink-muted min-h-12 min-w-0 rounded-md border px-4 [&::-webkit-search-cancel-button]:appearance-none"
-        />
-        {/* Always mounted, so the hint is announced when it appears. */}
-        <p id="customer-search-hint" role="status" className="empty:hidden">
-          {showHint ? SHORT_SEARCH_HINT : ""}
-        </p>
-      </div>
+      <FilterPanel label="Busca de clientes">
+        <div className="grid min-w-0 gap-3">
+          <FilterField label="Buscar cliente">
+            <input
+              type="search"
+              maxLength={MAX_CUSTOMER_SEARCH_LENGTH}
+              value={search}
+              aria-describedby={showHint ? "customer-search-hint" : undefined}
+              onChange={(event) => changeSearch(event.currentTarget.value)}
+              placeholder="Buscar por nome, código ou CNPJ (com ou sem pontuação)"
+              className={`${filterControl} min-h-13 text-lg [&::-webkit-search-cancel-button]:appearance-none`}
+            />
+          </FilterField>
+          {/* Always mounted, so the hint is announced when it appears. */}
+          <p id="customer-search-hint" role="status" className="empty:hidden">
+            {showHint ? SHORT_SEARCH_HINT : ""}
+          </p>
+          {source.kind === "example" ? (
+            <SampleSearches onChoose={changeSearch} />
+          ) : null}
+        </div>
+      </FilterPanel>
       {trimmedSearch.length === 0 && (
         <RecentCustomers role={role} source={source} />
       )}

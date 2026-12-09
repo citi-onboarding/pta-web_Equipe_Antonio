@@ -27,62 +27,47 @@ export function CustomerResultsList({
     return <p>{emptyMessage}</p>;
   }
   return (
-    <div className="grid gap-4">
+    <div className="customer-grid">
       {customers.map((customer) => {
         const status = customerStatusPresentation[customer.status];
         return (
           <section
             key={customer.code}
             aria-label={customer.companyName}
-            className="border-line bg-surface-raised min-w-0 rounded-lg border p-6"
+            className="ui-list-item border-line bg-surface-raised shadow-card focus-within:border-azul hover:border-line-forte grid min-w-0 content-start gap-1 rounded-lg border p-4 text-sm sm:p-6"
           >
-            <Heading className="font-display mb-3 text-lg font-semibold break-words">
-              <Link
-                to={`/clientes/${encodeURIComponent(customer.code)}`}
-                state={linkState}
-                onClick={
-                  onOpen ? (event) => onOpen(event, customer.code) : undefined
-                }
-                className="text-azul underline underline-offset-4"
-              >
-                {customer.companyName}
-              </Link>
-            </Heading>
-            <div className="flex min-w-0 flex-col gap-3">
-              <dl className="grid min-w-0 gap-2 text-sm sm:grid-cols-2">
-                <div className="min-w-0">
-                  <dt className="text-ink-muted">Código</dt>
-                  <dd className="break-words tabular-nums">{customer.code}</dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-ink-muted">CNPJ</dt>
-                  <dd className="break-words tabular-nums">
-                    {formatCnpj(customer.cnpj)}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-ink-muted">Cidade/UF</dt>
-                  <dd className="break-words">
-                    {customer.city}/{customer.state}
-                  </dd>
-                </div>
-                {showSeller ? (
-                  <div className="min-w-0">
-                    <dt className="text-ink-muted">Vendedor</dt>
-                    <dd className="break-words">{customer.seller}</dd>
-                  </div>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <Heading className="font-display min-w-0 text-base leading-6 font-bold break-words">
+                <Link
+                  to={`/clientes/${encodeURIComponent(customer.code)}`}
+                  state={linkState}
+                  onClick={
+                    onOpen ? (event) => onOpen(event, customer.code) : undefined
+                  }
+                  className="text-azul underline underline-offset-4"
+                >
+                  {customer.companyName}
+                </Link>
+              </Heading>
+              <span className="flex shrink-0 flex-wrap justify-end gap-2">
+                <StatusChip tone={status.tone} label={status.label} />
+                {customer.hasOverdue ? (
+                  <StatusChip tone="bad" label="Títulos vencidos" />
                 ) : null}
-                <div>
-                  <dt className="sr-only">Status</dt>
-                  <dd className="flex flex-wrap items-center gap-2">
-                    <StatusChip tone={status.tone} label={status.label} />
-                    {customer.hasOverdue ? (
-                      <StatusChip tone="bad" label="Títulos vencidos" />
-                    ) : null}
-                  </dd>
-                </div>
-              </dl>
+              </span>
             </div>
+            <p className="text-ink-muted mt-1 break-words">
+              <span className="tabular-nums">{customer.code}</span> · CNPJ{" "}
+              <span className="tabular-nums">{formatCnpj(customer.cnpj)}</span>
+            </p>
+            <p className="break-words">
+              {customer.city}/{customer.state}
+            </p>
+            {showSeller ? (
+              <p className="text-ink-muted break-words">
+                Vendedor: <span>{customer.seller}</span>
+              </p>
+            ) : null}
           </section>
         );
       })}

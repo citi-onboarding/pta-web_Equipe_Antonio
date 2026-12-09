@@ -1,17 +1,20 @@
-import type { ComponentProps } from "react";
+import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 
-type NavigationLinkProps = Pick<
-  ComponentProps<typeof NavLink>,
-  "children" | "to"
->;
+type NavigationLinkProps = {
+  to: string;
+  /** Decorative icon before the label. */
+  icon?: ReactNode;
+  children: ReactNode;
+};
 
-export function NavigationLink({ children, to }: NavigationLinkProps) {
+export function NavigationLink({ to, icon, children }: NavigationLinkProps) {
   return (
     <NavLink
       to={to}
-      className="font-display text-ink-muted hover:bg-surface-alt aria-[current=page]:bg-surface-alt aria-[current=page]:text-azul block rounded-md px-3 py-2 text-sm font-semibold"
+      className="ui-interactive font-display text-ink-muted text-menu hover:text-ink hover:bg-item-atual aria-[current=page]:bg-item-atual aria-[current=page]:text-ink aria-[current=page]:border-l-azul flex min-h-11 items-center gap-3 rounded-md border-l-3 border-transparent px-2 py-2 font-semibold aria-[current=page]:font-bold"
     >
+      {icon}
       {children}
     </NavLink>
   );

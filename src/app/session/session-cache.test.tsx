@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
@@ -14,6 +14,7 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen, portalMenu } from "@/shared/testing/portal-shell";
 
 import { menuForRole } from "../navigation";
 import { CustomersPage } from "../routes/customers-page";
@@ -22,6 +23,9 @@ import { LoginPage } from "../routes/login-page";
 import { PortalClientsContext } from "./portal-clients";
 import { SessionBoundary } from "./session-boundary";
 import { SessionPage } from "./session-route-pages";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const apiOrigin = "http://localhost:3001";
 const currentUserUrl = apiOrigin + "/api/v1/auth/me";
@@ -37,11 +41,18 @@ const newUser = {
   role: "SELLER",
 };
 
-/** The session loader is any status outside the header, which holds the ERP sync badge. */
+/**
+ * The session loader replaces the whole portal: any status outside the
+ * header, which holds the ERP sync badge, and outside the page's own content,
+ * where the dashboard shows its figures loading.
+ */
 function sessionLoadersOnScreen() {
   return screen
     .queryAllByRole("status")
-    .filter((element) => element.closest("header") === null);
+    .filter(
+      (element) =>
+        element.closest("header") === null && element.closest("main") === null,
+    );
 }
 
 function holdResponse() {
@@ -139,9 +150,7 @@ describe("session cache replacement", () => {
       try {
         await waitFor(() => expect(currentUserRequests).toBe(1));
         expect(sessionLoadersOnScreen()).toEqual([]);
-        expect(
-          within(screen.getByRole("banner")).getByText(oldUser.email),
-        ).toBeInTheDocument();
+        expect(portalMenu().getByText(oldUser.email)).toBeInTheDocument();
         expect(
           screen.getByRole("navigation", { name: "Menu principal" }),
         ).toBeInTheDocument();
@@ -151,7 +160,7 @@ describe("session cache replacement", () => {
       }
 
       expect(
-        await screen.findByRole("heading", { name: "Entrar no portal" }),
+        await screen.findByRole("heading", { name: "Entrar" }),
       ).toBeInTheDocument();
       expect(readSessionToken()).toBeNull();
       expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined();
@@ -180,7 +189,7 @@ describe("session cache replacement", () => {
     writeSessionToken("old-token");
     const router = renderSessionApp(queryClient, "/entrar");
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     await waitFor(() => expect(readSessionToken()).toBeNull());
     const requestsBeforeLogin = currentUserRequests;
@@ -211,9 +220,7 @@ describe("session cache replacement", () => {
       ["customer-lookup", expect.stringMatching(/^(api|example)$/), "recent"],
     ]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
-    expect(
-      within(screen.getByRole("banner")).getByText(newUser.email),
-    ).toBeInTheDocument();
+    expect(portalMenu().getByText(newUser.email)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(oldUser.email);
     expect(
       within(screen.getByRole("navigation", { name: "Menu principal" }))

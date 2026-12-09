@@ -1,6 +1,10 @@
-import { useId } from "react";
-
 import { Button } from "@/shared/ui/button";
+import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
+import {
+  FilterField,
+  FilterPanel,
+  filterControl,
+} from "@/shared/ui/filter-panel";
 
 import { formatCount, formatLines } from "../lib/format-count";
 import { actionLabel, reasonLabel } from "../lib/history-load-labels";
@@ -12,9 +16,14 @@ import type {
 
 const ALL = "";
 
-const selectClass =
-  "bg-surface text-ink border-line-forte w-full min-w-0 rounded-md border px-3 py-2";
-const labelClass = "font-display text-ink-muted text-sm font-semibold";
+type Line = { line: HistoryLoadIssues["items"][number]; index: number };
+
+const columns: readonly DataTableColumn<Line>[] = [
+  { header: "Arquivo", cell: ({ line }) => line.sourceFile },
+  { header: "Linha", cell: ({ line }) => formatCount(line.sourceLine) },
+  { header: "Ação", cell: ({ line }) => actionLabel(line.action) },
+  { header: "Tipo de problema", cell: ({ line }) => reasonLabel(line.reason) },
+];
 
 /** File and problem-type filters built from the summary; "" means all. */
 export function HistoryLoadFilters({
@@ -34,55 +43,47 @@ export function HistoryLoadFilters({
       ),
     ),
   ].sort((a, b) => reasonLabel(a).localeCompare(reasonLabel(b), "pt-BR"));
-  const fileId = useId();
-  const typeId = useId();
   // A change of either filter starts again from the first page.
   const choose = (change: Partial<HistoryLoadIssueFilters>) =>
     onChange({ ...filters, ...change, page: 1 });
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <div className="flex min-w-0 flex-col gap-1 sm:max-w-xs">
-        <label htmlFor={fileId} className={labelClass}>
-          Arquivo
-        </label>
-        <select
-          id={fileId}
-          value={filters.file ?? ALL}
-          onChange={(event) =>
-            choose({ file: event.target.value || undefined })
-          }
-          className={selectClass}
-        >
-          <option value={ALL}>Todos os arquivos</option>
-          {files.map((file) => (
-            <option key={file} value={file}>
-              {file}
-            </option>
-          ))}
-        </select>
+    <FilterPanel label="Filtros das linhas">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FilterField label="Arquivo">
+          <select
+            value={filters.file ?? ALL}
+            onChange={(event) =>
+              choose({ file: event.target.value || undefined })
+            }
+            className={filterControl}
+          >
+            <option value={ALL}>Todos os arquivos</option>
+            {files.map((file) => (
+              <option key={file} value={file}>
+                {file}
+              </option>
+            ))}
+          </select>
+        </FilterField>
+        <FilterField label="Tipo de problema">
+          <select
+            value={filters.type ?? ALL}
+            onChange={(event) =>
+              choose({ type: event.target.value || undefined })
+            }
+            className={filterControl}
+          >
+            <option value={ALL}>Todos os tipos</option>
+            {types.map((type) => (
+              <option key={type} value={type}>
+                {reasonLabel(type)}
+              </option>
+            ))}
+          </select>
+        </FilterField>
       </div>
-      <div className="flex min-w-0 flex-col gap-1 sm:max-w-xs">
-        <label htmlFor={typeId} className={labelClass}>
-          Tipo de problema
-        </label>
-        <select
-          id={typeId}
-          value={filters.type ?? ALL}
-          onChange={(event) =>
-            choose({ type: event.target.value || undefined })
-          }
-          className={selectClass}
-        >
-          <option value={ALL}>Todos os tipos</option>
-          {types.map((type) => (
-            <option key={type} value={type}>
-              {reasonLabel(type)}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
+    </FilterPanel>
   );
 }
 
@@ -115,43 +116,15 @@ export function HistoryLoadIssueTable({
   const pages = Math.max(1, Math.ceil(issues.total / issues.pageSize));
   return (
     <div className="flex flex-col gap-4">
-      <table
-        aria-label="Linhas da carga"
-        className="w-full border-collapse text-left text-sm"
-      >
-        <thead>
-          <tr className="border-line border-b">
-            <th scope="col" className="py-2 pr-2 font-semibold">
-              Arquivo
-            </th>
-            <th scope="col" className="py-2 pr-4 text-right font-semibold">
-              Linha
-            </th>
-            <th scope="col" className="py-2 pr-2 font-semibold">
-              Situação
-            </th>
-            <th scope="col" className="py-2 font-semibold">
-              Tipo de problema
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {issues.items.map((line, index) => (
-            <tr
-              // The API gives no identifier and two entries may be identical.
-              key={`${line.sourceFile}:${String(line.sourceLine)}:${line.action}:${line.reason}:${String(index)}`}
-              className="border-line border-b align-top"
-            >
-              <td className="py-2 pr-2 break-words">{line.sourceFile}</td>
-              <td className="py-2 pr-4 text-right tabular-nums">
-                {formatCount(line.sourceLine)}
-              </td>
-              <td className="py-2 pr-2">{actionLabel(line.action)}</td>
-              <td className="py-2">{reasonLabel(line.reason)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable
+        label="Linhas da carga"
+        columns={columns}
+        rows={issues.items.map((line, index) => ({ line, index }))}
+        // The API gives no identifier and two entries may be identical.
+        rowKey={({ line, index }) =>
+          `${line.sourceFile}:${String(line.sourceLine)}:${line.action}:${line.reason}:${String(index)}`
+        }
+      />
       <nav
         aria-label="Paginação das linhas"
         className="flex flex-wrap items-center gap-3"

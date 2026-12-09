@@ -2,6 +2,11 @@ import { useEffect, useEffectEvent, useId, useState, type Ref } from "react";
 
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { Button } from "@/shared/ui/button";
+import {
+  FilterField,
+  filterControl,
+  FilterPanel,
+} from "@/shared/ui/filter-panel";
 
 import type { OrderListFilters } from "../lib/order-list-filters";
 import { orderStatusPresentation } from "../lib/order-status";
@@ -31,10 +36,6 @@ type OrdersFiltersProps = {
 
 /** How long a typed seller waits before it filters the list. */
 export const SELLER_FILTER_DELAY_MS = 600;
-
-const fieldClass =
-  "border-line-forte bg-surface text-ink min-w-0 rounded-md border px-3 py-2";
-const labelClass = "font-display text-ink-muted text-sm font-semibold";
 
 export function OrdersFilters({
   filters,
@@ -97,23 +98,31 @@ export function OrdersFilters({
     applySettledSeller(settledSeller);
   }, [settledSeller]);
 
+  const canClear = Boolean(
+    filters.customer ||
+    filters.status ||
+    filters.seller ||
+    customerSearch ||
+    seller.text,
+  );
+
   return (
-    <form
-      className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4"
-      onSubmit={(event) => event.preventDefault()}
-    >
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <FilterPanel label="Filtros de pedidos">
+      <div
+        className="orders-filters"
+        data-columns={canFilterSeller ? "3" : "2"}
+      >
         <div className="grid min-w-0 content-start gap-2">
-          <label className="grid min-w-0 gap-1">
-            <span className={labelClass}>Buscar cliente</span>
+          <FilterField label="Buscar cliente">
             <input
               type="search"
               maxLength={100}
-              className={fieldClass}
+              placeholder="Nome ou código do cliente"
+              className={filterControl}
               value={customerSearch}
               onChange={(event) => onSearch(event.target.value)}
             />
-          </label>
+          </FilterField>
           {customerSearchPending ? (
             <p role="status">Buscando clientes…</p>
           ) : null}
@@ -151,10 +160,9 @@ export function OrdersFilters({
             </div>
           ) : null}
         </div>
-        <label className="grid min-w-0 content-start gap-1">
-          <span className={labelClass}>Status</span>
+        <FilterField label="Status">
           <select
-            className={fieldClass}
+            className={filterControl}
             ref={statusRef}
             value={filters.status ?? ""}
             onChange={(event) => applyWith({ status: event.target.value })}
@@ -166,13 +174,13 @@ export function OrdersFilters({
               </option>
             ))}
           </select>
-        </label>
+        </FilterField>
         {canFilterSeller ? (
-          <label className="grid min-w-0 content-start gap-1">
-            <span className={labelClass}>Vendedor</span>
+          <FilterField label="Vendedor">
             <input
               type="text"
-              className={fieldClass}
+              placeholder="Código, ex.: V001"
+              className={filterControl}
               list={sellerListId}
               maxLength={100}
               value={seller.text}
@@ -187,18 +195,21 @@ export function OrdersFilters({
                 }
               }}
             />
-            <datalist id={sellerListId}>
-              {sellers.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </label>
+          </FilterField>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2">
+      {canFilterSeller ? (
+        <datalist id={sellerListId}>
+          {sellers.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+      ) : null}
+      {canClear ? (
         <Button
           variant="secondary"
           size="sm"
+          className="justify-self-start"
           onClick={() => {
             setSeller({ ...seller, text: "" });
             onClear();
@@ -206,7 +217,7 @@ export function OrdersFilters({
         >
           Limpar filtros
         </Button>
-      </div>
-    </form>
+      ) : null}
+    </FilterPanel>
   );
 }

@@ -357,18 +357,24 @@ describe("recent customers", () => {
 });
 
 describe("customer search page", () => {
-  it.each([
-    ["SELLER", "Mostrando só a sua carteira."],
-    ["MANAGER", "Clientes de todas as carteiras."],
-    ["FINANCE", "Clientes de todas as carteiras."],
-  ] as const)(
-    "shows the accessible search and caption for %s",
-    (role, caption) => {
+  it.each(["SELLER", "MANAGER", "FINANCE"] as const)(
+    "shows the accessible search and the board's heading for %s",
+    (role) => {
+      // 8 December in UTC, still the 7th in Recife.
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 8, 1) });
       renderPage(role);
+      expect(screen.getByText("Cadastro · situação em 07/12")).toBeVisible();
       expect(
         screen.getByRole("heading", { level: 1, name: "Clientes" }),
       ).toBeInTheDocument();
-      expect(screen.getByText(caption)).toBeVisible();
+      expect(
+        screen.getByText(
+          "Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByText(/Mostrando só a sua carteira|todas as carteiras/),
+      ).not.toBeInTheDocument();
       expect(screen.getByPlaceholderText(placeholder)).toHaveAccessibleName();
       expect(
         screen.queryByText("Digite ao menos 2 caracteres para buscar."),
@@ -518,6 +524,39 @@ describe("customer search page", () => {
       await screen.findByRole("link", { name: first.companyName }),
     ).toBeVisible();
     expect(requests).toEqual([]);
+  });
+
+  it.each(["SELLER", "MANAGER"] as const)(
+    "offers %s sample searches that find sample customers",
+    async (role) => {
+      mode.source = "example";
+      renderPage(role);
+      const user = userEvent.setup();
+      const shortcuts = within(
+        screen.getByRole("group", { name: "Experimente:" }),
+      ).getAllByRole("button");
+      expect(shortcuts.length).toBeGreaterThan(1);
+      for (const shortcut of shortcuts) {
+        await user.click(shortcut);
+        const term = shortcut.textContent ?? "";
+        expect(screen.getByPlaceholderText(placeholder)).toHaveValue(term);
+        const links = await screen.findAllByRole("link", {
+          name: new RegExp(term, "i"),
+        });
+        expect(links[0]).toBeVisible();
+        // Kept in the history entry, as if it had been typed.
+        expect(screen.getByTestId("router-state")).toHaveTextContent(term);
+        expect(screen.getByTestId("router-location")).toHaveTextContent(
+          /^\/clientes$/,
+        );
+      }
+    },
+  );
+
+  it("suggests no search with real customers", () => {
+    renderPage();
+    expect(screen.queryByText("Experimente:")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("shows loading while the first search is pending", async () => {
@@ -826,6 +865,38 @@ describe("customer search page", () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(link);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
   });
+
+  it.each([
+    ["under the header", 30, true],
+    ["right below the header", 72, false],
+  ] as const)(
+    "handles an opened customer restored %s",
+    async (_place, top, scrolls) => {
+      serve({ customers: [second, first] });
+      document.documentElement.style.setProperty("scroll-padding-top", "72px");
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, top, 200, 24),
+      );
+      const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+      try {
+        renderPage("SELLER", {
+          pathname: "/clientes",
+          state: {
+            customerSearch: "pitanga",
+            userId,
+            scrollY: 640,
+            openedCode: first.code,
+          },
+        });
+        expect(
+          await screen.findByRole("link", { name: first.companyName }),
+        ).toHaveFocus();
+        expect(scrollIntoView).toHaveBeenCalledTimes(scrolls ? 1 : 0);
+      } finally {
+        document.documentElement.style.removeProperty("scroll-padding-top");
+      }
+    },
+  );
 
   it("ignores the search and position another user left in the history entry", async () => {
     const requests = serve({ customers: [first] });

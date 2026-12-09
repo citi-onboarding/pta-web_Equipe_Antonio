@@ -10,6 +10,7 @@ import {
   SampleDataNotice,
 } from "@/features/history-load/components/history-load-states";
 import { HistoryLoadSummary } from "@/features/history-load/components/history-load-summary";
+import { historyLoadEyebrow } from "@/features/history-load/lib/history-load-eyebrow";
 import {
   historyLoadIssuesQueryOptions,
   historyLoadReportQueryOptions,
@@ -61,7 +62,11 @@ export function HistoryImportPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title={navigation.historyImport.label} />
+      <PageHeading
+        eyebrow={historyLoadEyebrow(report.isError ? undefined : report.data)}
+        title={navigation.historyImport.label}
+        subtitle="O que a última carga leu, corrigiu, descartou e deixou pendente em cada arquivo."
+      />
       {source.kind === "example" ? <SampleDataNotice /> : null}
       {mismatch && report.isFetching ? (
         <p role="status">Uma carga nova terminou. Atualizando…</p>
@@ -79,9 +84,9 @@ export function HistoryImportPage() {
                   id={linesTitleId}
                   ref={linesTitleRef}
                   tabIndex={-1}
-                  className="font-display text-ink text-2xl font-bold"
+                  className="font-display text-ink text-xl font-bold"
                 >
-                  Linhas corrigidas, descartadas e pendentes
+                  Linhas afetadas
                 </h2>
                 <HistoryLoadFilters
                   report={data}

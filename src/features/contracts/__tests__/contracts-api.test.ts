@@ -87,6 +87,19 @@ describe("getContracts", () => {
     });
   });
 
+  it("accepts an automatically renewed situation from the API", async () => {
+    const renewed = {
+      ...contractList.contracts[0],
+      situation: "renewed_automatically",
+    };
+    answerWith({ ...contractList, contracts: [renewed] });
+
+    await expect(getContracts(client())).resolves.toEqual({
+      ...contractList,
+      contracts: [renewed],
+    });
+  });
+
   it("reports a server error as an API error with its status", async () => {
     server.use(
       http.get(contractsUrl, () => HttpResponse.json({}, { status: 500 })),
