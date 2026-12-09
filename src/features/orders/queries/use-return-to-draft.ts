@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 
 import type { OrderSource } from "../api/order-source";
 import { returnToDraftMessage } from "../lib/return-to-draft-problems";
-import type { OrderDetail, OrderReturned } from "../types/order";
+import type { OrderDetail, OrderReturned, OrderStatus } from "../types/order";
 import { orderQueryKey } from "./order-queries";
 
 export function useReturnToDraft(
@@ -19,7 +19,12 @@ export function useReturnToDraft(
   const orderKey = orderQueryKey(source, id);
   const mutationKey = ["orders", source.kind, "back-to-draft", id];
   const inFlight = useRef(false);
-  const [message, setMessage] = useState<string | null>(null);
+  // A refusal speaks about the status it was refused in; once a read shows
+  // another status the order has moved on and the notice no longer applies.
+  const [failure, setFailure] = useState<{
+    message: string;
+    status: OrderStatus | undefined;
+  } | null>(null);
   const running = useIsMutating({ mutationKey, exact: true }) > 0;
 
   const mutation = useMutation<OrderReturned, Error, boolean>({
@@ -40,7 +45,10 @@ export function useReturnToDraft(
       });
     },
     onError: (error, isOwner) => {
-      setMessage(returnToDraftMessage(error, isOwner));
+      setFailure({
+        message: returnToDraftMessage(error, isOwner),
+        status: cache.getQueryData<OrderDetail>(orderKey)?.status,
+      });
       void cache.invalidateQueries({ queryKey: orderKey });
     },
     onSettled: () => {
@@ -52,9 +60,13 @@ export function useReturnToDraft(
     if (inFlight.current || cache.isMutating({ mutationKey, exact: true }) > 0)
       return;
     inFlight.current = true;
-    setMessage(null);
+    setFailure(null);
     mutation.mutate(isOwner);
   }
 
-  return { returnToDraft, pending: mutation.isPending || running, message };
+  function messageFor(status: OrderStatus): string | null {
+    return failure && failure.status === status ? failure.message : null;
+  }
+
+  return { returnToDraft, pending: mutation.isPending || running, messageFor };
 }

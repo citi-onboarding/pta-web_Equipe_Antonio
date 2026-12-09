@@ -404,6 +404,58 @@ describe("S3-12 return to draft", () => {
       expect(screen.queryByRole("heading", editor)).not.toBeInTheDocument();
     },
   );
+
+  it("drops a refused return notice once the order moves on", async () => {
+    const api = serve(eligible("SENDING"));
+    const notice =
+      "O pedido ainda está sendo enviado. Aguarde alguns segundos e tente de novo.";
+    api.answers.push(() => {
+      api.order = {
+        ...api.order,
+        status: "SENT",
+        canReturnToDraft: false,
+        erpOrderNumber: 4021,
+        history: [
+          ...(api.order.history as unknown[]),
+          change("SENDING", "SENT", null),
+        ],
+      };
+      return refuses(409, "order-being-sent")();
+    });
+    renderOrder();
+    await screen.findByRole("heading", { name: "Histórico" });
+
+    await userEvent.setup().click(screen.getByRole("button", returnAction));
+
+    expect(
+      (await screen.findAllByText(/Enviado ao ERP/)).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", returnAction)).not.toBeInTheDocument();
+  });
+
+  it("shows the read error, not the return notice, when the reread fails", async () => {
+    const api = serve(eligible());
+    api.answers.push(() => {
+      server.use(
+        http.get(endpoint, () =>
+          HttpResponse.json({ status: 403 }, { status: 403 }),
+        ),
+      );
+      return refuses(409, "order-not-returnable")();
+    });
+    renderOrder();
+    await screen.findByRole("heading", { name: "Histórico" });
+
+    await userEvent.setup().click(screen.getByRole("button", returnAction));
+
+    expect(
+      await screen.findByText("Você não tem acesso a este pedido."),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Este pedido não pode voltar ao rascunho agora."),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("S3-12 credit provenance", () => {

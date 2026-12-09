@@ -389,7 +389,7 @@ function OrderDraft({
         <PageHeading title="Pedido" />
         {readFailure ? (
           <div role="alert" className="grid justify-items-start gap-3">
-            <p>{returning.message ?? readError(readFailure)}</p>
+            <p>{readError(readFailure)}</p>
             {!isOrderAccessError(readFailure) &&
             !isInvalidOrderId(readFailure) ? (
               <Button variant="secondary" onClick={() => void query.refetch()}>
@@ -432,8 +432,9 @@ function OrderDraft({
   const financeArea = (
     <FinanceArea order={order} role={role} forwarding={forwarding} />
   );
-  const returnFailure = returning.message ? (
-    <OrderAlert>{returning.message}</OrderAlert>
+  const returnMessage = returning.messageFor(order.status);
+  const returnFailure = returnMessage ? (
+    <OrderAlert>{returnMessage}</OrderAlert>
   ) : null;
   const refusal =
     submission.outcome?.kind === "failed" &&
