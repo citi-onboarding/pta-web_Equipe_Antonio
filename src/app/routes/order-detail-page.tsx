@@ -454,6 +454,7 @@ function OrderDraft({
             {order.canReturnToDraft ? (
               <ReturnToDraftPanel
                 pending={returning.pending}
+                isOwner={order.isOwner !== false}
                 onReturn={() =>
                   returning.returnToDraft(order.isOwner !== false)
                 }

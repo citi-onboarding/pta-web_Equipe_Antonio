@@ -239,6 +239,14 @@ describe("S3-12 return to draft", () => {
     renderOrder();
 
     await screen.findByRole("heading", { name: "Histórico" });
+    expect(
+      screen.getByText(
+        "O pedido volta ao rascunho e deixa de contar no limite do cliente. Ele fica só para consulta.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("O pedido volta para você ajustar e enviar de novo."),
+    ).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", returnAction));
 
     expect(
@@ -258,6 +266,9 @@ describe("S3-12 return to draft", () => {
     api.answers.push(() => answer);
     renderOrder();
     await screen.findByRole("heading", { name: "Histórico" });
+    expect(
+      screen.getByText("O pedido volta para você ajustar e enviar de novo."),
+    ).toBeVisible();
     const button = screen.getByRole("button", returnAction);
 
     try {
