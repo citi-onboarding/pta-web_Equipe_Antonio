@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { authPassword, authUsers, installAuthApi } from "./auth-session";
 import AxeBuilder from "./axe";
+import { tabTo } from "./keyboard";
 
 const sampleId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d006";
 // The dashboard's level-1 heading greets by the hour in Recife.
@@ -24,7 +25,9 @@ for (const width of [390, 1280] as const) {
       ).toBeVisible();
 
       await page.goto(`/triagem/${sampleId}`);
-      await page.getByRole("button", { name: "Propor cadastro" }).focus();
+      const propose = page.getByRole("button", { name: "Propor cadastro" });
+      await expect(propose).toBeVisible();
+      await tabTo(page, propose);
       await page.keyboard.press("Enter");
       await expect(
         page.getByRole("heading", { name: "Conferir contrato proposto" }),
@@ -43,10 +46,13 @@ for (const width of [390, 1280] as const) {
         fullPage: true,
       });
       const money = page.getByLabel("Volume mínimo mensal (R$)");
-      await money.focus();
+      await tabTo(page, money);
       await page.keyboard.press("ControlOrMeta+A");
       await page.keyboard.type("35.000,00");
-      await page.getByRole("button", { name: "Confirmar e salvar" }).focus();
+      await tabTo(
+        page,
+        page.getByRole("button", { name: "Confirmar e salvar" }),
+      );
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/contratos$/);
       await expect(
