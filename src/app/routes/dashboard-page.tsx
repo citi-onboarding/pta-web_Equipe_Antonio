@@ -60,6 +60,7 @@ import { SectionHeading } from "@/shared/ui/section-heading";
 import { StatusChip } from "@/shared/ui/status-chip";
 import type { StatusTone } from "@/shared/ui/status-chip";
 
+import { useCustomerLookupSource } from "../customer-lookup-source";
 import { openMattersSubtitle } from "../dashboard/agenda";
 import {
   AgendaCardContent,
@@ -307,6 +308,7 @@ export function DashboardPage({ role }: { role: PortalRole }) {
   const revenue = selected.isError ? undefined : selected.data;
   const overdueList = overdue.isError ? undefined : overdue.data;
   const agenda = useDashboardAgenda(role, source, overdue);
+  const recordLinks = useCustomerLookupSource(role).kind === source.kind;
   const openMatters =
     agenda.status === "ready"
       ? agenda.matters.filter(
@@ -430,7 +432,11 @@ export function DashboardPage({ role }: { role: PortalRole }) {
         origin={agendaCard}
         onClose={() => setOpenWindow(undefined)}
       >
-        <AgendaWindowContent agenda={agenda} onTalk={setTalkTo} />
+        <AgendaWindowContent
+          agenda={agenda}
+          onTalk={setTalkTo}
+          recordLinks={recordLinks}
+        />
       </Modal>
       <Modal
         title={talkTo ? `Mensagem para ${talkTo.seller}` : "Mensagem"}

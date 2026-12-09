@@ -156,13 +156,19 @@ export function AgendaCardContent({
   );
 }
 
-/** The window: every matter with `Falar com`, `Já tratei` and `Ver ficha`. */
+/**
+ * The window: every matter with `Falar com`, `Já tratei` and `Ver ficha`.
+ * `Ver ficha` appears only when the record reads the same kind of data as
+ * the dashboard, so a sample code never reaches the real API, or the reverse.
+ */
 export function AgendaWindowContent({
   agenda,
   onTalk,
+  recordLinks,
 }: {
   agenda: DashboardAgenda;
   onTalk: (matter: MatterWithSeller) => void;
+  recordLinks: boolean;
 }) {
   if (agenda.status !== "ready" || agenda.matters.length === 0)
     return <AgendaState agenda={agenda} />;
@@ -200,13 +206,15 @@ export function AgendaWindowContent({
                   {handled ? <Icon name="check" /> : null}
                   Já tratei
                 </Button>
-                <Link
-                  to={`/clientes/${encodeURIComponent(matter.customerCode)}`}
-                  className="text-azul hover:text-azul-hover min-h-9 self-center py-2 text-sm font-semibold underline underline-offset-4"
-                >
-                  Ver ficha{" "}
-                  <span className="sr-only">{`de ${matter.companyName}`}</span>
-                </Link>
+                {recordLinks ? (
+                  <Link
+                    to={`/clientes/${encodeURIComponent(matter.customerCode)}`}
+                    className="text-azul hover:text-azul-hover min-h-9 self-center py-2 text-sm font-semibold underline underline-offset-4"
+                  >
+                    Ver ficha{" "}
+                    <span className="sr-only">{`de ${matter.companyName}`}</span>
+                  </Link>
+                ) : null}
               </div>
             </li>
           );

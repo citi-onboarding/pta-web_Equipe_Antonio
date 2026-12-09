@@ -47,8 +47,9 @@ function isRouteErrorResponse(
  * Reduces an error to what may reach the console. API errors keep a fixed
  * message, the status and a plain problem code: their message, body, address
  * and headers can carry a customer's data or the session. Validation errors
- * keep only their name, because their message quotes the values. Errors the
- * portal raises itself keep their message, which the portal wrote.
+ * keep only their name, because their message quotes the values. A plain
+ * Error, the kind the portal raises, keeps its message; other errors keep
+ * their name only.
  */
 export function describeError(error: unknown): ErrorSummary {
   if (error instanceof ApiError) {
@@ -78,7 +79,11 @@ export function describeError(error: unknown): ErrorSummary {
     if (error.name === "ZodError") {
       return { name: "ZodError", message: "A value failed validation." };
     }
-    return { name: error.name, message: error.message };
+    // Only a plain Error is the portal's own; a browser error such as
+    // `new URL(value)` can quote the value in its message.
+    return error.name === "Error"
+      ? { name: "Error", message: error.message }
+      : { name: error.name, message: "An error was thrown." };
   }
   return { name: "Unknown", message: "A non-error value was thrown." };
 }

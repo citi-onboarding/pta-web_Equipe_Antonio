@@ -211,12 +211,7 @@ describe("session cache replacement", () => {
         .getQueryCache()
         .getAll()
         .map((query) => query.queryKey),
-    ).toEqual([
-      sessionQueryKey,
-      // The new seller's own overdue customers, counted in the menu.
-      ["sales-dashboard", "example", "overdue-customers", "own"],
-      ["erp-sync-status"],
-    ]);
+    ).toEqual([sessionQueryKey, ["erp-sync-status"]]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(portalMenu().getByText(newUser.email)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(oldUser.email);

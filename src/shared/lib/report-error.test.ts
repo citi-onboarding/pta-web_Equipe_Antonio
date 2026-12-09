@@ -148,11 +148,27 @@ describe("the console report", () => {
     });
   });
 
-  it("keeps the portal's own message", () => {
-    expect(describeError(new TypeError("x is not a function"))).toEqual({
-      name: "TypeError",
-      message: "x is not a function",
+  it("keeps the message of the portal's own plain errors", () => {
+    expect(
+      describeError(new Error("Order decision failed (status 500).")),
+    ).toEqual({
+      name: "Error",
+      message: "Order decision failed (status 500).",
     });
+  });
+
+  it("drops the message of other errors, which can quote values", () => {
+    let thrown: unknown;
+    try {
+      new URL("cnpj 12.345.678/0001-90");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(describeError(thrown)).toEqual({
+      name: "TypeError",
+      message: "An error was thrown.",
+    });
+    expect(JSON.stringify(describeError(thrown))).not.toContain("12.345");
   });
 
   it("names a thrown value that is not an error, without the value", () => {

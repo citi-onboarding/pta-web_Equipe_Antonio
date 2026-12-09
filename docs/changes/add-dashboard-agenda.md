@@ -60,7 +60,7 @@ semana`. `DashboardPage` takes the role from the router.
   copy by hand when the browser refuses.
 - The menu shows `Clientes em atraso (2 clientes)` for a seller and
   `Fila do financeiro (3 pedidos aguardando)` for finance and the manager;
-  zero, loading and failure show no number.
+  zero, loading, failure and sample data show no number.
 
 ## Impact
 

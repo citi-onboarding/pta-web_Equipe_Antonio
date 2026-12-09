@@ -20,7 +20,10 @@ import type { PortalRole } from "../navigation";
 import { PortalClientsContext } from "../session/portal-clients";
 import { DashboardPage } from "./dashboard-page";
 
-const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+const mode = vi.hoisted(() => ({
+  source: "api" as "api" | "example",
+  lookup: undefined as "api" | "example" | undefined,
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -39,7 +42,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
         return mode.source;
       },
       get VITE_CUSTOMER_LOOKUP_SOURCE() {
-        return mode.source;
+        return mode.lookup ?? mode.source;
       },
     },
   };
@@ -546,6 +549,21 @@ describe("DashboardPage weekly matters", () => {
     expect(received.some(({ url }) => url.startsWith(contractsUrl))).toBe(
       false,
     );
+  });
+
+  it("links no record when the customer search reads the other kind of data", async () => {
+    mode.lookup = "example";
+    try {
+      serveDashboard();
+      renderDashboard("MANAGER");
+      const window = await openAgenda();
+      expect(
+        window.getAllByRole("button", { name: /^Já tratei:/ }),
+      ).toHaveLength(3);
+      expect(window.queryByRole("link", { name: /^Ver ficha/ })).toBeNull();
+    } finally {
+      mode.lookup = undefined;
+    }
   });
 
   it("stops at five matters", async () => {

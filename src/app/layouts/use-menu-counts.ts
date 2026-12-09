@@ -20,22 +20,28 @@ function shown(value: number | undefined, words: (value: number) => string) {
 /**
  * The counts beside menu entries, from the same queries as their pages: a
  * seller's own overdue customers, and the orders waiting for finance for
- * finance and the manager. No other role asks for them. Loading, a failure
- * or zero give no count, never a 0.
+ * finance and the manager. No other role asks for them, and sample data is
+ * never counted. Loading, a failure or zero give no count, never a 0.
  */
 export function useMenuCounts(
   role: PortalRole,
 ): Partial<Record<string, MenuCount>> {
   const salesSource = useSalesDashboardSource();
   const ordersSource = useOrdersSource(role);
-  const countsOverdue = role === "SELLER";
-  const countsQueue = role === "FINANCE" || role === "MANAGER";
+  // Sample figures never reach the menu: it shows no sample-data notice.
+  const countsOverdue = role === "SELLER" && salesSource.kind === "api";
+  const countsQueue =
+    (role === "FINANCE" || role === "MANAGER") && ordersSource.kind === "api";
   // Only the query of the role exists, so no other role leaves even an idle
   // entry in the cache.
   const overdueQueries: ReturnType<typeof overdueCustomersQueryOptions>[] =
     countsOverdue ? [overdueCustomersQueryOptions(salesSource, "own")] : [];
   const queueQueries: ReturnType<typeof financeQueueQueryOptions>[] =
-    countsQueue ? [financeQueueQueryOptions(ordersSource)] : [];
+    countsQueue
+      ? // The menu stays mounted on every page: a count half a minute old is
+        // fine, and the queue page still reads it fresh.
+        [{ ...financeQueueQueryOptions(ordersSource), staleTime: 30_000 }]
+      : [];
   const overdue = useQueries({ queries: overdueQueries }).at(0);
   const queue = useQueries({ queries: queueQueries }).at(0);
   const overdueCount =

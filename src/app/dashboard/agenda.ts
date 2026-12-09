@@ -253,7 +253,7 @@ export function talkMessage(matter: AgendaMatter & { seller: string }): string {
 
 /** The WhatsApp address for a text, with no recipient. */
 export function whatsAppLink(text: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/?text=${encodeURIComponent(text.toWellFormed())}`;
 }
 
 /** `3 assuntos pedem a sua atenção.`; nothing for zero. */

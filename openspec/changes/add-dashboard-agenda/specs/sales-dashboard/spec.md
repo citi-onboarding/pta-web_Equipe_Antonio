@@ -2,7 +2,7 @@
 
 ### Requirement: The dashboard opens on one page with a greeting
 
-`/painel` SHALL show, in this order: above the level-1 heading, the current date in Recife as the weekday, day and month in Brazilian Portuguese (for example `Segunda, 7 de dezembro`, shown in capitals); the level-1 heading `Bom dia` from 05:00 to 11:59, `Boa tarde` from 12:00 to 17:59 and `Boa noite` from 18:00 to 04:59, by the time in Recife, without the user's name; the subtitle of the weekly matters when there is one; the `Resumo da semana` button once the selected week has loaded; the sample notice in `example` mode; the `Faturamento semana a semana` chart; the indicators; the heading `Detalhes da semana` with `Pautas da semana`, `Análise de vendas` and `Clientes em atraso`; and the `Evolução mensal` section. Managers and finance SHALL see the same chart, indicators, analysis, overdue list and monthly section; their weekly matters differ by the routes each role may read. A manager's page SHALL request only `weekly-revenue`, `overdue-customers`, `monthly-revenue` and `contracts`; a finance user's page SHALL request only `weekly-revenue`, `overdue-customers`, `monthly-revenue` and `finance-queue`. Neither page SHALL send a request that the API would answer with `403` for that role.
+`/painel` SHALL show, in this order: above the level-1 heading, the current date in Recife as the weekday, day and month in Brazilian Portuguese (for example `Segunda, 7 de dezembro`, shown in capitals); the level-1 heading `Bom dia` from 05:00 to 11:59, `Boa tarde` from 12:00 to 17:59 and `Boa noite` from 18:00 to 04:59, by the time in Recife, without the user's name; the subtitle of the weekly matters when there is one; the `Resumo da semana` button once the selected week has loaded; the sample notice in `example` mode; the `Faturamento semana a semana` chart; the indicators; the heading `Detalhes da semana` with `Pautas da semana`, `Análise de vendas` and `Clientes em atraso`; and the `Evolução mensal` section. Managers and finance SHALL see the same chart, indicators, analysis, overdue list and monthly section; their weekly matters differ by the routes each role may read. Leaving aside the menu, which counts the finance queue for both roles (see `portal-navigation`), a manager's page SHALL request only `weekly-revenue`, `overdue-customers`, `monthly-revenue` and `contracts`; a finance user's page SHALL request only `weekly-revenue`, `overdue-customers`, `monthly-revenue` and `finance-queue`. Neither page SHALL send a request that the API would answer with `403` for that role.
 
 #### Scenario: A manager opens the dashboard in the morning
 
@@ -17,12 +17,12 @@
 #### Scenario: Each role requests only its routes
 
 - **WHEN** a manager opens `/painel` in `api` mode
-- **THEN** every request the page sends is to `weekly-revenue`, `overdue-customers`, `monthly-revenue` or `contracts`, and none is to `finance-queue`.
+- **THEN** every request the page's blocks send is to `weekly-revenue`, `overdue-customers`, `monthly-revenue` or `contracts`, and none of them requests `finance-queue`.
 
 #### Scenario: Finance sees the same page without forbidden requests
 
 - **WHEN** a finance user opens `/painel` in `api` mode and every block loads
-- **THEN** every request the page sends is to `weekly-revenue`, `overdue-customers`, `monthly-revenue` or `finance-queue`, no request is sent to `contracts`, and no request is answered `403`.
+- **THEN** every request the page's blocks send is to `weekly-revenue`, `overdue-customers`, `monthly-revenue` or `finance-queue`, no request is sent to `contracts`, and no request is answered `403`.
 
 ### Requirement: The normal band is the middle half of the twelve weeks before the newest
 

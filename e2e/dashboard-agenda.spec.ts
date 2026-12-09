@@ -128,30 +128,29 @@ test("a manager copies the weekly summary", async ({ page, context }) => {
   expect(copied.endsWith(" Fim.")).toBe(true);
 });
 
-test("finance sees overdue customers and waiting orders, and a counted queue", async ({
-  page,
-}) => {
+test("finance sees overdue customers and waiting orders", async ({ page }) => {
   const card = await openDashboard(page, "FINANCE");
   await card.getByRole("button", { name: "Ver tudo" }).click();
   const window = page.getByRole("dialog", { name: "Pautas da semana" });
   await expect(window.getByText("Em atraso").first()).toBeVisible();
   await expect(window.getByText("Na fila do financeiro").first()).toBeVisible();
   await expect(window.getByText(/Avisar até|Prazo de aviso/)).toHaveCount(0);
+  // The menu shows no sample-data notice, so it counts no sample orders.
   await expect(
-    page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", {
-      name: /^Fila do financeiro \(\d+ pedidos? aguardando\)$/,
-    }),
+    page
+      .getByRole("navigation", { name: "Menu principal" })
+      .getByRole("link", { name: "Fila do financeiro", exact: true }),
   ).toBeVisible();
 });
 
-test("a seller's menu counts their overdue customers", async ({ page }) => {
+test("a seller's menu counts no sample customers", async ({ page }) => {
   await startSignedIn(page, "SELLER");
   await page.clock.setFixedTime(Date.UTC(2026, 11, 7, 15));
   await page.goto("/clientes");
   await expect(
     page
       .getByRole("navigation", { name: "Menu principal" })
-      .getByRole("link", { name: /^Clientes em atraso \(\d+ clientes?\)$/ }),
+      .getByRole("link", { name: "Clientes em atraso", exact: true }),
   ).toBeVisible();
 });
 

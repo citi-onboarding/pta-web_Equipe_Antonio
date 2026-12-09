@@ -26,7 +26,6 @@ import {
 import { server } from "@/shared/testing/msw/server";
 import {
   keepPortalMenuOpen,
-  menuEntryLabel,
   openAccount,
   portalMenu,
 } from "@/shared/testing/portal-shell";
@@ -249,7 +248,7 @@ describe("application router", () => {
     const menu = screen.getByRole("navigation", { name: "Menu principal" });
     const links = within(menu).getAllByRole("link");
     expect(
-      links.map((link) => [menuEntryLabel(link), link.getAttribute("href")]),
+      links.map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual(user.menu);
     expect(
       within(menu).getByRole("link", { name: user.title }),

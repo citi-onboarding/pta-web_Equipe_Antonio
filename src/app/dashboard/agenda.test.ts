@@ -270,6 +270,12 @@ describe("talkMessage", () => {
       "https://wa.me/?text=Ol%C3%A1%2C%20tudo%20bem%3F%2050%25%20%26%20mais",
     );
   });
+
+  it("keeps working when an edited text holds a lone surrogate", () => {
+    const lone = String.fromCharCode(0xd800);
+    expect(() => encodeURIComponent(`a${lone}`)).toThrow(URIError);
+    expect(whatsAppLink(`a${lone}`)).toBe("https://wa.me/?text=a%EF%BF%BD");
+  });
 });
 
 describe("counts", () => {

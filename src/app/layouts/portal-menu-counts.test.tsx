@@ -15,14 +15,22 @@ import type { PortalRole } from "../navigation";
 import { PortalClientsContext } from "../session/portal-clients";
 import { AppLayout } from "./app-layout";
 
+const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
   return {
     env: {
       ...actual.env,
-      VITE_SALES_DASHBOARD_SOURCE: "api",
-      VITE_ORDERS_SOURCE: "api",
-      VITE_CUSTOMER_LOOKUP_SOURCE: "api",
+      get VITE_SALES_DASHBOARD_SOURCE() {
+        return mode.source;
+      },
+      get VITE_ORDERS_SOURCE() {
+        return mode.source;
+      },
+      get VITE_CUSTOMER_LOOKUP_SOURCE() {
+        return mode.source;
+      },
     },
   };
 });
@@ -191,6 +199,26 @@ describe("menu counts", () => {
         }),
       ).toHaveAttribute("href", "/fila-do-financeiro");
       expect(requested).toEqual(["/api/v1/finance-queue"]);
+    },
+  );
+
+  it.each(["SELLER", "FINANCE", "MANAGER"] as const)(
+    "counts no sample data for %s, which the menu could not label",
+    async (role) => {
+      mode.source = "example";
+      try {
+        const requested = serve({});
+        renderMenu(role);
+        const label =
+          role === "SELLER" ? "Clientes em atraso" : "Fila do financeiro";
+        await menu().findByRole("link", { name: label });
+        const link = entry(label);
+        expect(link).toHaveAccessibleName(label);
+        expect(link).not.toHaveTextContent(/\d/);
+        expect(requested).toEqual([]);
+      } finally {
+        mode.source = "api";
+      }
     },
   );
 
