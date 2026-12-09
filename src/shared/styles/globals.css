@@ -1133,7 +1133,10 @@ body {
       animation: portal-enter var(--dur-enter) ease-out;
     }
 
-    .ui-list-item,
+    .ui-list-item {
+      animation: portal-enter var(--dur-enter) ease-out;
+    }
+
     .ui-toast {
       animation: portal-enter var(--dur-enter) ease-out;
     }
@@ -1154,7 +1157,11 @@ body {
     /* The bars are drawings beside their figures; growing them moves nothing
        else and no target. */
     .credit-bar,
-    .queue-bar,
+    .queue-bar {
+      transform-origin: left center;
+      animation: bar-grow calc(var(--dur-ui) * 3) ease-out;
+    }
+
     .risk-revenue-bar {
       transform-origin: left center;
       animation: bar-grow calc(var(--dur-ui) * 3) ease-out;

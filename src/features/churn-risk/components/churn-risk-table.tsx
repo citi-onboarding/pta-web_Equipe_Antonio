@@ -59,7 +59,9 @@ export function ChurnRiskTable({
       header: "Motivo",
       wide: true,
       cell: (customer) => (
-        <span className="block text-left font-normal">{customer.mainReason}</span>
+        <span className="block text-left font-normal">
+          {customer.mainReason}
+        </span>
       ),
     },
     ...(role === "MANAGER" ? [sellerColumn] : []),

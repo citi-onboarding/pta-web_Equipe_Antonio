@@ -51,11 +51,7 @@ export function ChurnRiskFilters({
             <span className="font-display text-ink-muted text-caption font-semibold">
               Faixa
             </span>
-            <div
-              role="group"
-              aria-label="Faixa"
-              className="risk-band-group"
-            >
+            <div role="group" aria-label="Faixa" className="risk-band-group">
               {bandOptions.map((option) => (
                 <button
                   key={option.value}

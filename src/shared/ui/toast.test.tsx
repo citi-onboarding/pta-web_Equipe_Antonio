@@ -16,9 +16,7 @@ describe("Toast", () => {
   it("announces the message in a polite status region", () => {
     render(<Toast message="Contato registrado: Obras Pitanga Ltda." />);
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent(
-      "Contato registrado: Obras Pitanga Ltda.",
-    );
+    expect(status).toHaveTextContent("Contato registrado: Obras Pitanga Ltda.");
     expect(status).toHaveAttribute("aria-live", "polite");
     expect(status).toHaveAttribute("aria-atomic", "true");
   });

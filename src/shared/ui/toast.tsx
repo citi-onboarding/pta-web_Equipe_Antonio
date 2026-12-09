@@ -10,11 +10,7 @@ type ToastProps = {
 };
 
 /** Brief confirmation banner announced politely without stealing focus. */
-export function Toast({
-  message,
-  onDismiss,
-  durationMs = 4_000,
-}: ToastProps) {
+export function Toast({ message, onDismiss, durationMs = 4_000 }: ToastProps) {
   useEffect(() => {
     if (!message || !onDismiss) return;
     const timer = window.setTimeout(onDismiss, durationMs);
