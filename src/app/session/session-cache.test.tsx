@@ -97,7 +97,7 @@ function renderSessionApp(
             element: (
               <SessionPage
                 path="/painel"
-                createPage={() => <DashboardPage />}
+                createPage={(user) => <DashboardPage role={user.role} />}
               />
             ),
           },
