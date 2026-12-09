@@ -1,6 +1,6 @@
 ## Context
 
-See [proposal.md](proposal.md) for motivation. The approved plan was written for web base `54be26a`. The updated base is `545a59877754a1160fa07dc97191f142c4bfd638`. The finance cards now live in `finance-queue-list.tsx`. The backend contract is PR #59 at `a5814b03f05e8624ac21e3584378d96253ba7481`.
+See [proposal.md](proposal.md) for motivation. The approved plan was written for web base `54be26a`. The branch started from `545a59877754a1160fa07dc97191f142c4bfd638` and later merged `develop` at `417ec584b8ede938565bd6391b8f66c8155d1932`. The finance cards now live in `finance-queue-list.tsx`. The backend contract is PR #59 at `a5814b03f05e8624ac21e3584378d96253ba7481`.
 
 ## Goals / Non-Goals
 

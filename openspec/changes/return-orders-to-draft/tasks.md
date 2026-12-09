@@ -46,8 +46,10 @@ Refactor verification on Node 22.23.5, after merging `develop` at `417ec58`:
 
 ## 5. Consolidation
 
-- [ ] 5.1 Review the interface with `citi-distrilux-design`, check light and dark at 390 and 1280 px, and capture sanitized example screenshots.
-- [ ] 5.2 Run focused Vitest, format check, verify, full tests with two workers, coverage, build, Playwright and strict OpenSpec validation.
-- [ ] 5.3 Write the change summary and record the contract and scope adjustments and test evidence.
+- [x] 5.1 Review the interface with `citi-distrilux-design`, check light and dark at 390 and 1280 px, and capture sanitized example screenshots.
+- [x] 5.2 Run focused Vitest, format check, verify, full tests with two workers, coverage, build, Playwright and strict OpenSpec validation.
+- [x] 5.3 Write the change summary and record the contract and scope adjustments and test evidence.
 - [ ] 5.4 Commit with `[task:S3-12]`. Obtain Gate 2 from one independent reviewer, address findings and verify the final commit.
 - [ ] 5.5 Prepare the draft PR to develop with the approved research plan, dependency and evidence. Request Antonio's review (V01–V02).
+
+Consolidation verification on Node 22.23.5: the change document records the real output of format check, verify, coverage, build and the full Playwright run. Sanitized sample screenshots are in `docs/changes/screenshots/return-orders-to-draft/`.
