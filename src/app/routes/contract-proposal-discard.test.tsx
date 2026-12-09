@@ -165,3 +165,32 @@ it("rereads a proposal decided before discard", async () => {
     main().queryByText("Não foi possível descartar. Tente de novo."),
   ).not.toBeInTheDocument();
 });
+
+it("shows the proposal as discarded when the manager goes back after discarding", async () => {
+  server.use(
+    http.post(discardUrl, () => new HttpResponse(null, { status: 204 })),
+  );
+  const { router } = await open();
+  server.use(
+    http.get(proposalUrl, () =>
+      HttpResponse.json({ proposal: { ...proposal, status: "discarded" } }),
+    ),
+  );
+  const user = userEvent.setup();
+  await user.click(main().getByRole("button", { name: "Descartar" }));
+  await user.click(main().getByRole("button", { name: "Confirmar descarte" }));
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/triagem/${contractTriageId}`),
+  );
+
+  await router.navigate(-1);
+
+  await vi.waitFor(() =>
+    expect(
+      main().getByText("Esta proposta foi descartada."),
+    ).toBeInTheDocument(),
+  );
+  expect(
+    main().queryByRole("button", { name: "Confirmar e salvar" }),
+  ).not.toBeInTheDocument();
+});

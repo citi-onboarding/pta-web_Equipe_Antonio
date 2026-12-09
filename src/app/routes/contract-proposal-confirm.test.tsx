@@ -498,3 +498,81 @@ it("logs and stores none of the proposal", async () => {
     spies.forEach((spy) => spy.mockRestore());
   }
 });
+
+it("shows the proposal as confirmed when the manager goes back after saving", async () => {
+  server.use(
+    http.post(confirmUrl, () =>
+      HttpResponse.json(confirmedContract, { status: 201 }),
+    ),
+  );
+  const { router } = await open();
+  // The server now answers the decided proposal, but a fresh cached read
+  // would still show the pending form.
+  server.use(
+    http.get(proposalUrl, () =>
+      HttpResponse.json({ proposal: { ...proposal, status: "confirmed" } }),
+    ),
+  );
+  await userEvent
+    .setup()
+    .click(main().getByRole("button", { name: "Confirmar e salvar" }));
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe("/contratos"),
+  );
+
+  await router.navigate(-1);
+
+  // The page remounts its landmark on the way back: query it each time.
+  await vi.waitFor(() =>
+    expect(
+      main().getByText("Esta proposta já foi confirmada."),
+    ).toBeInTheDocument(),
+  );
+  expect(
+    main().queryByRole("button", { name: "Confirmar e salvar" }),
+  ).not.toBeInTheDocument();
+});
+
+it("refuses the 30-day default notice locally when the term is not longer", async () => {
+  const recorder = recordRequests(["/api/v1/contract-proposals"]);
+  server.use(
+    http.get(proposalUrl, () =>
+      HttpResponse.json({ proposal: { ...proposal, noticeDays: null } }),
+    ),
+  );
+  try {
+    renderPortal("MANAGER", path);
+    const end = await main().findByLabelText("Fim da vigência");
+    const user = userEvent.setup();
+    await user.clear(end);
+    await user.type(end, "2026-04-04");
+    await user.click(
+      main().getByRole("button", { name: "Confirmar e salvar" }),
+    );
+    expect(
+      await main().findByText(
+        "Sem aviso, valem 30 dias, e o aviso precisa ser menor que a vigência.",
+      ),
+    ).toBeInTheDocument();
+    expect(main().getByLabelText("Aviso prévio (dias)")).toHaveFocus();
+    expect(
+      recorder.requests.filter((request) => request.method === "POST"),
+    ).toHaveLength(0);
+  } finally {
+    recorder.stop();
+  }
+});
+
+it("opens a numeric keyboard for whole days and a decimal one for reais", async () => {
+  await open();
+  for (const label of ["Aviso prévio (dias)", "Prazo de pagamento (dias)"]) {
+    expect(main().getByLabelText(label)).toHaveAttribute(
+      "inputmode",
+      "numeric",
+    );
+  }
+  expect(main().getByLabelText("Volume mínimo mensal (R$)")).toHaveAttribute(
+    "inputmode",
+    "decimal",
+  );
+});

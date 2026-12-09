@@ -122,6 +122,26 @@ describe("checkProposalForm", () => {
     expect("body" in result && result.body).not.toHaveProperty("noticeDays");
   });
 
+  it("refuses an empty notice when the 30-day default is not shorter than the term", () => {
+    const values = {
+      ...initialProposalValues(parsedEmpty),
+      number: "CF-1",
+      startsOn: "2026-01-01",
+      autoRenewal: "no" as const,
+      paymentTermsDays: "30",
+      minimumMonthly: "1,00",
+      hasAmendment: "no" as const,
+    };
+
+    expect(errorsOf({ ...values, endsOn: "2026-01-31" }, parsedEmpty)).toEqual({
+      noticeDays:
+        "Sem aviso, valem 30 dias, e o aviso precisa ser menor que a vigência.",
+    });
+    expect(errorsOf({ ...values, endsOn: "2026-02-01" }, parsedEmpty)).toEqual(
+      {},
+    );
+  });
+
   it("refuses an emptied extracted notice", () => {
     expect(errorsOf(valuesWith({ noticeDays: "" }))).toEqual({
       noticeDays: "Informe o aviso prévio.",
