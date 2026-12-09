@@ -28,17 +28,24 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await startSignedIn(page, "SELLER");
   await page.goto("/clientes");
   await expect(page.getByText(caption)).toBeVisible();
-  await expect(page.getByRole("note")).toHaveText(sampleNotice);
+  await expect(page.getByText(sampleNotice, { exact: true })).toBeVisible();
   const search = page.getByRole("searchbox", { name: "Buscar cliente" });
   await search.fill("a");
   await expect(
     page.getByText("Digite ao menos 2 caracteres para buscar."),
   ).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Obras Pitanga Ltda", exact: true }),
+  ).toHaveCount(0);
   await search.fill("pitanga");
-  const customer = page.getByRole("link", { name: "Obras Pitanga Ltda" });
+  const customer = page.getByRole("link", {
+    name: "Obras Pitanga Ltda",
+    exact: true,
+  });
   await expect(customer).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+  await expect(
+    page.getByRole("link", { name: "Obras Pitanga Ltda", exact: true }),
+  ).toHaveCount(1);
   // The search stays in the tab's history entry, never in the address.
   await expect(page).toHaveURL(/\/clientes$/);
   expect(page.url()).not.toContain("pitanga");
@@ -297,16 +304,21 @@ for (const width of [390, 1280]) {
       await page.emulateMedia({ colorScheme });
       await page.goto("/clientes");
       await page.getByRole("searchbox").fill("uirapuru");
-      await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+      const customerLink = page.getByRole("link", {
+        name: /Soluções Uirapuru para Instalações Industriais/,
+      });
+      await expect(customerLink).toHaveCount(1);
       for (const screenName of ["list", "record"] as const) {
         if (screenName === "record") {
-          await page.getByRole("main").getByRole("link").click();
+          await customerLink.click();
           await expect(
             page.getByRole("button", { name: "+ Novo pedido" }),
           ).toBeVisible();
           await expect(page.getByText(/Pedido bloqueado:/)).toBeVisible();
         }
-        await expect(page.getByRole("note")).toHaveText(sampleNotice);
+        await expect(
+          page.getByText(sampleNotice, { exact: true }),
+        ).toBeVisible();
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= window.innerWidth,

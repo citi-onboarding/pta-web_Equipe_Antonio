@@ -73,6 +73,7 @@ All frontend environment values are public and embedded during `vite build`:
 | `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls              |
 | `VITE_HISTORY_LOAD_SOURCE`       | `example`               | History load report: `example` shows labelled sample data, `api` calls the ADMIN pta-api routes            |
 | `VITE_CONTRACTS_SOURCE`          | `example`               | Manager contracts list: `example` shows labelled samples, `api` calls `GET /api/v1/contracts`              |
+| `VITE_NOTICES_SOURCE`            | `example`               | Contract notice warnings: `example` shows labelled samples, `api` calls `GET /api/v1/notices`              |
 
 `VITE_ERP_SYNC_INTERVAL_MINUTES` must match the back-end scheduler: the header warns when a round is 15 minutes past that interval. Change both together and rebuild the portal. An invalid value in any variable of this table, such as this interval typed in seconds or an invalid URL, makes `pnpm build` fail with `Invalid environment variables`, naming the variable, so it is never published. `pnpm dev` still starts and reports the same error when the page loads.
 
@@ -85,6 +86,8 @@ Sending real orders to the ERP from the portal has no portal setting: only the b
 `VITE_TRIAGE_SOURCE` accepts only `example` and `api`. Real document triage in Production needs `VITE_TRIAGE_SOURCE=api` in the Vercel project and a redeploy, with the API origin listed in `connect-src` as above.
 
 `VITE_CONTRACTS_SOURCE` accepts only `example` and `api` and defaults to `example`. The contracts route (pta-back S2-15) is on back `develop` (`8223132`), but production has no contracts until the back release is live and the contracts import there prints `Imported N contracts.`. Keep `example` in production until then, then switch it to `api` and redeploy; the API mode never falls back to samples after an error.
+
+`VITE_NOTICES_SOURCE` accepts only `example` and `api` and defaults to `example`. Keep it on `example` until the S3-09 notices route has been merged and deployed, then switch it to `api` only after `VITE_CONTRACTS_SOURCE=api` and the seller's effective customer lookup source is also `api` (`VITE_CUSTOMER_LOOKUP_SOURCE=api` or `VITE_ORDERS_SOURCE=api`, which forces API reads for sellers). Rebuild and redeploy the portal after changing these build-time values. API mode never falls back to sample notices after an error.
 
 `VITE_CHURN_RISK_SOURCE` accepts only `example` and `api` and defaults to `example`. Keep the labelled examples until the S3-01 back branch is merged and deployed. Then set it to `api` and rebuild the portal. API errors never fall back to samples; portfolio access remains enforced by the back end.
 

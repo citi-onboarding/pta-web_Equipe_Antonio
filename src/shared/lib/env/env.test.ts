@@ -22,6 +22,7 @@ describe("environment", () => {
       VITE_TRIAGE_SOURCE: "example",
       VITE_HISTORY_LOAD_SOURCE: "example",
       VITE_CONTRACTS_SOURCE: "example",
+      VITE_NOTICES_SOURCE: "example",
     });
   });
 
@@ -39,6 +40,7 @@ describe("environment", () => {
         VITE_TRIAGE_SOURCE: "api",
         VITE_HISTORY_LOAD_SOURCE: "api",
         VITE_CONTRACTS_SOURCE: "api",
+        VITE_NOTICES_SOURCE: "api",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -52,6 +54,7 @@ describe("environment", () => {
       VITE_TRIAGE_SOURCE: "api",
       VITE_HISTORY_LOAD_SOURCE: "api",
       VITE_CONTRACTS_SOURCE: "api",
+      VITE_NOTICES_SOURCE: "api",
     });
   });
 
@@ -176,6 +179,34 @@ describe("environment", () => {
       );
     },
   );
+
+  it("defaults contract notices to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_NOTICES_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_NOTICES_SOURCE", "example");
+  });
+
+  it.each(["example", "api"])(
+    "accepts contract notices source %s",
+    (source) => {
+      expect(parseEnvironment({ VITE_NOTICES_SOURCE: source })).toHaveProperty(
+        "VITE_NOTICES_SOURCE",
+        source,
+      );
+    },
+  );
+
+  it.each(["real", "", "API"])(
+    "rejects contract notices source %j, naming the setting",
+    (source) => {
+      expect(() => parseEnvironment({ VITE_NOTICES_SOURCE: source })).toThrow(
+        "VITE_NOTICES_SOURCE",
+      );
+    },
+  );
+
   it("defaults document triage to labelled examples", () => {
     expect(parseEnvironment({})).toHaveProperty(
       "VITE_TRIAGE_SOURCE",
