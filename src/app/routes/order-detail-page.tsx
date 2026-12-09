@@ -243,13 +243,6 @@ function OrderDraft({
   // appears before the server answers (for instance with 403 or 404).
   const order =
     readFailure || !query.isFetchedAfterMount ? undefined : query.data;
-  const imported = useQuery(
-    importLinesQueryOptions(
-      source,
-      id,
-      order !== undefined && (role === "SELLER" || role === "MANAGER"),
-    ),
-  );
   const [openedEditor, setOpenedEditor] = useState(false);
   const isDraft = order?.status === "DRAFT";
   // Only the seller who owns the order edits it; when the server does not say,
@@ -261,6 +254,13 @@ function OrderDraft({
     order.isOwner !== false &&
     (isDraft || openedEditor);
   if (canEdit && !openedEditor) setOpenedEditor(true);
+  // Once a send from this page takes the order out of draft, the editor gives
+  // way to the detail; a refusal brings the order, and the editor, back.
+  const leftBySending =
+    submission.startedHere && order !== undefined && order.status !== "DRAFT";
+  const imported = useQuery(
+    importLinesQueryOptions(source, id, canEdit && !leftBySending),
+  );
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
@@ -427,9 +427,6 @@ function OrderDraft({
   const financeArea = (
     <FinanceArea order={order} role={role} forwarding={forwarding} />
   );
-  // Once a send from this page takes the order out of draft, the editor gives
-  // way to the detail; a refusal brings the order, and the editor, back.
-  const leftBySending = submission.startedHere && order.status !== "DRAFT";
   const refusal =
     submission.outcome?.kind === "failed" &&
     submission.outcome.problem.kind === "erp-refused"
@@ -488,7 +485,7 @@ function OrderDraft({
         failedSaves={failedSaves}
         originFileName={originFileName}
         importLines={imported.data?.orderId === id ? imported.data.lines : []}
-        importLoading={imported.isPending}
+        importLoading={imported.isLoading}
         importError={
           imported.isError ||
           (imported.data !== undefined && imported.data.orderId !== id)

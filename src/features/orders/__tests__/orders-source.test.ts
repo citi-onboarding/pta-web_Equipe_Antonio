@@ -11,7 +11,11 @@ import {
   createApiOrderSource,
   createExampleOrderSource,
 } from "../api/order-source";
-import { orderQueryOptions } from "../queries/order-queries";
+import {
+  importLinesQueryOptions,
+  orderQueryKey,
+  orderQueryOptions,
+} from "../queries/order-queries";
 
 describe("order sources", () => {
   it("reads a nine-item sample PDF draft and its imported lines without HTTP", async () => {
@@ -526,5 +530,31 @@ describe("sending through the order sources", () => {
       erpOrderNumber: 70001,
     });
     expect(requests).toEqual([]);
+  });
+
+  it("keeps import-lines query key isolated from orderQueryKey invalidation", async () => {
+    const id = "0f104afd-213b-4d73-a857-d24f8c047f7a";
+    let importReads = 0;
+    server.use(
+      http.get(`http://localhost:3001/api/v1/orders/${id}/import-lines`, () => {
+        importReads += 1;
+        return HttpResponse.json({ orderId: id, lines: [] });
+      }),
+    );
+    const cache = new QueryClient();
+    const source = createApiOrderSource(
+      createApiClient({ baseUrl: "http://localhost:3001" }),
+    );
+    const options = importLinesQueryOptions(source, id, true);
+    await cache.fetchQuery(options);
+    expect(importReads).toBe(1);
+
+    await cache.invalidateQueries({
+      queryKey: orderQueryKey(source, id),
+      refetchType: "all",
+    });
+
+    expect(cache.getQueryState(options.queryKey)?.isInvalidated).toBe(false);
+    expect(importReads).toBe(1);
   });
 });

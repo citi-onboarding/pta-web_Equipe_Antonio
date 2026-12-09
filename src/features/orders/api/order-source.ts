@@ -57,7 +57,7 @@ export type OrderSource = {
     sampleCustomer?: { companyName: string; availableCents: number },
   ): Promise<Order>;
   getOrder(id: string): Promise<OrderDetail>;
-  getImportLines(id: string): Promise<OrderImport>;
+  getImportLines(id: string, signal?: AbortSignal): Promise<OrderImport>;
   listOrders(
     filters: OrderListFilters,
     signal?: AbortSignal,
@@ -77,7 +77,7 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     kind: "api",
     createDraft: (customerCode) => createOrder(client, customerCode),
     getOrder: (id) => getOrder(client, id),
-    getImportLines: (id) => getImportLines(client, id),
+    getImportLines: (id, signal) => getImportLines(client, id, signal),
     listOrders: (filters, signal) => listOrders(client, filters, signal),
     replaceItems: (id, items) => updateOrderItems(client, id, items),
     searchProducts: (search) => searchProducts(client, search),

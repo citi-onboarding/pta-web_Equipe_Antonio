@@ -22,8 +22,8 @@ export function importLinesQueryOptions(
   enabled: boolean,
 ) {
   return queryOptions({
-    queryKey: ["orders", source.kind, id, "import-lines"],
-    queryFn: () => source.getImportLines(id),
+    queryKey: ["orders", source.kind, "import-lines", id],
+    queryFn: ({ signal }) => source.getImportLines(id, signal),
     enabled,
     retry: false,
     staleTime: 0,

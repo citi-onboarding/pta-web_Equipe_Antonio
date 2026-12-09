@@ -913,4 +913,58 @@ describe("PDF draft review corrections", () => {
       expect(router.state.location.pathname).toBe(`/triagem/${triageId}`);
     },
   );
+
+  it("does not request import lines outside the editable seller draft editor", async () => {
+    let importRequests = 0;
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () => {
+        importRequests += 1;
+        return HttpResponse.json(importAnswer);
+      }),
+    );
+
+    renderPortal("MANAGER", `/pedidos/${draftId}`);
+    expect(await main().findByText(/Construtora Maracatu/)).toBeInTheDocument();
+    expect(importRequests).toBe(0);
+  });
+
+  it("does not request import lines for a SENT order viewed by a seller, and fetches once for an editable draft", async () => {
+    let importRequests = 0;
+    const sentId = "0f104afd-213b-4d73-a857-d24f8c047f7b";
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${sentId}`, () =>
+        HttpResponse.json({
+          ...draftAnswer,
+          id: sentId,
+          status: "SENT",
+          erpOrderNumber: 70001,
+        }),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${sentId}/import-lines`, () => {
+        importRequests += 1;
+        return HttpResponse.json({ orderId: sentId, lines: [] });
+      }),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () => {
+        importRequests += 1;
+        return HttpResponse.json(importAnswer);
+      }),
+    );
+
+    const { router } = renderPortal("SELLER", `/pedidos/${sentId}`);
+    expect(await main().findByText(/Construtora Maracatu/)).toBeInTheDocument();
+    expect(importRequests).toBe(0);
+
+    await act(() => router.navigate(`/pedidos/${draftId}`));
+    expect(
+      await main().findByRole("region", { name: "Linhas do PDF para revisar" }),
+    ).toBeInTheDocument();
+    expect(importRequests).toBe(1);
+    expect(main().queryByText("Carregando linhas do PDF…")).toBeNull();
+  });
 });
