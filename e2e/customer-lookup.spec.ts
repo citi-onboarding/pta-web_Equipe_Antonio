@@ -224,7 +224,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/clientes/EX-C-9001");
     await expect(page.getByText(/^Dados de \d{2}\/\d{2} às/)).toBeVisible();
-    await page.getByRole("link", { name: "← Clientes" }).focus();
+    await page.getByRole("link", { name: "Voltar para Clientes" }).focus();
     await page.keyboard.press("Tab");
     const refresh = page.getByRole("button", { name: "Atualizar" });
     await expect(refresh).toBeFocused();
