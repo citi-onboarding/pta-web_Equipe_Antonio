@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseAbsolute } from "@/shared/lib/datetime";
 
-const cents = z.number().int().nonnegative().refine(Number.isSafeInteger);
+const cents = z.number().int().refine(Number.isSafeInteger);
 const count = z.number().int().nonnegative().refine(Number.isSafeInteger);
 const civilDate = z.iso.date();
 
@@ -37,7 +37,7 @@ export const churnRiskListSchema = z.object({
     z.object({
       customerCode: z.string().min(1),
       companyName: z.string().min(1),
-      seller: z.string().min(1),
+      seller: z.string(),
       segment: z.string(),
       band: z.enum(["high", "medium"]),
       mainReason: z.string().min(1),

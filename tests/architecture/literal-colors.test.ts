@@ -27,9 +27,13 @@ const sourceTargets = [
   "src/app/document-triage-source.ts",
   "src/app/routes/contracts-page.tsx",
   "src/app/contracts-source.ts",
+  "src/features/churn-risk",
+  "src/app/routes/at-risk-customers-page.tsx",
+  "src/app/churn-risk-source.ts",
   "src/shared/ui/card.tsx",
   "src/shared/ui/status-chip.tsx",
   "src/shared/ui/button.tsx",
+  "src/shared/ui/toast.tsx",
 ];
 
 function sourceFiles(target: string): string[] {
