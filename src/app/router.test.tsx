@@ -767,6 +767,56 @@ describe("application router", () => {
     ).toBeVisible();
   });
 
+  it("shows a former seller's paid title without credit, overdue details or an order action", async () => {
+    customerSource.kind = "api";
+    server.use(
+      http.get(customerRecordUrl, () =>
+        HttpResponse.json({
+          ...customerRecordFixture(),
+          seller: "Nilo Serafim",
+          access: "FORMER_SELLER",
+          titles: [
+            {
+              number: 9_900_009,
+              amountCents: 800_000,
+              issuedOn: "2026-11-17",
+              dueOn: "2026-12-17",
+              paidOn: "2026-11-27",
+            },
+          ],
+          creditLimitCents: null,
+          openCents: null,
+          overdueCents: null,
+          availableCents: null,
+          overdueReceivables: null,
+          newOrder: null,
+        }),
+      ),
+    );
+    renderPortal(cases[0], "/clientes/EX-C-9001");
+    const main = screen.getByRole("main");
+    expect(
+      await within(main).findByText(
+        /Este cliente agora é atendido por Nilo Serafim/,
+      ),
+    ).toBeVisible();
+    expect(
+      within(main).getByRole("region", { name: /^Títulos$/ }),
+    ).toHaveTextContent("Pago em 27/11/2026");
+    expect(
+      within(main).queryByRole("region", { name: "Limite disponível" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByRole("region", { name: "Títulos vencidos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByRole("button", { name: "+ Novo pedido" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByText(/Pedido bloqueado:/),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     {
       label: "overdue title",
@@ -829,6 +879,10 @@ describe("application router", () => {
     expect(button).not.toHaveAttribute("disabled");
     expect(button).toHaveAccessibleDescription(reasons.join(" "));
     for (const reason of reasons) expect(main).toHaveTextContent(reason);
+    for (const reason of reasons)
+      expect(main).toHaveTextContent(
+        reason.replace("Novo pedido indisponível:", "Pedido bloqueado:"),
+      );
     expect(main).not.toHaveTextContent(
       "A montagem de pedido chega na versão de 07/12",
     );
@@ -859,6 +913,9 @@ describe("application router", () => {
     await userEvent.click(button);
     expect(
       screen.queryByText(/Novo pedido indisponível:/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("main")).queryByText(/Pedido bloqueado:/),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Obras Pitanga Ltda" }),
@@ -1021,6 +1078,19 @@ describe("application router", () => {
       { ...customerRecordFixture(), creditLimitCents: 1.5 },
     ],
     ["missing order data", { ...customerRecordFixture(), newOrder: undefined }],
+    [
+      "former seller with credit",
+      {
+        ...customerRecordFixture(),
+        access: "FORMER_SELLER",
+        titles: [],
+        openCents: null,
+        overdueCents: null,
+        availableCents: null,
+        overdueReceivables: null,
+        newOrder: null,
+      },
+    ],
     [
       "blocked customer marked allowed",
       {

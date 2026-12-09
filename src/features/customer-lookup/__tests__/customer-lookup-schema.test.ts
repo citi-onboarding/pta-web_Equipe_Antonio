@@ -97,6 +97,98 @@ describe("customer search contract", () => {
 });
 
 describe("customer record contract", () => {
+  const title = {
+    number: 42,
+    amountCents: 800_000,
+    issuedOn: "2026-11-17",
+    dueOn: "2026-12-17",
+    paidOn: "2026-11-27",
+  };
+
+  it("accepts FULL with the new discriminator and title list", () => {
+    const record = {
+      ...customerRecordFixture(),
+      access: "FULL",
+      titles: [title],
+    };
+    expect(customerRecordSchema.parse(record)).toEqual(record);
+  });
+
+  it("accepts FORMER_SELLER with exactly six null sensitive fields", () => {
+    const record = {
+      ...customerRecordFixture(),
+      access: "FORMER_SELLER",
+      titles: [title],
+      creditLimitCents: null,
+      openCents: null,
+      overdueCents: null,
+      availableCents: null,
+      overdueReceivables: null,
+      newOrder: null,
+    };
+    expect(customerRecordSchema.parse(record)).toEqual(record);
+  });
+
+  it("rejects missing access and mismatched sensitive fields", () => {
+    const full = { ...customerRecordFixture(), access: "FULL", titles: [] };
+    const former = {
+      ...full,
+      access: "FORMER_SELLER",
+      creditLimitCents: null,
+      openCents: null,
+      overdueCents: null,
+      availableCents: null,
+      overdueReceivables: null,
+      newOrder: null,
+    };
+    const missingAccess: Record<string, unknown> = { ...full };
+    delete missingAccess.access;
+    expect(customerRecordSchema.safeParse(missingAccess).success).toBe(false);
+    expect(
+      customerRecordSchema.safeParse({ ...full, creditLimitCents: null })
+        .success,
+    ).toBe(false);
+    expect(
+      customerRecordSchema.safeParse({ ...former, creditLimitCents: 1 })
+        .success,
+    ).toBe(false);
+    expect(
+      customerRecordSchema.safeParse({
+        ...former,
+        newOrder: { allowed: false, reasons: [] },
+      }).success,
+    ).toBe(false);
+  });
+
+  it.each(["issuedOn", "dueOn", "paidOn"])(
+    "rejects an invalid %s date in a returned title",
+    (field) => {
+      expect(
+        customerRecordSchema.safeParse({
+          ...customerRecordFixture(),
+          access: "FULL",
+          titles: [{ ...title, [field]: "2026-02-29" }],
+        }).success,
+      ).toBe(false);
+    },
+  );
+
+  it("rejects fractional and missing title fields", () => {
+    for (const invalid of [
+      { ...title, number: 1.5 },
+      { ...title, amountCents: 1.5 },
+      { ...title, paidOn: undefined },
+    ]) {
+      expect(
+        customerRecordSchema.safeParse({
+          ...customerRecordFixture(),
+          access: "FULL",
+          titles: [invalid],
+        }).success,
+      ).toBe(false);
+    }
+  });
+
   it("preserves the complete valid record", () => {
     const record = customerRecordFixture();
     expect(customerRecordSchema.parse(record)).toEqual(record);

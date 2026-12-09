@@ -136,6 +136,28 @@ describe("customer API calls", () => {
     },
   );
 
+  it("rejects a former-seller response that exposes credit at the API boundary", async () => {
+    server.use(
+      http.get(recordUrl, () =>
+        HttpResponse.json({
+          ...customerRecordFixture(),
+          access: "FORMER_SELLER",
+          titles: [],
+          openCents: null,
+          overdueCents: null,
+          availableCents: null,
+          overdueReceivables: null,
+          newOrder: null,
+        }),
+      ),
+    );
+    const failure = await getCustomer(client(), "EX-C-9001").catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(ApiContractError);
+    expect(failure).not.toHaveProperty("body");
+  });
+
   it.each([400, 401, 403, 404, 500])(
     "preserves status %i from both endpoints",
     async (status) => {

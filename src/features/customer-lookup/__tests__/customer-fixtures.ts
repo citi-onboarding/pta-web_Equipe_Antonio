@@ -27,6 +27,8 @@ export function customerRecordFixture() {
   return {
     ...customerSummaryFixture(),
     segment: "Construção",
+    access: "FULL",
+    titles: [],
     creditLimitCents: 5_000_000,
     openCents: 1_800_000,
     overdueCents: 600_000,
