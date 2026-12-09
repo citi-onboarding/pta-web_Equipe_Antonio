@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { customerRecordFixture } from "../__tests__/customer-fixtures";
-import { customerRecordSchema } from "../types/customer-lookup";
+import { fullRecordSchema } from "../types/customer-lookup";
 import { CreditLimitBox } from "./credit-limit-box";
 
 /** The parts of the bar, in order, each with its share of the width. */
@@ -12,7 +12,7 @@ function renderBar(amounts: {
   overdueCents?: number;
   availableCents?: number;
 }) {
-  const customer = customerRecordSchema.parse({
+  const customer = fullRecordSchema.parse({
     ...customerRecordFixture(),
     ...amounts,
   });

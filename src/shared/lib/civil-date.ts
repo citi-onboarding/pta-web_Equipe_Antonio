@@ -98,6 +98,11 @@ export function addDays(date: CivilDate, days: number): CivilDate {
   return fromDayNumber(toDayNumber(date) + days);
 }
 
+/** Whole calendar days from `from` to `to`, positive when `to` is later. */
+export function daysBetween(from: CivilDate, to: CivilDate): number {
+  return toDayNumber(to) - toDayNumber(from);
+}
+
 /** Days since 1970-01-01 of the calendar day in Recife at `now`. */
 function recifeDayNumber(now: number): number {
   return Math.floor((now + RECIFE_OFFSET_MS) / DAY_MS);
