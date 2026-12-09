@@ -446,6 +446,84 @@ describe("manual customer refresh", () => {
     },
   );
 
+  // The ERP may move the customer to another seller while the refresh runs
+  // (API T10): the answer is then the former seller's record.
+  const formerRecord = (patch: Record<string, unknown> = {}) => ({
+    ...record({ dataAsOf: "2026-12-07T13:05:00.000Z" }),
+    access: "FORMER_SELLER",
+    seller: "Nilo Serafim",
+    creditLimitCents: null,
+    openCents: null,
+    overdueCents: null,
+    availableCents: null,
+    overdueReceivables: null,
+    newOrder: null,
+    ...patch,
+  });
+
+  it("shows the former seller's record a refresh answers, without credit or a new refresh", async () => {
+    const reads = serveReads();
+    serveRefresh(() =>
+      HttpResponse.json(
+        formerRecord({ refreshedAt: "2026-12-07T13:05:00.000Z" }),
+      ),
+    );
+    await openRecord();
+
+    fireEvent.click(refreshButton());
+
+    expect(
+      await screen.findByText(/Este cliente agora é atendido por Nilo Serafim/),
+    ).toBeVisible();
+    await announced(succeeded);
+    expect(screen.getByText(newTime)).toBeVisible();
+    expect(screen.queryByText("R$ 34.000,00")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Atualizar" }),
+    ).not.toBeInTheDocument();
+    expect(reads).toEqual(["A"]);
+  });
+
+  it("shows the former seller's record a 503 carries", async () => {
+    serveReads();
+    serveRefresh(() =>
+      HttpResponse.json(
+        {
+          type: `${problems}/customer-refresh-unavailable`,
+          record: formerRecord(),
+        },
+        { status: 503 },
+      ),
+    );
+    await openRecord();
+
+    fireEvent.click(refreshButton());
+
+    expect(
+      await screen.findByText(/Este cliente agora é atendido por Nilo Serafim/),
+    ).toBeVisible();
+    await announced(
+      "Não foi possível atualizar agora. Mostrando dados de 07/12 às 10h05",
+    );
+  });
+
+  it("offers no refresh on a former seller's record, which the API refuses", async () => {
+    const refreshes = serveRefresh(() =>
+      HttpResponse.json({}, { status: 404 }),
+    );
+    serveReads([], formerRecord());
+    await openRecord();
+
+    expect(
+      await screen.findByText(/Este cliente agora é atendido por Nilo Serafim/),
+    ).toBeVisible();
+    expect(screen.getByText(newTime)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Atualizar" }),
+    ).not.toBeInTheDocument();
+    expect(refreshes).toEqual([]);
+  });
+
   const formerSeller = () =>
     HttpResponse.json(
       refreshed({
