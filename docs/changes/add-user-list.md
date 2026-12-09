@@ -71,10 +71,11 @@ On Node 22, 2026-12-09:
 - `pnpm test:coverage`: 153 files, 2438 tests passed; statements 97.73%,
   branches 95.17%, functions 98.66%, lines 98.53%.
 - `pnpm build`: passed.
-- `pnpm test:e2e`: 324 passed. The first full run had 2 failures and a
-  repeated run of `e2e/finance-queue.spec.ts` had 1 (56 passed), all in "a
-  seller forwards a blocked sample order" in light mode, an order flow this
-  change does not touch. The second full run passed.
+- `pnpm test:e2e`: 324 tests. "A seller forwards a blocked sample order" in
+  `e2e/finance-queue.spec.ts` failed intermittently across full and repeated
+  runs: its key press could reach the send button while a save kept it busy,
+  and a busy button ignores it. The test now also waits for `aria-busy`, and
+  passed 60 repeated runs.
 - `openspec validate --all --strict`: 15 passed, 0 failed.
 - `docker build`, default and `--build-arg VITE_USERS_SOURCE=example`: both
   built. The default container served `/health.json` and `/usuarios` (200); the
