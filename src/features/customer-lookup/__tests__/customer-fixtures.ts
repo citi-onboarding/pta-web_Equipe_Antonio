@@ -19,6 +19,10 @@ export function overdueReceivableFixture() {
   };
 }
 
+export function customerListItemFixture() {
+  return { ...customerSummaryFixture(), hasOverdue: false };
+}
+
 export function customerRecordFixture() {
   return {
     ...customerSummaryFixture(),

@@ -6,9 +6,59 @@ Let portal users search their permitted customers and inspect server-provided cr
 
 ## Requirements
 
+### Requirement: Recent customers on an empty search
+
+When the trimmed search field is empty, the portal SHALL show the named section `Recentes` below the search field, with card headings one level below the section heading. In API mode, the portal SHALL use its session authorization for `GET /api/v1/customers/recent` and display the received order and membership. The server is authoritative for portfolios, ranking and the overdue flag. SELLER receives current-portfolio recent customers, including after transfers. MANAGER and FINANCE may receive customers from any portfolio. The portal MUST NOT request the list for ADMIN. Recent and search responses MUST carry a boolean `hasOverdue` per list item, with up to five recent or 20 search items. The customer record remains valid without the flag. Recent list data MUST remain isolated across sessions.
+
+#### Scenario: Show the five customers in server order
+
+- **WHEN** MANAGER opens the list with no search and the recent endpoint returns five customers, one with `hasOverdue: true`
+- **THEN** one authorized recent request is sent without a text search, and the five cards appear in order under `Recentes` with seller names
+- **AND** only the flagged card shows `Títulos vencidos` beside its status in the same cell
+
+#### Scenario: Role-specific presentation preserves the server list
+
+- **WHEN** SELLER or FINANCE receives a recent list
+- **THEN** every item is shown in server order, including any item whose seller name differs from the signed-in seller's name
+- **AND** SELLER cards omit the seller name, FINANCE cards include it, and each company name links to `/clientes/<code>`
+
+#### Scenario: Loading and empty recent list
+
+- **WHEN** a recent request is pending and then returns an empty list
+- **THEN** the section shows `Carregando…` while pending and then `Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ.`
+
+#### Scenario: Unavailable recent list
+
+- **WHEN** a recent request fails
+- **THEN** its section shows `Não foi possível carregar os dados.` with `Tentar novamente`, and search remains usable
+- **AND** a successful retry displays the returned list
+
+#### Scenario: Invalid list responses
+
+- **WHEN** a recent or search item has a missing or non-boolean `hasOverdue`, or a recent response carries six items
+- **THEN** the affected list shows its error state with no partial cards and sends no automatic retry for the invalid response
+- **AND** a valid customer record without `hasOverdue` can still be opened
+
+#### Scenario: Recent authorization and retry
+
+- **WHEN** the recent read returns 401, 403 or 404
+- **THEN** it is not automatically retried
+- **WHEN** ADMIN opens `/clientes`
+- **THEN** no request is sent to the recent endpoint
+
+#### Scenario: Recent lists follow the active session
+
+- **WHEN** user A loads recent customers and signs out, then user B signs in and opens the list with an empty field
+- **THEN** the portal makes a new authorized request and only B's recent response can appear
+
+#### Scenario: Keyboard and screen widths
+
+- **WHEN** a sample seller opens the list and then searches `pit` in light and dark at 390 and 1280 pixels
+- **THEN** the Pitanga badge is present before and after typing, the first recent link is keyboard-reachable, neither state scrolls horizontally, and automated accessibility checks report no violations
+
 ### Requirement: Results show customer identity without credit
 
-The portal SHALL show each result as a card with the company name linking to `/clientes/<code>`, code, masked CNPJ, city/state and status. The seller SHALL appear for MANAGER and FINANCE and be hidden for SELLER. Real portfolio filtering MUST remain the server's responsibility. The list MUST NOT display credit amounts.
+The portal SHALL show each search result and recent customer as a card with the company name linking to `/clientes/<code>`, code, masked CNPJ, city/state and status. The seller SHALL appear for MANAGER and FINANCE and be hidden for SELLER. Real portfolio filtering MUST remain the server's responsibility. The lists MUST NOT display credit amounts. Both lists SHALL show the text and glyph of the `Títulos vencidos` badge beside the status in the same cell only when the corresponding response item has `hasOverdue: true`.
 
 #### Scenario: Matching cards
 
@@ -21,6 +71,12 @@ The portal SHALL show each result as a card with the company name linking to `/c
 - **WHEN** a search returns no customers
 - **THEN** `Nenhum cliente encontrado na sua busca.` appears
 - **AND** 20 results show `Mostrando os 20 primeiros. Refine a busca.`, while 19 do not
+
+#### Scenario: Server-provided overdue badges in search
+
+- **WHEN** the user types `pit` and the search returns an active customer and a blocked customer flagged with `hasOverdue: true` and a third customer with `hasOverdue: false`
+- **THEN** the recent section is hidden and the first two cards show both their own status and `Títulos vencidos` together
+- **AND** the third card shows only its status
 
 ### Requirement: Current search and read failures take precedence
 
@@ -182,7 +238,7 @@ Real customer reads SHALL use the protected portal API with the session Bearer t
 
 ### Requirement: Invented examples are explicit and deterministic
 
-The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and portfolio rules.
+The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. The recent example lists SHALL follow a fixed order for each role. Example list items SHALL report overdue status from their sample records. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and portfolio rules.
 
 #### Scenario: Source setting and notices
 
@@ -214,6 +270,12 @@ The default customer source SHALL remain `example` for unrelated customer views;
 - **WHEN** every sample company name, seller name, distinctive name word, CNPJ digit sequence and code is compared against the supplied commercial spreadsheets, titles CSV, order PDFs and contract PDFs
 - **THEN** there are zero occurrences and that result is recorded with the delivered change evidence
 
+#### Scenario: Deterministic recent examples
+
+- **WHEN** recent customers are opened in example mode
+- **THEN** SELLER sees `EX-C-9001` through `EX-C-9005` in order, and MANAGER and FINANCE see `EX-C-9999` followed by `EX-C-9001` through `EX-C-9004`
+- **AND** `Obras Pitanga Ltda` has the overdue badge in both recent and search results, the example note is visible, and no customer API request is made
+
 ### Requirement: Customer views remain readable and operable
 
 The portal SHALL communicate Ativo, Bloqueado and Inativo with text and a distinct glyph, never color alone or blue. Customer views SHALL use the existing semantic visual vocabulary until the separate v2 migration, remain operable by keyboard, and fit 390 px and 1280 px in light and dark schemes without horizontal scrolling.
@@ -232,7 +294,7 @@ The portal SHALL communicate Ativo, Bloqueado and Inativo with text and a distin
 
 ### Requirement: Search permitted customers and restore the search from the tab history
 
-The portal SHALL search by name, code or CNPJ after 300 ms without another keystroke and only for trimmed text of at least two characters. The input MUST have an accessible label, accept at most 100 characters, and show `Buscar por nome, código ou CNPJ (com ou sem pontuação)` as its placeholder. Search text MUST NOT enter the URL or browser storage. The typed text SHALL be kept only in the state of the list's current history entry, replacing that entry instead of adding one per keystroke and cleared when the field is emptied, so it never appears in the address or in a copied link. The browser may bring that state back when it restores a closed tab or a previous session. Each entry SHALL carry the signed-in user's id, never the session token, and the portal SHALL ignore an entry's search, scroll position and opened customer (empty field, no customer request, nothing restored) when the id is missing or belongs to another user, both on the list and in a record's `Voltar para Clientes` link. Returning to that entry, or following a record's `Voltar para Clientes` link, SHALL fill the field with that text, limited to 100 characters, and search it. Opening a record from the results SHALL also keep, in that same history state, the page's scroll position and the opened customer's code. Returning to the list by `Voltar para Clientes` or by the browser back button SHALL, only after the current results are rendered, give the opened customer's link the focus and restore that scroll position, scrolling to the opened customer instead when no position is known or the position no longer shows it. A click that opens the record in a new tab or window SHALL keep the link's default behavior. A search text in the address SHALL be ignored. `Digite ao menos 2 caracteres para buscar.` SHALL appear only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters.
+The portal SHALL search by name, code or CNPJ after 300 ms without another keystroke and only for trimmed text of at least two characters. The input MUST have an accessible label, accept at most 100 characters, and show `Buscar por nome, código ou CNPJ (com ou sem pontuação)` as its placeholder. Search text MUST NOT enter the URL or browser storage. The typed text SHALL be kept only in the state of the list's current history entry, replacing that entry instead of adding one per keystroke and cleared when the field is emptied, so it never appears in the address or in a copied link. The browser may bring that state back when it restores a closed tab or a previous session. Each entry SHALL carry the signed-in user's id, never the session token, and the portal SHALL ignore an entry's search, scroll position and opened customer (empty field with the current user’s recent list, no search request, and no restored position) when the id is missing or belongs to another user, both on the list and in a record's `Voltar para Clientes` link. Returning to that entry, or following a record's `Voltar para Clientes` link, SHALL fill the field with that text, limited to 100 characters, and search it. Opening a record from the results SHALL also keep, in that same history state, the page's scroll position and the opened customer's code. Returning to the list by `Voltar para Clientes` or by the browser back button SHALL, only after the current results are rendered, give the opened customer's link the focus and restore that scroll position, scrolling to the opened customer instead when no position is known or the position no longer shows it. A click that opens the record in a new tab or window SHALL keep the link's default behavior. A search text in the address SHALL be ignored. `Digite ao menos 2 caracteres para buscar.` SHALL appear only when the trimmed text has exactly one character and has not changed for 600 ms; it SHALL disappear as soon as the text is emptied or reaches two characters.
 
 #### Scenario: Search sends the trimmed final text
 
@@ -243,7 +305,8 @@ The portal SHALL search by name, code or CNPJ after 300 ms without another keyst
 #### Scenario: Short input never searches
 
 - **WHEN** the field is empty or contains `a`, with or without surrounding spaces, including after clearing a prior search or pressing Enter
-- **THEN** no customer request is made and the page does not reload
+- **THEN** no search request is made and the page does not reload
+- **AND** the recent section is visible for empty or whitespace-only text, while exactly one trimmed character hides all cards and triggers no recent or search request
 
 #### Scenario: The short-search hint waits for a pause
 
@@ -281,7 +344,7 @@ The portal SHALL search by name, code or CNPJ after 300 ms without another keyst
 
 - **WHEN** a user types `pitanga`, opens a result and returns with `Voltar para Clientes`
 - **THEN** no address along the way contains `pitanga` or a search parameter
-- **AND** opening `/clientes?busca=pitanga` leaves the field empty and makes no customer request
+- **AND** opening `/clientes?busca=pitanga` leaves the field empty, shows the recent list and makes no search request
 
 #### Scenario: Navigation stores only the customer code
 
@@ -310,5 +373,16 @@ The portal SHALL search by name, code or CNPJ after 300 ms without another keyst
 #### Scenario: The next user never gets the previous user's search
 
 - **WHEN** user A searches `pitanga`, opens a result and signs out, then user B signs in in the same tab and uses the browser back button until the customer list
-- **THEN** the field is empty, no result of A is shown, no customer request carries `pitanga` and no scroll position is restored
+- **THEN** the field is empty, B’s recent list is shown, no search request carries `pitanga` and no scroll position is restored
 - **AND** a history entry without a user id, or with another user's id, is treated the same way
+
+#### Scenario: Remembered search takes precedence
+
+- **WHEN** the list opens with a valid remembered search of at least two trimmed characters for the signed-in user
+- **THEN** the field shows the remembered search and its results load without requesting recent customers
+
+#### Scenario: Return from a recent customer record
+
+- **WHEN** a user opens a recent card and returns by `← Clientes` or browser back
+- **THEN** the address is exactly `/clientes`, the field is empty and the recent list is visible
+- **AND** browser storage has no added search, customer or position data

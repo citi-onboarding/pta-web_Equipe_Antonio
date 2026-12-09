@@ -3,18 +3,18 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
-import type { CustomerSummary } from "@/features/customer-lookup/types/customer-lookup";
 
 import { NotFoundPage } from "./not-found-page";
 
-const customer: CustomerSummary = {
+const customer = {
+  hasOverdue: false,
   code: "EX-C-9001",
   companyName: "Obras Pitanga Ltda",
   cnpj: "12345678000199",
   city: "Recife",
   state: "PE",
   seller: "Ana Lima",
-  status: "ATIVO",
+  status: "ATIVO" as const,
 };
 
 describe("DistriLux display typography", () => {
