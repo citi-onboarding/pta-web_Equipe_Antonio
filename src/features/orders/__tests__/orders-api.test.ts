@@ -7,6 +7,7 @@ import { parseAbsolute } from "@/shared/lib/datetime";
 import { server } from "@/shared/testing/msw/server";
 
 import { createOrder } from "../api/create-order";
+import { createApiOrderSource } from "../api/order-source";
 import { getOrder } from "../api/get-order";
 import { searchProducts } from "../api/search-products";
 import { updateOrderItems } from "../api/update-order-items";
@@ -57,6 +58,47 @@ function client() {
 }
 
 describe("orders API", () => {
+  it("reads and validates imported PDF lines using the order id", async () => {
+    const answer = {
+      orderId,
+      lines: [
+        {
+          lineNumber: 1,
+          printedText: "<script>alert(1)</script>",
+          productCode: null,
+          quantity: null,
+          unit: null,
+          erpUnitPriceCents: null,
+          printedUnitPriceCents: 4100,
+          status: "not_found",
+        },
+      ],
+    };
+    server.use(
+      http.get(`${origin}/api/v1/orders/${orderId}/import-lines`, () =>
+        HttpResponse.json(answer),
+      ),
+    );
+    const source = createApiOrderSource(client());
+
+    expect(source).toHaveProperty("getImportLines");
+    await expect(source.getImportLines(orderId)).resolves.toEqual(answer);
+  });
+
+  it("rejects imported lines for a different order identity", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/${orderId}/import-lines`, () =>
+        HttpResponse.json({
+          orderId: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101",
+          lines: [],
+        }),
+      ),
+    );
+
+    await expect(
+      createApiOrderSource(client()).getImportLines(orderId),
+    ).rejects.toBeInstanceOf(ApiContractError);
+  });
   it("creates one draft using only the customer code and validates its response", async () => {
     const requests: unknown[] = [];
     server.use(

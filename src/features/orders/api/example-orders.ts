@@ -1,7 +1,10 @@
+import { orderImportSchema } from "@/shared/lib/order-import";
+
 import type {
   OrderDetail,
   OrderStatusChange,
   OrderSummary,
+  Product,
 } from "../types/order";
 
 export const exampleSeller = "Marina Teixeira";
@@ -9,6 +12,78 @@ export const exampleSeller = "Marina Teixeira";
 // The available credit of the sample customers (EX-C-9005, EX-C-9007 and
 // EX-C-9999 in the sample customer records).
 const availableCents = 3_200_000;
+
+const pdfPrices = [4490, 1890, 3200, 2500, 5900, 8700, 1300, 1000, 1200];
+const pdfQuantities = [2, 3, 1, 4, 1, 2, 5, 10, 8];
+export const examplePdfOrderId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+export const examplePdfProducts: Product[] = pdfPrices.map((price, index) => ({
+  code: `EX-P-0${index + 11}`,
+  description: `Produto de exemplo ${index + 1}`,
+  unit: index >= 7 ? "M" : "UN",
+  listPriceCents: price,
+}));
+const examplePdfItems = examplePdfProducts.map((product, index) => ({
+  productCode: product.code,
+  description: product.description,
+  unit: product.unit,
+  quantity: pdfQuantities[index],
+  unitPriceCents: product.listPriceCents,
+  subtotalCents: product.listPriceCents * pdfQuantities[index],
+  needsReview: index >= 7,
+}));
+export const examplePdfOrder: OrderDetail = {
+  id: examplePdfOrderId,
+  status: "DRAFT",
+  customer: { code: "EX-C-9100", companyName: "Construtora Maracatu" },
+  items: examplePdfItems,
+  totalCents: examplePdfItems.reduce(
+    (total, item) => total + item.subtotalCents,
+    0,
+  ),
+  credit: { availableCents, exceedsCents: 0 },
+  history: [
+    {
+      fromStatus: null,
+      toStatus: "DRAFT",
+      changedBy: { name: exampleSeller, role: "SELLER" },
+      changedAt: "2026-12-08T09:00:00.000Z",
+      note: null,
+    },
+  ],
+  submissionEnabled: true,
+};
+export const examplePdfImport = orderImportSchema.parse({
+  orderId: examplePdfOrderId,
+  lines: [
+    ...examplePdfProducts.map((product, index) => ({
+      lineNumber: index + 1,
+      printedText: product.description,
+      productCode: product.code,
+      quantity: pdfQuantities[index],
+      unit: product.unit,
+      erpUnitPriceCents: product.listPriceCents,
+      printedUnitPriceCents:
+        index === 0
+          ? 4100
+          : index === 7
+            ? 900
+            : index === 2 || index === 8
+              ? null
+              : product.listPriceCents,
+      status: index >= 7 ? "needs_review" : "matched",
+    })),
+    {
+      lineNumber: 10,
+      printedText: "Peça sem correspondência no catálogo",
+      productCode: null,
+      quantity: 1,
+      unit: "UN",
+      erpUnitPriceCents: null,
+      printedUnitPriceCents: 1500,
+      status: "not_found",
+    },
+  ],
+});
 
 function seed(summary: OrderSummary, history: OrderStatusChange[]) {
   const { id, customer, status, totalCents, erpOrderNumber } = summary;
