@@ -35,8 +35,14 @@ Green verification on Node 22.23.5:
 
 ## 4. Refactor
 
-- [ ] 4.1 Obtain confirmation to start Refactor. Review structure and reuse within the orders feature while preserving behavior.
-- [ ] 4.2 Repeat the focused tests and record the passing results.
+- [x] 4.1 Obtain confirmation to start Refactor. Review structure and reuse within the orders feature while preserving behavior.
+- [x] 4.2 Repeat the focused tests and record the passing results.
+
+Refactor verification on Node 22.23.5, after merging `develop` at `417ec58`:
+
+- `returnToDraftMessage` now reads the 409 types from a map and names the typed-503 check; the messages are unchanged. The merge also kept the sample available credit in one constant beside the sample credit limits.
+- `pnpm exec vitest run src/features/orders src/app/finance-queue.test.tsx src/app/finance-decisions.test.tsx src/app/order-return-to-draft.test.tsx src/app/order-forwarding.test.tsx --maxWorkers 2 --reporter=dot` reported `Test Files  20 passed (20)` and `Tests  465 passed (465)`.
+- `pnpm exec vitest run src/features/orders/__tests__/return-to-draft-problems.test.ts src/app/order-return-to-draft.test.tsx --reporter=dot` reported `Tests  52 passed (52)` after the final edit; `pnpm typecheck` exited 0.
 
 ## 5. Consolidation
 
