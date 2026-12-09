@@ -297,7 +297,7 @@ describe("order list sources", () => {
     expect(first).toMatchObject({ page: 1, totalPages: 2 });
     expect(next).toMatchObject({ page: 2, totalPages: 2 });
     expect(first.orders).toHaveLength(20);
-    expect(next.orders).toHaveLength(3);
+    expect(next.orders).toHaveLength(4);
     expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
     const timestamps = rows.map((row) => row.createdAt);
     expect(timestamps).toEqual([...timestamps].sort().reverse());

@@ -17,6 +17,9 @@ const row = {
   totalCents: 2_680_000,
   availableCents: 2_500_000,
   exceedsCents: 180_000,
+  creditLimitCents: 10_000_000,
+  exceedsBasisPoints: 180,
+  withinApprovalCeiling: true,
   justification: "Cliente paga os títulos na sexta",
   forwardedAt: "2026-12-06T10:00:00.000Z",
 };
@@ -101,4 +104,40 @@ describe("finance schemas", () => {
       }).success,
     ).toBe(true);
   });
+});
+
+describe("S3-12 ceiling fields in the queue schema", () => {
+  it.each([
+    "creditLimitCents",
+    "exceedsBasisPoints",
+    "withinApprovalCeiling",
+  ] as const)("requires %s", (key) => {
+    expect(
+      financeQueueSchema.safeParse({ orders: [{ ...row, [key]: undefined }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it("preserves a signed limit and nullable percentage", () => {
+    const order = {
+      ...row,
+      creditLimitCents: -100,
+      exceedsBasisPoints: null,
+      withinApprovalCeiling: false,
+    };
+    expect(financeQueueSchema.parse({ orders: [order] }).orders[0]).toEqual(
+      order,
+    );
+  });
+
+  it.each([-1, 5.5, "1500"])(
+    "rejects malformed percentage %s",
+    (exceedsBasisPoints) => {
+      expect(
+        financeQueueSchema.safeParse({
+          orders: [{ ...row, exceedsBasisPoints }],
+        }).success,
+      ).toBe(false);
+    },
+  );
 });
