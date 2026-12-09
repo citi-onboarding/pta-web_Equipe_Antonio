@@ -523,6 +523,57 @@ describe("sending through the order sources", () => {
     expect(requests).toEqual([]);
   });
 
+  it("S3-12 T12 returns a failed sample delivery with the ERP check note", async () => {
+    const { source, requests } = sampleSource();
+    const id = await draftWith(source, [
+      { productCode: "EX-P-003", quantity: 1 },
+    ]);
+    await expect(source.submit(id)).rejects.toMatchObject({ status: 503 });
+    await expect(source.getOrder(id)).resolves.toMatchObject({
+      status: "SEND_ERROR",
+      canReturnToDraft: true,
+    });
+
+    await expect(source.returnToDraft(id)).resolves.toEqual({
+      status: "DRAFT",
+    });
+    const detail = await source.getOrder(id);
+    expect(detail).toMatchObject({ status: "DRAFT", canReturnToDraft: false });
+    expect(detail.history.at(-1)).toMatchObject({
+      fromStatus: "SEND_ERROR",
+      toStatus: "DRAFT",
+      note: "Conferido no ERP: o pedido não está lá.",
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("S3-12 T07 refuses a sample return for other roles and statuses", async () => {
+    const { source, requests } = sampleSource();
+    const sentSeed = "1a3ae241-de8f-4973-8f2d-20e6ecebe001";
+    const draft = await draftWith(source, [
+      { productCode: "EX-P-001", quantity: 1 },
+    ]);
+
+    await expect(source.returnToDraft(sentSeed)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}order-not-returnable` },
+    });
+    await expect(source.returnToDraft(draft)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}order-not-returnable` },
+    });
+    for (const role of ["MANAGER", "FINANCE"] as const) {
+      const other = createExampleOrderSource(new QueryClient(), role);
+      await expect(other.returnToDraft(sentSeed)).rejects.toMatchObject({
+        status: 403,
+      });
+      await expect(other.getOrder(sentSeed)).resolves.toMatchObject({
+        canReturnToDraft: false,
+      });
+    }
+    expect(requests).toEqual([]);
+  });
+
   it("T15 refuses to send or retry a sample order in the wrong status", async () => {
     const { source, requests } = sampleSource();
     const draft = await draftWith(source, [
