@@ -35,7 +35,12 @@ const pages = {
   [navigation.dashboard.path]: (user: PortalUser) => (
     <DashboardPage role={user.role} />
   ),
-  [navigation.atRiskCustomers.path]: () => <AtRiskCustomersPage />,
+  [navigation.atRiskCustomers.path]: (user: PortalUser) => {
+    if (user.role !== "MANAGER" && user.role !== "SELLER") {
+      throw new Error(`Unexpected role for at-risk customers: ${user.role}`);
+    }
+    return <AtRiskCustomersPage role={user.role} userId={user.id} />;
+  },
   [navigation.overdueCustomers.path]: () => <OverdueCustomersPage />,
   [navigation.contracts.path]: () => <ContractsPage />,
   [navigation.financeQueue.path]: (user: PortalUser) => (

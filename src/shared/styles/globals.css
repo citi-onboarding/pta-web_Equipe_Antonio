@@ -911,6 +911,96 @@ body {
     block-size: 40px;
   }
 
+  .ui-toast {
+    position: fixed;
+    inset-block-end: 24px;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    max-inline-size: calc(100% - 32px);
+  }
+
+  /* Revenue at stake: one proportional block per customer in the filtered portfolio. */
+  .risk-revenue-bar {
+    display: flex;
+    gap: 4px;
+    block-size: 40px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-alt);
+  }
+
+  .risk-revenue-segment {
+    flex: 0 1 0%;
+    min-inline-size: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--barra-abaixo);
+  }
+
+  .risk-revenue-segment[data-state="high"] {
+    background: var(--energia);
+    box-shadow: var(--brilho-barra);
+  }
+
+  .risk-revenue-segment[data-state="medium"] {
+    background: var(--barra-abaixo);
+  }
+
+  .risk-revenue-segment[data-state="contacted"] {
+    background: var(--barra-escolhida);
+    color: var(--barra-raio);
+    box-shadow: var(--brilho-barra);
+  }
+
+  .risk-revenue-key {
+    display: inline-block;
+    flex: none;
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 3px;
+  }
+
+  .risk-band-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  @media (width >= 40rem) {
+    .risk-band-group {
+      border-radius: 9999px;
+    }
+  }
+
+  .risk-band-pill {
+    min-block-size: 40px;
+    padding: 0 16px;
+    border-radius: 9999px;
+    font-family: var(--font-display);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .risk-band-pill:hover {
+    background: var(--surface-alt);
+  }
+
+  .risk-band-pill[aria-pressed="true"] {
+    background: var(--azul);
+    color: var(--on-azul);
+    box-shadow: var(--brilho-botao);
+  }
+
   /* Weekly chart: the plot keeps its height while the bars change; the
      band is a strip behind the bars. */
   .ui-week-plot {
@@ -1071,6 +1161,10 @@ body {
       animation: portal-enter var(--dur-enter) ease-out;
     }
 
+    .ui-toast {
+      animation: portal-enter var(--dur-enter) ease-out;
+    }
+
     .portal-sidebar-panel {
       animation: portal-enter var(--dur-ui) ease-out;
     }
@@ -1088,6 +1182,11 @@ body {
        else and no target. */
     .credit-bar,
     .queue-bar {
+      transform-origin: left center;
+      animation: bar-grow calc(var(--dur-ui) * 3) ease-out;
+    }
+
+    .risk-revenue-bar {
       transform-origin: left center;
       animation: bar-grow calc(var(--dur-ui) * 3) ease-out;
     }
