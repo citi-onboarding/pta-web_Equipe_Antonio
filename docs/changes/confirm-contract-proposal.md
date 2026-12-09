@@ -58,6 +58,8 @@ PDF.`; an empty value stays empty; an end calculated from months is marked
   as confirmed or discarded.
 - `Confirmar e salvar` and `Descartar` are unavailable while a decision is in
   progress; a confirmation opens the refreshed contract list.
+- `Descartar` moves focus to `Confirmar descarte` in a group named by the
+  question, and `Cancelar` returns focus to `Descartar`.
 - After a confirmation or a discard, going back to the proposal address shows
   the decision (`Esta proposta já foi confirmada.` or `Esta proposta foi
 descartada.`), not the pending form.

@@ -273,12 +273,17 @@ A proposal request or a confirmation that resolves after the session ended SHALL
 
 ### Requirement: The proposal page works by keyboard and on a phone
 
-The proposal page SHALL be usable by keyboard, pass automated WCAG 2.1 AA checks in light and dark color schemes, and have no horizontal scroll at 390 px. The whole-day fields SHALL open a numeric keyboard (`inputmode="numeric"`) and the amount in reais a decimal one (`inputmode="decimal"`).
+The proposal page SHALL be usable by keyboard, pass automated WCAG 2.1 AA checks in light and dark color schemes, and have no horizontal scroll at 390 px. The whole-day fields SHALL open a numeric keyboard (`inputmode="numeric"`) and the amount in reais a decimal one (`inputmode="decimal"`). Opening the discard question SHALL group it under its question and move focus to `Confirmar descarte`; `Cancelar` SHALL return focus to `Descartar`.
 
 #### Scenario: Phone keyboards
 
 - **WHEN** the proposal form renders
 - **THEN** the notice and payment term fields have `inputmode="numeric"` and the minimum amount has `inputmode="decimal"`
+
+#### Scenario: Discard question by keyboard
+
+- **WHEN** the manager activates `Descartar` by keyboard and then `Cancelar`
+- **THEN** focus moves to `Confirmar descarte` inside a group named by the question, and returns to `Descartar` after `Cancelar`
 
 #### Scenario: Keyboard confirmation
 

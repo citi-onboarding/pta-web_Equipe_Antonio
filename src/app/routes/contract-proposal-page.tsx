@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useId, useRef } from "react";
 import {
   Link,
   useNavigate,
@@ -20,6 +21,49 @@ import { PageHeading } from "@/shared/ui/page-heading";
 
 import { useDocumentTriageSource } from "../document-triage-source";
 
+/** Asks before discarding; focus moves to the decision so it is announced. */
+function DiscardQuestion({
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const questionId = useId();
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    confirmButton.current?.focus();
+  }, []);
+
+  return (
+    <div
+      role="group"
+      aria-labelledby={questionId}
+      className="border-line-forte bg-surface-raised grid gap-3 rounded-lg border p-4"
+    >
+      <p id={questionId}>
+        Descartar a proposta? Não será possível propor de novo a partir deste
+        PDF.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button
+          ref={confirmButton}
+          variant="secondary"
+          disabled={busy}
+          onClick={onConfirm}
+        >
+          Confirmar descarte
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={onCancel}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function PendingProposal({
   proposal,
   source,
@@ -32,6 +76,7 @@ function PendingProposal({
   triageId: string;
 }) {
   const navigate = useNavigate();
+  const discardButton = useRef<HTMLButtonElement>(null);
   const decision = useContractProposalDecision({
     source,
     proposal,
@@ -56,31 +101,18 @@ function PendingProposal({
         onChange={decision.change}
         onSubmit={() => void decision.submit()}
         onDiscard={() => decision.setDiscardOpen(true)}
+        discardRef={discardButton}
         busy={decision.busy}
       />
       {decision.discardOpen && (
-        <div className="border-line-forte bg-surface-raised grid gap-3 rounded-lg border p-4">
-          <p>
-            Descartar a proposta? Não será possível propor de novo a partir
-            deste PDF.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant="secondary"
-              disabled={decision.busy}
-              onClick={() => void decision.confirmDiscard()}
-            >
-              Confirmar descarte
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={decision.busy}
-              onClick={() => decision.setDiscardOpen(false)}
-            >
-              Cancelar
-            </Button>
-          </div>
-        </div>
+        <DiscardQuestion
+          busy={decision.busy}
+          onConfirm={() => void decision.confirmDiscard()}
+          onCancel={() => {
+            decision.setDiscardOpen(false);
+            discardButton.current?.focus();
+          }}
+        />
       )}
     </div>
   );

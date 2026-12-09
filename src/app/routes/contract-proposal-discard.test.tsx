@@ -119,6 +119,44 @@ it("cancels without a request and keeps values", async () => {
   }
 });
 
+it("moves focus to the discard question by keyboard and back on cancel", async () => {
+  const recorder = recordRequests(["/api/v1/contract-proposals"]);
+  try {
+    await open();
+    const user = userEvent.setup();
+    const discard = main().getByRole("button", { name: "Descartar" });
+    discard.focus();
+    await user.keyboard("{Enter}");
+
+    const question = main().getByRole("group", {
+      name: "Descartar a proposta? Não será possível propor de novo a partir deste PDF.",
+    });
+    expect(question).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      main().getByRole("button", { name: "Confirmar descarte" }),
+    );
+
+    await user.tab();
+    expect(document.activeElement).toBe(
+      main().getByRole("button", { name: "Cancelar" }),
+    );
+    await user.keyboard("{Enter}");
+
+    expect(
+      main().queryByRole("button", { name: "Confirmar descarte" }),
+    ).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      main().getByRole("button", { name: "Descartar" }),
+    );
+    await recorder.settled();
+    expect(
+      recorder.requests.filter((request) => request.method === "POST"),
+    ).toEqual([]);
+  } finally {
+    recorder.stop();
+  }
+});
+
 it("keeps the form on a failed discard", async () => {
   server.use(
     http.post(discardUrl, () => new HttpResponse(null, { status: 500 })),

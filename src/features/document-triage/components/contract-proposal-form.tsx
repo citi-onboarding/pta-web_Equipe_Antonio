@@ -1,3 +1,5 @@
+import type { Ref } from "react";
+
 import type {
   ProposalFieldErrors,
   ProposalFormValues,
@@ -59,6 +61,7 @@ export function ContractProposalForm({
   onChange,
   onSubmit,
   onDiscard,
+  discardRef,
   busy = false,
 }: {
   proposal: ContractProposal;
@@ -67,6 +70,8 @@ export function ContractProposalForm({
   onChange: (field: Field, value: string) => void;
   onSubmit: () => void;
   onDiscard: () => void;
+  /** Lets the page return focus to `Descartar` when the question is cancelled. */
+  discardRef?: Ref<HTMLButtonElement>;
   busy?: boolean;
 }) {
   return (
@@ -177,7 +182,12 @@ export function ContractProposalForm({
         <Button type="submit" disabled={busy}>
           Confirmar e salvar
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={onDiscard}>
+        <Button
+          ref={discardRef}
+          variant="secondary"
+          disabled={busy}
+          onClick={onDiscard}
+        >
           Descartar
         </Button>
       </div>
