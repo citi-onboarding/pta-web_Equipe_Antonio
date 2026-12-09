@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 
+import { tabTo } from "./keyboard";
 import AxeBuilder from "./axe";
 import { authPassword, authUsers, installAuthApi } from "./auth-session";
 
@@ -147,7 +148,7 @@ for (const width of [390, 1280] as const) {
       await capture(page, testInfo, `triage-${width}-${colorScheme}.png`);
 
       const input = page.getByLabel("Documento em PDF");
-      await input.focus();
+      await tabTo(page, input);
       // The field itself is invisible: the area around it shows the focus.
       await expect(page.locator(".upload-area")).toHaveCSS(
         "outline-style",
@@ -195,8 +196,7 @@ for (const width of [390, 1280] as const) {
       const button = page.getByRole("button", {
         name: `Baixar PDF: ${sampleName}`,
       });
-      await button.focus();
-      await expect(button).toBeFocused();
+      await tabTo(page, button);
       const download = page.waitForEvent("download");
       await page.keyboard.press("Enter");
       expect((await download).suggestedFilename()).toBe(sampleName);

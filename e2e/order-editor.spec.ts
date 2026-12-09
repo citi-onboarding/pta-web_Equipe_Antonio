@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
+import { tabTo } from "./keyboard";
 
 test("a seller assembles a sample order with the keyboard", async ({
   page,
@@ -10,7 +11,7 @@ test("a seller assembles a sample order with the keyboard", async ({
   await page.goto("/clientes/EX-C-9005");
   const create = page.getByRole("button", { name: "+ Novo pedido" });
   await expect(create).toBeEnabled();
-  await create.focus();
+  await tabTo(page, create);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/pedidos\/[0-9a-f-]+$/);
   await expect(
@@ -27,7 +28,7 @@ test("a seller assembles a sample order with the keyboard", async ({
     name: "Quantidade para adicionar",
   });
   await quantity.fill("2");
-  await quantity.focus();
+  await expect(quantity).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Adicionar Cabo de demonstração" }),
@@ -63,7 +64,7 @@ for (const width of [390, 1280]) {
         name: "Quantidade para adicionar",
       });
       await addQuantity.fill("2");
-      await addQuantity.focus();
+      await expect(addQuantity).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(add).toBeFocused();
       await page.keyboard.press("Enter");
@@ -103,7 +104,7 @@ for (const width of [390, 1280]) {
       });
       // The quantity saves on its own: Enter saves at once, focus stays.
       await editQuantity.fill("3");
-      await editQuantity.focus();
+      await expect(editQuantity).toBeFocused();
       await page.keyboard.press("Enter");
       const summary = page.getByRole("region", { name: "Resumo do pedido" });
       await expect(summary).toContainText("R$ 30,00");
