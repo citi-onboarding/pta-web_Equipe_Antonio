@@ -190,9 +190,17 @@ for (const width of [390, 1280]) {
       const recent = page.getByRole("region", { name: "Recentes" });
       const pitanga = page.getByRole("region", { name: "Obras Pitanga Ltda" });
       await expect(recent.getByRole("link")).toHaveCount(5);
+      // The sample searches sit between the field and the recent list.
       await search.focus();
-      await page.keyboard.press("Tab");
-      await expect(recent.getByRole("link").first()).toBeFocused();
+      const firstRecent = recent.getByRole("link").first();
+      for (let step = 0; step < 10; step += 1) {
+        await page.keyboard.press("Tab");
+        if (
+          await firstRecent.evaluate((link) => link === document.activeElement)
+        )
+          break;
+      }
+      await expect(firstRecent).toBeFocused();
 
       for (const view of ["recent", "search"]) {
         if (view === "search") {
