@@ -25,7 +25,7 @@ When the trimmed search field is empty, the portal SHALL show the named section 
 #### Scenario: Loading and empty recent list
 
 - **WHEN** a recent request is pending and then returns an empty list
-- **THEN** the section shows `Carregando…` while pending and then `Nenhum pedido recente. Busque um cliente pelo nome, código ou CNPJ.`
+- **THEN** the section shows `Carregando…` while pending and then `Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ.`
 
 #### Scenario: Unavailable recent list
 

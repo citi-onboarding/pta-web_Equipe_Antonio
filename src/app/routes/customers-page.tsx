@@ -196,7 +196,7 @@ function RecentCustomers({
         customers={query.data.customers}
         showSeller={role !== "SELLER"}
         heading="h3"
-        emptyMessage="Nenhum pedido recente. Busque um cliente pelo nome, código ou CNPJ."
+        emptyMessage="Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ."
       />
     );
   }
