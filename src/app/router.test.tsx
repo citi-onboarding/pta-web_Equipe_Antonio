@@ -59,6 +59,9 @@ const contractsSource = vi.hoisted(() => ({
 const churnRiskSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
+const usersSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -80,6 +83,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CHURN_RISK_SOURCE() {
         return churnRiskSource.kind;
       },
+      get VITE_USERS_SOURCE() {
+        return usersSource.kind;
+      },
       VITE_ORDERS_SOURCE: "example",
     },
   };
@@ -92,6 +98,7 @@ afterEach(() => {
   historySource.kind = "example";
   contractsSource.kind = "example";
   churnRiskSource.kind = "example";
+  usersSource.kind = "example";
 });
 
 const apiOrigin = "http://localhost:3001";
@@ -155,10 +162,9 @@ const cases = [
   },
 ] as const;
 
-// Destinations with content of their own; every other destination is still
-// a title-only placeholder (portal-navigation, add-sales-dashboard,
-// add-document-triage, erp-sync-status, add-contracts-list,
-// add-churn-risk-portal).
+// Destinations with content of their own, which is all of them
+// (portal-navigation, add-sales-dashboard, add-document-triage,
+// erp-sync-status, add-contracts-list, add-churn-risk-portal, add-user-list).
 const pagesWithContent = new Set([
   "/pedidos",
   "/painel",
@@ -170,6 +176,7 @@ const pagesWithContent = new Set([
   "/sincronizacao",
   "/contratos",
   "/fila-do-financeiro",
+  "/usuarios",
 ]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
@@ -1303,11 +1310,17 @@ describe("application router", () => {
         ).toBeInTheDocument();
       }
       if (path === "/usuarios") {
-        // No list of users exists in the API yet: the board's frame only.
-        expect(content.textContent).toBe(
-          `Administração · acessos${heading.textContent}Quem pode entrar no portal e com qual perfil.`,
+        expect(content).toHaveTextContent("Administração · acessos");
+        expect(content).toHaveTextContent(
+          "Quem pode entrar no portal e com qual perfil.",
         );
-      } else if (!pagesWithContent.has(path)) {
+        expect(
+          await within(content).findByRole("table", {
+            name: "Usuários do portal",
+          }),
+        ).toBeInTheDocument();
+      }
+      if (!pagesWithContent.has(path)) {
         expect(content.textContent).toBe(heading.textContent);
       }
       expect(router.state.location.pathname).toBe(path);
