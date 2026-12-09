@@ -44,9 +44,24 @@ export const newOrderReasonSchema = z.enum([
   "CUSTOMER_INACTIVE",
 ]);
 
-export const customerRecordSchema = customerSummarySchema
+export const customerTitleSchema = z.object({
+  number: z.number().int(),
+  amountCents: centsSchema,
+  issuedOn: civilDateSchema,
+  dueOn: civilDateSchema,
+  paidOn: civilDateSchema.nullable(),
+});
+
+const commonRecordSchema = customerSummarySchema.extend({
+  segment: z.string(),
+  titles: z.array(customerTitleSchema),
+  asOf: civilDateSchema,
+  dataAsOf: dateTimeSchema.nullable(),
+});
+
+export const fullRecordSchema = commonRecordSchema
   .extend({
-    segment: z.string(),
+    access: z.literal("FULL"),
     creditLimitCents: centsSchema,
     openCents: centsSchema,
     overdueCents: centsSchema,
@@ -56,8 +71,6 @@ export const customerRecordSchema = customerSummarySchema
       allowed: z.boolean(),
       reasons: z.array(newOrderReasonSchema),
     }),
-    asOf: civilDateSchema,
-    dataAsOf: dateTimeSchema.nullable(),
   })
   .superRefine((record, context) => {
     const expectedReasons: z.infer<typeof newOrderReasonSchema>[] = [];
@@ -93,9 +106,28 @@ export const customerRecordSchema = customerSummarySchema
     }
   });
 
-export const refreshedCustomerRecordSchema = customerRecordSchema.safeExtend({
-  refreshedAt: dateTimeSchema,
+const formerSellerRecordSchema = commonRecordSchema.extend({
+  access: z.literal("FORMER_SELLER"),
+  creditLimitCents: z.null(),
+  openCents: z.null(),
+  overdueCents: z.null(),
+  availableCents: z.null(),
+  overdueReceivables: z.null(),
+  newOrder: z.null(),
 });
+
+export const customerRecordSchema = z.discriminatedUnion("access", [
+  fullRecordSchema,
+  formerSellerRecordSchema,
+]);
+
+// As in the API, a refresh answers either record: the ERP may have moved the
+// customer to another seller while it ran (S3-13 T10).
+const refreshedAt = { refreshedAt: dateTimeSchema };
+export const refreshedCustomerRecordSchema = z.discriminatedUnion("access", [
+  fullRecordSchema.safeExtend(refreshedAt),
+  formerSellerRecordSchema.extend(refreshedAt),
+]);
 
 const problemBase = "https://node-boilerplate.dev/problems/";
 
@@ -114,7 +146,9 @@ export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 export type CustomerSearchResult = z.infer<typeof customerSearchResultSchema>;
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;
 export type NewOrderReason = z.infer<typeof newOrderReasonSchema>;
+export type CustomerTitle = z.infer<typeof customerTitleSchema>;
 export type CustomerRecord = z.infer<typeof customerRecordSchema>;
+export type CustomerRecordFull = z.infer<typeof fullRecordSchema>;
 export type RefreshedCustomerRecord = z.infer<
   typeof refreshedCustomerRecordSchema
 >;

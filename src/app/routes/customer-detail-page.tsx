@@ -11,7 +11,10 @@ import {
   CustomerSampleNotice,
 } from "@/features/customer-lookup/components/customer-search-states";
 import { CustomerRecordHeader } from "@/features/customer-lookup/components/customer-record-header";
+import { CustomerTitles } from "@/features/customer-lookup/components/customer-titles";
+import { FormerSellerNotice } from "@/features/customer-lookup/components/former-seller-notice";
 import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-block";
+import { OrderBlockBanner } from "@/features/customer-lookup/components/order-block-banner";
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { useRefreshCustomer } from "@/features/customer-lookup/queries/use-refresh-customer";
@@ -119,43 +122,54 @@ export function CustomerDetailPage({
                 />
               }
             />
-            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
-              <CreditLimitBox customer={record} />
-              <OverdueReceivables customer={record} />
-            </div>
-            <NewOrderBlock
-              customer={record}
-              canCreate={role === "SELLER"}
-              // The record does not say whether the server sends orders (only
-              // the order detail does), so real orders keep the notice here.
-              notice={
-                role === "SELLER" && orderSource.kind === "api"
-                  ? draftNotSentNotice
-                  : null
-              }
-              creating={createDraft.isPending}
-              createError={
-                createDraft.error
-                  ? isCustomerNotEligible(createDraft.error)
-                    ? "Este cliente não pode receber um pedido agora. Confira o motivo na ficha."
-                    : "Não foi possível criar o pedido. Tente novamente."
-                  : null
-              }
-              onCreate={() => {
-                if (
-                  creating.current ||
-                  !record.newOrder.allowed ||
-                  role !== "SELLER"
-                )
-                  return;
-                creating.current = true;
-                createDraft.mutate({
-                  code: record.code,
-                  companyName: record.companyName,
-                  availableCents: record.availableCents,
-                });
-              }}
-            />
+            {record.access === "FORMER_SELLER" ? (
+              <>
+                <FormerSellerNotice seller={record.seller} />
+                <CustomerTitles customer={record} />
+              </>
+            ) : (
+              <>
+                <OrderBlockBanner customer={record} />
+                <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+                  <CreditLimitBox customer={record} />
+                  <OverdueReceivables customer={record} />
+                </div>
+                <CustomerTitles customer={record} />
+                <NewOrderBlock
+                  customer={record}
+                  canCreate={role === "SELLER"}
+                  // The record does not say whether the server sends orders (only
+                  // the order detail does), so real orders keep the notice here.
+                  notice={
+                    role === "SELLER" && orderSource.kind === "api"
+                      ? draftNotSentNotice
+                      : null
+                  }
+                  creating={createDraft.isPending}
+                  createError={
+                    createDraft.error
+                      ? isCustomerNotEligible(createDraft.error)
+                        ? "Este cliente não pode receber um pedido agora. Confira o motivo na ficha."
+                        : "Não foi possível criar o pedido. Tente novamente."
+                      : null
+                  }
+                  onCreate={() => {
+                    if (
+                      creating.current ||
+                      !record.newOrder.allowed ||
+                      role !== "SELLER"
+                    )
+                      return;
+                    creating.current = true;
+                    createDraft.mutate({
+                      code: record.code,
+                      companyName: record.companyName,
+                      availableCents: record.availableCents,
+                    });
+                  }}
+                />
+              </>
+            )}
           </>
         ) : (
           <>

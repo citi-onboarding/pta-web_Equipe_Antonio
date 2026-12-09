@@ -18,6 +18,104 @@ const managerSource = () =>
   createExampleCustomerLookupSource("MANAGER", () => now);
 
 describe("example customer source", () => {
+  it("returns a former seller's issued title even when paid after transfer", async () => {
+    const source = sellerSource();
+    await expect(source.searchCustomers("vagalume")).resolves.toMatchObject({
+      customers: [
+        expect.objectContaining({ code: "EX-C-9009", seller: "Nilo Serafim" }),
+      ],
+    });
+    const full = await managerSource().getCustomer("EX-C-9009");
+    const [afterTransfer, beforeTransfer] = full.titles;
+    expect(afterTransfer!.number).toBe(9_900_010);
+    expect(beforeTransfer!.number).toBe(9_900_009);
+    const record = await source.getCustomer("EX-C-9009");
+    expect(record).toMatchObject({
+      access: "FORMER_SELLER",
+      creditLimitCents: null,
+      openCents: null,
+      overdueCents: null,
+      availableCents: null,
+      overdueReceivables: null,
+      newOrder: null,
+      titles: [beforeTransfer],
+    });
+    expect(beforeTransfer!.paidOn).not.toBeNull();
+    expect(beforeTransfer!.paidOn! > afterTransfer!.issuedOn).toBe(true);
+  });
+
+  it("denies ADMIN sample customer reads without exposing records", async () => {
+    const source = createExampleCustomerLookupSource("ADMIN", () => now);
+    await expect(source.searchCustomers("pitanga")).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(source.getCustomer("EX-C-9001")).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+
+  it.each(["MANAGER", "FINANCE"] as const)(
+    "returns FULL with both pre- and post-transfer titles for %s, newest first",
+    async (role) => {
+      const source = createExampleCustomerLookupSource(role, () => now);
+      const record = await source.getCustomer("EX-C-9009");
+      expect(record.access).toBe("FULL");
+      expect(record.titles).toHaveLength(2);
+      const [newer, older] = record.titles;
+      expect(newer!.issuedOn > older!.issuedOn).toBe(true);
+      expect(newer!.paidOn).toBeNull();
+      expect(older!.paidOn).not.toBeNull();
+    },
+  );
+
+  it.each([
+    "2026-11-29T15:00:00Z",
+    "2026-12-08T15:00:00Z",
+    "2026-12-22T15:00:00Z",
+  ])("derives every FULL sample's credit from its titles on %s", (iso) => {
+    const records = getExampleCustomers(Date.parse(iso));
+    for (const record of records) {
+      if (record.access !== "FULL") continue;
+      const unpaid = record.titles.filter((title) => title.paidOn === null);
+      const overdue = unpaid.filter((title) => title.dueOn < record.asOf);
+      const sum = (titles: typeof unpaid) =>
+        titles.reduce((total, title) => total + title.amountCents, 0);
+      expect(
+        sum(unpaid.filter((title) => title.dueOn >= record.asOf)),
+        record.code,
+      ).toBe(record.openCents);
+      expect(sum(overdue), record.code).toBe(record.overdueCents);
+      expect(
+        record.overdueReceivables.map(({ number, amountCents, dueOn }) => ({
+          number,
+          amountCents,
+          dueOn,
+        })),
+        record.code,
+      ).toEqual(
+        overdue.map(({ number, amountCents, dueOn }) => ({
+          number,
+          amountCents,
+          dueOn,
+        })),
+      );
+      const order = [...record.titles].sort(
+        (left, right) =>
+          right.issuedOn.localeCompare(left.issuedOn) ||
+          right.number - left.number,
+      );
+      expect(record.titles, record.code).toEqual(order);
+    }
+    expect(
+      records.some(
+        (record) =>
+          record.access === "FULL" &&
+          record.titles.length === 0 &&
+          record.openCents === 0,
+      ),
+    ).toBe(true);
+  });
+
   it("validates every invented record and summary, including records beyond the result cap", () => {
     const records = getExampleCustomers(now);
     expect(records.length).toBeGreaterThan(20);
@@ -277,6 +375,30 @@ describe("example customer source", () => {
       },
     ],
     ["EX-C-9006", { availableCents: expect.any(Number) }],
+    [
+      "EX-C-9007",
+      {
+        status: "ATIVO",
+        openCents: 1_800_000,
+        overdueCents: 0,
+        availableCents: 3_200_000,
+        overdueReceivables: [],
+        newOrder: { allowed: true, reasons: [] },
+      },
+    ],
+    [
+      "EX-C-9010",
+      {
+        companyName: "Redes Guapuruvu Ltda",
+        status: "ATIVO",
+        titles: [],
+        openCents: 0,
+        overdueCents: 0,
+        availableCents: 5_000_000,
+        overdueReceivables: [],
+        newOrder: { allowed: true, reasons: [] },
+      },
+    ],
   ] as const)(
     "provides a contract-valid sample state for %s",
     async (code, expected) => {
@@ -286,7 +408,7 @@ describe("example customer source", () => {
           .then((record) => {
             expect(customerRecordSchema.safeParse(record).success).toBe(true);
             expect(record).toMatchObject(expected);
-            if (code === "EX-C-9004")
+            if (code === "EX-C-9004" && record.access === "FULL")
               expect(record.overdueReceivables.length).toBeGreaterThan(0);
             if (code === "EX-C-9006")
               expect(record.availableCents).toBeLessThan(0);
