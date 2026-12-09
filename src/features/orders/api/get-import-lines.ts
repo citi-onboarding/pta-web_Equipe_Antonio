@@ -1,6 +1,5 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
-
-import { orderImportSchema } from "../types/order-import";
+import { orderImportSchema } from "@/shared/lib/order-import";
 
 export function getImportLines(
   client: ApiClient,

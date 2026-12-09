@@ -11,7 +11,7 @@ import type {
   DocumentTriageList,
   DocumentTriageResult,
 } from "../types/document-triage";
-import type { OrderImport } from "../types/order-import";
+import type { OrderImport } from "@/shared/lib/order-import";
 import { createOrderDraft } from "./create-order-draft";
 import { downloadDocument } from "./download-document";
 import { getTriage } from "./get-triage";

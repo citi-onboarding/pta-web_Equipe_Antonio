@@ -1,6 +1,5 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
-
-import { orderImportSchema } from "../types/order-import";
+import { orderImportSchema } from "@/shared/lib/order-import";
 
 /** Multi-turn PDF line extraction can take up to two minutes, beyond the default timeout. */
 const ORDER_DRAFT_TIMEOUT_MS = 120_000;

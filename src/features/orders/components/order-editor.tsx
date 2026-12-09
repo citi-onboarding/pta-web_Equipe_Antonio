@@ -1,3 +1,4 @@
+import type { OrderImport } from "@/shared/lib/order-import";
 import { BackLink } from "@/shared/ui/back-link";
 import { PageHeading } from "@/shared/ui/page-heading";
 import { Button } from "@/shared/ui/button";
@@ -5,7 +6,6 @@ import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { Order, Product } from "../types/order";
-import type { OrderImport } from "../types/order-import";
 import { CreditSummary } from "./credit-summary";
 import { OrderItemsTable } from "./order-items-table";
 import { ImportLinesPanel } from "./import-lines-panel";
@@ -92,7 +92,11 @@ export function OrderEditor({
           Rascunho criado a partir de {originFileName}
         </p>
       ) : null}
-      {importLoading ? <p role="status">Carregando linhas do PDF…</p> : null}
+      {importLoading ? (
+        <p role="status" className="ui-loading-status text-ink-muted">
+          Carregando linhas do PDF…
+        </p>
+      ) : null}
       {importError ? (
         <div role="alert" className="grid justify-items-start gap-2">
           <p>Não foi possível carregar as linhas do PDF.</p>

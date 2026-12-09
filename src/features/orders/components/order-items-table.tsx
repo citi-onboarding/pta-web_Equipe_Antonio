@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { formatCents } from "@/shared/lib/currency";
+import type { OrderImport } from "@/shared/lib/order-import";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
 
 import { INVALID_QUANTITY_MESSAGE, parseQuantity } from "../lib/order-lines";
 import type { OrderItem } from "../types/order";
-import type { OrderImport } from "../types/order-import";
 
 /** How long a typed quantity waits before it is saved on its own. */
 export const QUANTITY_SAVE_DELAY_MS = 600;

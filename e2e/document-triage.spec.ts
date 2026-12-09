@@ -120,7 +120,11 @@ for (const width of [390, 1280] as const) {
         name: "Criar rascunho do pedido",
       });
       await expect(create).toBeVisible();
-      await create.focus();
+      for (let step = 0; step < 30; step++) {
+        await page.keyboard.press("Tab");
+        if (await create.evaluate((el) => el === document.activeElement)) break;
+      }
+      await expect(create).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(
         /\/pedidos\/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101$/,

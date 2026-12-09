@@ -35,6 +35,18 @@ describe("order sources", () => {
     expect(draft.items[0].unitPriceCents).toBe(4490);
     expect(imported.lines[0].printedUnitPriceCents).toBe(4100);
   });
+
+  it.each(["FINANCE", "ADMIN"] as const)(
+    "forbids %s from reading sample import lines with 403",
+    async (role) => {
+      const source = createExampleOrderSource(new QueryClient(), role);
+      const id = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+
+      await expect(source.getImportLines(id)).rejects.toMatchObject({
+        status: 403,
+      });
+    },
+  );
   it("uses the protected API without falling back to a sample on failure", async () => {
     const requests: string[] = [];
     server.use(

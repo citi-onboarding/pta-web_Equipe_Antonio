@@ -4,7 +4,7 @@ import {
   documentTriageListSchema,
   documentTriageResultSchema,
 } from "../types/document-triage";
-import { orderImportSchema } from "../types/order-import";
+import { orderImportSchema } from "@/shared/lib/order-import";
 
 /** Invented triages in the API's wire shape. No real customer or document. */
 const order = {

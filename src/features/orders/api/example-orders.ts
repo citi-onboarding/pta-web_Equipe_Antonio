@@ -1,10 +1,11 @@
+import { orderImportSchema } from "@/shared/lib/order-import";
+
 import type {
   OrderDetail,
   OrderStatusChange,
   OrderSummary,
   Product,
 } from "../types/order";
-import { orderImportSchema } from "../types/order-import";
 
 export const exampleSeller = "Marina Teixeira";
 

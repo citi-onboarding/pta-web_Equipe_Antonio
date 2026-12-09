@@ -48,7 +48,7 @@ import type {
 import type { OrderSent } from "../types/order-submission";
 
 import type { OrderItemInput } from "./update-order-items";
-import type { OrderImport } from "../types/order-import";
+import type { OrderImport } from "@/shared/lib/order-import";
 
 export type OrderSource = {
   kind: "api" | "example";
@@ -195,7 +195,13 @@ export function createExampleOrderSource(
       return read(id);
     },
     async getImportLines(id) {
-      if (role !== "SELLER" && role !== "MANAGER") throw notFound(id);
+      if (role !== "SELLER" && role !== "MANAGER") {
+        throw new ApiError("Import lines are forbidden for this role.", {
+          status: 403,
+          url: `api/v1/orders/${id}/import-lines`,
+          body: undefined,
+        });
+      }
       read(id);
       return id === examplePdfOrderId
         ? examplePdfImport

@@ -1,7 +1,6 @@
+import type { OrderImport } from "@/shared/lib/order-import";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
-
-import type { OrderImport } from "../types/order-import";
 
 export function ImportLinesPanel({ lines }: { lines: OrderImport["lines"] }) {
   const review = lines.filter((line) => line.status !== "matched");

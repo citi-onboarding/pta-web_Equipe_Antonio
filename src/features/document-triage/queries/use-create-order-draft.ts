@@ -5,8 +5,9 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 
+import type { OrderImport } from "@/shared/lib/order-import";
+
 import type { DocumentTriageSource } from "../api/document-triage-source";
-import type { OrderImport } from "../types/order-import";
 
 /** Requests one order draft at a time per document, even across remounts. */
 export function useCreateOrderDraft(source: DocumentTriageSource, id: string) {
