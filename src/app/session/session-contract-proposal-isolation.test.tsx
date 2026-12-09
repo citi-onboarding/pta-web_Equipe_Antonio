@@ -133,3 +133,30 @@ it("does not open contracts after sign-out while confirmation is pending", async
   expect(visited).toEqual([]);
   expect(router.state.location.pathname).toBe("/entrar");
 });
+
+it("does not put the proposal back in the cache when the confirmation answers after sign-out", async () => {
+  server.use(http.get(proposalUrl, () => HttpResponse.json({ proposal })));
+  const held = holdAnswer(confirmUrl, () =>
+    HttpResponse.json(confirmedContract, { status: 201 }),
+  );
+  const { queryClient } = renderPortal(
+    "MANAGER",
+    `/triagem/${contractTriageId}/contrato?proposta=${proposalId}`,
+  );
+  await userEvent
+    .setup()
+    .click(await main().findByRole("button", { name: "Confirmar e salvar" }));
+  await vi.waitFor(() => expect(held.state.received).toBe(true));
+  await signOut();
+
+  await held.releaseAndSettle();
+
+  expect(
+    queryClient.getQueryData([
+      "document-triage",
+      "api",
+      "contract-proposal",
+      proposalId,
+    ]),
+  ).toBeUndefined();
+});

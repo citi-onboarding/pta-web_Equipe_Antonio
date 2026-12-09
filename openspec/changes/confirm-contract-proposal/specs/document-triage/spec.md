@@ -259,12 +259,17 @@ In `example` mode the sample contract triage `Contrato CF-2026-090 - exemplo.pdf
 
 ### Requirement: Nothing crosses sessions during a proposal
 
-A proposal request or a confirmation that resolves after the session ended SHALL NOT open the proposal page or the contract list.
+A proposal request or a confirmation that resolves after the session ended SHALL NOT open the proposal page or the contract list, and SHALL NOT put the proposal back in the portal's cache.
 
 #### Scenario: Session ends while waiting
 
 - **WHEN** the manager signs out before a pending proposal request or confirmation answers
 - **THEN** the sign-in page stays open and there is no navigation to the proposal page or to `/contratos`
+
+#### Scenario: A late confirmation leaves nothing behind
+
+- **WHEN** the manager signs out before a confirmation answers and the answer then arrives
+- **THEN** the portal's cache holds no entry for that proposal
 
 ### Requirement: The proposal page works by keyboard and on a phone
 

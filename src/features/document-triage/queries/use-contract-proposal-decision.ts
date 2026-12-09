@@ -56,11 +56,12 @@ export function useContractProposalDecision({
   });
 
   // The page keeps the proposal fresh for a minute: record the decision so
-  // going back shows it instead of the pending form.
+  // going back shows it instead of the pending form. Only a cached proposal is
+  // updated: after sign-out cleared the cache, nothing is written back.
   function recordDecision(status: "confirmed" | "discarded") {
     queryClient.setQueryData<ContractProposal>(
       contractProposalKey(source.kind, proposal.id),
-      { ...proposal, status },
+      (cached) => cached && { ...cached, status },
     );
   }
 
