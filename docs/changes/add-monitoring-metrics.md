@@ -31,6 +31,7 @@ Give the sales manager a `Métricas` screen that shows, per Recife month, whethe
 - The first load sends no query and shows the server's default month. `De` and `Até` choose a period (from 01/2025 to the current month, at most 12 months, never an end before the start); `Aplicar` sends one request with `from` and `to`. A 400 shows `Período inválido.`
 - Per month, newest first, four cards: the portal share (`50%` and `10 de 20 pedidos do ERP`, or `Indisponível` with the reason and the portal count), credit, triage corrections and churn contacts. A null block shows `Sem medição neste mês` with `Medido desde dd/mm/aaaa` or `Ainda sem medição`; a zero shows `0`. The current month carries the chip `Mês em andamento`.
 - A line under the pending finance stock, `Fontes medidas desde:`, gives the day each source began to be measured, or `ainda sem medição`. A null `portalShare` block shows `Sem medição neste mês`, never a message that reads as zero orders.
+- The triage card says how many confirmed contracts (`contractsNotMeasured`) are left out of the contract figures, and nothing when there are none.
 - The contacts card says the purchase after a contact is a temporal association and not a cause. The pending finance stock shows once, as `Pedidos aguardando o financeiro agora: N`.
 - Loading, error with retry, `Nenhum dado neste período.`, invalid-response error and the sample notice are shown. No export control exists.
 

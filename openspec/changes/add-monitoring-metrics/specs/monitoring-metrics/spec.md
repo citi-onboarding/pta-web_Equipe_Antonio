@@ -37,6 +37,11 @@ The portal SHALL show a block that is null as `Sem medição neste mês` with `M
 - **WHEN** a block has zero for every count
 - **THEN** the portal shows `0`
 
+#### Scenario: Contracts confirmed before corrections were recorded
+
+- **WHEN** a month has `contractsNotMeasured` above zero
+- **THEN** the triage card says how many confirmed contracts are left out of the contract figures, and says nothing when it is zero
+
 ### Requirement: Every source says since when it is measured
 
 The portal SHALL show once, under the pending finance stock, the line `Fontes medidas desde:` with the day each source began to be measured (orders, ERP order count, PDF imports, contract corrections, churn contacts), or `ainda sem medição` for a source without a date, so that a month in which a source began is read as partial. The portal MUST NOT reconstruct a past.

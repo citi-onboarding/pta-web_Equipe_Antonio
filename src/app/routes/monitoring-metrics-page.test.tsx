@@ -222,6 +222,39 @@ describe("the monitoring metrics page", () => {
     expect(within(share).queryByText(/%/)).toBeNull();
   });
 
+  it("says how many confirmed contracts are left out of the contract figures", async () => {
+    answerWith(() =>
+      HttpResponse.json(
+        body({
+          months: [
+            month({
+              triageCorrections: {
+                ...triageCorrections,
+                contractsNotMeasured: 2,
+              },
+            }),
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const triage = card(await monthSection("nov/2026"), "Correções na triagem");
+    expect(
+      within(triage).getByText(
+        "2 contratos confirmados antes da medição não entram nos números de contrato.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("says nothing about left-out contracts when none were", async () => {
+    answerWith(() => HttpResponse.json(body()));
+    renderPage();
+
+    const triage = card(await monthSection("nov/2026"), "Correções na triagem");
+    expect(within(triage).queryByText(/antes da medição/)).toBeNull();
+  });
+
   it("shows a null block as not measured, with since when, and a zero as 0", async () => {
     answerWith(() =>
       HttpResponse.json(
