@@ -77,6 +77,25 @@ describe("addDays", () => {
   });
 });
 
+describe("daysBetween", () => {
+  it("counts whole calendar days across month and year boundaries", () => {
+    expect(daysBetween("2026-11-17", "2026-11-29")).toBe(12);
+    expect(daysBetween("2026-12-28", "2027-01-04")).toBe(7);
+    expect(daysBetween("2026-12-08", "2026-12-08")).toBe(0);
+    expect(daysBetween("2026-12-10", "2026-12-08")).toBe(-2);
+  });
+
+  it("does not depend on the browser time zone and rejects invalid dates", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+
+    expect(daysBetween("2026-10-31", "2026-11-02")).toBe(2);
+    expect(() => daysBetween("2026-02-30", "2026-03-01")).toThrow(RangeError);
+    expect(() => daysBetween("2026-11-01", "2026-11-01T00:00:00")).toThrow(
+      TypeError,
+    );
+  });
+});
+
 describe("lastClosedWeekStart", () => {
   it("keeps Sunday night in Recife inside the open week", () => {
     // 2026-11-29 22:00 in Recife (UTC−03:00) is 2026-11-30 01:00 UTC.

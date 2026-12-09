@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import { newOrderReasonCopy } from "../lib/new-order-reasons";
-import type { CustomerRecord } from "../types/customer-lookup";
+import type { CustomerRecordFull } from "../types/customer-lookup";
 import { Button } from "@/shared/ui/button";
 
 export function NewOrderBlock({
@@ -12,7 +12,7 @@ export function NewOrderBlock({
   notice = null,
   onCreate,
 }: {
-  customer: CustomerRecord;
+  customer: CustomerRecordFull;
   canCreate: boolean;
   creating?: boolean;
   createError?: string | null;
