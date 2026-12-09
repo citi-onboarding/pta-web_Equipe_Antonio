@@ -23,7 +23,8 @@ export function CustomerRecordHeader({
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <StatusChip tone={status.tone} label={status.label} />
-          {customer.overdueReceivables.length > 0 ? (
+          {customer.access === "FULL" &&
+          customer.overdueReceivables.length > 0 ? (
             <StatusChip tone="bad" label="Títulos vencidos" />
           ) : null}
         </div>

@@ -49,6 +49,9 @@ const historySource = vi.hoisted(() => ({
 const contractsSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
+const churnRiskSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -67,6 +70,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CONTRACTS_SOURCE() {
         return contractsSource.kind;
       },
+      get VITE_CHURN_RISK_SOURCE() {
+        return churnRiskSource.kind;
+      },
       VITE_ORDERS_SOURCE: "example",
     },
   };
@@ -78,11 +84,13 @@ afterEach(() => {
   customerSource.kind = "example";
   historySource.kind = "example";
   contractsSource.kind = "example";
+  churnRiskSource.kind = "example";
 });
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
 const contractsUrl = `${apiOrigin}/api/v1/contracts`;
+const churnRiskUrl = `${apiOrigin}/api/v1/churn-risk`;
 const customerRecordUrl = `${apiOrigin}/api/v1/customers/EX-C-9001`;
 
 const cases = [
@@ -141,12 +149,14 @@ const cases = [
 
 // Destinations with content of their own; every other destination is still
 // a title-only placeholder (portal-navigation, add-sales-dashboard,
-// add-document-triage, erp-sync-status, add-contracts-list).
+// add-document-triage, erp-sync-status, add-contracts-list,
+// add-churn-risk-portal).
 const pagesWithContent = new Set([
   "/pedidos",
   "/painel",
   "/clientes",
   "/clientes-em-atraso",
+  "/clientes-em-risco",
   "/triagem",
   "/carga-do-historico",
   "/sincronizacao",
@@ -681,6 +691,56 @@ describe("application router", () => {
     ).toBeVisible();
   });
 
+  it("shows a former seller's paid title without credit, overdue details or an order action", async () => {
+    customerSource.kind = "api";
+    server.use(
+      http.get(customerRecordUrl, () =>
+        HttpResponse.json({
+          ...customerRecordFixture(),
+          seller: "Nilo Serafim",
+          access: "FORMER_SELLER",
+          titles: [
+            {
+              number: 9_900_009,
+              amountCents: 800_000,
+              issuedOn: "2026-11-17",
+              dueOn: "2026-12-17",
+              paidOn: "2026-11-27",
+            },
+          ],
+          creditLimitCents: null,
+          openCents: null,
+          overdueCents: null,
+          availableCents: null,
+          overdueReceivables: null,
+          newOrder: null,
+        }),
+      ),
+    );
+    renderPortal(cases[0], "/clientes/EX-C-9001");
+    const main = screen.getByRole("main");
+    expect(
+      await within(main).findByText(
+        /Este cliente agora é atendido por Nilo Serafim/,
+      ),
+    ).toBeVisible();
+    expect(
+      within(main).getByRole("region", { name: /^Títulos$/ }),
+    ).toHaveTextContent("Pago em 27/11/2026");
+    expect(
+      within(main).queryByRole("region", { name: "Limite disponível" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByRole("region", { name: "Títulos vencidos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByRole("button", { name: "+ Novo pedido" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByText(/Pedido bloqueado:/),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     {
       label: "overdue title",
@@ -743,6 +803,10 @@ describe("application router", () => {
     expect(button).not.toHaveAttribute("disabled");
     expect(button).toHaveAccessibleDescription(reasons.join(" "));
     for (const reason of reasons) expect(main).toHaveTextContent(reason);
+    for (const reason of reasons)
+      expect(main).toHaveTextContent(
+        reason.replace("Novo pedido indisponível:", "Pedido bloqueado:"),
+      );
     expect(main).not.toHaveTextContent(
       "A montagem de pedido chega na versão de 07/12",
     );
@@ -773,6 +837,9 @@ describe("application router", () => {
     await userEvent.click(button);
     expect(
       screen.queryByText(/Novo pedido indisponível:/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("main")).queryByText(/Pedido bloqueado:/),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Obras Pitanga Ltda" }),
@@ -935,6 +1002,19 @@ describe("application router", () => {
       { ...customerRecordFixture(), creditLimitCents: 1.5 },
     ],
     ["missing order data", { ...customerRecordFixture(), newOrder: undefined }],
+    [
+      "former seller with credit",
+      {
+        ...customerRecordFixture(),
+        access: "FORMER_SELLER",
+        titles: [],
+        openCents: null,
+        overdueCents: null,
+        availableCents: null,
+        overdueReceivables: null,
+        newOrder: null,
+      },
+    ],
     [
       "blocked customer marked allowed",
       {
@@ -1477,6 +1557,112 @@ describe("history load address with the real API", () => {
       await screen.findByText("A carga ainda não rodou."),
     ).toBeInTheDocument();
     expect(requests).toEqual([`${apiOrigin}/api/v1/history-load/report`]);
+  });
+});
+
+describe("at-risk customers address with the real API", () => {
+  function countChurnRiskRequests() {
+    const requests: (string | null)[] = [];
+    server.use(
+      http.get(churnRiskUrl, ({ request }) => {
+        requests.push(request.headers.get("Authorization"));
+        return HttpResponse.json({
+          asOf: "2026-12-08",
+          source: "model",
+          scoredOn: "2026-12-08",
+          counts: { high: 1, medium: 0 },
+          customers: [
+            {
+              customerCode: "EX-C-9001",
+              companyName: "Obras Pitanga Ltda",
+              seller: "Marina Teixeira",
+              segment: "Construção",
+              band: "high",
+              mainReason: "Sem comprar há 75 dias",
+              lastPurchaseOn: "2026-09-24",
+              revenue12mCents: 24500000,
+              contactedAt: null,
+            },
+          ],
+        });
+      }),
+    );
+    return requests;
+  }
+
+  it.each([cases[0], cases[1]])(
+    "loads the at-risk list for $role with the session token",
+    async (user) => {
+      churnRiskSource.kind = "api";
+      const requests = countChurnRiskRequests();
+      renderPortal(user, "/clientes-em-risco");
+
+      expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+      expect(requests).toEqual([`Bearer ${tokenFor(user)}`]);
+    },
+  );
+
+  it.each([cases[2], cases[3]])(
+    "sends no churn-risk request for $role",
+    async (user) => {
+      churnRiskSource.kind = "api";
+      const requests = countChurnRiskRequests();
+      const queryClient = createQueryClient();
+      renderPortal(user, "/clientes-em-risco", queryClient);
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }),
+      ).toEqual([]);
+      expect(requests).toEqual([]);
+    },
+  );
+
+  it("clears cached churn-risk data on sign-out", async () => {
+    churnRiskSource.kind = "api";
+    countChurnRiskRequests();
+    server.use(
+      http.post(
+        `${apiOrigin}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const queryClient = createQueryClient();
+    renderPortal(cases[1], "/clientes-em-risco", queryClient);
+
+    expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+    expect(
+      queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }).length,
+    ).toBeGreaterThan(0);
+
+    await userEvent.click(await openAccount());
+    expect(
+      await screen.findByRole("heading", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    expect(
+      queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }),
+    ).toEqual([]);
+  });
+
+  it("opens a synthetic customer record from the Ver ficha link in example mode", async () => {
+    renderPortal(cases[1], "/clientes-em-risco");
+
+    const link = await screen.findByRole("link", {
+      name: /Ver ficha de Obras Pitanga Ltda/,
+    });
+    await userEvent.click(link);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Obras Pitanga Ltda",
+      }),
+    ).toBeInTheDocument();
   });
 });
 

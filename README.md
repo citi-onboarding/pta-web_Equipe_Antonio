@@ -13,13 +13,13 @@ A scalable foundation for React single-page applications that consume external A
 - Zod-validated public environment variables and API contracts
 - Extensible Fetch API client with timeout, abort, auth hooks, and typed errors
 - Vitest, Testing Library, MSW, V8 coverage, Playwright, and axe
-- Prettier, Husky, lint-staged, and a basic GitHub Actions check
+- Prettier, Husky, lint-staged, and GitHub Actions checks: format, verify and build, then the browser tests in Chromium
 - Static Docker delivery through an unprivileged Nginx image
 - Project initializer, feature generator, and removable example
 
 ## Requirements
 
-- Node.js 22.12 or later
+- Node.js 22 (22.12 or a later 22.x; `.nvmrc` holds the line)
 - pnpm 12 or later (enable it with `corepack enable`)
 - Docker for container validation
 
@@ -67,6 +67,7 @@ All frontend environment values are public and embedded during `vite build`:
 | `VITE_API_URL`                   | `http://localhost:3001` | pta-api base URL (no path)                                                                                 |
 | `VITE_ERP_SYNC_INTERVAL_MINUTES` | `60`                    | Minutes between ERP sync rounds, 1-1440                                                                    |
 | `VITE_SALES_DASHBOARD_SOURCE`    | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes                 |
+| `VITE_CHURN_RISK_SOURCE`         | `example`               | Churn risk list: `example` shows labelled samples, `api` calls the protected S3-01 routes                  |
 | `VITE_CUSTOMER_LOOKUP_SOURCE`    | `example`               | Customer lookup data: `example` shows labelled samples, `api` selects protected pta-api reads              |
 | `VITE_ORDERS_SOURCE`             | `api`                   | Orders: `api` uses the server. `example` shows labelled sample orders and keeps drafts for the current tab |
 | `VITE_TRIAGE_SOURCE`             | `example`               | Document triage data: `example` shows labelled samples, `api` selects protected pta-api calls              |
@@ -84,6 +85,8 @@ Sending real orders to the ERP from the portal has no portal setting: only the b
 `VITE_TRIAGE_SOURCE` accepts only `example` and `api`. Real document triage in Production needs `VITE_TRIAGE_SOURCE=api` in the Vercel project and a redeploy, with the API origin listed in `connect-src` as above.
 
 `VITE_CONTRACTS_SOURCE` accepts only `example` and `api` and defaults to `example`. The contracts route (pta-back S2-15) is on back `develop` (`8223132`), but production has no contracts until the back release is live and the contracts import there prints `Imported N contracts.`. Keep `example` in production until then, then switch it to `api` and redeploy; the API mode never falls back to samples after an error.
+
+`VITE_CHURN_RISK_SOURCE` accepts only `example` and `api` and defaults to `example`. Keep the labelled examples until the S3-01 back branch is merged and deployed. Then set it to `api` and rebuild the portal. API errors never fall back to samples; portfolio access remains enforced by the back end.
 
 Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
 

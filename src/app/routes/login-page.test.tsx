@@ -187,6 +187,7 @@ describe("sign-in page", () => {
     expect(requests).toHaveLength(1);
 
     onlineManager.setOnline(true);
+    // Proves the failed sign-in is not resumed; no condition waits for an absence.
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
     expect(requests).toHaveLength(1);

@@ -5,6 +5,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { JsonBodyType } from "msw";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -15,10 +16,14 @@ import { createApiClient } from "@/shared/lib/api/create-client";
 import { addDays } from "@/shared/lib/civil-date";
 import { server } from "@/shared/testing/msw/server";
 
+import type { PortalRole } from "../navigation";
 import { PortalClientsContext } from "../session/portal-clients";
 import { DashboardPage } from "./dashboard-page";
 
-const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+const mode = vi.hoisted(() => ({
+  source: "api" as "api" | "example",
+  lookup: undefined as "api" | "example" | undefined,
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -28,6 +33,17 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_SALES_DASHBOARD_SOURCE() {
         return mode.source;
       },
+      // The weekly matters read contracts and the finance queue of the same
+      // kind as the dashboard.
+      get VITE_CONTRACTS_SOURCE() {
+        return mode.source;
+      },
+      get VITE_ORDERS_SOURCE() {
+        return mode.source;
+      },
+      get VITE_CUSTOMER_LOOKUP_SOURCE() {
+        return mode.lookup ?? mode.source;
+      },
     },
   };
 });
@@ -36,6 +52,8 @@ const apiOrigin = "http://localhost:3001";
 const weeklyUrl = `${apiOrigin}/api/v1/sales-dashboard/weekly-revenue`;
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
 const monthlyUrl = `${apiOrigin}/api/v1/sales-dashboard/monthly-revenue`;
+const contractsUrl = `${apiOrigin}/api/v1/contracts`;
+const queueUrl = `${apiOrigin}/api/v1/finance-queue`;
 const notice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
 const greeting = /^(Bom dia|Boa tarde|Boa noite)$/;
@@ -159,10 +177,17 @@ const notCovered = () => problem(400, { reason: "not_covered" });
 const coveredWeeks: WeeklyAnswer = (weekStart) =>
   HttpResponse.json(weekBody(weekStart ?? LATEST));
 
+type Answer = () => Response | Promise<Response>;
+
+const noContracts = { asOf: "2026-12-07", contracts: [] };
+const noOrders = { orders: [] };
+
 function serveDashboard(
   options: {
     weekly?: WeeklyAnswer;
     overdueBody?: JsonBodyType;
+    contracts?: Answer;
+    queue?: Answer;
   } = {},
 ) {
   const received: Received[] = [];
@@ -189,6 +214,20 @@ function serveDashboard(
       });
       return HttpResponse.json(monthlySeries);
     }),
+    http.get(contractsUrl, ({ request }) => {
+      received.push({
+        url: request.url,
+        authorization: request.headers.get("Authorization"),
+      });
+      return options.contracts?.() ?? HttpResponse.json(noContracts);
+    }),
+    http.get(queueUrl, ({ request }) => {
+      received.push({
+        url: request.url,
+        authorization: request.headers.get("Authorization"),
+      });
+      return options.queue?.() ?? HttpResponse.json(noOrders);
+    }),
   );
   return received;
 }
@@ -208,7 +247,7 @@ function holdResponse() {
   return { pending, release };
 }
 
-function renderDashboard() {
+function renderDashboard(role: PortalRole = "MANAGER") {
   // Fresh for a minute, as in the portal's client. The weekly query sets its
   // own retry (one, none for a week without data), run without delay here.
   const queryClient = new QueryClient({
@@ -223,14 +262,16 @@ function renderDashboard() {
       getAuthHeaders: () => ({ Authorization: "Bearer manager-token" }),
     }),
   };
-  render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <PortalClientsContext.Provider value={clients}>
-        <DashboardPage />
+        <MemoryRouter>
+          <DashboardPage role={role} />
+        </MemoryRouter>
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
   );
-  return { queryClient };
+  return { queryClient, unmount: view.unmount };
 }
 
 const region = (name: string | RegExp) => screen.getByRole("region", { name });
@@ -326,9 +367,9 @@ describe("DashboardPage heading and sections", () => {
     await chartReady();
   });
 
-  it("calls only the routes open to managers and finance, with the session token", async () => {
+  it("calls only the routes open to managers, with the session token", async () => {
     const received = serveDashboard();
-    renderDashboard();
+    renderDashboard("MANAGER");
     expect(
       screen.getByRole("heading", { level: 1, name: greeting }),
     ).toBeInTheDocument();
@@ -340,6 +381,7 @@ describe("DashboardPage heading and sections", () => {
 
     const paths = new Set(received.map(({ url }) => new URL(url).pathname));
     expect([...paths].sort()).toEqual([
+      "/api/v1/contracts",
       "/api/v1/sales-dashboard/monthly-revenue",
       "/api/v1/sales-dashboard/overdue-customers",
       "/api/v1/sales-dashboard/weekly-revenue",
@@ -350,6 +392,556 @@ describe("DashboardPage heading and sections", () => {
       ),
     ).toBe(true);
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardPage requests by role", () => {
+  it("never asks finance's dashboard for contracts, and nothing is refused", async () => {
+    const received = serveDashboard({
+      contracts: () => problem(403, { title: "Forbidden" }),
+    });
+    const statuses: number[] = [];
+    const listen = ({ response }: { response: Response }) => {
+      statuses.push(response.status);
+    };
+    server.events.on("response:mocked", listen);
+    renderDashboard("FINANCE");
+    await chartReady();
+    await screen.findByText("R$ 4.700,00 vencidos");
+    await within(region("Pautas da semana")).findByRole("list", {
+      name: "Pautas da semana",
+    });
+    await within(region("Evolução mensal")).findByRole("img", {
+      name: /faturamento mensal/i,
+    });
+    server.events.removeListener("response:mocked", listen);
+
+    const paths = new Set(received.map(({ url }) => new URL(url).pathname));
+    expect([...paths].sort()).toEqual([
+      "/api/v1/finance-queue",
+      "/api/v1/sales-dashboard/monthly-revenue",
+      "/api/v1/sales-dashboard/overdue-customers",
+      "/api/v1/sales-dashboard/weekly-revenue",
+    ]);
+    expect(statuses).not.toContain(403);
+    expect(
+      received.every(
+        ({ authorization }) => authorization === "Bearer manager-token",
+      ),
+    ).toBe(true);
+  });
+});
+
+const sampleContracts = {
+  asOf: "2026-12-07",
+  contracts: [
+    {
+      number: "CT-44",
+      customer: { code: "EX-C44", companyName: "Contract Only Ltd" },
+      endsOn: "2027-01-09",
+      noticeDeadline: "2026-11-09",
+      situation: "notice_overdue",
+      hasAmendment: false,
+    },
+    {
+      number: "CT-01",
+      customer: { code: "C-1", companyName: "Alpha Electric Ltd" },
+      endsOn: "2027-02-01",
+      noticeDeadline: "2026-12-20",
+      situation: "notify_by",
+      hasAmendment: false,
+    },
+  ],
+};
+
+function queueOrder(code: string, companyName: string, forwardedAt: string) {
+  return {
+    id: crypto.randomUUID(),
+    customer: { code, companyName },
+    seller: "V004",
+    totalCents: 338_490,
+    availableCents: 182_785,
+    creditLimitCents: 1_000_000,
+    exceedsCents: 155_705,
+    exceedsBasisPoints: 1558,
+    withinApprovalCeiling: true,
+    justification: "Sample justification.",
+    forwardedAt,
+  };
+}
+
+const agendaCard = () => region("Pautas da semana");
+
+async function openAgenda() {
+  const card = within(agendaCard());
+  await card.findByRole("list", { name: "Pautas da semana" });
+  await userEvent.click(card.getByRole("button", { name: "Ver tudo" }));
+  return within(
+    await screen.findByRole("dialog", { name: "Pautas da semana" }),
+  );
+}
+
+const plainText = (text: string | null) =>
+  (text ?? "").replaceAll(String.fromCharCode(0xa0), " ");
+
+describe("DashboardPage weekly matters", () => {
+  it("groups and orders the manager's matters, with a subtitle", async () => {
+    serveDashboard({ contracts: () => HttpResponse.json(sampleContracts) });
+    renderDashboard("MANAGER");
+
+    expect(
+      await screen.findByText("4 assuntos pedem a sua atenção."),
+    ).toBeVisible();
+    const card = within(agendaCard());
+    expect(card.getByText("0 de 4 tratados")).toBeVisible();
+    // The card shows two matters without controls and fades the second.
+    const preview = card.getByRole("list", { name: "Pautas da semana" });
+    expect(within(preview).getAllByRole("listitem")).toHaveLength(2);
+    expect(preview).toHaveClass("ui-fade-cut");
+    expect(within(preview).queryByRole("button")).toBeNull();
+
+    const window = await openAgenda();
+    const items = within(
+      window.getByRole("list", { name: "Pautas da semana" }),
+    ).getAllByRole("listitem");
+    expect(items.map((item) => plainText(item.textContent))).toEqual([
+      expect.stringMatching(
+        /^Prazo de aviso vencidoContract Only LtdO prazo para avisar sobre a renovação venceu em 09\/11\/2026\. O contrato CT-44 termina em 09\/01\/2027\./,
+      ),
+      expect.stringMatching(
+        /^Avisar até 20\/12\/2026Em atraso2 sinais ligadosAlpha Electric Ltd · Seller A.*Tem R\$ 1\.500,00 vencidos; o título mais antigo venceu há 20 dias\.2 títulos vencidos/,
+      ),
+      expect.stringMatching(/^Em atrasoGamma Supplies Ltd · Seller B/),
+      expect.stringMatching(/^Em atrasoBeta Works Ltd · Seller B/),
+    ]);
+    // A contract without a seller in the other lists has no Falar com.
+    expect(
+      within(items[0]).queryByRole("button", { name: /^Falar com/ }),
+    ).toBeNull();
+    expect(
+      within(items[1]).getByRole("button", {
+        name: "Falar com Seller A sobre Alpha Electric Ltd",
+      }),
+    ).toBeVisible();
+    expect(
+      within(items[1]).getByRole("link", {
+        name: "Ver ficha de Alpha Electric Ltd",
+      }),
+    ).toHaveAttribute("href", "/clientes/C-1");
+  });
+
+  it("gives finance overdue customers and waiting orders, never contracts", async () => {
+    const received = serveDashboard({
+      queue: () =>
+        HttpResponse.json({
+          orders: [
+            queueOrder("C-2", "Beta Works Ltd", "2026-12-04T13:30:00Z"),
+            queueOrder("C-2", "Beta Works Ltd", "2026-12-02T13:00:00Z"),
+          ],
+        }),
+    });
+    renderDashboard("FINANCE");
+
+    const window = await openAgenda();
+    const items = within(
+      window.getByRole("list", { name: "Pautas da semana" }),
+    ).getAllByRole("listitem");
+    expect(plainText(items[0].textContent)).toMatch(
+      /^Em atrasoNa fila do financeiro2 sinais ligadosBeta Works Ltd · Seller B.*2 pedidos esperam a decisão do financeiro; o mais antigo desde 02\/12\./,
+    );
+    expect(received.some(({ url }) => url.startsWith(contractsUrl))).toBe(
+      false,
+    );
+  });
+
+  it("links no record when the customer search reads the other kind of data", async () => {
+    mode.lookup = "example";
+    try {
+      serveDashboard();
+      renderDashboard("MANAGER");
+      const window = await openAgenda();
+      expect(
+        window.getAllByRole("button", { name: /^Já tratei:/ }),
+      ).toHaveLength(3);
+      expect(window.queryByRole("link", { name: /^Ver ficha/ })).toBeNull();
+    } finally {
+      mode.lookup = undefined;
+    }
+  });
+
+  it("stops at five matters", async () => {
+    serveDashboard({
+      overdueBody: {
+        asOf: "2026-12-07",
+        customers: Array.from({ length: 8 }, (_, index) =>
+          customer(`C-${index}`, `Company ${index}`, "Seller A", [
+            { number: index, amountCents: 10_000, daysOverdue: 10 + index },
+          ]),
+        ),
+      },
+    });
+    renderDashboard("MANAGER");
+
+    const window = await openAgenda();
+    const items = within(
+      window.getByRole("list", { name: "Pautas da semana" }),
+    ).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(
+      [7, 6, 5, 4, 3].map((index) =>
+        expect.stringContaining(`Company ${index}`),
+      ),
+    );
+    expect(window.getByText("0 de 5 tratados")).toBeVisible();
+  });
+
+  it("counts every matter, not only the five shown", async () => {
+    const copied: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          copied.push(text);
+        },
+      },
+    });
+    try {
+      serveDashboard({
+        overdueBody: {
+          asOf: "2026-12-07",
+          customers: Array.from({ length: 8 }, (_, index) =>
+            customer(`C-${index}`, `Company ${index}`, "Seller A", [
+              { number: index, amountCents: 10_000, daysOverdue: 10 + index },
+            ]),
+          ),
+        },
+      });
+      renderDashboard("MANAGER");
+
+      expect(
+        await screen.findByText("8 assuntos pedem a sua atenção."),
+      ).toBeVisible();
+      expect(
+        within(agendaCard()).getByText("Os 5 mais urgentes de 8 assuntos."),
+      ).toBeVisible();
+
+      const window = await openAgenda();
+      expect(
+        window.getByText("Os 5 mais urgentes de 8 assuntos."),
+      ).toBeVisible();
+      for (const button of window.getAllByRole("button", {
+        name: /^Já tratei:/,
+      }))
+        await userEvent.click(button);
+      expect(window.getByText("5 de 5 tratados")).toBeVisible();
+      // Three matters still wait beyond the list, so the subtitle stays.
+      expect(
+        screen.getByText("3 assuntos pedem a sua atenção."),
+      ).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Resumo da semana" }),
+      );
+      const summary = within(
+        await screen.findByRole("dialog", { name: "Resumo da semana" }),
+      );
+      expect(
+        (
+          summary.getByRole("textbox", {
+            name: "Revise antes de copiar",
+          }) as HTMLTextAreaElement
+        ).value,
+      ).toContain("8 assuntos na pauta desta semana.");
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("keeps an order waiting for finance ahead of many overdue customers", async () => {
+    serveDashboard({
+      overdueBody: {
+        asOf: "2026-12-07",
+        customers: Array.from({ length: 7 }, (_, index) =>
+          customer(`C-${index}`, `Company ${index}`, "Seller A", [
+            { number: index, amountCents: 10_000, daysOverdue: 10 + index },
+          ]),
+        ),
+      },
+      queue: () =>
+        HttpResponse.json({
+          orders: [queueOrder("Q-1", "Queue Only Ltd", "2026-12-04T13:30:00Z")],
+        }),
+    });
+    renderDashboard("FINANCE");
+
+    const window = await openAgenda();
+    const items = within(
+      window.getByRole("list", { name: "Pautas da semana" }),
+    ).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(plainText(items[0].textContent)).toMatch(
+      /^Na fila do financeiroQueue Only Ltd/,
+    );
+    expect(screen.getByText("8 assuntos pedem a sua atenção.")).toBeVisible();
+  });
+
+  it("marks a matter as handled only in the page", async () => {
+    const received = serveDashboard();
+    renderDashboard("MANAGER");
+    expect(
+      await screen.findByText("3 assuntos pedem a sua atenção."),
+    ).toBeVisible();
+    const before = received.length;
+
+    const window = await openAgenda();
+    const handled = window.getByRole("button", {
+      name: "Já tratei: Gamma Supplies Ltd",
+    });
+    expect(handled).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(handled);
+    expect(handled).toHaveAttribute("aria-pressed", "true");
+    expect(window.getByText("1 de 3 tratados")).toBeVisible();
+    expect(window.getAllByText("Tratado")).toHaveLength(1);
+    expect(
+      screen.getByText("2 assuntos pedem a sua atenção."),
+    ).toBeInTheDocument();
+
+    await userEvent.click(handled);
+    expect(handled).toHaveAttribute("aria-pressed", "false");
+    expect(window.getByText("0 de 3 tratados")).toBeVisible();
+    expect(received).toHaveLength(before);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("keeps no mark once the page is opened again", async () => {
+    serveDashboard();
+    const first = renderDashboard("MANAGER");
+    const window = await openAgenda();
+    await userEvent.click(
+      window.getByRole("button", { name: "Já tratei: Gamma Supplies Ltd" }),
+    );
+    expect(window.getByText("1 de 3 tratados")).toBeVisible();
+    first.unmount();
+
+    renderDashboard("MANAGER");
+    expect(
+      await within(agendaCard()).findByText("0 de 3 tratados"),
+    ).toBeVisible();
+  });
+
+  it("shows only an error, without a subtitle, when a source fails, and retries only it", async () => {
+    let contractsFail = true;
+    const received = serveDashboard({
+      contracts: () =>
+        contractsFail
+          ? problem(500)
+          : HttpResponse.json({ asOf: "2026-12-07", contracts: [] }),
+    });
+    renderDashboard("MANAGER");
+
+    const card = within(agendaCard());
+    expect(
+      await card.findByText("Não foi possível montar as pautas."),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/pedem a sua atenção|pede a sua atenção/),
+    ).toBeNull();
+    // The other blocks keep their figures.
+    expect(screen.getByText("R$ 4.700,00 vencidos")).toBeVisible();
+    await chartReady();
+
+    const overdueBefore = received.filter(({ url }) =>
+      url.startsWith(overdueUrl),
+    ).length;
+    contractsFail = false;
+    await userEvent.click(card.getByRole("button", { name: "Tentar de novo" }));
+    expect(await card.findByText("0 de 3 tratados")).toBeVisible();
+    expect(
+      received.filter(({ url }) => url.startsWith(overdueUrl)),
+    ).toHaveLength(overdueBefore);
+    expect(
+      screen.getByText("3 assuntos pedem a sua atenção."),
+    ).toBeInTheDocument();
+  });
+
+  it("says when nothing needs attention, without a subtitle", async () => {
+    serveDashboard({ overdueBody: { asOf: "2026-12-07", customers: [] } });
+    renderDashboard("MANAGER");
+    expect(
+      await within(agendaCard()).findByText(
+        "Nenhum assunto pede a sua atenção agora.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/a sua atenção\.$/)).toBeNull();
+  });
+
+  it("shows loading in the card while a source is pending, without a count", async () => {
+    const held = holdResponse();
+    serveDashboard({
+      contracts: async () => {
+        await held.pending;
+        return HttpResponse.json(noContracts);
+      },
+    });
+    renderDashboard("MANAGER");
+    await screen.findByText("R$ 4.700,00 vencidos");
+    expect(within(agendaCard()).getByRole("status")).toHaveTextContent(
+      "Carregando…",
+    );
+    expect(screen.queryByText(/a sua atenção\.$/)).toBeNull();
+    held.release();
+    expect(
+      await screen.findByText("3 assuntos pedem a sua atenção."),
+    ).toBeVisible();
+  });
+});
+
+describe("DashboardPage Falar com", () => {
+  it("prepares a message without amounts and a WhatsApp link without a number", async () => {
+    const received = serveDashboard();
+    renderDashboard("MANAGER");
+    const window = await openAgenda();
+    const before = received.length;
+
+    await userEvent.click(
+      window.getByRole("button", {
+        name: "Falar com Seller B sobre Gamma Supplies Ltd",
+      }),
+    );
+    const message = within(
+      await screen.findByRole("dialog", { name: "Mensagem para Seller B" }),
+    );
+    const field = message.getByRole("textbox", {
+      name: "Revise o texto antes de enviar",
+    });
+    expect(field).toHaveValue(
+      "Seller B, sobre o cliente Gamma Supplies Ltd: há pagamentos em atraso. Consegue falar com eles esta semana e me contar como foi?",
+    );
+    expect((field as HTMLTextAreaElement).value).not.toMatch(/R\$|\d/);
+    expect(
+      message.getByText(/O portal não envia nada sozinho\./),
+    ).toBeVisible();
+
+    await userEvent.type(field, " Obrigado.");
+    const link = message.getByRole("link", {
+      name: "Abrir no WhatsApp (abre numa nova aba)",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      `https://wa.me/?text=${encodeURIComponent(
+        "Seller B, sobre o cliente Gamma Supplies Ltd: há pagamentos em atraso. Consegue falar com eles esta semana e me contar como foi? Obrigado.",
+      )}`,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(received).toHaveLength(before);
+
+    await userEvent.click(message.getByRole("button", { name: "Cancelar" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Mensagem para Seller B" }),
+    ).toBeNull();
+  });
+});
+
+describe("DashboardPage Resumo da semana", () => {
+  function stubClipboard(writeText: (text: string) => Promise<void>) {
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    return () => {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    };
+  }
+
+  it("builds the text from the figures on screen and copies the edited text", async () => {
+    const copied: string[] = [];
+    const restore = stubClipboard(async (text) => {
+      copied.push(text);
+    });
+    try {
+      serveDashboard();
+      renderDashboard("MANAGER");
+      await screen.findByText("3 assuntos pedem a sua atenção.");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Resumo da semana" }),
+      );
+      const summary = within(
+        await screen.findByRole("dialog", { name: "Resumo da semana" }),
+      );
+      const field = summary.getByRole("textbox", {
+        name: "Revise antes de copiar",
+      });
+      expect(plainText((field as HTMLTextAreaElement).value)).toBe(
+        [
+          "Semana de 30/11 a 06/12: faturamento de R$ 10.000,00 (−16,7% sobre a semana anterior), acima do normal. Seller B liderou com R$ 6.000,00.",
+          "Hoje: 3 clientes com títulos vencidos (R$ 4.700,00).",
+          "3 assuntos na pauta desta semana.",
+        ].join("\n"),
+      );
+
+      await userEvent.type(field, " Fim.");
+      await userEvent.click(
+        summary.getByRole("button", { name: "Copiar resumo" }),
+      );
+      expect(await summary.findByRole("status")).toHaveTextContent(
+        "Resumo copiado.",
+      );
+      expect(copied).toHaveLength(1);
+      expect(copied[0].endsWith("3 assuntos na pauta desta semana. Fim.")).toBe(
+        true,
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it("announces when the browser refuses to copy", async () => {
+    const restore = stubClipboard(() =>
+      Promise.reject(new Error("Not allowed")),
+    );
+    try {
+      serveDashboard();
+      renderDashboard("MANAGER");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Resumo da semana" }),
+      );
+      const summary = within(
+        await screen.findByRole("dialog", { name: "Resumo da semana" }),
+      );
+      await userEvent.click(
+        summary.getByRole("button", { name: "Copiar resumo" }),
+      );
+      expect(await summary.findByRole("alert")).toHaveTextContent(
+        "Não foi possível copiar. Selecione o texto e copie manualmente.",
+      );
+      expect(
+        summary.getByRole("textbox", { name: "Revise antes de copiar" }),
+      ).toBeVisible();
+    } finally {
+      restore();
+    }
+  });
+
+  it("offers no summary before the selected week loads", async () => {
+    const held = holdResponse();
+    serveDashboard({
+      weekly: async (weekStart) => {
+        await held.pending;
+        return HttpResponse.json(weekBody(weekStart ?? LATEST));
+      },
+    });
+    renderDashboard("MANAGER");
+    expect(
+      screen.queryByRole("button", { name: "Resumo da semana" }),
+    ).toBeNull();
+    held.release();
+    expect(
+      await screen.findByRole("button", { name: "Resumo da semana" }),
+    ).toBeVisible();
   });
 });
 
@@ -885,6 +1477,29 @@ describe("DashboardPage sales analysis", () => {
     ]);
   });
 
+  it("fades the sellers in the card when more sellers wait in the window", async () => {
+    serveDashboard({
+      weekly: (weekStart) => {
+        const body = weekBody(weekStart ?? LATEST);
+        return HttpResponse.json({
+          ...body,
+          bySeller: Array.from({ length: 6 }, (_, index) => ({
+            seller: `Seller ${index}`,
+            totalCents: 100_000 - index,
+            previousTotalCents: 100_000,
+          })),
+        });
+      },
+    });
+    renderDashboard();
+
+    const sellers = await within(analysisCard()).findByRole("list", {
+      name: "Por vendedor",
+    });
+    expect(within(sellers).getAllByRole("listitem")).toHaveLength(5);
+    expect(sellers).toHaveClass("ui-fade-cut");
+  });
+
   it("opens the whole analysis in a window and highlights without crossing the cuts", async () => {
     const received = serveDashboard();
     renderDashboard();
@@ -1061,6 +1676,43 @@ describe("DashboardPage overdue details", () => {
         name: "Títulos vencidos de Alpha Electric Ltd",
       }),
     ).toBeNull();
+  });
+
+  it("fades the card's list where it is cut, and only then", async () => {
+    serveDashboard({
+      overdueBody: {
+        asOf: "2026-12-07",
+        customers: Array.from({ length: 6 }, (_, index) =>
+          customer(`C-${index}`, `Company ${index}`, "Seller A", [
+            {
+              number: 100 + index,
+              amountCents: 10_000,
+              daysOverdue: 9 - index,
+            },
+          ]),
+        ),
+      },
+    });
+    renderDashboard();
+    await within(overdueCard()).findByText(/^6 clientes/);
+    const list = within(overdueCard()).getByRole("list", {
+      name: "Clientes em atraso",
+    });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(list).toHaveClass("ui-fade-cut");
+  });
+
+  it("does not fade a card's list that shows every row", async () => {
+    serveDashboard();
+    renderDashboard();
+    const list = await within(overdueCard()).findByRole("list", {
+      name: "Clientes em atraso",
+    });
+    expect(list).not.toHaveClass("ui-fade-cut");
+    const sellers = await within(analysisCard()).findByRole("list", {
+      name: "Por vendedor",
+    });
+    expect(sellers).not.toHaveClass("ui-fade-cut");
   });
 
   it("starts a long list with eight customers", async () => {

@@ -11,9 +11,42 @@ import {
   createApiOrderSource,
   createExampleOrderSource,
 } from "../api/order-source";
-import { orderQueryOptions } from "../queries/order-queries";
+import {
+  importLinesQueryOptions,
+  orderQueryKey,
+  orderQueryOptions,
+} from "../queries/order-queries";
 
 describe("order sources", () => {
+  it("reads a nine-item sample PDF draft and its imported lines without HTTP", async () => {
+    const source = createExampleOrderSource(new QueryClient());
+    const id = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+    expect(source).toHaveProperty("getImportLines");
+    const draft = await source.getOrder(id);
+    const imported = await source.getImportLines(id);
+
+    expect(draft).toMatchObject({
+      status: "DRAFT",
+      totalCents: expect.any(Number),
+    });
+    expect(draft.items).toHaveLength(9);
+    expect(imported.orderId).toBe(id);
+    expect(imported.lines).toHaveLength(10);
+    expect(draft.items[0].unitPriceCents).toBe(4490);
+    expect(imported.lines[0].printedUnitPriceCents).toBe(4100);
+  });
+
+  it.each(["FINANCE", "ADMIN"] as const)(
+    "forbids %s from reading sample import lines with 403",
+    async (role) => {
+      const source = createExampleOrderSource(new QueryClient(), role);
+      const id = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+
+      await expect(source.getImportLines(id)).rejects.toMatchObject({
+        status: 403,
+      });
+    },
+  );
   it("uses the protected API without falling back to a sample on failure", async () => {
     const requests: string[] = [];
     server.use(
@@ -509,5 +542,31 @@ describe("sending through the order sources", () => {
       erpOrderNumber: 70001,
     });
     expect(requests).toEqual([]);
+  });
+
+  it("keeps import-lines query key isolated from orderQueryKey invalidation", async () => {
+    const id = "0f104afd-213b-4d73-a857-d24f8c047f7a";
+    let importReads = 0;
+    server.use(
+      http.get(`http://localhost:3001/api/v1/orders/${id}/import-lines`, () => {
+        importReads += 1;
+        return HttpResponse.json({ orderId: id, lines: [] });
+      }),
+    );
+    const cache = new QueryClient();
+    const source = createApiOrderSource(
+      createApiClient({ baseUrl: "http://localhost:3001" }),
+    );
+    const options = importLinesQueryOptions(source, id, true);
+    await cache.fetchQuery(options);
+    expect(importReads).toBe(1);
+
+    await cache.invalidateQueries({
+      queryKey: orderQueryKey(source, id),
+      refetchType: "all",
+    });
+
+    expect(cache.getQueryState(options.queryKey)?.isInvalidated).toBe(false);
+    expect(importReads).toBe(1);
   });
 });

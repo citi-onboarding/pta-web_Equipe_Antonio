@@ -27,6 +27,7 @@ import {
 } from "@/features/orders/lib/order-problems";
 import {
   orderQueryKey,
+  importLinesQueryOptions,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
 import { useForwardOrder } from "@/features/orders/queries/use-forward-order";
@@ -83,6 +84,7 @@ export function OrderDetailPage({
   const { id = "" } = useParams<{ id: string }>();
   const { state } = useLocation();
   const search: unknown = state?.listSearch;
+  const fileName: unknown = state?.originFileName;
   const validId = orderSchema.shape.id.safeParse(id).success;
 
   return (
@@ -97,7 +99,13 @@ export function OrderDetailPage({
         {navigationLabel(navigation.orders, role)}
       </BackLink>
       {validId ? (
-        <OrderDraft key={id} id={id} role={role} userId={userId} />
+        <OrderDraft
+          key={id}
+          id={id}
+          role={role}
+          userId={userId}
+          originFileName={typeof fileName === "string" ? fileName : undefined}
+        />
       ) : (
         <div className="grid gap-4">
           <PageHeading title="Pedido" />
@@ -112,10 +120,12 @@ function OrderDraft({
   id,
   role,
   userId,
+  originFileName,
 }: {
   id: string;
   role: PortalRole;
   userId: string;
+  originFileName?: string;
 }) {
   const source = useOrdersSource(role);
   const cache = useQueryClient();
@@ -249,6 +259,13 @@ function OrderDraft({
     order.isOwner !== false &&
     (isDraft || openedEditor);
   if (canEdit && !openedEditor) setOpenedEditor(true);
+  // Once a send from this page takes the order out of draft, the editor gives
+  // way to the detail; a refusal brings the order, and the editor, back.
+  const leftBySending =
+    submission.startedHere && order !== undefined && order.status !== "DRAFT";
+  const imported = useQuery(
+    importLinesQueryOptions(source, id, canEdit && !leftBySending),
+  );
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
@@ -418,9 +435,6 @@ function OrderDraft({
   const returnFailure = returning.message ? (
     <OrderAlert>{returning.message}</OrderAlert>
   ) : null;
-  // Once a send from this page takes the order out of draft, the editor gives
-  // way to the detail; a refusal brings the order, and the editor, back.
-  const leftBySending = submission.startedHere && order.status !== "DRAFT";
   const refusal =
     submission.outcome?.kind === "failed" &&
     submission.outcome.problem.kind === "erp-refused"
@@ -487,6 +501,14 @@ function OrderDraft({
         refusedCodes={refusal?.productCodes}
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
+        originFileName={originFileName}
+        importLines={imported.data?.orderId === id ? imported.data.lines : []}
+        importLoading={imported.isLoading}
+        importError={
+          imported.isError ||
+          (imported.data !== undefined && imported.data.orderId !== id)
+        }
+        onRetryImport={() => void imported.refetch()}
         error={
           inputError ??
           (mutation.error ? saveErrorMessage(mutation.error) : null)

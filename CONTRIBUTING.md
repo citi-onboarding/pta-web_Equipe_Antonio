@@ -4,7 +4,7 @@ Thank you for improving the Vite boilerplate. Keep changes reusable, focused, an
 
 ## Requirements
 
-- Node.js 22.12 or later
+- Node.js 22 (22.12 or a later 22.x; `.nvmrc` holds the line)
 - pnpm 12 or later (enable it with `corepack enable`)
 - Git
 - Chromium installed through Playwright for end-to-end tests
@@ -103,7 +103,7 @@ pnpm test:coverage
 pnpm build
 ```
 
-Run `pnpm test:e2e` for UI, routing, accessibility, or static-delivery changes. Build and start the Docker image when changing `Dockerfile`, `nginx.conf`, or the health file.
+Run `pnpm test:e2e` for UI, routing, accessibility, or static-delivery changes. Build and start the Docker image when changing `Dockerfile`, `nginx.conf`, or the health file. CI runs the same browser tests on every pull request and keeps the report only when they fail.
 
 ## Documentation and environment changes
 

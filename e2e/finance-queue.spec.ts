@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
+import { tabTo } from "./keyboard";
 
 const customer = "Elétrica Zimbro Ltda";
 
@@ -50,7 +51,7 @@ async function blockedDraft(page: Page) {
   await page.goto("/clientes/EX-C-9005");
   const create = page.getByRole("button", { name: "+ Novo pedido" });
   await expect(create).toBeEnabled();
-  await create.focus();
+  await tabTo(page, create);
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Pedido em montagem" }),
