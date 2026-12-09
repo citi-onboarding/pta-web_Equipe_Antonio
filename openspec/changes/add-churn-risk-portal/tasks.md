@@ -1,27 +1,21 @@
 ## 1. SDD
 
-- [x] 1.1 Confirm the S3-01 contract, repository conventions, and one-to-one mapping from each churn-risk scenario to a planned automated test.
-- [x] 1.2 Obtain an independent Portão 1 review of the task prompt and OpenSpec artifacts.
+- [x] 1.1 Confirm the S3-01 contract (Back #52), Plan B2 prototype plates (24–26, 50), and repository conventions.
+- [x] 1.2 Update `add-churn-risk-portal` OpenSpec artifacts and add the `portal-navigation` `MODIFIED` delta; validate strictly.
 
 ## 2. Red
 
-- [x] 2.1 Write failing tests for the environment switch and contract-sensitive page behavior; extend them to cover API list and contact schemas, paths and protected requests.
-- [x] 2.2 Write failing tests for manager and seller route behavior; extend them to cover filters, counts, provenance, empty/error/retry states and contact success/failure.
-- [x] 2.3 Write Playwright and axe coverage for keyboard access, role visibility, and narrow and wide layouts.
+- [x] 2.1 Write failing unit tests for `Toast`, signed cents / empty seller schema handling (47.2), relative example dates across distant days (47.6), and example cache persistence across remounts (47.7).
+- [x] 2.2 Write failing route tests for Plan B2 layout (`PageHeading` eyebrow/subtitle, `Faturamento em jogo` card, `FilterPanel`, `DataTable`, `Ver ficha` links, manager + seller contact with `Toast`), `markContact` race protection (`cancelQueries`, synchronous lock, disabling sibling buttons) (47.3, 47.7), and `router.test.tsx` API guard for `FINANCE`/`ADMIN` and cache clear on sign-out (47.4).
+- [x] 2.3 Update Playwright + axe coverage (`./axe`, keyboard Tab, manager + seller flows, WCAG 2.1 AA at 390/1280 px in light/dark) (47.5).
 
 ## 3. Green
 
-- [x] 3.1 Implement `churn-risk` types, API adapters, example source, query options, and app source selection until the boundary tests pass.
-- [x] 3.2 Implement the page and components until role, filter, provenance, contact, and state tests pass.
-- [x] 3.3 Implement the user-visible E2E scenarios and confirm they pass.
+- [x] 3.1 Add `src/shared/ui/toast.tsx`, CSS classes in `src/shared/styles/globals.css`, and register churn-risk targets in `tests/architecture/literal-colors.test.ts` (47.1).
+- [x] 3.2 Update `churn-risk` schema, relative example source with `QueryClient`-backed marks, and B2 components (`RevenueAtStakeCard`, `ChurnRiskFilters`, `ChurnRiskTable`, `ContactButton`).
+- [x] 3.3 Update `at-risk-customers-page.tsx`, `churn-risk-source.ts`, and `router.tsx` (removing `as` cast).
 
-## 4. Refactor
+## 4. Refactor & Verification
 
-- [x] 4.1 Simplify the feature without changing behavior; rerun the focused tests.
-- [x] 4.2 Review the interface with `citi-distrilux-design` in light and dark themes at 390 px and 1280 px, including keyboard and screen-reader semantics.
-
-## 5. Consolidation
-
-- [x] 5.1 Run installation, formatting, lint, typecheck, unit tests, coverage, strict OpenSpec validation, E2E, and build; record exact outputs.
-- [x] 5.2 Write the change summary, evaluate ADR need, and obtain an independent Portão 2 review of the diff and evidence.
-- [x] 5.3 Prepare the PR body with the plan and evidence; do not publish it without the task owner's request.
+- [x] 4.1 Run focused Vitest suites, `format:check`, `verify`, `test:coverage`, `build`, and Playwright E2E (`churn-risk.spec.ts` and `distrilux-identity.spec.ts`) strictly in series.
+- [x] 4.2 Update `docs/changes/add-churn-risk-portal.md` with Plan B2 details, design trade-offs, and exact verification outputs.

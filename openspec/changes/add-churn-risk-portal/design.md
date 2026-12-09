@@ -1,28 +1,28 @@
 ## Context
 
-See `proposal.md` and `specs/churn-risk/spec.md`. The S3-01 back branch at `be52d65` publishes the list and contact contracts, but the back `develop` has not yet merged them. The web already has a protected API client, a source switch pattern in `sales-dashboard`, query states, and a role guard on `/clientes-em-risco`.
+See `proposal.md`, `specs/churn-risk/spec.md`, and `specs/portal-navigation/spec.md`. The S3-01 back PR (#52) is merged on the back `develop` and authorizes both `SELLER` and `MANAGER` on `GET /api/v1/churn-risk` and `POST /api/v1/churn-risk/:customerCode/contact`. On the web `develop`, the visual refinement (#45) and Plan B1 (#53) introduced `PageHeading` eyebrows/subtitles, `FilterPanel`, `DataTable`, `SampleNotice`, `./axe`, and shared bar tokens.
 
 ## Goals / Non-Goals
 
-**Goals:** Keep the web's interpretation of the S3-01 payload narrow, preserve server ownership of portfolio authorization, and make sample and provisional figures unambiguous.
+**Goals:** Deliver the complete Plan B2 at-risk customers screen aligned with the approved prototype plates (24–26 and 50), preserve server ownership of portfolio authorization, match the exact S3-01 backend schema (signed integer cents and empty seller strings), prevent contact mutation races, and keep sample and provisional figures unambiguous.
 
-**Non-Goals:** Scoring, importing, persistence of example contacts, a risk badge on customer detail, mobile, or a new shared visual system.
+**Non-Goals:** Risk scoring or CSV import, purchase-rhythm dot strips (no backend data), invented contact authorship ("Por Fernanda"), a risk indicator on `dashboard-page.tsx` (deferred to Plan B3), or mobile changes.
 
 ## Decisions
 
-1. The `churn-risk` feature owns Zod schemas matching the S3-01 list and contact response and accepts an injected `ApiClient`. The app layer selects `example` or `api` through `VITE_CHURN_RISK_SOURCE` and the protected session client. A failed real request never falls back to examples. This follows `sales-dashboard-source.ts`; a direct component fetch would bypass the feature boundary.
-2. The API list request has no seller filter. The server returns the authorized portfolio under RN-08. Manager display filters operate on returned seller names and bands only; this avoids treating a web filter as authorization. The query key includes source, role and user ID so cached seller data cannot cross sessions. Source ordering is preserved.
-3. The example source supplies role-specific fictional lists. The seller example does not filter a real API list by identity. It records contact only in memory and returns a synthetic contact date; the sample notice remains visible throughout. This permits a demonstrable workflow before the back route merges without implying persistence.
-4. The list query remains the server-state authority. A successful contact updates the cached row from the validated response; the next ordinary refetch reconciles it with the server list. An immediate refetch could replace the confirmed mark with an older list snapshot. Failed or malformed contact responses do not create a success state. The button is busy during the request to prevent overlapping submissions.
-5. Use `PageHeading`, `Card`, `StatusChip`, `Button`, `QueryResult`, `formatCents` and `formatCivilDate`. The screen uses existing semantic tokens (`ink`, `ink-muted`, `surface`, `surface-raised`, `line`, `line-forte`, `warn`, `warn-bg`, `bad`, `bad-bg`) and Saira/Barlow typography from the shared UI. High and medium have glyph and text as well as color. On narrow screens, each customer's fields remain labelled in a stacked layout without horizontal page scrolling; desktop uses a semantic table with column headers.
-6. The new public build setting must pass through the existing Dockerfile `ARG` and `ENV` declarations, since Vite embeds it at build time. The router's placeholder assertion must recognize this page as content-bearing.
+1. The `churn-risk` feature owns Zod schemas matching `pta-back/src/modules/churn-risk/churn-risk.schemas.ts`: `revenue12mCents` accepts signed safe integers (to handle returns/credit notes without breaking the list) and `seller` accepts empty strings (`z.string()`), rendering `Sem vendedor` in the table and excluding empty names from the seller `<select>`.
+2. The API list request sends no `seller` query parameter. The server returns the authorized portfolio under RN-08. Manager display filters operate on returned seller names and bands only; seller users can filter by band without seeing the seller column or seller filter. The query key includes source kind, role and user ID so cached data cannot cross sessions, and sign-out clears the cache.
+3. The example source derives every `lastPurchaseOn` from `todayInRecife(now())` via `addDays` so dates stay aligned with `mainReason` inside the days-rule windows (60–89 days for high, 30–59 for medium). Example codes match `example-customers.ts` synthetic codes (`EX-C-...`) so `Ver ficha` opens a valid synthetic record without exposing real data. Example contact marks are stored in the `QueryClient` cache (following `example-store.ts`) so marks survive in-tab navigation and clear automatically on sign-out.
+4. Contact mutations (`markContact`) use a synchronous `useRef` lock released in `onSettled`, cancel in-flight list queries (`await queryClient.cancelQueries({ queryKey })`) before applying the validated server reply, and pass `{ code, queryKey }` in mutation variables so a session switch cannot write into the wrong cache entry. While pending, other row contact buttons are disabled. Success triggers the shared `Toast` (`role="status"`).
+5. The screen uses `PageHeading`, `Card`, `FilterPanel`, `FilterField`, `DataTable` (with `needsAttention` for high risk), `StatusChip`, `Button`, `SampleNotice`, `Toast`, `QueryResult`, `formatCents`, `formatCivilDate`, and `formatCivilDayMonth`. The `Faturamento em jogo` bar sizes each positive-revenue customer block with `style={{ flexGrow }}` inside `@layer components` CSS classes in `globals.css` using existing DistriLux tokens (`--energia`, `--barra-abaixo`, `--barra-escolhida`, `--barra-raio`), zero literal colors, and zero Tailwind arbitrary values `-[...]`.
+6. Known prototype-vs-design-skill trade-offs (documented per `plano-portal-igual-prototipo.md`): active band pill glow and bar glow outside the brand logo, and subtle card shadow in light mode; contrast AA (axe), visible focus, and `prefers-reduced-motion` are strictly preserved.
 
 ## Risks / Trade-offs
 
-- S3-01 is not yet in the back `develop` → default to labelled examples; the `api` setting requires the S3-01 back deployment and is tested against its published OpenAPI.
-- The PRD and prototype mention a segment filter and manager contact, whereas this task requests a band filter and seller action → follow the explicit S3-05 scope; record the difference in the PR for product review.
-- A list refresh can supersede a contact response → display the returned contact date immediately and then reconcile with the server list.
+- S3-01 is on back `develop` and not yet on back `main` → keep `VITE_CHURN_RISK_SOURCE=example` as default until back deploys to `main`, then switch to `api` and rebuild.
+- Negative `revenue12mCents` cannot take negative flex width → clamp each bar segment weight with `Math.max(0, customer.revenue12mCents)` and omit non-positive blocks from the visual bar while still showing the exact signed amount in the table.
+- Concurrent list refetches during `POST /contact` → cancel queries on mutate/success so an older GET response cannot overwrite a confirmed contact.
 
 ## Migration Plan
 
-Add the public environment setting with default `example`. After the back S3-01 route is deployed, set it to `api` and rebuild the web. Roll back by rebuilding with `example`, which always displays the sample-data notice.
+Keep `VITE_CHURN_RISK_SOURCE=example` until S3-01 ships to production on `pta-back`, then rebuild with `VITE_CHURN_RISK_SOURCE=api`. Roll back by rebuilding with `example`.
