@@ -34,7 +34,8 @@ export function CustomerDataFreshness({
 }: {
   dataAsOf: string | null;
   outcome: RefreshOutcome | undefined;
-  onRefresh: () => void;
+  /** Left out where the API refuses a refresh, as on a former seller's record. */
+  onRefresh?: () => void;
 }) {
   const dataTime = dataAsOf
     ? formatRecifeDateTime(parseAbsolute(dataAsOf))
@@ -42,14 +43,16 @@ export function CustomerDataFreshness({
   return (
     <div className="grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="secondary"
-          size="sm"
-          busy={outcome?.kind === "pending"}
-          onClick={onRefresh}
-        >
-          Atualizar
-        </Button>
+        {onRefresh ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            busy={outcome?.kind === "pending"}
+            onClick={onRefresh}
+          >
+            Atualizar
+          </Button>
+        ) : null}
         {dataTime ? (
           <p className="text-ink-muted text-sm tabular-nums">
             Dados de {dataTime}

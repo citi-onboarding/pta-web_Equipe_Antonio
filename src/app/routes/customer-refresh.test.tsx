@@ -88,7 +88,10 @@ function hold() {
 }
 
 /** Serves the record reads; `answers` replaces them from the second on. */
-function serveReads(answers: (() => Response)[] = [], first = record()) {
+function serveReads(
+  answers: (() => Response)[] = [],
+  first: object = record(),
+) {
   const reads: string[] = [];
   server.use(
     http.get(recordUrl, ({ params }) => {

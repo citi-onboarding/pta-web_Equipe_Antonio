@@ -118,7 +118,9 @@ export function CustomerDetailPage({
                 <CustomerDataFreshness
                   dataAsOf={record.dataAsOf}
                   outcome={refreshing.outcome}
-                  onRefresh={refreshing.refresh}
+                  onRefresh={
+                    record.access === "FULL" ? refreshing.refresh : undefined
+                  }
                 />
               }
             />
