@@ -8,9 +8,19 @@ export const exampleSeller = "Marina Teixeira";
 
 // The available credit of the sample customers (EX-C-9005, EX-C-9007 and
 // EX-C-9999 in the sample customer records).
-const availableCents = 3_200_000;
+export const exampleDefaultCreditLimitCents = 6_000_000;
+export const exampleCreditLimits: Record<string, number> = {
+  "EX-C-9005": exampleDefaultCreditLimitCents,
+  "EX-C-9007": 6_000_000,
+  "EX-C-9999": 3_200_000,
+  "EX-C-9012": 10_000_000,
+};
 
-function seed(summary: OrderSummary, history: OrderStatusChange[]) {
+function seed(
+  summary: OrderSummary,
+  history: OrderStatusChange[],
+  availableCents = 3_200_000,
+) {
   const { id, customer, status, totalCents, erpOrderNumber } = summary;
   const detail: OrderDetail = {
     id,
@@ -37,6 +47,7 @@ function seed(summary: OrderSummary, history: OrderStatusChange[]) {
     history,
     // Sample orders always demonstrate sending; nothing reaches the ERP.
     submissionEnabled: true,
+    canReturnToDraft: false,
   };
   return { summary, detail };
 }
@@ -109,5 +120,33 @@ export const exampleOrders = [
         note: null,
       },
     ],
+  ),
+  seed(
+    {
+      id: "1a3ae241-de8f-4973-8f2d-20e6ecebe004",
+      customer: { code: "EX-C-9012", companyName: "Materiais Ipê Ltda" },
+      seller: exampleSeller,
+      status: "AWAITING_FINANCE",
+      createdAt: "2026-12-01T18:00:00.000Z",
+      totalCents: 6_000_000,
+      erpOrderNumber: null,
+    },
+    [
+      {
+        fromStatus: "DRAFT",
+        toStatus: "CREDIT_BLOCKED",
+        changedBy: { name: exampleSeller, role: "SELLER" },
+        changedAt: "2026-12-01T18:05:00.000Z",
+        note: null,
+      },
+      {
+        fromStatus: "CREDIT_BLOCKED",
+        toStatus: "AWAITING_FINANCE",
+        changedBy: { name: exampleSeller, role: "SELLER" },
+        changedAt: "2026-12-01T18:10:00.000Z",
+        note: "Solicitação de revisão do limite.",
+      },
+    ],
+    2_800_000,
   ),
 ];

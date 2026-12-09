@@ -8,6 +8,8 @@ import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
 import { LeaveWhileSavingNotice } from "@/features/orders/components/leave-while-saving-notice";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
+import { OrderAlert } from "@/features/orders/components/order-notice";
+import { ReturnToDraftPanel } from "@/features/orders/components/return-to-draft-panel";
 import { OrderView } from "@/features/orders/components/order-view";
 import { SubmitPanel } from "@/features/orders/components/submit-panel";
 import {
@@ -30,6 +32,7 @@ import {
 import { useForwardOrder } from "@/features/orders/queries/use-forward-order";
 import { useFollowedOrder } from "@/features/orders/queries/use-followed-order";
 import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
+import { useReturnToDraft } from "@/features/orders/queries/use-return-to-draft";
 import { useUnsavedQuantities } from "@/features/orders/queries/use-unsaved-quantities";
 import {
   orderSchema,
@@ -120,6 +123,7 @@ function OrderDraft({
   const submission = useOrderSubmission(source, id, userId);
   // A forward ends the blocked-send alert of this page: the order moved on.
   const forwarding = useForwardOrder(source, id, submission.clear);
+  const returning = useReturnToDraft(source, id, submission.clear);
   const followUp = useFollowedOrder(source, id, submission);
   const { query } = followUp;
   const quantities = useUnsavedQuantities();
@@ -180,6 +184,7 @@ function OrderDraft({
       // The replacement answers neither the history nor the sending flag.
       cache.setQueryData<OrderDetail>(orderKey, (previous) => ({
         ...confirmed,
+        canReturnToDraft: false,
         history: previous?.history ?? [],
         submissionEnabled: previous?.submissionEnabled ?? false,
       }));
@@ -367,7 +372,7 @@ function OrderDraft({
         <PageHeading title="Pedido" />
         {readFailure ? (
           <div role="alert" className="grid justify-items-start gap-3">
-            <p>{readError(readFailure)}</p>
+            <p>{returning.message ?? readError(readFailure)}</p>
             {!isOrderAccessError(readFailure) &&
             !isInvalidOrderId(readFailure) ? (
               <Button variant="secondary" onClick={() => void query.refetch()}>
@@ -410,6 +415,9 @@ function OrderDraft({
   const financeArea = (
     <FinanceArea order={order} role={role} forwarding={forwarding} />
   );
+  const returnFailure = returning.message ? (
+    <OrderAlert>{returning.message}</OrderAlert>
+  ) : null;
   // Once a send from this page takes the order out of draft, the editor gives
   // way to the detail; a refusal brings the order, and the editor, back.
   const leftBySending = submission.startedHere && order.status !== "DRAFT";
@@ -428,6 +436,15 @@ function OrderDraft({
           <>
             {sendArea}
             {financeArea}
+            {order.canReturnToDraft ? (
+              <ReturnToDraftPanel
+                pending={returning.pending}
+                onReturn={() =>
+                  returning.returnToDraft(order.isOwner !== false)
+                }
+              />
+            ) : null}
+            {returnFailure}
           </>
         }
       />
@@ -445,6 +462,7 @@ function OrderDraft({
       ) : null}
       <OrderEditor
         order={{ ...order, credit: order.credit }}
+        creditSource={order.credit.source}
         sample={source.kind === "example"}
         search={search}
         onSearch={setSearch}
@@ -477,6 +495,7 @@ function OrderDraft({
       />
       {sendArea}
       {financeArea}
+      {returnFailure}
       <OrderHistory history={order.history} />
     </>
   );

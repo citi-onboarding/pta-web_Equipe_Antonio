@@ -6,13 +6,14 @@ import { formatCents } from "@/shared/lib/currency";
 import { formatRecifeDateTime, parseAbsolute } from "@/shared/lib/datetime";
 import { StatusChip } from "@/shared/ui/status-chip";
 
+import { formatExceededPercent } from "../lib/approval-ceiling";
 import { waitingLabel } from "../lib/waiting-time";
 import type { FinanceQueueOrder } from "../types/finance";
 
 // The link of the orders list, so the approver reads the items before deciding.
 const linkClass =
   "text-azul text-caption w-fit font-semibold underline underline-offset-4";
-// One column on a phone, three side by side once the card has room.
+// Stack the figures on phones and let wider cards share the row.
 const figureClass =
   "flex min-w-0 items-baseline justify-between gap-4 @lg:grid @lg:justify-center @lg:justify-items-center @lg:gap-1";
 const figureValueClass =
@@ -52,6 +53,11 @@ function QueueCard({
 }) {
   const nameId = useId();
   const customer = order.customer.companyName;
+  const excessShare =
+    order.exceedsBasisPoints === null
+      ? "sem limite"
+      : `${formatExceededPercent(order.exceedsBasisPoints)} do limite`;
+  const excess = formatCents(order.exceedsCents);
   return (
     <article
       aria-labelledby={nameId}
@@ -90,7 +96,13 @@ function QueueCard({
           </p>
         </div>
       </div>
-      <dl className="grid gap-2 @lg:grid-cols-3 @lg:gap-4">
+      <dl className="grid gap-2 @lg:grid-cols-2 @lg:gap-4 @2xl:grid-cols-4">
+        <div className={figureClass}>
+          <dt className="text-ink-muted text-sm">Limite</dt>
+          <dd className={`${figureValueClass} text-ink`}>
+            {formatCents(order.creditLimitCents)}
+          </dd>
+        </div>
         <div className={figureClass}>
           <dt className="text-ink-muted text-sm">Total</dt>
           <dd className={`${figureValueClass} text-ink`}>
@@ -108,7 +120,7 @@ function QueueCard({
           <dd
             className={`${figureValueClass} ${order.exceedsCents > 0 ? "text-bad" : "text-ink"}`}
           >
-            {formatCents(order.exceedsCents)}
+            {order.exceedsCents > 0 ? `${excess} · ${excessShare}` : excess}
           </dd>
         </div>
       </dl>
