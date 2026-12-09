@@ -186,6 +186,20 @@ describe("summary of an other document", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
+  it("shows at most three lines of a longer summary", () => {
+    show({
+      ...otherResult,
+      forwarding: {
+        summary: "Linha 1\nLinha 2\nLinha 3\nLinha 4\nLinha 5",
+        suggestedDestination: null,
+      },
+    });
+
+    const summary = region("Resumo");
+    expect(summary).toHaveTextContent("Linha 3");
+    expect(summary).not.toHaveTextContent("Linha 4");
+  });
+
   it("names the suggestion Gerente too", () => {
     show({
       ...otherResult,

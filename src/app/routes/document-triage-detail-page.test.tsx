@@ -1330,6 +1330,31 @@ describe("forwarding an other document", () => {
       ),
     ).toHaveAttribute("role", "status");
     expect(reads).toBe(2);
+    // The failed attempt is not silent: the panel says why it changed.
+    expect(
+      main().getByText("Este documento já tinha sido encaminhado antes."),
+    ).toBeVisible();
+  });
+
+  it("says why Encaminhar is disabled when no destination is chosen", async () => {
+    answerOther({
+      forwarding: { summary: "Aviso.", suggestedDestination: null },
+    });
+    answerState(open);
+    renderPortal("SELLER", otherPath);
+
+    const button = await main().findByRole("button", { name: "Encaminhar" });
+
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(
+      main().getByText("Escolha um destino para encaminhar."),
+    ).toBeVisible();
+    await userEvent
+      .setup()
+      .click(main().getByRole("radio", { name: "Gerente" }));
+    expect(
+      main().queryByText("Escolha um destino para encaminhar."),
+    ).not.toBeInTheDocument();
   });
 
   it("forwards the sample document in the example source", async () => {

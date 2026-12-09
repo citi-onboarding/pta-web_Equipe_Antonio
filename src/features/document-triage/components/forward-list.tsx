@@ -8,6 +8,7 @@ import { StatusChip } from "@/shared/ui/status-chip";
 
 import type { DocumentTriageSource } from "../api/document-triage-source";
 import { forwardDownloadMessage } from "../lib/forward-problems";
+import { summaryLines } from "../lib/summary-lines";
 import { useDownloadForwarded } from "../queries/use-download-forwarded";
 import { useForwardList } from "../queries/use-forward-list";
 import {
@@ -92,7 +93,9 @@ function forwardColumns(
       cell: (forward) => (
         // Text only, line breaks kept: the summary comes from the PDF.
         <span className="font-sans whitespace-pre-line">
-          {forward.summary ?? "Resumo indisponível."}
+          {forward.summary
+            ? summaryLines(forward.summary)
+            : "Resumo indisponível."}
         </span>
       ),
     },

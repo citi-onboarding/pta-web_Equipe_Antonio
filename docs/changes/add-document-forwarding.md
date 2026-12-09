@@ -24,6 +24,7 @@ A seller or manager who triages a document that is neither an order nor a contra
 
 ## Resulting behavior
 
+- The summary shows at most three lines; a second forward attempt (409) says the document had already been forwarded; Encaminhar explains why it is disabled when no destination is chosen.
 - Seller and manager forward an "other" document once; the panel then shows `Encaminhado para X em <data>`.
 - Finance sees only received forwards; a seller only sent ones; a manager both.
 - An expired PDF shows `PDF indisponível: apagado depois de 90 dias.` with no download; the summary is rendered as literal text.
@@ -37,8 +38,8 @@ Depends on the back-end change S3-18 (back PR #61, not merged when this was writ
 ## Validations executed
 
 - `pnpm format:check`: passed.
-- `pnpm verify`: 145 files, 2,282 tests passed.
-- `pnpm test:coverage`: 2,282 tests passed; all files 97.67% statements, 98.61% functions.
+- `pnpm verify`: 145 files, 2,285 tests passed.
+- `pnpm test:coverage`: 2,285 tests passed; all files 97.67% statements, 98.61% functions.
 - `pnpm build`: built.
 - `openspec validate add-document-forwarding --strict`: valid.
 - `pnpm test:e2e`: 321 passed (first run had 4 failures in menu lists of `access-denied.spec.ts` and `application.spec.ts`, fixed and rerun).

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { formatCnpj } from "@/shared/lib/format-cnpj";
 
+import { summaryLines } from "../lib/summary-lines";
 import { triageHeading } from "../lib/triage-labels";
 import { forwardDestinationLabels } from "../types/document-forward";
 import type { DocumentTriageResult } from "../types/document-triage";
@@ -45,7 +46,9 @@ export function TriageResult({
           <ResultSection title="Resumo">
             {/* Text only, line breaks kept: the summary comes from the PDF. */}
             <p className="whitespace-pre-line">
-              {result.forwarding?.summary ?? "Resumo indisponível."}
+              {result.forwarding?.summary
+                ? summaryLines(result.forwarding.summary)
+                : "Resumo indisponível."}
             </p>
             {suggestion ? (
               <p className="text-ink-muted mt-3 text-sm">

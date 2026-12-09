@@ -17,7 +17,12 @@ export function useDownloadForwarded({
   fileName: string;
 }) {
   const queryClient = useQueryClient();
-  const mutationKey = ["document-triage", "download-forwarded", id];
+  const mutationKey = [
+    "document-triage",
+    source.kind,
+    "download-forwarded",
+    id,
+  ];
   const mutation = useMutation({
     mutationKey,
     mutationFn: async () => {

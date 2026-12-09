@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { formatRecifeFullDateTime } from "@/shared/lib/datetime";
 import { Button } from "@/shared/ui/button";
 
-import { forwardMessage } from "../lib/forward-problems";
+import { forwardMessage, isAlreadyForwarded } from "../lib/forward-problems";
 import { forwardDestinationLabels } from "../types/document-forward";
 import type {
   ForwardDestination,
@@ -35,10 +35,17 @@ export function ForwardPanel({
 
   if (state.forward) {
     return (
-      <p role="status" className="text-ink text-sm font-semibold">
-        Encaminhado para {forwardDestinationLabels[state.forward.destination]}{" "}
-        em {formatRecifeFullDateTime(state.forward.forwardedAt)}
-      </p>
+      <div className="grid gap-1">
+        <p role="status" className="text-ink text-sm font-semibold">
+          Encaminhado para {forwardDestinationLabels[state.forward.destination]}{" "}
+          em {formatRecifeFullDateTime(state.forward.forwardedAt)}
+        </p>
+        {error && isAlreadyForwarded(error) ? (
+          <p className="text-ink-muted text-sm">
+            Este documento já tinha sido encaminhado antes.
+          </p>
+        ) : null}
+      </div>
     );
   }
   if (!state.canForward) return null;
@@ -75,6 +82,11 @@ export function ForwardPanel({
       >
         {busy ? "Encaminhando…" : "Encaminhar"}
       </Button>
+      {chosen === null ? (
+        <p className="text-ink-muted text-sm">
+          Escolha um destino para encaminhar.
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="text-bad text-sm font-semibold">
           {forwardMessage(error)}

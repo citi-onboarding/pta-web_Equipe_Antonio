@@ -182,6 +182,28 @@ describe("forwarded documents page", () => {
     expect(main().getByText("Enviado por Gerente")).toBeVisible();
   });
 
+  it("shows at most three lines of a summary", async () => {
+    server.use(
+      http.get(forwardsUrl, () =>
+        HttpResponse.json({
+          items: [
+            {
+              ...forwardedListItem,
+              summary: "Linha 1\nLinha 2\nLinha 3\nLinha 4\nLinha 5",
+            },
+          ],
+          page: 1,
+          totalPages: 1,
+        }),
+      ),
+    );
+    renderPortal("FINANCE");
+
+    const row = (await main().findByText(availableName)).closest("tr");
+    expect(row).toHaveTextContent("Linha 3");
+    expect(row).not.toHaveTextContent("Linha 4");
+  });
+
   it("saves the PDF of an available forward", async () => {
     const saving = stubFileSaving();
     server.use(
