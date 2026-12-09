@@ -73,12 +73,17 @@ function signalsOf(draft: Draft): AgendaSignal[] {
   );
 }
 
-/** 0 passed deadline, 1 two signals, 2 near deadline, 3 overdue, 4 queue. */
+/**
+ * 0 passed deadline, 1 two signals, 2 near deadline, 3 waiting orders,
+ * 4 overdue. Only finance has waiting orders, and they come before plain
+ * overdue customers so a long overdue list never hides the queue; finance
+ * has no contracts, so its order is two signals, queue, overdue.
+ */
 function group(draft: Draft): number {
   if (draft.contract?.situation === "notice_overdue") return 0;
   if (signalsOf(draft).length >= 2) return 1;
   if (draft.contract) return 2;
-  if (draft.overdue) return 3;
+  if (draft.queue) return 3;
   return 4;
 }
 
@@ -97,11 +102,12 @@ function compareDrafts(a: Draft, b: Draft): number {
 }
 
 /**
- * The weekly matters: contracts whose notice deadline passed or is near,
+ * Every weekly matter: contracts whose notice deadline passed or is near,
  * overdue customers and waiting orders, one matter per customer code,
- * ordered by urgency and cut at five. Only the lists given take part.
+ * ordered by urgency. Only the lists given take part. The count of matters
+ * is this list's length; the dashboard shows its first five.
  */
-export function buildAgenda(sources: AgendaSources): AgendaMatter[] {
+export function rankAgenda(sources: AgendaSources): AgendaMatter[] {
   const drafts = new Map<string, Draft>();
   const draftOf = (code: string, companyName: string) => {
     let draft = drafts.get(code);
@@ -165,15 +171,17 @@ export function buildAgenda(sources: AgendaSources): AgendaMatter[] {
         };
   }
 
-  return [...drafts.values()]
-    .sort(compareDrafts)
-    .slice(0, AGENDA_LIMIT)
-    .map((draft) => ({
-      customerCode: draft.customerCode,
-      companyName: draft.companyName,
-      ...(draft.seller ? { seller: draft.seller } : {}),
-      signals: signalsOf(draft),
-    }));
+  return [...drafts.values()].sort(compareDrafts).map((draft) => ({
+    customerCode: draft.customerCode,
+    companyName: draft.companyName,
+    ...(draft.seller ? { seller: draft.seller } : {}),
+    signals: signalsOf(draft),
+  }));
+}
+
+/** The five most urgent matters, the ones the dashboard shows. */
+export function buildAgenda(sources: AgendaSources): AgendaMatter[] {
+  return rankAgenda(sources).slice(0, AGENDA_LIMIT);
 }
 
 function days(count: number) {
@@ -262,6 +270,13 @@ export function openMattersSubtitle(open: number): string | undefined {
   return open === 1
     ? "1 assunto pede a sua atenção."
     : `${open} assuntos pedem a sua atenção.`;
+}
+
+/** `Os 5 mais urgentes de 31 assuntos.`; nothing when every one is shown. */
+export function shownOfTotal(shown: number, total: number): string | undefined {
+  return total > shown
+    ? `Os ${shown} mais urgentes de ${total} assuntos.`
+    : undefined;
 }
 
 /** `2 de 5 tratados`. */

@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { StatusChip } from "@/shared/ui/status-chip";
 
-import { handledCount, signalSentence } from "./agenda";
+import { handledCount, shownOfTotal, signalSentence } from "./agenda";
 import type { AgendaMatter, AgendaSignal } from "./agenda";
 import type { DashboardAgenda } from "./use-dashboard-agenda";
 
@@ -79,16 +79,28 @@ function MatterSummary({
   );
 }
 
-function Progress({ handled, total }: { handled: number; total: number }) {
+function Progress({
+  handled,
+  shown,
+  total,
+}: {
+  handled: number;
+  shown: number;
+  total: number;
+}) {
+  const beyond = shownOfTotal(shown, total);
   return (
     <div className="flex flex-col gap-2">
+      {beyond ? (
+        <p className="text-ink-muted text-sm tabular-nums">{beyond}</p>
+      ) : null}
       <p className="text-ink-muted text-sm tabular-nums">
-        {handledCount(handled, total)}
+        {handledCount(handled, shown)}
       </p>
       <div aria-hidden="true" className="bg-line h-1 rounded-full">
         <div
           className="bg-azul h-full rounded-full"
-          style={{ width: `${total === 0 ? 0 : (handled / total) * 100}%` }}
+          style={{ width: `${shown === 0 ? 0 : (handled / shown) * 100}%` }}
         />
       </div>
     </div>
@@ -128,7 +140,11 @@ export function AgendaCardContent({
   const shown = agenda.matters.slice(0, CARD_MATTERS);
   return (
     <div className="flex flex-col gap-4">
-      <Progress handled={countHandled(agenda)} total={agenda.matters.length} />
+      <Progress
+        handled={countHandled(agenda)}
+        shown={agenda.matters.length}
+        total={agenda.total}
+      />
       <ul
         aria-label="Pautas da semana"
         className={`flex flex-col gap-3 ${
@@ -174,7 +190,11 @@ export function AgendaWindowContent({
     return <AgendaState agenda={agenda} />;
   return (
     <div className="flex flex-col gap-4">
-      <Progress handled={countHandled(agenda)} total={agenda.matters.length} />
+      <Progress
+        handled={countHandled(agenda)}
+        shown={agenda.matters.length}
+        total={agenda.total}
+      />
       <ul aria-label="Pautas da semana" className="flex flex-col gap-3">
         {agenda.matters.map((matter) => {
           const handled = agenda.handled.has(matter.customerCode);

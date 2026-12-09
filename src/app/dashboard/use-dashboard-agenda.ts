@@ -10,7 +10,7 @@ import type { OverdueCustomers } from "@/features/sales-dashboard/types/sales-da
 import { useContractsSource } from "../contracts-source";
 import type { PortalRole } from "../navigation";
 import { useOrdersSource } from "../orders-source";
-import { buildAgenda } from "./agenda";
+import { AGENDA_LIMIT, rankAgenda } from "./agenda";
 import type { AgendaMatter } from "./agenda";
 
 export type DashboardAgenda =
@@ -18,7 +18,10 @@ export type DashboardAgenda =
   | { status: "failed"; retry: () => void }
   | {
       status: "ready";
+      /** The most urgent matters, the ones shown. */
       matters: AgendaMatter[];
+      /** Every matter, shown or not. */
+      total: number;
       handled: ReadonlySet<string>;
       toggleHandled: (customerCode: string) => void;
     };
@@ -72,13 +75,15 @@ export function useDashboardAgenda(
     return { status: "loading" };
   }
 
+  const ranked = rankAgenda({
+    overdue: overdue.data.customers,
+    contracts: readsContracts ? contracts.data?.contracts : undefined,
+    queue: readsQueue ? queue.data?.orders : undefined,
+  });
   return {
     status: "ready",
-    matters: buildAgenda({
-      overdue: overdue.data.customers,
-      contracts: readsContracts ? contracts.data?.contracts : undefined,
-      queue: readsQueue ? queue.data?.orders : undefined,
-    }),
+    matters: ranked.slice(0, AGENDA_LIMIT),
+    total: ranked.length,
     handled,
     toggleHandled: (code) =>
       setHandled((current) => {

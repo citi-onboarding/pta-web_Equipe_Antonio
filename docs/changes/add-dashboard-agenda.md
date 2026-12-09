@@ -21,8 +21,10 @@ any route the role may not read.
 
 - `src/app/dashboard/agenda.ts` builds the matters as a pure function:
   contracts (manager only), overdue customers and the finance queue (finance
-  only) are grouped by customer code, ordered (passed notice deadline, two or
-  more signals, near deadline, overdue, waiting orders) and cut at five. The
+  only) are grouped by customer code and ordered (passed notice deadline, two
+  or more signals, near deadline, waiting orders, overdue). `rankAgenda`
+  keeps every matter, so the page counts them all; the dashboard lists the
+  first five (`buildAgenda`). The
   same module writes the sentences, the `Falar com` message and the WhatsApp
   link; `weekly-summary.ts` writes the summary text.
 - `use-dashboard-agenda.ts` reads only the sources of the role and joins a
@@ -50,8 +52,13 @@ semana`. `DashboardPage` takes the role from the router.
 - A manager sees contracts with a passed or near notice deadline and overdue
   customers; finance sees overdue customers and waiting orders and never
   requests contracts. Neither role gets a 403.
-- The heading says `N assuntos pedem a sua atenção.` while matters are open
-  and nothing when there are none, while loading or after a failure.
+- The heading says `N assuntos pedem a sua atenção.`, counting every matter
+  (listed or not) minus the listed ones marked `Já tratei`, and nothing when
+  there are none, while loading or after a failure. With more than five
+  matters, the card and the window add `Os 5 mais urgentes de N assuntos.`,
+  and the summary says the total.
+- For finance, waiting orders come before plain overdue customers, so a long
+  overdue list never hides the queue.
 - `Falar com <seller>` opens an editable text that names only the company and
   the subject, and a link to `https://wa.me/?text=…` with no number, opened in
   a new tab with `noopener noreferrer`. The portal sends nothing.

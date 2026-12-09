@@ -47,14 +47,14 @@ When all twelve weeks before the chart's newest week have a bar, the chart SHALL
 
 ### Requirement: Weekly matters gather what needs the reader this week
 
-`Pautas da semana` SHALL be the first card of `Detalhes da semana`. It SHALL list at most five matters, each about one customer, built only from what the reader's role may read: for a manager, contracts whose situation is `notice_overdue` or `notify_by` and today's overdue customers; for finance, today's overdue customers and the orders waiting in the finance queue. Finance SHALL NOT request contracts. Signals about the same customer code SHALL form one matter: at most one contract signal (a passed notice deadline before a near one, then the earlier deadline), the overdue signal, and one queue signal for all of the customer's waiting orders. A matter with two or more signals SHALL say `<n> sinais ligados`. Matters SHALL be ordered: a passed notice deadline first; then two or more signals; then a near notice deadline; then overdue receivables; then waiting orders. Within a group, the longer delay comes first, then the earlier notice deadline, then the older waiting order, then the company name. Each matter SHALL show its signals as status chips with icon and text (the contract situation label, `Em atraso`, `Na fila do financeiro`), the company name, `· <seller>` when the seller is known, and one sentence per signal from the data:
+`Pautas da semana` SHALL be the first card of `Detalhes da semana`. It SHALL count every matter and list the five most urgent, each about one customer, built only from what the reader's role may read: for a manager, contracts whose situation is `notice_overdue` or `notify_by` and today's overdue customers; for finance, today's overdue customers and the orders waiting in the finance queue. Finance SHALL NOT request contracts. Signals about the same customer code SHALL form one matter: at most one contract signal (a passed notice deadline before a near one, then the earlier deadline), the overdue signal, and one queue signal for all of the customer's waiting orders. A matter with two or more signals SHALL say `<n> sinais ligados`. Matters SHALL be ordered: a passed notice deadline first; then two or more signals; then a near notice deadline; then waiting orders; then overdue receivables. Only finance has waiting orders and only the manager has contracts, so a manager reads passed deadline, two signals, near deadline, overdue, and finance reads two signals, waiting orders, overdue: a long overdue list never hides the queue. Within a group, the longer delay comes first, then the earlier notice deadline, then the older waiting order, then the company name. Each matter SHALL show its signals as status chips with icon and text (the contract situation label, `Em atraso`, `Na fila do financeiro`), the company name, `· <seller>` when the seller is known, and one sentence per signal from the data:
 
 - passed deadline: `O prazo para avisar sobre a renovação venceu em <dd/mm/aaaa>. O contrato <number> termina em <dd/mm/aaaa>.`
 - near deadline: `O prazo para avisar sobre a renovação vence em <dd/mm/aaaa>. O contrato <number> termina em <dd/mm/aaaa>.`
 - overdue: `Tem <total> vencidos; o título mais antigo venceu há <n> dias.` and `<n> títulos vencidos`
 - waiting orders: `Um pedido de <total> espera a decisão do financeiro desde <dd/mm>.` or `<n> pedidos esperam a decisão do financeiro; o mais antigo desde <dd/mm>.`
 
-A contract carries no seller: the seller SHALL be taken from the same customer code in the overdue list or the finance queue, and when none is found the matter SHALL show no seller and no `Falar com`. The card SHALL show `<n> de <N> tratados` with a decorative progress bar, the first two matters without controls, their last one faded when more follow, and `Ver tudo`, which opens the window `Pautas da semana` with every matter and, for each, `Falar com <seller>` (when the seller is known), `Já tratei` and `Ver ficha` (a link to the customer's record). While any of the role's sources loads, the card SHALL say it is loading; when any of them fails, it SHALL show `Não foi possível montar as pautas.` with `Tentar de novo`, which repeats only the failed requests, and no partial list; without matters it SHALL say `Nenhum assunto pede a sua atenção agora.` A failure here SHALL NOT hide the other blocks of the page. Each source SHALL join the matters only when it uses the same kind of data (`example` or `api`) as the dashboard, so sample and real records are never mixed; a source of the other kind is left out.
+A contract carries no seller: the seller SHALL be taken from the same customer code in the overdue list or the finance queue, and when none is found the matter SHALL show no seller and no `Falar com`. The card and the window SHALL show `<n> de <N> tratados` for the matters listed, with a decorative progress bar, and, when more matters exist than are listed, `Os <N> mais urgentes de <total> assuntos.`; the card SHALL show the first two matters without controls, their last one faded when more follow, and `Ver tudo`, which opens the window `Pautas da semana` with every listed matter and, for each, `Falar com <seller>` (when the seller is known), `Já tratei` and `Ver ficha` (a link to the customer's record). While any of the role's sources loads, the card SHALL say it is loading; when any of them fails, it SHALL show `Não foi possível montar as pautas.` with `Tentar de novo`, which repeats only the failed requests, and no partial list; without matters it SHALL say `Nenhum assunto pede a sua atenção agora.` A failure here SHALL NOT hide the other blocks of the page. Each source SHALL join the matters only when it uses the same kind of data (`example` or `api`) as the dashboard, so sample and real records are never mixed; a source of the other kind is left out.
 
 #### Scenario: The manager's matters are grouped and ordered
 
@@ -66,10 +66,15 @@ A contract carries no seller: the seller SHALL be taken from the same customer c
 - **WHEN** a finance user opens the dashboard and the finance queue holds two orders of `C-2`
 - **THEN** no contracts request is sent, `C-2` shows `Em atraso`, `Na fila do financeiro`, `2 sinais ligados` and `2 pedidos esperam a decisão do financeiro; o mais antigo desde <dd/mm>.`
 
-#### Scenario: At most five matters
+#### Scenario: Five matters listed, every matter counted
 
 - **WHEN** eight customers are overdue
-- **THEN** the window lists the five with the longest delays and the card counts `0 de 5 tratados`.
+- **THEN** the window lists the five with the longest delays, the card and the window read `Os 5 mais urgentes de 8 assuntos.` and `0 de 5 tratados`, and the subtitle reads `8 assuntos pedem a sua atenção.`
+
+#### Scenario: The finance queue is not hidden by overdue customers
+
+- **WHEN** a finance user has seven overdue customers and one order of another customer waits in the queue
+- **THEN** the order's customer is the first matter listed, with `Na fila do financeiro`, followed by the four overdue customers with the longest delays, and the subtitle reads `8 assuntos pedem a sua atenção.`
 
 #### Scenario: A source fails
 
@@ -92,12 +97,17 @@ A contract carries no seller: the seller SHALL be taken from the same customer c
 
 ### Requirement: The subtitle counts the open matters
 
-Under the greeting, the dashboard SHALL read `<n> assuntos pedem a sua atenção.` or `1 assunto pede a sua atenção.`, where `<n>` is the number of matters not marked as handled, only after every source of the matters has loaded and while that number is above zero. It SHALL show no count while loading, after a failure, or without matters.
+Under the greeting, the dashboard SHALL read `<n> assuntos pedem a sua atenção.` or `1 assunto pede a sua atenção.`, where `<n>` is the number of every matter, listed or not, minus the listed matters marked as handled, only after every source of the matters has loaded and while that number is above zero. It SHALL show no count while loading, after a failure, or without matters.
 
 #### Scenario: Subtitle with matters
 
 - **WHEN** the manager's sources load with three matters and the user marks one as handled
 - **THEN** the subtitle reads `3 assuntos pedem a sua atenção.` and then `2 assuntos pedem a sua atenção.`
+
+#### Scenario: Matters beyond the list keep the subtitle
+
+- **WHEN** there are eight matters and the user marks the five listed ones as handled
+- **THEN** the window reads `5 de 5 tratados` and the subtitle reads `3 assuntos pedem a sua atenção.`
 
 #### Scenario: No subtitle without a count
 
@@ -124,13 +134,13 @@ Once the selected week has loaded, the dashboard heading SHALL offer `Resumo da 
 
 - `Semana de <dd/mm a dd/mm>: faturamento de <total>` plus ` (<change> sobre a semana anterior)` when the previous total is not zero, plus `, <abaixo do|dentro do|acima do> normal` when the band is shown, then `.`, plus ` <seller> liderou com <total>.` for the seller with the highest total when there is one;
 - `Hoje: <n> clientes com títulos vencidos (<total>).`, `Hoje: 1 cliente com títulos vencidos (<total>).` or `Hoje: nenhum cliente com títulos vencidos.`;
-- `<n> assuntos na pauta desta semana.`, `1 assunto na pauta desta semana.` or `Nenhum assunto na pauta desta semana.`
+- `<n> assuntos na pauta desta semana.`, counting every matter, listed or not,, `1 assunto na pauta desta semana.` or `Nenhum assunto na pauta desta semana.`
 
 `Copiar resumo` SHALL copy the current text and announce `Resumo copiado.` as a status, or, when the browser refuses, announce `Não foi possível copiar. Selecione o texto e copie manualmente.` as an alert. Closing the window SHALL discard edits; opening it again SHALL rebuild the text.
 
 #### Scenario: The summary of the selected week
 
-- **WHEN** the selected week 30/11 to 06/12 totals R$ 10.000,00 against R$ 12.000,00 inside the band, Seller B leads with R$ 6.000,00, three customers owe R$ 4.700,00 and there are three matters
+- **WHEN** the selected week 30/11 to 06/12 totals R$ 10.000,00 against R$ 12.000,00 above the band, Seller B leads with R$ 6.000,00, three customers owe R$ 4.700,00 and there are three matters
 - **THEN** the text is `Semana de 30/11 a 06/12: faturamento de R$ 10.000,00 (−16,7% sobre a semana anterior), acima do normal. Seller B liderou com R$ 6.000,00.`, `Hoje: 3 clientes com títulos vencidos (R$ 4.700,00).` and `3 assuntos na pauta desta semana.`, one per line.
 
 #### Scenario: Copying

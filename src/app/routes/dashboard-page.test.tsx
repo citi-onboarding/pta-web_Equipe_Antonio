@@ -591,6 +591,97 @@ describe("DashboardPage weekly matters", () => {
     expect(window.getByText("0 de 5 tratados")).toBeVisible();
   });
 
+  it("counts every matter, not only the five shown", async () => {
+    const copied: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          copied.push(text);
+        },
+      },
+    });
+    try {
+      serveDashboard({
+        overdueBody: {
+          asOf: "2026-12-07",
+          customers: Array.from({ length: 8 }, (_, index) =>
+            customer(`C-${index}`, `Company ${index}`, "Seller A", [
+              { number: index, amountCents: 10_000, daysOverdue: 10 + index },
+            ]),
+          ),
+        },
+      });
+      renderDashboard("MANAGER");
+
+      expect(
+        await screen.findByText("8 assuntos pedem a sua atenção."),
+      ).toBeVisible();
+      expect(
+        within(agendaCard()).getByText("Os 5 mais urgentes de 8 assuntos."),
+      ).toBeVisible();
+
+      const window = await openAgenda();
+      expect(
+        window.getByText("Os 5 mais urgentes de 8 assuntos."),
+      ).toBeVisible();
+      for (const button of window.getAllByRole("button", {
+        name: /^Já tratei:/,
+      }))
+        await userEvent.click(button);
+      expect(window.getByText("5 de 5 tratados")).toBeVisible();
+      // Three matters still wait beyond the list, so the subtitle stays.
+      expect(
+        screen.getByText("3 assuntos pedem a sua atenção."),
+      ).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Resumo da semana" }),
+      );
+      const summary = within(
+        await screen.findByRole("dialog", { name: "Resumo da semana" }),
+      );
+      expect(
+        (
+          summary.getByRole("textbox", {
+            name: "Revise antes de copiar",
+          }) as HTMLTextAreaElement
+        ).value,
+      ).toContain("8 assuntos na pauta desta semana.");
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("keeps an order waiting for finance ahead of many overdue customers", async () => {
+    serveDashboard({
+      overdueBody: {
+        asOf: "2026-12-07",
+        customers: Array.from({ length: 7 }, (_, index) =>
+          customer(`C-${index}`, `Company ${index}`, "Seller A", [
+            { number: index, amountCents: 10_000, daysOverdue: 10 + index },
+          ]),
+        ),
+      },
+      queue: () =>
+        HttpResponse.json({
+          orders: [queueOrder("Q-1", "Queue Only Ltd", "2026-12-04T13:30:00Z")],
+        }),
+    });
+    renderDashboard("FINANCE");
+
+    const window = await openAgenda();
+    const items = within(
+      window.getByRole("list", { name: "Pautas da semana" }),
+    ).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(plainText(items[0].textContent)).toMatch(
+      /^Na fila do financeiroQueue Only Ltd/,
+    );
+    expect(screen.getByText("8 assuntos pedem a sua atenção.")).toBeVisible();
+  });
+
   it("marks a matter as handled only in the page", async () => {
     const received = serveDashboard();
     renderDashboard("MANAGER");

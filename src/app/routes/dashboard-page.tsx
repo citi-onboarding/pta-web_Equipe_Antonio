@@ -309,10 +309,12 @@ export function DashboardPage({ role }: { role: PortalRole }) {
   const overdueList = overdue.isError ? undefined : overdue.data;
   const agenda = useDashboardAgenda(role, source, overdue);
   const recordLinks = useCustomerLookupSource(role).kind === source.kind;
+  // Every matter counts, shown or not; only the shown ones can be handled.
   const openMatters =
     agenda.status === "ready"
-      ? agenda.matters.filter(
-          (matter) => !agenda.handled.has(matter.customerCode),
+      ? agenda.total -
+        agenda.matters.filter((matter) =>
+          agenda.handled.has(matter.customerCode),
         ).length
       : 0;
   const selectedRevenue =
@@ -460,8 +462,7 @@ export function DashboardPage({ role }: { role: PortalRole }) {
           initialText={weeklySummaryText({
             week: selectedRevenue,
             overdue: overdueList,
-            matterCount:
-              agenda.status === "ready" ? agenda.matters.length : undefined,
+            matterCount: agenda.status === "ready" ? agenda.total : undefined,
           })}
           onCancel={() => setOpenWindow(undefined)}
         />

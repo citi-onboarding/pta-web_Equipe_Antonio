@@ -8,6 +8,8 @@ import {
   buildAgenda,
   handledCount,
   openMattersSubtitle,
+  rankAgenda,
+  shownOfTotal,
   signalSentence,
   talkMessage,
   whatsAppLink,
@@ -133,7 +135,7 @@ describe("buildAgenda", () => {
     ]);
   });
 
-  it("joins a customer's waiting orders into one signal, after overdue ones", () => {
+  it("joins a customer's waiting orders into one signal, before plain overdue ones", () => {
     const agenda = buildAgenda({
       overdue: [overdue("C-2", 5), overdue("C-4", 60)],
       queue: [
@@ -144,8 +146,8 @@ describe("buildAgenda", () => {
     });
     expect(agenda.map((matter) => matter.customerCode)).toEqual([
       "C-2",
-      "C-4",
       "C-5",
+      "C-4",
     ]);
     expect(agenda[0].signals).toEqual([
       expect.objectContaining({ kind: "overdue" }),
@@ -156,7 +158,34 @@ describe("buildAgenda", () => {
       }),
     ]);
     expect(agenda[0].signals[1]).not.toHaveProperty("totalCents");
-    expect(agenda[2]).toMatchObject({ seller: "V004" });
+    expect(agenda[1]).toMatchObject({ seller: "V004" });
+  });
+
+  it("keeps an order waiting for finance among the five ahead of many overdue customers", () => {
+    const agenda = buildAgenda({
+      overdue: [60, 50, 40, 30, 20, 10, 5].map((days, index) =>
+        overdue(`C-${index}`, days),
+      ),
+      queue: [order("Q-1", "2026-12-04T13:30:00Z")],
+    });
+    expect(agenda.map((matter) => matter.customerCode)).toEqual([
+      "Q-1",
+      "C-0",
+      "C-1",
+      "C-2",
+      "C-3",
+    ]);
+  });
+
+  it("ranks every matter, so the count is taken before the cut", () => {
+    const sources = {
+      overdue: [3, 50, 9, 44, 1, 12, 30, 7].map((days, index) =>
+        overdue(`C-${index}`, days),
+      ),
+    };
+    const ranked = rankAgenda(sources);
+    expect(ranked).toHaveLength(8);
+    expect(buildAgenda(sources)).toEqual(ranked.slice(0, 5));
   });
 
   it("takes the seller of a contract from the other lists, or leaves it out", () => {
@@ -283,6 +312,12 @@ describe("counts", () => {
     expect(openMattersSubtitle(0)).toBeUndefined();
     expect(openMattersSubtitle(1)).toBe("1 assunto pede a sua atenção.");
     expect(openMattersSubtitle(3)).toBe("3 assuntos pedem a sua atenção.");
+  });
+
+  it("says how many matters wait beyond the ones shown", () => {
+    expect(shownOfTotal(5, 5)).toBeUndefined();
+    expect(shownOfTotal(5, 31)).toBe("Os 5 mais urgentes de 31 assuntos.");
+    expect(shownOfTotal(5, 6)).toBe("Os 5 mais urgentes de 6 assuntos.");
   });
 
   it("counts handled matters", () => {
