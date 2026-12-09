@@ -110,7 +110,7 @@ The proposal page SHALL show `Carregando…` while loading; `Proposta não encon
 
 ### Requirement: Confirming sends the checked fields once and opens the contract list
 
-`Confirmar e salvar` SHALL first check the form, with these messages beside the field: number and customer code filled (`Preencha este campo.`) with at most 64 characters (`Use até 64 caracteres.`); start and end filled with valid dates (`Informe uma data válida.`) and the end after the start (`O fim precisa ser depois do início`); notice, when filled, a whole number from 0 to 3650 (`Use um número inteiro de dias, de 0 a 3650.`) smaller than the days between start and end (`O aviso precisa ser menor que a vigência.`); renewal and amendment chosen (`Escolha Sim ou Não.`); payment term filled (`Preencha este campo.`) with a whole number from 0 to 3650 (`Use um número inteiro de dias, de 0 a 3650.`); minimum amount filled (`Preencha este campo.`) in reais up to `21.474.836,47` (`Use um valor em reais, como 35.000,00, até 21.474.836,47.`). An empty notice SHALL be allowed only when the proposal has none; when the proposal has a notice and the field is emptied, the check SHALL refuse it with `Informe o aviso prévio.`, so the server never applies a value the manager removed. A refused check SHALL show its message beside the field, focus the first refused field and send nothing. A valid form SHALL send exactly once `customerCode`, `number`, `startsOn`, `endsOn`, `autoRenewal`, `paymentTermsDays`, `minimumMonthlyCents` and `hasAmendment`, with text trimmed, money in integer cents and `noticeDays` only when filled. While the request is in flight, `Confirmar e salvar` and `Descartar` SHALL be unavailable and another activation SHALL send nothing. On success the portal SHALL request the contract list again and open `/contratos`.
+`Confirmar e salvar` SHALL first check the form, with these messages beside the field: number and customer code filled (`Preencha este campo.`) with at most 64 characters (`Use até 64 caracteres.`); start and end filled with valid dates (`Informe uma data válida.`) and the end after the start (`O fim precisa ser depois do início`); notice, when filled, a whole number from 0 to 3650 (`Use um número inteiro de dias, de 0 a 3650.`) smaller than the days between start and end (`O aviso precisa ser menor que a vigência.`); renewal and amendment chosen (`Escolha Sim ou Não.`); payment term filled (`Preencha este campo.`) with a whole number from 0 to 3650 (`Use um número inteiro de dias, de 0 a 3650.`); minimum amount filled (`Preencha este campo.`) in reais up to `21.474.836,47` (`Use um valor em reais, como 35.000,00, até 21.474.836,47.`). An empty notice SHALL be allowed only when the proposal has none; when the proposal has a notice and the field is emptied, the check SHALL refuse it with `Informe o aviso prévio.`, so the server never applies a value the manager removed. When the proposal has no notice and the field stays empty, the server applies 30 days, so the check SHALL refuse a term of 30 days or less with `Sem aviso, valem 30 dias, e o aviso precisa ser menor que a vigência.` A refused check SHALL show its message beside the field, focus the first refused field and send nothing. A valid form SHALL send exactly once `customerCode`, `number`, `startsOn`, `endsOn`, `autoRenewal`, `paymentTermsDays`, `minimumMonthlyCents` and `hasAmendment`, with text trimmed, money in integer cents and `noticeDays` only when filled. While the request is in flight, `Confirmar e salvar` and `Descartar` SHALL be unavailable and another activation SHALL send nothing. On success the portal SHALL record the proposal as confirmed, request the contract list again and open `/contratos`; returning to the proposal address SHALL show `Esta proposta já foi confirmada.` and no form.
 
 #### Scenario: The manager corrects and confirms
 
@@ -136,6 +136,16 @@ The proposal page SHALL show `Carregando…` while loading; `Proposta não encon
 
 - **WHEN** the minimum is `R$ 1.234,5` and the proposal had no notice and the field stays empty
 - **THEN** the request carries `minimumMonthlyCents` `123450` and no `noticeDays`
+
+#### Scenario: The default notice must fit the term
+
+- **WHEN** the proposal has no notice, the field stays empty and the term from `2026-03-05` to `2026-04-04` is 30 days
+- **THEN** `Sem aviso, valem 30 dias, e o aviso precisa ser menor que a vigência.` appears beside the notice, the notice has focus, and no confirm request is sent
+
+#### Scenario: Going back after confirming
+
+- **WHEN** the manager confirms and then goes back to the proposal address within a minute
+- **THEN** the page shows `Esta proposta já foi confirmada.` and no `Confirmar e salvar`
 
 #### Scenario: Limits are inclusive
 
@@ -168,12 +178,17 @@ The page SHALL map known server refusals of the confirmation to fields: `422` `T
 
 ### Requirement: Discarding asks first and saves no contract
 
-`Descartar` SHALL open, in the page, `Descartar a proposta? Não será possível propor de novo a partir deste PDF.` with `Confirmar descarte` and `Cancelar`. Only `Confirmar descarte` SHALL send the discard request, once; while it is in flight both decision buttons SHALL be unavailable. On success the portal SHALL open `/triagem/{id}` announcing `Proposta descartada. Nenhum contrato foi salvo.` A `409` SHALL read the proposal again; any other failure SHALL show `Não foi possível descartar. Tente de novo.` and keep the page.
+`Descartar` SHALL open, in the page, `Descartar a proposta? Não será possível propor de novo a partir deste PDF.` with `Confirmar descarte` and `Cancelar`. Only `Confirmar descarte` SHALL send the discard request, once; while it is in flight both decision buttons SHALL be unavailable. On success the portal SHALL record the proposal as discarded and open `/triagem/{id}` announcing `Proposta descartada. Nenhum contrato foi salvo.`; returning to the proposal address SHALL show `Esta proposta foi descartada.` and no form. A `409` SHALL read the proposal again; any other failure SHALL show `Não foi possível descartar. Tente de novo.` and keep the page.
 
 #### Scenario: Discard is confirmed
 
 - **WHEN** the manager activates `Descartar` and then `Confirmar descarte`
 - **THEN** exactly one discard request is sent, no confirm request is sent, and the triage result opens with the notice
+
+#### Scenario: Going back after discarding
+
+- **WHEN** the manager discards and then goes back to the proposal address within a minute
+- **THEN** the page shows `Esta proposta foi descartada.` and no `Confirmar e salvar`
 
 #### Scenario: Discard is cancelled
 
@@ -234,7 +249,12 @@ A proposal request or a confirmation that resolves after the session ended SHALL
 
 ### Requirement: The proposal page works by keyboard and on a phone
 
-The proposal page SHALL be usable by keyboard, pass automated WCAG 2.1 AA checks in light and dark color schemes, and have no horizontal scroll at 390 px.
+The proposal page SHALL be usable by keyboard, pass automated WCAG 2.1 AA checks in light and dark color schemes, and have no horizontal scroll at 390 px. The whole-day fields SHALL open a numeric keyboard (`inputmode="numeric"`) and the amount in reais a decimal one (`inputmode="decimal"`).
+
+#### Scenario: Phone keyboards
+
+- **WHEN** the proposal form renders
+- **THEN** the notice and payment term fields have `inputmode="numeric"` and the minimum amount has `inputmode="decimal"`
 
 #### Scenario: Keyboard confirmation
 

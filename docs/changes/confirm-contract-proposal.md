@@ -57,6 +57,11 @@ PDF.`; an empty value stays empty; an end calculated from months is marked
   as confirmed or discarded.
 - `Confirmar e salvar` and `Descartar` are unavailable while a decision is in
   progress; a confirmation opens the refreshed contract list.
+- After a confirmation or a discard, going back to the proposal address shows
+  the decision (`Esta proposta já foi confirmada.` or `Esta proposta foi
+descartada.`), not the pending form.
+- With no notice in the PDF and an empty field, the form checks the 30 days the
+  server applies; the number fields open a numeric keyboard on a phone.
 - Sellers, finance and administrators cannot open the proposal address; a
   visitor goes to sign-in. Nothing from the proposal is logged or stored.
 - The triage note now reads `O resultado é uma sugestão da IA. A triagem, por

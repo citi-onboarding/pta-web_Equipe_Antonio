@@ -15,6 +15,7 @@ const fields: {
   label: string;
   evidence: keyof ProposalEvidence;
   type?: string;
+  inputMode?: "numeric" | "decimal";
 }[] = [
   { key: "number", label: "Número do contrato", evidence: "number" },
   { key: "customerCode", label: "Código do cliente", evidence: "customer" },
@@ -25,7 +26,12 @@ const fields: {
     type: "date",
   },
   { key: "endsOn", label: "Fim da vigência", evidence: "endsOn", type: "date" },
-  { key: "noticeDays", label: "Aviso prévio (dias)", evidence: "noticeDays" },
+  {
+    key: "noticeDays",
+    label: "Aviso prévio (dias)",
+    evidence: "noticeDays",
+    inputMode: "numeric",
+  },
   {
     key: "autoRenewal",
     label: "Renovação automática",
@@ -35,11 +41,13 @@ const fields: {
     key: "paymentTermsDays",
     label: "Prazo de pagamento (dias)",
     evidence: "paymentTermsDays",
+    inputMode: "numeric",
   },
   {
     key: "minimumMonthly",
     label: "Volume mínimo mensal (R$)",
     evidence: "minimumMonthlyCents",
+    inputMode: "decimal",
   },
   { key: "hasAmendment", label: "Tem aditivo", evidence: "hasAmendment" },
 ];
@@ -70,7 +78,7 @@ export function ContractProposalForm({
       }}
       className="grid min-w-0 gap-6"
     >
-      {fields.map(({ key, label, evidence, type }) => {
+      {fields.map(({ key, label, evidence, type, inputMode }) => {
         const excerpt = proposal.evidence[evidence];
         const choice = key === "autoRenewal" || key === "hasAmendment";
         // The error, when there is one, then the excerpt the value came from.
@@ -119,6 +127,7 @@ export function ContractProposalForm({
                   id={`proposal-${key}`}
                   name={key}
                   type={type ?? "text"}
+                  inputMode={inputMode}
                   value={values[key]}
                   onChange={(event) => onChange(key, event.target.value)}
                   aria-invalid={!!errors[key]}

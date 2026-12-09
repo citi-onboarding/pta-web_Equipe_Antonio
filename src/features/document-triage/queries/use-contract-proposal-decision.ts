@@ -9,6 +9,7 @@ import {
   initialProposalValues,
   proposalFieldOrder,
 } from "../lib/contract-proposal-form";
+import { contractProposalKey } from "./contract-proposal-queries";
 import type {
   ProposalFieldErrors,
   ProposalFormValues,
@@ -54,6 +55,15 @@ export function useContractProposalDecision({
     networkMode: "always",
   });
 
+  // The page keeps the proposal fresh for a minute: record the decision so
+  // going back shows it instead of the pending form.
+  function recordDecision(status: "confirmed" | "discarded") {
+    queryClient.setQueryData<ContractProposal>(
+      contractProposalKey(source.kind, proposal.id),
+      { ...proposal, status },
+    );
+  }
+
   function focusFirst(fields: ProposalFieldErrors) {
     const field = proposalFieldOrder.find((candidate) => fields[candidate]);
     if (field)
@@ -77,6 +87,7 @@ export function useContractProposalDecision({
     setAlert("");
     try {
       await confirm.mutateAsync(checked.body);
+      recordDecision("confirmed");
       if (!alive.current) return;
       await queryClient.invalidateQueries({ queryKey: ["contracts"] });
       if (alive.current) onConfirmed();
@@ -100,6 +111,7 @@ export function useContractProposalDecision({
     setAlert("");
     try {
       await discard.mutateAsync();
+      recordDecision("discarded");
       if (alive.current) onDiscarded();
     } catch (error) {
       if (!alive.current) return;

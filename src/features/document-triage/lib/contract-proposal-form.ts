@@ -38,6 +38,8 @@ export const proposalFieldOrder = [
 
 const MAX_TEXT = 64;
 const MAX_DAYS = 3650;
+/** The notice the API applies when neither the PDF nor the manager gives one. */
+const DEFAULT_NOTICE_DAYS = 30;
 const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const WHOLE_DAYS = /^\d{1,4}$/;
 
@@ -49,6 +51,8 @@ const messages = {
   days: `Use um número inteiro de dias, de 0 a ${MAX_DAYS}.`,
   noticeNotShorter: "O aviso precisa ser menor que a vigência.",
   noticeErased: "Informe o aviso prévio.",
+  defaultNoticeNotShorter:
+    "Sem aviso, valem 30 dias, e o aviso precisa ser menor que a vigência.",
   choice: "Escolha Sim ou Não.",
   money: "Use um valor em reais, como 35.000,00, até 21.474.836,47.",
 } as const;
@@ -130,6 +134,8 @@ export function checkProposalForm(
   let noticeDays: number | undefined;
   if (values.noticeDays.trim() === "") {
     if (proposal.noticeDays !== null) errors.noticeDays = messages.noticeErased;
+    else if (term !== null && term > 0 && DEFAULT_NOTICE_DAYS >= term)
+      errors.noticeDays = messages.defaultNoticeNotShorter;
   } else {
     const days = wholeDays(values.noticeDays);
     if (days === null) errors.noticeDays = messages.days;

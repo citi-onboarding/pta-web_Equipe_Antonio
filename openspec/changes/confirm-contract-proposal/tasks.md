@@ -34,3 +34,8 @@
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`; record the output
 - [x] 5.3 Write `docs/changes/confirm-contract-proposal.md` from `docs/templates/change.md` and evaluate an ADR
 - [x] 5.4 Run `openspec validate confirm-contract-proposal --strict` again
+
+## 6. Review follow-up (Alam, 2026-12-08)
+
+- [x] 6.1 Red: going back after confirming or discarding shows the decision, not the pending form; the 30-day default notice is checked locally; phone keyboards for number fields
+- [x] 6.2 Green: record the decision in the proposal query, check the default notice, set `inputMode`
