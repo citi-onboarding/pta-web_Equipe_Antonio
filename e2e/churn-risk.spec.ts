@@ -43,9 +43,11 @@ test("manager uses Plan B2 filters, revenue card, manager contact with toast, an
 
   await pitangaRow.getByRole("button", { name: "Vendedor já falou" }).click();
   await expect(pitangaRow.getByText(/Contato em \d{2}\/\d{2}/)).toBeVisible();
-  await expect(page.getByRole("status")).toContainText(
-    "Contato registrado: Obras Pitanga Ltda.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Contato registrado: Obras Pitanga Ltda." }),
+  ).toBeVisible();
   await expect(page.getByText(/3 clientes · 1 com contato/)).toBeVisible();
 
   await pitangaRow
@@ -94,9 +96,11 @@ test("seller filters by band and marks a sample contact via keyboard Tab", async
 
   await page.keyboard.press("Enter");
   await expect(pitangaRow.getByText(/Contato em \d{2}\/\d{2}/)).toBeVisible();
-  await expect(page.getByRole("status")).toContainText(
-    "Contato registrado: Obras Pitanga Ltda.",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Contato registrado: Obras Pitanga Ltda." }),
+  ).toBeVisible();
 });
 
 for (const width of [390, 1280] as const) {

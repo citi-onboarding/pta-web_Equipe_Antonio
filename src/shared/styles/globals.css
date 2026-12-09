@@ -963,8 +963,14 @@ body {
     gap: 4px;
     padding: 4px;
     border: 1px solid var(--line);
-    border-radius: 9999px;
+    border-radius: var(--radius-lg);
     background: var(--surface);
+  }
+
+  @media (width >= 40rem) {
+    .risk-band-group {
+      border-radius: 9999px;
+    }
   }
 
   .risk-band-pill {
