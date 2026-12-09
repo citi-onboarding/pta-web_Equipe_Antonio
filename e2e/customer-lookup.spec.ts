@@ -347,9 +347,13 @@ for (const width of [390, 1280]) {
     const refresh = page.getByRole("button", { name: "Atualizar" });
     await expect(refresh).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("main").getByRole("status")).toHaveText(
-      /^Atualizado às \d{2}h\d{2}$/,
-    );
+    // The record also announces why orders are blocked (S3-16).
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("status")
+        .filter({ hasText: /^Atualizado/ }),
+    ).toHaveText(/^Atualizado às \d{2}h\d{2}$/);
     await expect(refresh).toBeFocused();
     expect(
       await page.evaluate(
