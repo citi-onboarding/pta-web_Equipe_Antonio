@@ -47,6 +47,8 @@ const customer = {
   seller: "Seller One",
   status: "ATIVO",
   segment: "Construção",
+  access: "FULL",
+  titles: [],
   creditLimitCents: 5_000_000,
   openCents: 3_000_000,
   overdueCents: 0,
