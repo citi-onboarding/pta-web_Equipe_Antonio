@@ -36,8 +36,8 @@ export function CustomerResultsList({
             aria-label={customer.companyName}
             className="ui-list-item border-line bg-surface-raised shadow-card focus-within:border-azul hover:border-line-forte grid min-w-0 content-start gap-1 rounded-lg border p-4 text-sm sm:p-6"
           >
-            <div className="flex min-w-0 items-start justify-between gap-3">
-              <Heading className="font-display min-w-0 text-base leading-6 font-bold break-words">
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+              <Heading className="font-display min-w-0 flex-[1_1_12rem] text-base leading-6 font-bold break-words">
                 <Link
                   to={`/clientes/${encodeURIComponent(customer.code)}`}
                   state={linkState}
