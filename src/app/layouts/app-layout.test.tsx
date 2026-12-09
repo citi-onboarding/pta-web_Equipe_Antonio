@@ -32,6 +32,7 @@ const destinations = {
   ],
   MANAGER: [
     "Painel",
+    "Métricas",
     "Pedidos",
     "Clientes",
     "Clientes em risco",

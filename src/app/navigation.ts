@@ -35,6 +35,11 @@ export const navigation = {
     label: "Painel",
     roles: ["MANAGER", "FINANCE"],
   },
+  metrics: {
+    path: "/metricas",
+    label: "Métricas",
+    roles: ["MANAGER"],
+  },
   atRiskCustomers: {
     path: "/clientes-em-risco",
     label: "Clientes em risco",
@@ -97,6 +102,7 @@ const menuOrder = {
   ],
   MANAGER: [
     "dashboard",
+    "metrics",
     "orders",
     "customers",
     "atRiskCustomers",

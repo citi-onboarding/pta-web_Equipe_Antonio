@@ -24,6 +24,7 @@ const pagesByRole = {
   ],
   MANAGER: [
     "/painel",
+    "/metricas",
     "/pedidos",
     "/clientes",
     "/clientes-em-risco",

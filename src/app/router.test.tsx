@@ -114,6 +114,7 @@ const cases = [
     title: "Painel",
     menu: [
       ["Painel", "/painel"],
+      ["Métricas", "/metricas"],
       ["Pedidos", "/pedidos"],
       ["Clientes", "/clientes"],
       ["Clientes em risco", "/clientes-em-risco"],
@@ -154,6 +155,7 @@ const cases = [
 const pagesWithContent = new Set([
   "/pedidos",
   "/painel",
+  "/metricas",
   "/clientes",
   "/clientes-em-atraso",
   "/clientes-em-risco",
@@ -1197,7 +1199,12 @@ describe("application router", () => {
       const content = screen.getByRole("main");
       const heading = await within(content).findByRole("heading", {
         level: 1,
-        name: path === "/painel" ? GREETING : title,
+        name:
+          path === "/painel"
+            ? GREETING
+            : path === "/metricas"
+              ? "Métricas de acompanhamento"
+              : title,
       });
       if (path !== "/painel") expect(content).toHaveTextContent(title);
       if (path === "/clientes") {
@@ -1253,6 +1260,11 @@ describe("application router", () => {
       restrictedPath: "/contratos",
       destinationTitle: "Contratos",
     },
+    ...[cases[0], cases[2], cases[3]].map((user) => ({
+      ...user,
+      restrictedPath: "/metricas",
+      destinationTitle: "Métricas de acompanhamento",
+    })),
     ...[cases[0], cases[3]].map((user) => ({
       ...user,
       restrictedPath: "/fila-do-financeiro",
@@ -1306,6 +1318,46 @@ describe("application router", () => {
     expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual(
       user.menu.map(([label]) => label),
     );
+  });
+
+  it.each([cases[0], cases[2], cases[3]])(
+    "sends no metrics request for $role at /metricas",
+    async (user) => {
+      dashboardSource.kind = "api";
+      const requests: string[] = [];
+      server.use(
+        http.get(`${apiOrigin}/api/v1/monitoring-metrics`, ({ request }) => {
+          requests.push(request.url);
+          return HttpResponse.json({}, { status: 403 });
+        }),
+      );
+      renderPortal(user, "/metricas");
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(requests).toEqual([]);
+    },
+  );
+
+  it("shows the access-denied state when the server refuses a manager the metrics", async () => {
+    dashboardSource.kind = "api";
+    server.use(
+      http.get(`${apiOrigin}/api/v1/monitoring-metrics`, () =>
+        HttpResponse.json({}, { status: 403 }),
+      ),
+    );
+    renderPortal(cases[1], "/metricas");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Você não tem acesso a esta página",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("renders the not-found route in Portuguese", () => {

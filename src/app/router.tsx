@@ -14,6 +14,7 @@ import { DocumentTriagePage } from "./routes/document-triage-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
 import { HistoryImportPage } from "./routes/history-import-page";
 import { LoginPage } from "./routes/login-page";
+import { MonitoringMetricsPage } from "./routes/monitoring-metrics-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrdersPage } from "./routes/orders-page";
 import { OrderDetailPage } from "./routes/order-detail-page";
@@ -34,6 +35,9 @@ const pages = {
   [navigation.triage.path]: () => <DocumentTriagePage />,
   [navigation.dashboard.path]: (user: PortalUser) => (
     <DashboardPage role={user.role} />
+  ),
+  [navigation.metrics.path]: (user: PortalUser) => (
+    <MonitoringMetricsPage role={user.role} />
   ),
   [navigation.atRiskCustomers.path]: (user: PortalUser) => {
     if (user.role !== "MANAGER" && user.role !== "SELLER") {
