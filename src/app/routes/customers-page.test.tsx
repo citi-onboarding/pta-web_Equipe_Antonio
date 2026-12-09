@@ -36,7 +36,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 const url = "http://localhost:3001/api/v1/customers";
 const recentUrl = `${url}/recent`;
 const recentEmpty =
-  "Nenhum pedido recente. Busque um cliente pelo nome, código ou CNPJ.";
+  "Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ.";
 const shortHint = "Digite ao menos 2 caracteres para buscar.";
 const userId = "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70";
 const otherUserId = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
