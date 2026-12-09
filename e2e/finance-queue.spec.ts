@@ -27,6 +27,8 @@ async function check(page: Page, testInfo: TestInfo, name: string) {
 async function press(page: Page, name: string) {
   const button = page.getByRole("button", { name });
   await expect(button).not.toHaveAttribute("aria-disabled", "true");
+  // A busy button ignores the key, so wait for both.
+  await expect(button).not.toHaveAttribute("aria-busy", "true");
   await button.focus();
   await page.keyboard.press("Enter");
 }
