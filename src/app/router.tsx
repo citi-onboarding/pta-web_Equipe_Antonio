@@ -32,7 +32,9 @@ const pages = {
     <OrdersPage role={user.role} />
   ),
   [navigation.triage.path]: () => <DocumentTriagePage />,
-  [navigation.dashboard.path]: () => <DashboardPage />,
+  [navigation.dashboard.path]: (user: PortalUser) => (
+    <DashboardPage role={user.role} />
+  ),
   [navigation.atRiskCustomers.path]: (user: PortalUser) => {
     if (user.role !== "MANAGER" && user.role !== "SELLER") {
       throw new Error(`Unexpected role for at-risk customers: ${user.role}`);

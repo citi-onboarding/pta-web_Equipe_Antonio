@@ -39,3 +39,17 @@ export function bandPosition(band: NormalBand, cents: number): BandPosition {
   if (cents > band.highCents) return "above";
   return "within";
 }
+
+/**
+ * The band's place on a chart whose baseline is zero, as shares of `scale`.
+ * The part below zero is not drawn: a negative first quartile starts the
+ * strip at the baseline and it still ends at the third quartile.
+ */
+export function bandOnChart(
+  band: NormalBand,
+  scale: number,
+): { bottom: number; height: number } {
+  const low = Math.max(0, band.lowCents);
+  const high = Math.max(0, band.highCents);
+  return { bottom: low / scale, height: (high - low) / scale };
+}

@@ -27,3 +27,14 @@ export async function openAccount() {
   }
   return portalMenu().getByRole("button", { name: "Sair" });
 }
+
+/**
+ * The visible label of a menu link, without the count beside it: the count
+ * is decorative and its words are hidden for screen readers only.
+ */
+export function menuEntryLabel(link: HTMLElement) {
+  const copy = link.cloneNode(true) as HTMLElement;
+  for (const extra of copy.querySelectorAll('.sr-only, [aria-hidden="true"]'))
+    extra.remove();
+  return copy.textContent.trim();
+}

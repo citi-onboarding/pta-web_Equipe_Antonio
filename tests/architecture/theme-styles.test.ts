@@ -39,6 +39,14 @@ describe("theme styles", () => {
     expect(themed.map(name)).toEqual(system.map(name));
   });
 
+  it("paints the presentation classes only with theme tokens", () => {
+    // Literal colors and shadows belong to the token blocks, so each theme
+    // can set its own; a class reads them through var().
+    const layer = css.slice(css.indexOf("@layer components {"));
+
+    expect(layer.match(/#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(/gi)).toBeNull();
+  });
+
   it("keeps the presentation classes below the utilities", () => {
     const layer = css.slice(css.indexOf("@layer components {"));
     const before = css.slice(0, css.indexOf("@layer components {"));

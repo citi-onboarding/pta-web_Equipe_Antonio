@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* The menu entry of the open page; a named variant keeps class lists free
+   of arbitrary values. */
+@custom-variant aria-current-page (&[aria-current="page"]);
+
 /* Values: assets/tokens.css of the citi-distrilux-design skill, plus the ones
    measured on the approved prototype (ADR-0012). */
 :root {
@@ -56,6 +60,8 @@
   --barra-venda: #0a4fd6;
   --faixa-normal: rgb(10 79 214 / 0.08);
   --brilho-barra: 0 0 #0000;
+  /* The sign-in card over its scene; the same depth in both themes. */
+  --sombra-entrar: 0 24px 72px rgb(0 0 0 / 0.55);
   color-scheme: light;
   /* The same in both themes. */
   --palco: #050807;
@@ -124,6 +130,7 @@
     --barra-venda: #7db5ff;
     --faixa-normal: rgb(125 181 255 / 0.1);
     --brilho-barra: 0 0 14px rgb(125 181 255 / 0.55);
+    --sombra-entrar: 0 24px 72px rgb(0 0 0 / 0.55);
     color-scheme: dark;
   }
 }
@@ -179,6 +186,7 @@
   --barra-venda: #7db5ff;
   --faixa-normal: rgb(125 181 255 / 0.1);
   --brilho-barra: 0 0 14px rgb(125 181 255 / 0.55);
+  --sombra-entrar: 0 24px 72px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
 
@@ -467,7 +475,7 @@ body {
       color-mix(in srgb, var(--surface) 76%, var(--azul-bg)) 97%,
       transparent
     );
-    box-shadow: 0 24px 72px rgb(0 0 0 / 0.55);
+    box-shadow: var(--sombra-entrar);
   }
 
   .sign-in-card-title {
@@ -1024,6 +1032,16 @@ body {
     inset-inline-start: 0;
     border: 1px dashed var(--line-forte);
     border-radius: 4px;
+  }
+
+  /* A card list cut before its end: the last row fades out, so the list
+     reads as continuing in its window. Static, so no motion preference. */
+  .ui-fade-cut {
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - 2.5rem),
+      transparent
+    );
   }
 
   /* As many equal cards side by side as fit, up to the whole width. */
