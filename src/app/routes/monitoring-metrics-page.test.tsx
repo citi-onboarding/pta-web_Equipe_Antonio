@@ -263,7 +263,9 @@ describe("the monitoring metrics page", () => {
     expect(within(contacts).getByText("Sem medição neste mês")).toBeVisible();
     expect(within(contacts).getByText("Ainda sem medição")).toBeVisible();
     const credits = card(section, "Crédito");
-    expect(figure(credits, "Pedidos bloqueados")).toHaveTextContent("0");
+    expect(figure(credits, "Pedidos bloqueados")).toHaveTextContent(
+      /^Pedidos bloqueados0$/,
+    );
     expect(within(credits).queryByText("Sem medição neste mês")).toBeNull();
   });
 
@@ -275,9 +277,14 @@ describe("the monitoring metrics page", () => {
       await monthSection("nov/2026"),
       "Contatos de clientes em risco",
     );
-    expect(figure(contacts, "Clientes contatados")).toHaveTextContent("5");
+    expect(figure(contacts, "Clientes contatados")).toHaveTextContent(
+      /^Clientes contatados5$/,
+    );
     expect(figure(contacts, "Compraram depois do contato")).toHaveTextContent(
-      "2",
+      /^Compraram depois do contato2$/,
+    );
+    expect(figure(contacts, "Ainda em observação")).toHaveTextContent(
+      /^Ainda em observação1$/,
     );
     expect(within(contacts).getByText(/ainda em observação/i)).toBeVisible();
     expect(
@@ -309,6 +316,32 @@ describe("the monitoring metrics page", () => {
     expect(
       within(await monthSection("nov/2026")).queryByText("Mês em andamento"),
     ).toBeNull();
+  });
+});
+
+describe("the coverage of every source", () => {
+  it("shows a null share as not measured, never as no orders", async () => {
+    answerWith(() =>
+      HttpResponse.json(body({ months: [month({ portalShare: null })] })),
+    );
+    renderPage();
+
+    const share = card(await monthSection("nov/2026"), "Pedidos pelo portal");
+    expect(within(share).getByText("Sem medição neste mês")).toBeVisible();
+    expect(within(share).getByText("Medido desde 01/10/2026")).toBeVisible();
+    expect(screen.queryByText("Sem pedidos neste mês.")).toBeNull();
+  });
+
+  it("tells since when each source is measured, even when no block is null", async () => {
+    answerWith(() => HttpResponse.json(body()));
+    renderPage();
+
+    await monthSection("nov/2026");
+    expect(
+      screen.getByText(
+        "Fontes medidas desde: pedidos 01/10/2026 · total do ERP 01/12/2026 · importações de PDF ainda sem medição · correções de contrato 20/11/2026 · contatos 10/11/2026",
+      ),
+    ).toBeVisible();
   });
 });
 

@@ -7,6 +7,7 @@ import {
 } from "@/features/sales-dashboard/components/data-states";
 import { ChurnContactsCard } from "@/features/monitoring-metrics/components/churn-contacts-card";
 import { CreditCard } from "@/features/monitoring-metrics/components/credit-card";
+import { MeasuredSources } from "@/features/monitoring-metrics/components/measured-sources";
 import { PeriodFilter } from "@/features/monitoring-metrics/components/period-filter";
 import { PortalShareCard } from "@/features/monitoring-metrics/components/portal-share-card";
 import { TriageCorrectionsCard } from "@/features/monitoring-metrics/components/triage-corrections-card";
@@ -67,6 +68,7 @@ function MonthSection({
         <PortalShareCard
           share={month.portalShare}
           erpCountSince={measuredSince.erpOrderCount}
+          ordersSince={measuredSince.orders}
         />
         <CreditCard
           credit={month.credit}
@@ -141,6 +143,7 @@ export function MonitoringMetricsPage({ role }: { role: PortalRole }) {
               <p className="font-display font-semibold tabular-nums">
                 {`Pedidos aguardando o financeiro agora: ${metrics.pendingFinanceNow}`}
               </p>
+              <MeasuredSources measuredSince={metrics.measuredSince} />
               {[...metrics.months]
                 .sort((first, second) =>
                   second.month.localeCompare(first.month),

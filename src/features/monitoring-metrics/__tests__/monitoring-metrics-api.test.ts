@@ -198,6 +198,22 @@ describe("getMonitoringMetrics", () => {
     );
   });
 
+  it("rejects a share given without the ERP order count it comes from", async () => {
+    answer({
+      ...metrics,
+      months: [
+        {
+          ...month,
+          portalShare: { ...month.portalShare, erpOrders: null },
+        },
+      ],
+    });
+
+    await expect(getMonitoringMetrics(client())).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+  });
+
   it("rejects a month that is not YYYY-MM", async () => {
     answer({ ...metrics, months: [{ ...month, month: "2026-13" }] });
 

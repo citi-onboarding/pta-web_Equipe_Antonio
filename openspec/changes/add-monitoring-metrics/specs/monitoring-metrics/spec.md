@@ -27,10 +27,24 @@ The portal SHALL show a block that is null as `Sem medição neste mês` with `M
 - **WHEN** a month has a null `triageCorrections` block
 - **THEN** the portal shows `Sem medição neste mês` and when that source began to be measured, not `0`
 
+#### Scenario: Null portal share block
+
+- **WHEN** a month has a null `portalShare` block
+- **THEN** the card shows `Sem medição neste mês` with `Medido desde` from the orders source, never a message that reads as zero orders
+
 #### Scenario: Zero block
 
 - **WHEN** a block has zero for every count
 - **THEN** the portal shows `0`
+
+### Requirement: Every source says since when it is measured
+
+The portal SHALL show once, under the pending finance stock, the line `Fontes medidas desde:` with the day each source began to be measured (orders, ERP order count, PDF imports, contract corrections, churn contacts), or `ainda sem medição` for a source without a date, so that a month in which a source began is read as partial. The portal MUST NOT reconstruct a past.
+
+#### Scenario: Sources line
+
+- **WHEN** the server answers with `measuredSince` dates for some sources and null for others
+- **THEN** the portal shows each source with its date or `ainda sem medição`, even when no block of any month is null
 
 ### Requirement: Churn contacts are an association
 

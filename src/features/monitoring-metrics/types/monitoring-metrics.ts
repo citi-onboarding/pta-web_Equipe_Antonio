@@ -23,14 +23,23 @@ export const portalShareReasons = [
 
 export type PortalShareReason = (typeof portalShareReasons)[number];
 
-const portalShareSchema = z.object({
-  portalOrders: countSchema,
-  erpOrders: countSchema.nullable(),
-  erpOrdersWithPortalReference: countSchema.nullable(),
-  shareBasisPoints: countSchema.nullable(),
-  erpCoverage: z.enum(["complete", "partial", "unavailable"]),
-  reason: z.enum(portalShareReasons).nullable(),
-});
+const portalShareSchema = z
+  .object({
+    portalOrders: countSchema,
+    erpOrders: countSchema.nullable(),
+    erpOrdersWithPortalReference: countSchema.nullable(),
+    shareBasisPoints: countSchema.nullable(),
+    erpCoverage: z.enum(["complete", "partial", "unavailable"]),
+    reason: z.enum(portalShareReasons).nullable(),
+  })
+  .refine(
+    ({ shareBasisPoints, erpOrders }) =>
+      shareBasisPoints === null || erpOrders !== null,
+    {
+      path: ["erpOrders"],
+      message: "A share needs the ERP order count it comes from.",
+    },
+  );
 
 const creditSchema = z.object({
   blockedOrders: countSchema,
