@@ -41,7 +41,7 @@ Depends on the back-end change S3-18 (back PR #61, not merged when this was writ
 - `pnpm test:coverage`: 2,282 tests passed; all files 97.67% statements, 98.61% functions.
 - `pnpm build`: built.
 - `openspec validate add-document-forwarding --strict`: valid.
-- `pnpm test:e2e`: 317 passed and 4 failed on the first run, all menu lists in `access-denied.spec.ts` and `application.spec.ts`; after updating them, those two files passed (11 tests). The full suite was not run again after the fix.
+- `pnpm test:e2e`: 321 passed (first run had 4 failures in menu lists of `access-denied.spec.ts` and `application.spec.ts`, fixed and rerun).
 
 ## Related artifacts
 
