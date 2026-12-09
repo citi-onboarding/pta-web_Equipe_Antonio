@@ -37,7 +37,7 @@ Both triage pages SHALL show, in every state, the note `O resultado é uma suges
 
 ### Requirement: The manager requests a contract proposal from an eligible triage
 
-The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, the triage is `classified` as a contract with an identified customer, and the triage and contract sources are both API or both example. Activating it SHALL request a proposal for that triage once, announce `Lendo o contrato…` while waiting up to 130 seconds (longer than the 120 seconds the API gives the model), and then open `/triagem/{id}/contrato?proposta={proposalId}` without confirming anything. A failure SHALL keep the triage result visible, SHALL NOT be retried automatically, and SHALL be announced as `A leitura do PDF está indisponível agora` for `503`, `Este PDF já teve uma proposta confirmada ou descartada.` for `409`, `Você não tem acesso para propor este cadastro.` for `403`, `A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.` when no answer arrives within 130 seconds, and `Não foi possível criar a proposta. Tente de novo.` otherwise, including an answer outside the contract.
+The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, the triage is `classified` as a contract with an identified customer, and the triage and contract sources are both API or both example. Activating it SHALL request a proposal for that triage once, keep the request busy for that document even across leaving and returning to `/triagem/{id}`, announce `Lendo o contrato…` while waiting up to 130 seconds (longer than the 120 seconds the API gives the model), and then open `/triagem/{id}/contrato?proposta={proposalId}` without confirming anything. A failure SHALL keep the triage result visible, SHALL NOT be retried automatically, and SHALL be announced as `A leitura do PDF está indisponível agora` for `503`, `Este PDF já teve uma proposta confirmada ou descartada.` for `409`, `Você não tem acesso para propor este cadastro.` for `403`, `A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.` when no answer arrives within 130 seconds, and `Não foi possível criar a proposta. Tente de novo.` otherwise, including an answer outside the contract.
 
 #### Scenario: Eligible contract
 
@@ -56,7 +56,7 @@ The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, t
 
 #### Scenario: Pending request
 
-- **WHEN** the proposal request has not answered and the manager activates `Propor cadastro` again
+- **WHEN** the proposal request has not answered and the manager activates `Propor cadastro` again, even after leaving and returning to `/triagem/{id}`
 - **THEN** `Lendo o contrato…` is announced and no second request is sent
 
 #### Scenario: Refused or unavailable request

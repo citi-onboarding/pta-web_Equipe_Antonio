@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -236,6 +236,36 @@ describe("Propor cadastro on a triage result", () => {
     await user.click(button);
 
     expect(posts()).toHaveLength(1);
+  });
+
+  it("keeps Propor cadastro busy without a second POST after leaving and returning to the triage", async () => {
+    let proposals = 0;
+    server.use(
+      http.get(triageUrl, () =>
+        HttpResponse.json({ items: [], page: 1, totalPages: 0 }),
+      ),
+      http.post(proposeUrl, async () => {
+        proposals += 1;
+        await delay("infinite");
+        return HttpResponse.json({ proposal }, { status: 201 });
+      }),
+    );
+    const { router } = await openResult();
+    const user = userEvent.setup();
+    await user.click(main().getByRole("button", { name: "Propor cadastro" }));
+    await vi.waitFor(() => expect(proposals).toBe(1));
+
+    await user.click(main().getByRole("link", { name: "Voltar para Triagem" }));
+    await screen.findByRole("heading", { level: 1, name: "Triagem" });
+
+    await act(() => router.navigate(detailPath));
+    const button = await main().findByRole("button", {
+      name: "Propor cadastro",
+    });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(main().getByRole("status")).toHaveTextContent("Lendo o contrato…");
+    await user.click(button);
+    expect(proposals).toBe(1);
   });
 
   it.each([

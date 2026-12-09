@@ -47,7 +47,8 @@ only.
 
 - A manager on an eligible contract activates `Propor cadastro`, sees
   `Lendo o contrato…` for up to 130 seconds and lands on `Conferir contrato
-proposto`. Repeated clicks send one request; failures are explained and the
+proposto`. Repeated clicks send one request, even after leaving and
+  reopening the triage while the reading runs; failures are explained and the
   result stays.
 - Each proposed value appears prefilled with its excerpt, or `Sem trecho no
 PDF.`; an empty value stays empty; an end calculated from months is marked
