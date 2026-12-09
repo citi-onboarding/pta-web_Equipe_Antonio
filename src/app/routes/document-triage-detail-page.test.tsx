@@ -864,6 +864,12 @@ describe("PDF draft review corrections", () => {
 
   it.each([
     [
+      503,
+      "order-extraction-failed",
+      "Não foi possível ler os itens deste PDF. Tente novamente.",
+    ],
+    [404, "not-found", "Triagem ou cliente não encontrado."],
+    [
       409,
       "order-import-in-progress",
       "A leitura deste PDF já está em andamento. Tente de novo em instantes.",
@@ -878,10 +884,26 @@ describe("PDF draft review corrections", () => {
       "order-not-draft",
       "O pedido criado deste PDF não está mais em montagem. Confira seus pedidos.",
     ],
+    [409, "document-not-order", "Este documento não é um pedido."],
+    [
+      409,
+      "document-customer-required",
+      "Não foi possível usar o cliente deste documento para criar o rascunho.",
+    ],
+    [
+      409,
+      "document-customer-fixed",
+      "Não foi possível usar o cliente deste documento para criar o rascunho.",
+    ],
     [
       422,
       "order-lines-not-found",
       "Nenhum item de pedido foi encontrado neste PDF.",
+    ],
+    [
+      422,
+      "product-not-available",
+      "O catálogo mudou durante a leitura. Tente criar o rascunho novamente.",
     ],
   ])(
     "explains a %s %s refusal without suggesting an uncertain draft",
@@ -966,5 +988,70 @@ describe("PDF draft review corrections", () => {
     ).toBeInTheDocument();
     expect(importRequests).toBe(1);
     expect(main().queryByText("Carregando linhas do PDF…")).toBeNull();
+  });
+
+  it("keeps draft creation busy without a second POST after leaving and returning to the triage", async () => {
+    let posts = 0;
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.post(`${detailUrl}/order-draft`, async () => {
+        posts += 1;
+        await delay("infinite");
+        return HttpResponse.json(importAnswer, { status: 201 });
+      }),
+    );
+    const { router } = renderPortal("SELLER");
+    const user = userEvent.setup();
+    await user.click(
+      await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+    );
+    await vi.waitFor(() => expect(posts).toBe(1));
+
+    await user.click(main().getByRole("link", { name: "Voltar para Triagem" }));
+    await screen.findByRole("heading", { level: 1, name: "Triagem" });
+
+    await act(() => router.navigate(`/triagem/${triageId}`));
+    const button = await main().findByRole("button", {
+      name: "Criar rascunho do pedido",
+    });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await user.click(button);
+    expect(posts).toBe(1);
+  });
+
+  it("clears a previous creation error when navigating to another triage document", async () => {
+    const otherId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d999";
+    const otherResult = {
+      ...orderResult,
+      id: otherId,
+      fileName: "Outro pedido.pdf",
+    };
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.get(`${triageUrl}/${otherId}`, () => HttpResponse.json(otherResult)),
+      http.post(`${detailUrl}/order-draft`, () =>
+        HttpResponse.json(
+          {
+            type: "https://node-boilerplate.dev/problems/order-import-in-progress",
+            title: "Conflict",
+            status: 409,
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { router } = renderPortal("SELLER");
+    await userEvent.setup().click(
+      await main().findByRole("button", {
+        name: "Criar rascunho do pedido",
+      }),
+    );
+    expect(await main().findByRole("alert")).toHaveTextContent(
+      "A leitura deste PDF já está em andamento. Tente de novo em instantes.",
+    );
+
+    await act(() => router.navigate(`/triagem/${otherId}`));
+    expect(await main().findByText("Outro pedido.pdf")).toBeInTheDocument();
+    expect(main().queryByRole("alert")).toBeNull();
   });
 });
