@@ -40,28 +40,16 @@ Let a seller create a draft from an eligible triaged order PDF and review import
 
 ## Validations executed
 
-Windows, Node 26.14.0 and pinned pnpm 12.5.1. The system pnpm launcher is broken, so install used its cached Node entry point; later checks used local binaries or a temporary launcher. Vitest ran with `NODE_OPTIONS=--no-experimental-webstorage` for Node 26.
+Review integration and fixes after merging `develop` (`1e38647`):
 
-| Command                                                                                                  | Result                                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node .../pnpm.mjs install --frozen-lockfile`                                                            | Passed; lockfile unchanged.                                                                                                                 |
-| `vitest run src/app/routes/document-triage-detail-page.test.tsx --maxWorkers 2 --reporter=dot`           | 35 tests passed after the Portão 2 corrections.                                                                                             |
-| `vitest run --maxWorkers 2 --reporter=dot`                                                               | 113 files, 1,870 tests passed after all corrections.                                                                                        |
-| `playwright test -c .tmp-s306/playwright.config.ts e2e/document-triage.spec.ts e2e/order-editor.spec.ts` | 14 Chromium tests passed, including 390/1280 px in light/dark. Temporary config used a prebuilt Vite preview.                               |
-| `eslint .` and `tsc --noEmit`                                                                            | Passed after the final route tests.                                                                                                         |
-| `tsc --noEmit` and `vite build`                                                                          | Passed after production changes; 411 modules transformed and a chunk-size warning.                                                          |
-| `openspec validate add-order-pdf-review --strict --no-interactive`                                       | `Change 'add-order-pdf-review' is valid`.                                                                                                   |
-| `node scripts/check-agent-skills.mjs`                                                                    | 18 mirrored skills and six OpenSpec skills checked.                                                                                         |
-| `git diff --check`                                                                                       | Exit 0.                                                                                                                                     |
-| `vitest run --coverage --maxWorkers 2 --reporter=dot`                                                    | 113 files, 1,864 tests passed; 97.53% statements, 94.63% branches, 98.08% functions, 98.30% lines. Six later route cases passed separately. |
-
-Review correction, Windows with Node 24.22.3 and pnpm 12.5.1 (the system launcher worked):
-
-| Command                                                                                                      | Result                                                                         |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `pnpm exec vitest run src/app/routes/document-triage-detail-page.test.tsx -t "PDF draft review corrections"` | Red: the five new cases failed before the change. Green: they passed after it. |
-| `pnpm format:check`, `pnpm verify` and `pnpm build`                                                          | See the pull request for the final counts.                                     |
-| `openspec validate add-order-pdf-review --strict`                                                            | `Change 'add-order-pdf-review' is valid`.                                      |
+| Command                                                                                                              | Result                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Focused Vitest (`document-triage`, `orders`, triage routes, `order-flow`, `literal-colors`, `distrilux-token-usage`) | 29 files, 541 tests passed.                                                                                   |
+| `pnpm format:check`                                                                                                  | Passed; all matched files use Prettier code style.                                                            |
+| `pnpm verify` (`tsc --noEmit`, `eslint .`, `vitest run`, `openspec validate --all --strict`, `check-agent-skills`)   | Passed: 0 type/lint errors; 137 files, 2,139 tests passed; 13/13 OpenSpec items valid; 17 mirrored skills OK. |
+| `pnpm exec vitest run --coverage --maxWorkers 2`                                                                     | 137 files, 2,139 tests passed; 97.69% statements, 95.07% branches, 98.69% functions, 98.44% lines.            |
+| `pnpm build`                                                                                                         | Passed: `tsc --noEmit` and `vite build` (454 modules transformed).                                            |
+| `pnpm exec playwright test e2e/document-triage.spec.ts e2e/order-editor.spec.ts e2e/distrilux-identity.spec.ts`      | 128 Chromium tests passed (390/1280 px × light/dark, WCAG 2.1 AA via axe, zero horizontal overflow).          |
 
 ## Related artifacts
 
