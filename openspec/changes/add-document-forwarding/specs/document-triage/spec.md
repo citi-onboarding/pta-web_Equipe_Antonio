@@ -73,6 +73,11 @@ When the server says the reader may forward, the result SHALL offer a group `Enc
 - **WHEN** a finance user opens the page
 - **THEN** only `Recebidos` is offered and its rows show a download for the available PDFs
 
+#### Scenario: Example forwarding reaches the chosen role
+
+- **WHEN** the example source confirms an `other` document to Financeiro or Gerente and that role opens `Recebidos`
+- **THEN** the confirmed document appears in that role's list and does not appear in the other role's received list
+
 #### Scenario: A seller reads what was sent
 
 - **WHEN** a seller opens the page

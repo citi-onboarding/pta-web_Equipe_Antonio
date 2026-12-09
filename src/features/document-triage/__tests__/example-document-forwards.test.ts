@@ -121,6 +121,58 @@ describe("sample document forwards", () => {
     expect((await samples.listForwards("received", 2)).items).toEqual([]);
   });
 
+  it("shows a confirmed finance forward in the finance received box", async () => {
+    const samples = source();
+    const other = await sample(samples, "other");
+    await samples.forwardDocument(other.id, "FINANCE");
+
+    const received = await samples.listForwards(
+      "received",
+      1,
+      undefined,
+      "FINANCE",
+    );
+
+    expect(received.items.map((item) => item.documentId)).toContain(other.id);
+  });
+
+  it("does not show finance samples in the manager received box", async () => {
+    const received = await source().listForwards(
+      "received",
+      1,
+      undefined,
+      "MANAGER",
+    );
+
+    expect(received.items.every((item) => item.destination === "MANAGER")).toBe(
+      true,
+    );
+  });
+
+  it("shows a confirmed manager forward only to managers", async () => {
+    const samples = source();
+    const other = await sample(samples, "other");
+    await samples.forwardDocument(other.id, "MANAGER");
+
+    const manager = await samples.listForwards(
+      "received",
+      1,
+      undefined,
+      "MANAGER",
+    );
+    const finance = await samples.listForwards(
+      "received",
+      1,
+      undefined,
+      "FINANCE",
+    );
+
+    expect(manager.items.map((item) => item.documentId)).toContain(other.id);
+    expect(finance.items.map((item) => item.documentId)).not.toContain(
+      other.id,
+    );
+  });
+
   it("downloads the available PDF and answers 410 for the expired one", async () => {
     const samples = source();
     const received = await samples.listForwards("received", 1);

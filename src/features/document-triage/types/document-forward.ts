@@ -47,6 +47,7 @@ export const forwardListSchema = z.object({
 
 export type ForwardDestination = z.output<typeof forwardDestinationSchema>;
 export type ForwardBox = z.output<typeof forwardBoxSchema>;
+export type ForwardReaderRole = "SELLER" | "MANAGER" | "FINANCE" | "ADMIN";
 export type DocumentForward = z.output<typeof documentForwardSchema>;
 export type ForwardState = z.output<typeof forwardStateSchema>;
 export type ForwardList = z.output<typeof forwardListSchema>;

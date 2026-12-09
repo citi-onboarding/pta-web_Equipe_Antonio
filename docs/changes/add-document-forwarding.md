@@ -20,7 +20,7 @@ A seller or manager who triages a document that is neither an order nor a contra
 - Result page: summary and AI suggestion for an "other" document, and a forward panel (radio group plus button) for sellers and managers. One request per document; a 409 refetches the forward state.
 - New page `Documentos encaminhados` (`/documentos-encaminhados`) in `src/app`: tabs `Recebidos` and `Enviados por mim` by role, paging, PDF download while the file exists.
 - Menu entry for SELLER, MANAGER and FINANCE; ADMIN gets the no-access page.
-- The example source (`VITE_TRIAGE_SOURCE=example`) keeps forwards in memory so the flow works without the back end.
+- The example source (`VITE_TRIAGE_SOURCE=example`) keeps forwards in memory and shows a confirmed forward in the selected role's received list, so the flow works without the back end.
 
 ## Resulting behavior
 

@@ -13,6 +13,7 @@ import type {
   ForwardBox,
   ForwardDestination,
   ForwardList,
+  ForwardReaderRole,
   ForwardState,
 } from "../types/document-forward";
 import type {
@@ -51,6 +52,7 @@ export type DocumentTriageSource = {
     box: ForwardBox,
     page: number,
     signal?: AbortSignal,
+    readerRole?: ForwardReaderRole,
   ): Promise<ForwardList>;
   downloadForwarded(documentId: string): Promise<Blob>;
 };
@@ -95,7 +97,8 @@ export function createExampleDocumentTriageSource({
     forwardDocument: async (documentId, destination) =>
       forwards.forward(documentId, destination),
     getForwardState: async (documentId) => forwards.state(documentId),
-    listForwards: async (box, page) => forwards.list(box, page),
+    listForwards: async (box, page, _signal, readerRole) =>
+      forwards.list(box, page, readerRole),
     downloadForwarded: async (documentId) => forwards.download(documentId),
   };
 }

@@ -10,6 +10,7 @@ import type {
   ForwardBox,
   ForwardDestination,
   ForwardList,
+  ForwardReaderRole,
   ForwardState,
 } from "../types/document-forward";
 import {
@@ -107,11 +108,32 @@ export function createExampleForwards() {
       });
     },
 
-    list(box: ForwardBox, page: number): ForwardList {
-      if (box === "received")
-        return page === 1
-          ? receivedSamples
-          : { ...receivedSamples, page, items: [] };
+    list(
+      box: ForwardBox,
+      page: number,
+      readerRole: ForwardReaderRole = "FINANCE",
+    ): ForwardList {
+      if (box === "received") {
+        const items = [
+          ...receivedSamples.items,
+          ...[...made.values()].map((forward) => ({
+            ...forward,
+            fileName: getExampleTriage(forward.documentId).fileName,
+            fileAvailable: true,
+          })),
+        ]
+          .filter((forward) => forward.destination === readerRole)
+          .sort(
+            (a, b) =>
+              b.forwardedAt - a.forwardedAt ||
+              b.documentId.localeCompare(a.documentId),
+          );
+        return {
+          items: items.slice((page - 1) * 20, page * 20),
+          page,
+          totalPages: Math.ceil(items.length / 20),
+        };
+      }
       const items =
         page === 1
           ? [...made.values()].map((forward) => ({

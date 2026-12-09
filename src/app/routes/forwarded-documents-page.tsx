@@ -58,7 +58,7 @@ export function ForwardedDocumentsPage({ role }: { role: PortalRole }) {
           </button>
         ))}
       </div>
-      <ForwardList key={box} source={source} box={box} />
+      <ForwardList key={box} source={source} box={box} readerRole={role} />
     </div>
   );
 }

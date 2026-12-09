@@ -15,7 +15,11 @@ import {
   forwardDestinationLabels,
   forwarderRoleLabels,
 } from "../types/document-forward";
-import type { ForwardBox, ForwardListItem } from "../types/document-forward";
+import type {
+  ForwardBox,
+  ForwardListItem,
+  ForwardReaderRole,
+} from "../types/document-forward";
 import {
   TriageEmptyState,
   TriageErrorState,
@@ -111,13 +115,15 @@ function forwardColumns(
 export function ForwardList({
   source,
   box,
+  readerRole,
 }: {
   source: DocumentTriageSource;
   box: ForwardBox;
+  readerRole: ForwardReaderRole;
 }) {
   const titleId = useId();
   const [page, setPage] = useState(1);
-  const query = useForwardList(source, box, page);
+  const query = useForwardList(source, box, page, readerRole);
   // Error before data: losing access hides what was already listed.
   const list = query.isError ? undefined : query.data;
   // Remembered so the page controls, and keyboard focus on them, stay while
