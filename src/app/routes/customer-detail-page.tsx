@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
@@ -15,7 +15,10 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { useRefreshCustomer } from "@/features/customer-lookup/queries/use-refresh-customer";
-import { PageHeading } from "@/shared/ui/page-heading";
+import { formatCivilDayMonth } from "@/shared/lib/civil-date";
+import { useRecifeDate } from "@/shared/lib/use-recife-date";
+import { BackLink } from "@/shared/ui/back-link";
+import { Eyebrow, PageHeading } from "@/shared/ui/page-heading";
 import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
 import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
 import { orderQueryKey } from "@/features/orders/queries/order-queries";
@@ -49,6 +52,7 @@ export function CustomerDetailPage({
 }) {
   const { code } = useParams<{ code: string }>();
   const { state } = useLocation();
+  const today = useRecifeDate();
   // The search the record was opened from, so the back link brings it back.
   const listSearch = customerSearchFromState(state, userId);
   const listPosition = customerListReturnFromState(state, userId);
@@ -92,74 +96,80 @@ export function CustomerDetailPage({
 
   return (
     <div className="grid min-w-0 gap-6">
+      <Eyebrow>
+        {`Cadastro · situação em ${formatCivilDayMonth(record?.asOf ?? today)}`}
+      </Eyebrow>
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
-      <Link
-        to={navigation.customers.path}
-        state={customerSearchState(listSearch, userId, listPosition)}
-        className="text-azul w-fit font-semibold underline underline-offset-4"
-      >
-        ← Clientes
-      </Link>
-      {record ? (
-        <>
-          <CustomerRecordHeader
-            customer={record}
-            freshness={
-              <CustomerDataFreshness
-                dataAsOf={record.dataAsOf}
-                outcome={refreshing.outcome}
-                onRefresh={refreshing.refresh}
-              />
-            }
-          />
-          <CreditLimitBox customer={record} />
-          <OverdueReceivables customer={record} />
-          <NewOrderBlock
-            customer={record}
-            canCreate={role === "SELLER"}
-            // The record does not say whether the server sends orders (only
-            // the order detail does), so real orders keep the notice here.
-            notice={
-              role === "SELLER" && orderSource.kind === "api"
-                ? draftNotSentNotice
-                : null
-            }
-            creating={createDraft.isPending}
-            createError={
-              createDraft.error
-                ? isCustomerNotEligible(createDraft.error)
-                  ? "Este cliente não pode receber um pedido agora. Confira o motivo na ficha."
-                  : "Não foi possível criar o pedido. Tente novamente."
-                : null
-            }
-            onCreate={() => {
-              if (
-                creating.current ||
-                !record.newOrder.allowed ||
-                role !== "SELLER"
-              )
-                return;
-              creating.current = true;
-              createDraft.mutate({
-                code: record.code,
-                companyName: record.companyName,
-                availableCents: record.availableCents,
-              });
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <PageHeading title="Ficha do cliente" />
-          {!query.isError ? (
-            <CustomerLoadingState />
-          ) : specificError ? (
-            <p role="alert">{specificError}</p>
-          ) : (
-            <CustomerErrorState onRetry={() => void query.refetch()} />
-          )}
-        </>
-      )}
+      <div className="grid min-w-0 gap-4">
+        <BackLink
+          to={navigation.customers.path}
+          state={customerSearchState(listSearch, userId, listPosition)}
+        >
+          Clientes
+        </BackLink>
+        {record ? (
+          <>
+            <CustomerRecordHeader
+              customer={record}
+              freshness={
+                <CustomerDataFreshness
+                  dataAsOf={record.dataAsOf}
+                  outcome={refreshing.outcome}
+                  onRefresh={refreshing.refresh}
+                />
+              }
+            />
+            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+              <CreditLimitBox customer={record} />
+              <OverdueReceivables customer={record} />
+            </div>
+            <NewOrderBlock
+              customer={record}
+              canCreate={role === "SELLER"}
+              // The record does not say whether the server sends orders (only
+              // the order detail does), so real orders keep the notice here.
+              notice={
+                role === "SELLER" && orderSource.kind === "api"
+                  ? draftNotSentNotice
+                  : null
+              }
+              creating={createDraft.isPending}
+              createError={
+                createDraft.error
+                  ? isCustomerNotEligible(createDraft.error)
+                    ? "Este cliente não pode receber um pedido agora. Confira o motivo na ficha."
+                    : "Não foi possível criar o pedido. Tente novamente."
+                  : null
+              }
+              onCreate={() => {
+                if (
+                  creating.current ||
+                  !record.newOrder.allowed ||
+                  role !== "SELLER"
+                )
+                  return;
+                creating.current = true;
+                createDraft.mutate({
+                  code: record.code,
+                  companyName: record.companyName,
+                  availableCents: record.availableCents,
+                });
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <PageHeading title="Ficha do cliente" />
+            {!query.isError ? (
+              <CustomerLoadingState />
+            ) : specificError ? (
+              <p role="alert">{specificError}</p>
+            ) : (
+              <CustomerErrorState onRetry={() => void query.refetch()} />
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

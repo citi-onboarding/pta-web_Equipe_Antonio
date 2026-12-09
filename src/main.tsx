@@ -12,6 +12,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "@/app/app";
 import { env } from "@/shared/lib/env/env";
+import { applyStoredTheme } from "@/shared/lib/theme";
 import "@/shared/styles/globals.css";
 
 const root = document.querySelector<HTMLDivElement>("#root");
@@ -20,6 +21,7 @@ if (!root) {
   throw new Error("The application root element was not found.");
 }
 
+applyStoredTheme();
 document.title = env.VITE_APP_NAME;
 
 createRoot(root).render(

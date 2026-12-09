@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { formatCents } from "@/shared/lib/currency";
 import { Card } from "@/shared/ui/card";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import type { OrderDetail } from "../types/order";
 import { OrderHistory } from "./order-history";
@@ -31,7 +32,9 @@ export function OrderView({
     <div className="grid min-w-0 gap-4">
       <PageHeading title="Pedido" />
       {sample ? (
-        <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
+        <SampleNotice>
+          Dados de exemplo · estes pedidos não vêm do servidor.
+        </SampleNotice>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 break-words">

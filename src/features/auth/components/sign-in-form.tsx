@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode, Ref } from "react";
 
-import { Logo } from "@/shared/ui/logo";
+import { CitiLogo } from "@/shared/ui/citi-logo";
 
 import { signInFormSchema } from "../types/session";
 
@@ -60,10 +60,10 @@ function SignInField({
   const errorId = `${id}-error`;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <label
         htmlFor={id}
-        className="font-display text-ink-muted text-sm font-semibold"
+        className="font-display text-ink-muted text-caption leading-4 font-semibold"
       >
         {label}
       </label>
@@ -145,13 +145,11 @@ export function SignInForm({
       aria-labelledby={headingId}
       noValidate
       onSubmit={handleSubmit}
-      className="border-line bg-surface-raised text-ink mx-auto flex w-full max-w-sm flex-col gap-4 rounded-lg border p-6"
+      className="sign-in-card"
     >
-      <Logo className="h-auto w-full" />
-      <h1 id={headingId} className="font-display text-2xl font-bold">
-        Entrar no portal
-      </h1>
-      <p>Use o e-mail e a senha da DistriLux.</p>
+      <h2 id={headingId} className="sign-in-card-title">
+        Entrar
+      </h2>
 
       {message ? (
         <p
@@ -201,7 +199,7 @@ export function SignInForm({
             aria-pressed={showPassword}
             aria-controls={`${id}-password`}
             onClick={() => setShowPassword((shown) => !shown)}
-            className="text-ink-muted hover:text-ink hover:bg-surface-alt absolute inset-y-1 right-1 inline-flex w-11 items-center justify-center rounded-md"
+            className="ui-interactive text-ink-muted hover:text-ink hover:bg-surface-alt absolute inset-y-1 right-1 inline-flex w-11 items-center justify-center rounded-md"
           >
             <EyeIcon crossed={showPassword} />
           </button>
@@ -210,11 +208,23 @@ export function SignInForm({
 
       <button
         type="submit"
-        aria-disabled={pending ? true : undefined}
-        className="border-azul bg-azul font-display text-on-azul hover:bg-azul-hover h-12 rounded-md border px-4 font-bold"
+        aria-disabled={pending || undefined}
+        aria-busy={pending || undefined}
+        className="ui-interactive border-azul bg-azul font-display text-on-azul hover:bg-azul-hover mt-1 flex h-12 items-center justify-center gap-2 rounded-md border px-4 font-bold"
       >
-        {pending ? "Entrando…" : "Entrar"}
+        {pending ? (
+          <>
+            <span aria-hidden="true" className="ui-pending-indicator" />
+            Entrando…
+          </>
+        ) : (
+          "Entrar"
+        )}
       </button>
+
+      <p className="border-line text-ink-muted mt-1 flex items-center justify-center gap-2 border-t pt-3 text-sm">
+        Portal feito com o <CitiLogo className="text-ink h-4 w-auto" />
+      </p>
     </form>
   );
 }

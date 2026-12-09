@@ -1,30 +1,23 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { formatRecifeDateTime } from "@/shared/lib/datetime";
+import {
+  formatRecifeDateTime,
+  formatRecifeDayMonth,
+  formatRecifeTime,
+  recifeDate,
+} from "@/shared/lib/datetime";
+import { useRecifeDate } from "@/shared/lib/use-recife-date";
+import { Icon } from "@/shared/ui/icon";
 
 import { useErpSyncStatus } from "../queries/use-erp-sync-status";
 
 const unavailable = "Não foi possível consultar a sincronização do ERP";
 
-/** Decorative warning sign, 14 px in the text color (StatusChip icon). */
-function WarningIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0"
-    >
-      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
-      <path d="M12 9v4" />
-      <path d="M12 17h.01" />
-    </svg>
-  );
+function successLabel(timestamp: number, today: string) {
+  const day =
+    recifeDate(timestamp) === today
+      ? "hoje"
+      : `em ${formatRecifeDayMonth(timestamp)}`;
+  return `ERP sincronizado ${day} às ${formatRecifeTime(timestamp)}`;
 }
 
 export function ErpSyncStatusBadge({
@@ -39,13 +32,13 @@ export function ErpSyncStatusBadge({
     client,
     syncIntervalMinutes,
   );
+  const today = useRecifeDate();
   let label = "Nenhuma sincronização do ERP concluída";
 
   if (timestamp !== null) {
-    const formatted = formatRecifeDateTime(timestamp);
     label = overdue
-      ? `Dados do ERP de ${formatted} · desatualizados`
-      : `Atualizado em ${formatted}`;
+      ? `Dados do ERP de ${formatRecifeDateTime(timestamp)} · desatualizados`
+      : successLabel(timestamp, today);
   } else if (isPending) {
     label = "Consultando sincronização do ERP…";
   } else if (hasError) {
@@ -55,14 +48,18 @@ export function ErpSyncStatusBadge({
   // A sentence break keeps the timestamp and the refresh error apart for screen readers.
   const text =
     hasError && timestamp !== null ? `${label}. ${unavailable}` : label;
-  const tone = overdue ? "bg-warn-bg text-warn font-medium" : "text-foreground";
+  const upToDate = timestamp !== null && !overdue && !hasError;
+  const tone = overdue
+    ? "border-transparent bg-warn-bg text-warn font-medium"
+    : "border-line text-ink";
 
   return (
     <div
       role="status"
-      className={`inline-flex max-w-full items-center gap-x-2 rounded-full px-3 py-1 text-sm ${tone}`}
+      className={`text-caption inline-flex min-h-8.5 max-w-full items-center gap-x-2 rounded-full border px-3 py-1 ${tone}`}
     >
-      {overdue && <WarningIcon />}
+      {upToDate && <span aria-hidden="true" className="ui-live-dot" />}
+      {overdue && <Icon name="alert" size={14} />}
       {/* One text run wraps beside the icon instead of pushing it onto its own line. */}
       <span className="min-w-0">{text}</span>
     </div>

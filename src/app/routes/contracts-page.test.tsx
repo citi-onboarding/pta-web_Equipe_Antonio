@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -57,6 +57,8 @@ const onRequest = ({ request }: { request: Request }) => {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
   mode.source = "api";
   server.events.removeListener("request:start", onRequest);
   requested.length = 0;
@@ -207,6 +209,169 @@ describe("ContractsPage with the API", () => {
   });
 });
 
+describe("ContractsPage heading and counts", () => {
+  const subtitle =
+    "Contratos de fornecimento ordenados pela data limite de aviso, para decidir cada renovação a tempo.";
+
+  /** Each count card as `label count`. */
+  function counts() {
+    return within(screen.getByRole("list", { name: "Contratos por situação" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent?.replace(/\s+/g, " ").trim());
+  }
+
+  it("shows the reference date above the title, the subtitle and the count of each situation", async () => {
+    server.use(http.get(contractsUrl, () => HttpResponse.json(contractList)));
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Contratos · situação em 04/12/2026"),
+    ).toBeVisible();
+    expect(screen.getByText(subtitle)).toBeVisible();
+    expect(counts()).toEqual([
+      "Prazo de aviso vencido1",
+      "Avisar em breve0",
+      "Em dia1",
+      "Vencido0",
+    ]);
+    expect(screen.queryByText(/^Situação em/)).toBeNull();
+  });
+
+  it("counts every contract in exactly one card", async () => {
+    const situations = [
+      "notice_overdue",
+      "notify_by",
+      "notify_by",
+      "on_track",
+      "on_track",
+      "on_track",
+      "expired",
+    ];
+    const [template] = contractList.contracts;
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({
+          ...contractList,
+          contracts: situations.map((situation, index) => ({
+            ...template,
+            number: `CT-${index + 1}`,
+            situation,
+          })),
+        }),
+      ),
+    );
+
+    renderPage();
+
+    await screen.findByText("Contratos · situação em 04/12/2026");
+    const total = counts()
+      .map((card) => Number(card?.match(/\d+$/)?.[0]))
+      .reduce((sum, count) => sum + count, 0);
+    expect(total).toBe(situations.length);
+    expect(counts()).toEqual([
+      "Prazo de aviso vencido1",
+      "Avisar em breve2",
+      "Em dia3",
+      "Vencido1",
+    ]);
+  });
+
+  it("shows a fifth conditional card after Vencido when at least one contract is renewed automatically", async () => {
+    const situations = [
+      "notice_overdue",
+      "notify_by",
+      "on_track",
+      "expired",
+      "renewed_automatically",
+      "renewed_automatically",
+    ];
+    const [template] = contractList.contracts;
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({
+          ...contractList,
+          contracts: situations.map((situation, index) => ({
+            ...template,
+            number: `CT-${index + 1}`,
+            situation,
+          })),
+        }),
+      ),
+    );
+
+    renderPage();
+
+    await screen.findByText("Contratos · situação em 04/12/2026");
+    const cards = counts();
+    expect(cards).toEqual([
+      "Prazo de aviso vencido1",
+      "Avisar em breve1",
+      "Em dia1",
+      "Vencido1",
+      "Renovado automaticamente2",
+    ]);
+    const total = cards
+      .map((card) => Number(card?.match(/\d+$/)?.[0]))
+      .reduce((sum, count) => sum + count, 0);
+    expect(total).toBe(situations.length);
+    const items = within(
+      screen.getByRole("list", { name: "Contratos por situação" }),
+    ).getAllByRole("listitem");
+    expect(
+      items[4]
+        ?.querySelector("svg[aria-hidden=true]")
+        ?.getAttribute("data-icon"),
+    ).toBe("sync");
+  });
+
+  it("keeps the calendar day of the reference date in a time zone west of UTC", async () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({ ...contractList, asOf: "2026-12-31" }),
+      ),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Contratos · situação em 31/12/2026"),
+    ).toBeVisible();
+  });
+
+  it("dates the heading with today in Recife when the list fails, without counts", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T02:30:00Z"));
+    server.use(http.get(contractsUrl, () => HttpResponse.error()));
+
+    renderPage();
+
+    expect(await screen.findByText(errorMessage)).toBeVisible();
+    expect(
+      screen.getByText("Contratos · situação em 07/12/2026"),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("list", { name: "Contratos por situação" }),
+    ).toBeNull();
+  });
+
+  it("shows no count for an empty list", async () => {
+    server.use(
+      http.get(contractsUrl, () =>
+        HttpResponse.json({ asOf: "2026-12-04", contracts: [] }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText("Nenhum contrato cadastrado")).toBeVisible();
+    expect(
+      screen.queryByRole("list", { name: "Contratos por situação" }),
+    ).toBeNull();
+  });
+});
+
 describe("ContractsPage with samples", () => {
   it("shows labelled sample contracts and sends no request", async () => {
     mode.source = "example";
@@ -216,7 +381,23 @@ describe("ContractsPage with samples", () => {
 
     expect(await screen.findByText(notice)).toBeVisible();
     expect(await screen.findByText("Comercial Fictícia ME")).toBeVisible();
-    expect(screen.getByText("Vencido")).toBeVisible();
+    expect(
+      within(screen.getByRole("table")).getByText("Vencido"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("table")).getByText("Renovado automaticamente"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("list", { name: "Contratos por situação" }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent?.replace(/\s+/g, " ").trim()),
+    ).toEqual([
+      "Prazo de aviso vencido1",
+      "Avisar em breve1",
+      "Em dia1",
+      "Vencido1",
+      "Renovado automaticamente1",
+    ]);
     expect(requested).toEqual([]);
   });
 });

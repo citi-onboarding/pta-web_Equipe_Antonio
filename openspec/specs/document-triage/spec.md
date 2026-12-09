@@ -22,7 +22,7 @@ Both triage pages SHALL show, in every state, the note `O resultado é uma suges
 
 ### Requirement: Only a PDF of up to 10 MB can be sent
 
-`/triagem` SHALL offer a file field labelled `Documento em PDF`, a button `Enviar`, and the hint `PDF de até 10 MB`. A file SHALL be accepted when its type is PDF, or its type is empty and its name ends in `.pdf` in any case. Refusals SHALL appear on selection, be associated with the field, and block sending: `Escolha um arquivo PDF.` for another type or for sending with no file, `O arquivo passa de 10 MB.` above 10,000,000 bytes (the API limit), `O arquivo está vazio.` for an empty file.
+`/triagem` SHALL offer a file field labelled `Documento em PDF`, a button `Enviar`, and the hint `PDF de até 10 MB`. The whole dashed area SHALL open the file chooser, SHALL say `Clique para escolher o arquivo` while no file is chosen and the name of the file afterwards, and SHALL show when its field has keyboard focus. A file SHALL be accepted when its type is PDF, or its type is empty and its name ends in `.pdf` in any case. Refusals SHALL appear on selection, be associated with the field, and block sending: `Escolha um arquivo PDF.` for another type or for sending with no file, `O arquivo passa de 10 MB.` above 10,000,000 bytes (the API limit), `O arquivo está vazio.` for an empty file.
 
 #### Scenario: Refused files make no request
 
@@ -33,6 +33,11 @@ Both triage pages SHALL show, in every state, the note `O resultado é uma suges
 
 - **WHEN** the user sends a PDF of exactly 10,000,000 bytes, or a file named `.PDF` with an empty type
 - **THEN** the file is sent in exactly one upload request
+
+#### Scenario: The chosen file is named
+
+- **WHEN** the user opens `/triagem` and then chooses `pedido.pdf`
+- **THEN** the area shows `Clique para escolher o arquivo` at first and `pedido.pdf` in its place afterwards
 
 ### Requirement: Sending a document leads to its result
 
@@ -79,7 +84,7 @@ An upload failure SHALL be announced as an alert and leave the user on `/triagem
 
 ### Requirement: The result shows what the agent concluded and how
 
-`/triagem/{id}` SHALL have the level-1 heading `Resultado da triagem` and a link back to `/triagem`. For a classified document the result heading SHALL be `<type> · <company> (<code>)`, or `<type> · Cliente não identificado`, with types `Pedido`, `Contrato`, `Outro`, and `Tipo não identificado`. It SHALL show `Motivo` when there is a reason, `Opções de cliente` (company, code, formatted CNPJ, not selectable) when no customer was found and options exist, `Observações` when any, and `Passos do agente` as an ordered list of step summaries in server order. An unreadable document SHALL be headed `Não foi possível ler este arquivo` and a failed analysis `A análise falhou. Envie o documento novamente.`; both still show reason, observations, steps, and download when present.
+`/triagem/{id}` SHALL have the level-1 heading `Resultado da triagem` and a `Voltar para Triagem` link to `/triagem`. For a classified document the result heading SHALL be `<type> · <company> (<code>)`, or `<type> · Cliente não identificado`, with types `Pedido`, `Contrato`, `Outro`, and `Tipo não identificado`. It SHALL show `Motivo` when there is a reason, `Opções de cliente` (company, code, formatted CNPJ, not selectable) when no customer was found and options exist, `Observações` when any, and `Passos da análise` as an ordered list of step summaries in server order. An unreadable document SHALL be headed `Não foi possível ler este arquivo` and a failed analysis `A análise falhou. Envie o documento novamente.`; both still show reason, observations, steps, and download when present. The result heading, the file name and `Baixar PDF` SHALL share one card, followed by one card per section.
 
 #### Scenario: Uncertain customer
 
@@ -122,7 +127,7 @@ The result page SHALL show `Carregando…` while loading; `Triagem não encontra
 
 ### Requirement: Earlier triages are listed
 
-`/triagem` SHALL show `Triagens anteriores` as returned by the API for the signed-in user. Each item SHALL show the file name, the date in Recife time, the type or the status label `Não lido` or `Falhou`, the customer or `Cliente não identificado`, a link `Ver resultado`, and a button `Baixar PDF`, the last two named with the file name. An empty list SHALL say `Nenhuma triagem ainda.` With more than one page the list SHALL offer `Anterior`, `Próxima`, and `Página X de Y`, and `Anterior` SHALL work when the current page is beyond the last one. While another page loads, the page controls SHALL stay in place, keeping keyboard focus, and SHALL NOT move again until it arrives.
+`/triagem` SHALL show `Triagens anteriores` as returned by the API for the signed-in user, in a table with the columns `Arquivo`, `Data`, `Tipo`, `Cliente` and `Ações`. Each item SHALL show the file name, the date in Recife time, the type or the status label `Não lido` or `Falhou`, the customer or `Cliente não identificado`, a link `Ver resultado`, and a button `Baixar PDF`, the last two named with the file name. An empty list SHALL say `Nenhuma triagem ainda.` With more than one page the list SHALL offer `Anterior`, `Próxima`, and `Página X de Y`, and `Anterior` SHALL work when the current page is beyond the last one. While another page loads, the page controls SHALL stay in place, keeping keyboard focus, and SHALL NOT move again until it arrives.
 
 #### Scenario: Empty list
 

@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addDays,
   formatCivilDate,
+  formatCivilDayMonth,
+  formatCivilLongDate,
   formatYearMonth,
   lastClosedWeekStart,
   todayInRecife,
@@ -23,6 +25,15 @@ describe("formatCivilDate", () => {
   it("rejects values that are not civil dates", () => {
     expect(() => formatCivilDate("2026-10-24T00:00:00")).toThrow(TypeError);
     expect(() => formatCivilDate("2026-02-30")).toThrow(RangeError);
+  });
+});
+
+describe("formatCivilDayMonth", () => {
+  it("keeps the calendar day, without the year", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+
+    expect(formatCivilDayMonth("2026-12-07")).toBe("07/12");
+    expect(() => formatCivilDayMonth("2026-02-30")).toThrow(RangeError);
   });
 });
 
@@ -95,5 +106,24 @@ describe("todayInRecife", () => {
   it("returns the calendar day in Recife, three hours behind UTC", () => {
     expect(todayInRecife(Date.UTC(2026, 10, 30, 2, 59))).toBe("2026-11-29");
     expect(todayInRecife(Date.UTC(2026, 10, 30, 3, 0))).toBe("2026-11-30");
+  });
+});
+
+describe("formatCivilLongDate", () => {
+  it("names the weekday, the day and the month in Brazilian Portuguese", () => {
+    expect(formatCivilLongDate("2026-12-07")).toBe("Segunda, 7 de dezembro");
+    expect(formatCivilLongDate("2026-12-08")).toBe("Terça, 8 de dezembro");
+    expect(formatCivilLongDate("2026-12-09")).toBe("Quarta, 9 de dezembro");
+    expect(formatCivilLongDate("2026-12-10")).toBe("Quinta, 10 de dezembro");
+    expect(formatCivilLongDate("2026-12-11")).toBe("Sexta, 11 de dezembro");
+    expect(formatCivilLongDate("2026-12-12")).toBe("Sábado, 12 de dezembro");
+    expect(formatCivilLongDate("2026-12-13")).toBe("Domingo, 13 de dezembro");
+    expect(formatCivilLongDate("2027-03-01")).toBe("Segunda, 1 de março");
+  });
+
+  it("keeps the calendar day in a time zone west of UTC", () => {
+    vi.stubEnv("TZ", "Pacific/Honolulu");
+
+    expect(formatCivilLongDate("2026-01-01")).toBe("Quinta, 1 de janeiro");
   });
 });
