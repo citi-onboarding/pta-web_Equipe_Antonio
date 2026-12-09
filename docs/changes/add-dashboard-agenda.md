@@ -5,7 +5,7 @@ status: in-progress
 owners: [Squad 08]
 tags: [sales-dashboard, portal-navigation, orders, accessibility, ci]
 related_adrs: []
-openspec_change: openspec/changes/add-dashboard-agenda/
+openspec_change: openspec/changes/archive/2026-12-08-add-dashboard-agenda/
 ---
 
 # S2-27 Weekly matters, summary and menu counts on the portal
@@ -87,11 +87,11 @@ See the pull request for the commands and their results: `pnpm format:check`,
 
 ## Related artifacts
 
-- Proposal: [openspec/changes/add-dashboard-agenda/proposal.md](../../openspec/changes/add-dashboard-agenda/proposal.md)
+- Proposal: [openspec/changes/archive/2026-12-08-add-dashboard-agenda/proposal.md](../../openspec/changes/archive/2026-12-08-add-dashboard-agenda/proposal.md)
 - Specs: `sales-dashboard`, `portal-navigation` and `orders` deltas in
-  [openspec/changes/add-dashboard-agenda/specs/](../../openspec/changes/add-dashboard-agenda/specs/)
-- Design: [openspec/changes/add-dashboard-agenda/design.md](../../openspec/changes/add-dashboard-agenda/design.md)
-- Tasks: [openspec/changes/add-dashboard-agenda/tasks.md](../../openspec/changes/add-dashboard-agenda/tasks.md)
+  [openspec/changes/archive/2026-12-08-add-dashboard-agenda/specs/](../../openspec/changes/archive/2026-12-08-add-dashboard-agenda/specs/)
+- Design: [openspec/changes/archive/2026-12-08-add-dashboard-agenda/design.md](../../openspec/changes/archive/2026-12-08-add-dashboard-agenda/design.md)
+- Tasks: [openspec/changes/archive/2026-12-08-add-dashboard-agenda/tasks.md](../../openspec/changes/archive/2026-12-08-add-dashboard-agenda/tasks.md)
 - ADRs: not applicable.
 
 ## Usage
