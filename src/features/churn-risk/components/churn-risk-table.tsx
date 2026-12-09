@@ -1,31 +1,15 @@
-import { formatCents } from "@/shared/lib/currency";
+import { Link } from "react-router-dom";
+
 import { formatCivilDate } from "@/shared/lib/civil-date";
+import { formatCents } from "@/shared/lib/currency";
 import { formatRecifeDateTime, parseAbsolute } from "@/shared/lib/datetime";
+import { DataTable } from "@/shared/ui/data-table";
+import type { DataTableColumn } from "@/shared/ui/data-table";
+import { StatusChip } from "@/shared/ui/status-chip";
 
 import type { ChurnRiskCustomer } from "../types/churn-risk";
 import { ContactButton } from "./contact-button";
 import { RiskBandChip } from "./risk-band-chip";
-
-function Detail({
-  label,
-  children,
-  className = "",
-}: {
-  label: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <td
-      className={`border-line block border-b py-2 align-top sm:table-cell sm:border-b-0 sm:px-2 ${className}`}
-    >
-      <span className="font-display text-ink-muted mr-2 font-semibold sm:hidden">
-        {label}:
-      </span>
-      {children}
-    </td>
-  );
-}
 
 export function ChurnRiskTable({
   customers,
@@ -34,93 +18,104 @@ export function ChurnRiskTable({
   errorCode,
   onContact,
 }: {
-  customers: ChurnRiskCustomer[];
+  customers: readonly ChurnRiskCustomer[];
   role: "MANAGER" | "SELLER";
   pendingCode: string | null;
   errorCode: string | null;
-  onContact: (code: string) => void;
+  onContact: (customer: ChurnRiskCustomer) => void;
 }) {
-  return (
-    <table
-      className="block w-full border-collapse text-left text-sm sm:table"
-      aria-label="Clientes em risco"
-    >
-      <thead className="sr-only sm:not-sr-only">
-        <tr className="border-line border-b">
-          <th scope="col" className="py-2">
-            Cliente
-          </th>
-          {role === "MANAGER" ? (
-            <th scope="col" className="py-2">
-              Vendedor
-            </th>
-          ) : null}
-          <th scope="col" className="py-2">
-            Faixa
-          </th>
-          <th scope="col" className="py-2">
-            Motivo principal
-          </th>
-          <th scope="col" className="py-2">
-            Última compra
-          </th>
-          <th scope="col" className="py-2">
-            Faturamento 12 meses
-          </th>
-          <th scope="col" className="py-2">
-            Contato
-          </th>
-        </tr>
-      </thead>
-      <tbody className="block sm:table-row-group">
-        {customers.map((customer) => (
-          <tr
-            key={customer.customerCode}
-            className="border-line mb-4 block rounded-md border p-3 sm:mb-0 sm:table-row sm:rounded-none sm:border-x-0 sm:border-t-0 sm:p-0"
+  const sellerColumn: DataTableColumn<ChurnRiskCustomer> = {
+    header: "Vendedor",
+    cell: (customer) => customer.seller.trim() || "Sem vendedor",
+  };
+
+  const columns: DataTableColumn<ChurnRiskCustomer>[] = [
+    {
+      header: "Cliente",
+      cell: (customer) => (
+        <div className="flex flex-col items-start gap-1">
+          <span>{customer.companyName}</span>
+          <span className="text-ink-muted text-caption font-sans font-normal">
+            {customer.segment.trim()
+              ? `${customer.segment} · ${customer.customerCode}`
+              : customer.customerCode}
+          </span>
+          <Link
+            to={`/clientes/${encodeURIComponent(customer.customerCode)}`}
+            aria-label={`Ver ficha de ${customer.companyName}`}
+            className="text-azul hover:text-azul-hover text-caption font-sans font-semibold underline underline-offset-4"
           >
-            <Detail label="Cliente" className="font-semibold">
-              {customer.companyName}
-              <span className="text-ink-muted ml-2 font-normal whitespace-nowrap">
-                {customer.customerCode}
-              </span>
-            </Detail>
-            {role === "MANAGER" ? (
-              <Detail label="Vendedor">{customer.seller}</Detail>
+            Ver ficha
+          </Link>
+        </div>
+      ),
+    },
+    {
+      header: "Faixa",
+      labelled: false,
+      cell: (customer) => <RiskBandChip band={customer.band} />,
+    },
+    {
+      header: "Motivo",
+      wide: true,
+      cell: (customer) => (
+        <span className="block text-left font-normal">{customer.mainReason}</span>
+      ),
+    },
+    ...(role === "MANAGER" ? [sellerColumn] : []),
+    {
+      header: "Última compra",
+      cell: (customer) =>
+        customer.lastPurchaseOn
+          ? formatCivilDate(customer.lastPurchaseOn)
+          : "Sem compra registrada",
+    },
+    {
+      header: "Fat. 12 meses",
+      cell: (customer) => formatCents(customer.revenue12mCents),
+    },
+    {
+      header: "Contato",
+      wide: true,
+      cell: (customer) =>
+        customer.contactedAt ? (
+          <div className="flex flex-col items-start gap-1 @3xl:items-center">
+            <StatusChip tone="ok" label="Contato registrado" />
+            <span className="text-ink-muted text-caption font-normal">
+              Contato em{" "}
+              {formatRecifeDateTime(parseAbsolute(customer.contactedAt))}
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-col items-start gap-1 @3xl:items-center">
+            <ContactButton
+              role={role}
+              busy={pendingCode === customer.customerCode}
+              disabled={
+                pendingCode !== null && pendingCode !== customer.customerCode
+              }
+              onClick={() => onContact(customer)}
+            />
+            <span className="text-ink-muted text-caption font-normal">
+              Sem contato registrado
+            </span>
+            {errorCode === customer.customerCode ? (
+              <p role="alert" className="text-bad text-caption font-normal">
+                Não foi possível marcar o contato. Tente de novo.
+              </p>
             ) : null}
-            <Detail label="Faixa">
-              <RiskBandChip band={customer.band} />
-            </Detail>
-            <Detail label="Motivo principal">{customer.mainReason}</Detail>
-            <Detail label="Última compra">
-              {customer.lastPurchaseOn
-                ? formatCivilDate(customer.lastPurchaseOn)
-                : "Sem compra registrada"}
-            </Detail>
-            <Detail label="Faturamento 12 meses" className="tabular-nums">
-              {formatCents(customer.revenue12mCents)}
-            </Detail>
-            <Detail label="Contato">
-              {customer.contactedAt ? (
-                `Contato em ${formatRecifeDateTime(parseAbsolute(customer.contactedAt))}`
-              ) : role === "SELLER" ? (
-                <div className="flex flex-col items-start gap-1">
-                  <ContactButton
-                    busy={pendingCode === customer.customerCode}
-                    onClick={() => onContact(customer.customerCode)}
-                  />
-                  {errorCode === customer.customerCode ? (
-                    <p role="alert" className="text-bad">
-                      Não foi possível marcar o contato. Tente de novo.
-                    </p>
-                  ) : null}
-                </div>
-              ) : (
-                "Ainda não registrado"
-              )}
-            </Detail>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+          </div>
+        ),
+    },
+  ];
+
+  return (
+    <DataTable
+      label="Clientes em risco"
+      columns={columns}
+      rows={customers}
+      rowKey={(customer) => customer.customerCode}
+      needsAttention={(customer) => customer.band === "high"}
+    />
   );
 }

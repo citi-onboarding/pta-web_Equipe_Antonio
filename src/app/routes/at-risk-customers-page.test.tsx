@@ -1,7 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
@@ -26,9 +33,21 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 
 const origin = "http://localhost:3001";
 const listUrl = `${origin}/api/v1/churn-risk`;
-const customer = (code: string, seller: string, band: "high" | "medium") => ({
+const customer = (
+  code: string,
+  seller: string,
+  band: "high" | "medium",
+  overrides: Partial<{
+    companyName: string;
+    segment: string;
+    mainReason: string;
+    lastPurchaseOn: string | null;
+    revenue12mCents: number;
+    contactedAt: string | null;
+  }> = {},
+) => ({
   customerCode: code,
-  companyName: code === "C14" ? "Comercial Surubim" : `Cliente ${code}`,
+  companyName: code === "C14" ? "Obras Pitanga Ltda" : `Cliente ${code}`,
   seller,
   segment: "Revenda",
   band,
@@ -36,6 +55,7 @@ const customer = (code: string, seller: string, band: "high" | "medium") => ({
   lastPurchaseOn: "2026-10-07",
   revenue12mCents: 1234567,
   contactedAt: null,
+  ...overrides,
 });
 const list = {
   asOf: "2026-12-08",
@@ -43,9 +63,9 @@ const list = {
   scoredOn: "2026-12-08",
   counts: { high: 2, medium: 1 },
   customers: [
-    customer("C14", "Juliana Freitas", "high"),
-    customer("C02", "Patrícia Lins", "high"),
-    customer("C03", "Juliana Freitas", "medium"),
+    customer("C14", "Marina Teixeira", "high"),
+    customer("C02", "Nilo Serafim", "high", { revenue12mCents: 2000000 }),
+    customer("C03", "Marina Teixeira", "medium", { revenue12mCents: 500000 }),
   ],
 };
 
@@ -53,69 +73,102 @@ afterEach(() => {
   mode.source = "api";
 });
 
-function renderPage(role: "MANAGER" | "SELLER", userId = "user-1") {
-  const queryClient = new QueryClient({
+function renderPage(
+  role: "MANAGER" | "SELLER",
+  userId = "user-1",
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PortalClientsContext.Provider
-        value={{
-          publicClient: createApiClient({ baseUrl: origin }),
-          protectedClient: createApiClient({
-            baseUrl: origin,
-            getAuthHeaders: () => ({ Authorization: `Bearer ${userId}` }),
-          }),
-        }}
-      >
-        <AtRiskCustomersPage role={role} userId={userId} />
-      </PortalClientsContext.Provider>
-    </QueryClientProvider>,
+  }),
+) {
+  const view = render(
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <PortalClientsContext.Provider
+          value={{
+            publicClient: createApiClient({ baseUrl: origin }),
+            protectedClient: createApiClient({
+              baseUrl: origin,
+              getAuthHeaders: () => ({ Authorization: `Bearer ${userId}` }),
+            }),
+          }}
+        >
+          <AtRiskCustomersPage role={role} userId={userId} />
+        </PortalClientsContext.Provider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
-  return queryClient;
+  return { queryClient, ...view };
 }
 
-it("shows the manager's returned list and filters without asking for another portfolio", async () => {
+it("shows the manager B2 view, revenue at stake, filters, Ver ficha links, and lets the manager record contact", async () => {
   const requests: string[] = [];
   server.use(
     http.get(listUrl, ({ request }) => {
       requests.push(request.url);
       return HttpResponse.json(list);
     }),
+    http.post(`${origin}/api/v1/churn-risk/C14/contact`, () =>
+      HttpResponse.json(
+        { customerCode: "C14", contactedAt: "2026-12-08T15:00:00.000Z" },
+        { status: 201 },
+      ),
+    ),
   );
   renderPage("MANAGER");
-  expect(await screen.findByText("Comercial Surubim")).toBeInTheDocument();
+  expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+  expect(
+    screen.getByText(/Ritmo de compra · calculado em 08\/12/i),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(/Clientes ativos que saíram do próprio ritmo de compra/),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: "Faturamento em jogo" }),
+  ).toHaveTextContent(/R\$\s*0,00\s*de\s*R\$\s*37\.345,67/);
   expect(
     screen.getByRole("columnheader", { name: "Vendedor" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("Comercial Surubim").closest("tr")).toHaveTextContent(
-    /R\$\s*12\.345,67/,
-  );
+
+  const row = screen.getByText("Obras Pitanga Ltda").closest("tr")!;
+  expect(row).toHaveTextContent(/R\$\s*12\.345,67/);
+  expect(row).toHaveAttribute("data-attention", "true");
+  const recordLink = within(row).getByRole("link", {
+    name: /Ver ficha de Obras Pitanga Ltda/,
+  });
+  expect(recordLink).toHaveAttribute("href", "/clientes/C14");
+
   expect(
     screen.getByText("Nota provisória: dias sem comprar"),
   ).toBeInTheDocument();
-  expect(screen.getByText(/08\/12\/2026/)).toBeInTheDocument();
   expect(screen.queryByText(/dados de exemplo/i)).not.toBeInTheDocument();
+
   await userEvent.selectOptions(
     screen.getByRole("combobox", { name: "Vendedor" }),
-    "Juliana Freitas",
+    "Marina Teixeira",
   );
-  await userEvent.selectOptions(
-    screen.getByRole("combobox", { name: "Faixa" }),
-    "high",
-  );
-  expect(screen.getByText("Comercial Surubim")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Risco alto" }));
+  expect(screen.getByText("Obras Pitanga Ltda")).toBeInTheDocument();
   expect(screen.queryByText("Cliente C02")).not.toBeInTheDocument();
   expect(screen.queryByText("Cliente C03")).not.toBeInTheDocument();
-  expect(screen.getByText(/1 alto/)).toBeInTheDocument();
-  expect(screen.getByText(/1 médio/)).toBeInTheDocument();
+  expect(screen.getByText(/1 alto · 1 médio/)).toBeInTheDocument();
+  expect(screen.getByText(/2 clientes · 0 com contato/)).toBeInTheDocument();
+
+  await userEvent.click(
+    within(row).getByRole("button", { name: "Vendedor já falou" }),
+  );
+  expect(await within(row).findByText(/Contato em 08\/12/)).toBeInTheDocument();
+  expect(within(row).queryByText(/Por /)).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Contato registrado: Obras Pitanga Ltda.",
+  );
   expect(
-    screen.queryByRole("button", { name: "Marcar contato feito" }),
-  ).not.toBeInTheDocument();
+    screen.getByRole("region", { name: "Faturamento em jogo" }),
+  ).toHaveTextContent(/R\$\s*12\.345,67\s*de\s*R\$\s*17\.345,67/);
+  expect(screen.getByText(/2 clientes · 1 com contato/)).toBeInTheDocument();
   expect(requests).toEqual([listUrl]);
 });
 
-it("renders every customer authorized by the server without filtering a seller portfolio", async () => {
+it("renders every customer authorized by the server for a seller without seller column or seller filter", async () => {
   const requests: string[] = [];
   server.use(
     http.get(listUrl, ({ request }) => {
@@ -123,8 +176,8 @@ it("renders every customer authorized by the server without filtering a seller p
       return HttpResponse.json(list);
     }),
   );
-  renderPage("SELLER", "juliana-1");
-  expect(await screen.findByText("Comercial Surubim")).toBeInTheDocument();
+  renderPage("SELLER", "marina-1");
+  expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
   expect(screen.getByText("Cliente C02")).toBeInTheDocument();
   expect(screen.getByText("Cliente C03")).toBeInTheDocument();
   expect(
@@ -133,15 +186,59 @@ it("renders every customer authorized by the server without filtering a seller p
   expect(
     screen.queryByRole("combobox", { name: "Vendedor" }),
   ).not.toBeInTheDocument();
-  expect(
-    screen.getAllByRole("button", { name: "Marcar contato feito" }),
-  ).toHaveLength(3);
+  expect(screen.getAllByRole("button", { name: "Já falei" })).toHaveLength(3);
+  await userEvent.click(screen.getByRole("button", { name: "Risco médio" }));
+  expect(screen.getByText("Cliente C03")).toBeInTheDocument();
+  expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
   expect(requests).toEqual([listUrl]);
 });
 
-it("records seller contact once while pending and shows the confirmed date", async () => {
-  server.use(http.get(listUrl, () => HttpResponse.json(list)));
-  let finish: ((response: Response) => void) | undefined;
+it("accepts negative revenue12mCents and empty seller without duplicating the blank option or breaking the bar", async () => {
+  server.use(
+    http.get(listUrl, () =>
+      HttpResponse.json({
+        ...list,
+        counts: { high: 1, medium: 1 },
+        customers: [
+          customer("C14", "", "high", { revenue12mCents: -15000 }),
+          customer("C03", "Marina Teixeira", "medium", {
+            revenue12mCents: 500000,
+          }),
+        ],
+      }),
+    ),
+  );
+  renderPage("MANAGER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  expect(row).toHaveTextContent(/−R\$\s*150,00/);
+  expect(row).toHaveTextContent("Sem vendedor");
+  const sellerSelect = screen.getByRole("combobox", { name: "Vendedor" });
+  const options = within(sellerSelect).getAllByRole("option");
+  expect(options.map((option) => option.getAttribute("value"))).toEqual([
+    "",
+    "Marina Teixeira",
+  ]);
+  expect(
+    screen.getByRole("region", { name: "Faturamento em jogo" }),
+  ).toHaveTextContent(/R\$\s*0,00\s*de\s*R\$\s*5\.000,00/);
+});
+
+it("blocks synchronous duplicate contact clicks, disables sibling buttons while pending, and cancels in-flight refetches", async () => {
+  let listCalls = 0;
+  let resolveSlowRefetch: ((response: Response) => void) | undefined;
+  server.use(
+    http.get(listUrl, () => {
+      listCalls += 1;
+      if (listCalls === 1) {
+        return HttpResponse.json(list);
+      }
+      return new Promise<Response>((resolve) => {
+        resolveSlowRefetch = resolve;
+      });
+    }),
+  );
+
+  let finishPost: ((response: Response) => void) | undefined;
   let posts = 0;
   const headers: string[] = [];
   server.use(
@@ -149,26 +246,58 @@ it("records seller contact once while pending and shows the confirmed date", asy
       posts += 1;
       headers.push(request.headers.get("Authorization") ?? "");
       return new Promise<Response>((resolve) => {
-        finish = resolve;
+        finishPost = resolve;
       });
     }),
   );
-  renderPage("SELLER");
-  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
-  const button = within(row).getByRole("button", {
-    name: "Marcar contato feito",
+
+  const { queryClient } = renderPage("SELLER");
+  const firstRow = (await screen.findByText("Obras Pitanga Ltda")).closest(
+    "tr",
+  )!;
+  const secondRow = screen.getByText("Cliente C02").closest("tr")!;
+  const firstButton = within(firstRow).getByRole("button", {
+    name: "Já falei",
   });
-  await userEvent.click(button);
-  await userEvent.click(button);
-  expect(posts).toBe(1);
+  const secondButton = within(secondRow).getByRole("button", {
+    name: "Já falei",
+  });
+
+  // Start a background list refetch before posting contact.
+  void queryClient.invalidateQueries({
+    queryKey: ["churn-risk", "api", "SELLER", "user-1"],
+  });
+
+  // Two synchronous clicks in the same tick must fire exactly one POST.
+  fireEvent.click(firstButton);
+  fireEvent.click(firstButton);
+  await waitFor(() => expect(posts).toBe(1));
   expect(headers).toEqual(["Bearer user-1"]);
-  finish?.(
+
+  // Other contact buttons must be visually disabled while the request is in flight.
+  await waitFor(() =>
+    expect(secondButton).toHaveAttribute("aria-disabled", "true"),
+  );
+  fireEvent.click(secondButton);
+  expect(posts).toBe(1);
+
+  finishPost?.(
     HttpResponse.json(
       { customerCode: "C14", contactedAt: "2026-12-07T15:00:00.000Z" },
       { status: 201 },
     ),
   );
-  expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
+  expect(
+    await within(firstRow).findByText(/Contato em 07\/12/),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Contato registrado: Obras Pitanga Ltda.",
+  );
+
+  // Even if the stale refetch finishes afterwards, the cancelled query must not overwrite contactedAt.
+  resolveSlowRefetch?.(HttpResponse.json(list));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(within(firstRow).getByText(/Contato em 07\/12/)).toBeInTheDocument();
 });
 
 it("shows an error and retry when the list fails contract validation", async () => {
@@ -186,25 +315,42 @@ it("shows an error and retry when the list fails contract validation", async () 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Não foi possível carregar os clientes em risco",
   );
-  expect(screen.queryByText("Comercial Surubim")).not.toBeInTheDocument();
+  expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
   valid = true;
   await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-  expect(await screen.findByText("Comercial Surubim")).toBeInTheDocument();
+  expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
 });
 
-it("labels examples and never exposes a low band", async () => {
+it("labels examples, preserves example contact marks across remounts in the same QueryClient, and clears them on cache clear", async () => {
   mode.source = "example";
-  renderPage("MANAGER");
+  const sharedClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const first = renderPage("SELLER", "seller-ex", sharedClient);
   expect(await screen.findByText(/dados de exemplo/i)).toBeInTheDocument();
   expect(screen.queryByText("Baixo")).not.toBeInTheDocument();
-  expect(await screen.findByText(/9 alto · 14 médio/)).toBeInTheDocument();
-  const rows = screen.getAllByRole("row").slice(1);
-  expect(rows.slice(0, 9).every((row) => within(row).queryByText("Alto"))).toBe(
-    true,
-  );
-  expect(rows.slice(9).every((row) => within(row).queryByText("Médio"))).toBe(
-    true,
-  );
+
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
+  expect(await within(row).findByText(/Contato em/)).toBeInTheDocument();
+
+  first.unmount();
+
+  const second = renderPage("SELLER", "seller-ex", sharedClient);
+  const remountedRow = (await screen.findByText("Obras Pitanga Ltda")).closest(
+    "tr",
+  )!;
+  expect(within(remountedRow).getByText(/Contato em/)).toBeInTheDocument();
+  second.unmount();
+
+  sharedClient.clear();
+  renderPage("SELLER", "seller-ex", sharedClient);
+  const resetRow = (await screen.findByText("Obras Pitanga Ltda")).closest(
+    "tr",
+  )!;
+  expect(
+    within(resetRow).getByRole("button", { name: "Já falei" }),
+  ).toBeInTheDocument();
 });
 
 it("rejects a low band in the API response instead of rendering it", async () => {
@@ -221,7 +367,7 @@ it("rejects a low band in the API response instead of rendering it", async () =>
     "Não foi possível carregar os clientes em risco",
   );
   expect(screen.queryByText("Cliente C02")).not.toBeInTheDocument();
-  expect(screen.queryByText("Comercial Surubim")).not.toBeInTheDocument();
+  expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
 });
 
 it("shows a model calculation date without a provisional note", async () => {
@@ -231,14 +377,16 @@ it("shows a model calculation date without a provisional note", async () => {
     ),
   );
   renderPage("MANAGER");
-  expect(await screen.findByText("Comercial Surubim")).toBeInTheDocument();
-  expect(screen.getByText(/07\/12\/2026/)).toBeInTheDocument();
+  expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+  expect(
+    screen.getByText(/Ritmo de compra · calculado em 07\/12/i),
+  ).toBeInTheDocument();
   expect(
     screen.queryByText("Nota provisória: dias sem comprar"),
   ).not.toBeInTheDocument();
 });
 
-it("shows an empty list when the authorized response has no customers", async () => {
+it("shows distinct empty messages for an empty portfolio versus an active filter with no matches", async () => {
   server.use(
     http.get(listUrl, () =>
       HttpResponse.json({
@@ -248,9 +396,27 @@ it("shows an empty list when the authorized response has no customers", async ()
       }),
     ),
   );
-  renderPage("SELLER");
+  const emptyView = renderPage("SELLER");
   expect(
-    await screen.findByText(/Nenhum cliente em risco/),
+    await screen.findByText("Nenhum cliente em risco no momento."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/filtros selecionados/i)).not.toBeInTheDocument();
+  emptyView.unmount();
+
+  server.use(
+    http.get(listUrl, () =>
+      HttpResponse.json({
+        ...list,
+        counts: { high: 1, medium: 0 },
+        customers: [list.customers[0]],
+      }),
+    ),
+  );
+  renderPage("SELLER");
+  await screen.findByText("Obras Pitanga Ltda");
+  await userEvent.click(screen.getByRole("button", { name: "Risco médio" }));
+  expect(
+    screen.getByText("Nenhum cliente em risco para os filtros selecionados."),
   ).toBeInTheDocument();
 });
 
@@ -269,15 +435,13 @@ it("does not claim contact was saved when the response is malformed", async () =
     ),
   );
   renderPage("SELLER");
-  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
-  await userEvent.click(
-    within(row).getByRole("button", { name: "Marcar contato feito" }),
-  );
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
   expect(await within(row).findByRole("alert")).toHaveTextContent(
     /Não foi possível marcar o contato/,
   );
   expect(
-    within(row).getByRole("button", { name: "Marcar contato feito" }),
+    within(row).getByRole("button", { name: "Já falei" }),
   ).toBeInTheDocument();
   expect(within(row).queryByText(/Contato em/)).not.toBeInTheDocument();
 });
@@ -297,10 +461,8 @@ it("rejects a contact response naming another customer", async () => {
     ),
   );
   renderPage("SELLER");
-  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
-  await userEvent.click(
-    within(row).getByRole("button", { name: "Marcar contato feito" }),
-  );
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
   expect(await within(row).findByRole("alert")).toHaveTextContent(
     /Não foi possível marcar o contato/,
   );
@@ -322,17 +484,13 @@ it("keeps contact available after a failed POST and records a successful retry",
     }),
   );
   renderPage("SELLER");
-  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
-  await userEvent.click(
-    within(row).getByRole("button", { name: "Marcar contato feito" }),
-  );
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
   expect(await within(row).findByRole("alert")).toHaveTextContent(
     /Não foi possível marcar o contato/,
   );
   expect(within(row).queryByText(/Contato em/)).not.toBeInTheDocument();
-  const retry = within(row).getByRole("button", {
-    name: "Marcar contato feito",
-  });
+  const retry = within(row).getByRole("button", { name: "Já falei" });
   expect(retry).toBeEnabled();
   await userEvent.click(retry);
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
@@ -341,11 +499,11 @@ it("keeps contact available after a failed POST and records a successful retry",
 
 it("forgets a seller filter when refreshed data no longer contains that seller", async () => {
   server.use(http.get(listUrl, () => HttpResponse.json(list)));
-  const client = renderPage("MANAGER");
-  await screen.findByText("Comercial Surubim");
+  const { queryClient } = renderPage("MANAGER");
+  await screen.findByText("Obras Pitanga Ltda");
   const sellerFilter = screen.getByRole("combobox", { name: "Vendedor" });
-  await userEvent.selectOptions(sellerFilter, "Juliana Freitas");
-  client.setQueryData(["churn-risk", "api", "MANAGER", "user-1"], {
+  await userEvent.selectOptions(sellerFilter, "Marina Teixeira");
+  queryClient.setQueryData(["churn-risk", "api", "MANAGER", "user-1"], {
     ...list,
     counts: { high: 1, medium: 0 },
     customers: [list.customers[1]],
@@ -364,20 +522,20 @@ it("hides a previously loaded list after an HTTP failure and recovers on retry",
         : HttpResponse.json(list),
     ),
   );
-  const client = renderPage("MANAGER");
-  await screen.findByText("Comercial Surubim");
+  const { queryClient } = renderPage("MANAGER");
+  await screen.findByText("Obras Pitanga Ltda");
   broken = true;
-  await client.invalidateQueries({
+  await queryClient.invalidateQueries({
     queryKey: ["churn-risk", "api", "MANAGER", "user-1"],
   });
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Não foi possível carregar os clientes em risco",
   );
-  expect(screen.queryByText("Comercial Surubim")).not.toBeInTheDocument();
+  expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
   expect(screen.queryByText(/dados de exemplo/i)).not.toBeInTheDocument();
   broken = false;
   await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-  expect(await screen.findByText("Comercial Surubim")).toBeInTheDocument();
+  expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
 });
 
 it("shows a listed contact time sent with sub-millisecond precision", async () => {
@@ -395,7 +553,7 @@ it("shows a listed contact time sent with sub-millisecond precision", async () =
     ),
   );
   renderPage("MANAGER");
-  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
   expect(within(row).getByText(/Contato em 07\/12/)).toBeInTheDocument();
 });
 
@@ -414,9 +572,7 @@ it("records a contact confirmed with sub-millisecond precision", async () => {
     ),
   );
   renderPage("SELLER");
-  const row = (await screen.findByText("Comercial Surubim")).closest("tr")!;
-  await userEvent.click(
-    within(row).getByRole("button", { name: "Marcar contato feito" }),
-  );
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
 });
