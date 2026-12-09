@@ -33,7 +33,7 @@ On the web, the triage result (`src/app/routes/document-triage-detail-page.tsx`,
 ## Risks / Trade-offs
 
 - [The back changes a `detail` text] → the mapper falls back to the general message, so nothing is lost; the mapper test pins the four texts to the S3-04 head `164af88`.
-- [Conflict with S3-06 (#48)] → same slot and router shape; the second PR to merge reconciles `Nothing but reading is offered`.
+- [Conflict with S3-06 (#48)] → same slot and router shape; this change merged second, so its delta states `Nothing but reading is offered` and `The result shows what the agent concluded and how` with both the seller and the manager actions.
 - [A timeout after the server saved] → the message tells the manager to check the contract list; a new confirm answers `409` decided and shows the decided state.
 - [The web gives up at 90 s while the back allows the model up to 120 s (`AI_REQUEST_TIMEOUT_MS`)] → the proposal may be stored after the web gave up; a new `Propor cadastro` returns that pending proposal without another model call (S3-04), so repeating is safe.
 - [A manager empties an extracted notice and the server re-applies it] → the form refuses an emptied extracted notice (`Informe o aviso prévio.`); omission is sent only when the proposal had none.

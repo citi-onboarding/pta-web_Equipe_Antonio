@@ -137,6 +137,8 @@ describe("Propor cadastro on a triage result", () => {
         .getAllByRole("button")
         .map((button) => button.textContent),
     ).toEqual(["Propor cadastro", "Baixar PDF"]);
+    for (const button of main().getAllByRole("button"))
+      expect(button.closest("header")).not.toBeNull();
     expect(
       main().getByText("<img src=x onerror=alert(1)>"),
     ).toBeInTheDocument();

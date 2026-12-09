@@ -74,8 +74,10 @@ si só, não grava pedido, contrato ou cliente.`
 - Couples the field mapping to the API's `detail` texts. A changed text
   degrades to a general message, never to a hidden refusal.
 - Shares the `action` slot and the `role` passed to the detail page with S3-06
-  (web #48); whoever merges second reconciles the "Nothing but reading is
-  offered" requirement and the buttons in the slot.
+  (web #48). This change merged second, so its delta rewrites "Nothing but
+  reading is offered" and "The result shows what the agent concluded and how"
+  with both actions: the seller's `Criar rascunho do pedido` and the manager's
+  `Propor cadastro` share the result header with `Baixar PDF`.
 - ADR evaluation: not applicable. The change consumes an existing API contract
   inside one feature, adds no dependency or provider, and is reversible (the
   mapping disappears once the API names the field). The decisions are recorded
