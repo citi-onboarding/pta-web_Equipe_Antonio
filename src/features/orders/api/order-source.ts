@@ -2,9 +2,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { ApiError } from "@/shared/lib/api/errors";
+import { problemBase } from "../lib/order-problems";
 import { approveOrder } from "./approve-order";
 import { createOrder } from "./create-order";
 import { createExampleFinance } from "./example-finance";
+import { moveOrder } from "./example-history";
 import { forwardOrder } from "./forward-order";
 import { getFinanceQueue } from "./get-finance-queue";
 import { rejectOrder } from "./reject-order";
@@ -23,11 +25,13 @@ import { createExampleStore } from "./example-store";
 import { listOrders } from "./list-orders";
 import type { OrderListFilters } from "../lib/order-list-filters";
 import { retryOrder } from "./retry-order";
+import { returnToDraft } from "./return-to-draft";
 import { searchProducts } from "./search-products";
 import { submitOrder } from "./submit-order";
 import { updateOrderItems } from "./update-order-items";
 import {
   orderDetailSchema,
+  orderReturnedSchema,
   orderSchema,
   productSearchSchema,
 } from "../types/order";
@@ -35,6 +39,8 @@ import type {
   Order,
   OrderDetail,
   OrderList,
+  OrderReturned,
+  OrderStatus,
   OrderStatusChange,
   OrderSummary,
   Product,
@@ -66,6 +72,7 @@ export type OrderSource = {
   searchProducts(search: string): Promise<ProductSearch>;
   submit(id: string, priceQuote?: string): Promise<OrderSent>;
   retry(id: string): Promise<OrderSent>;
+  returnToDraft(id: string): Promise<OrderReturned>;
   forward(id: string, justification: string): Promise<OrderAwaitingFinance>;
   financeQueue(signal?: AbortSignal): Promise<FinanceQueue>;
   approve(id: string, authorizedBy?: string): Promise<OrderSent>;
@@ -83,6 +90,7 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     searchProducts: (search) => searchProducts(client, search),
     submit: (id, priceQuote) => submitOrder(client, id, priceQuote),
     retry: (id) => retryOrder(client, id),
+    returnToDraft: (id) => returnToDraft(client, id),
     forward: (id, justification) => forwardOrder(client, id, justification),
     financeQueue: (signal) => getFinanceQueue(client, signal),
     approve: (id, authorizedBy) => approveOrder(client, id, authorizedBy),
@@ -128,6 +136,12 @@ function normalize(text: string) {
 }
 
 const examplePageSize = 20;
+const exampleReturnableStatuses = new Set<OrderStatus>([
+  "CREDIT_BLOCKED",
+  "REJECTED",
+  "SEND_ERROR",
+  "SENDING",
+]);
 const exampleWriteSchema = orderDetailSchema.extend({
   credit: orderSchema.shape.credit,
 });
@@ -192,7 +206,12 @@ export function createExampleOrderSource(
       return store.addDraft(order);
     },
     async getOrder(id) {
-      return read(id);
+      const order = read(id);
+      const canReturnToDraft =
+        role === "SELLER" && exampleReturnableStatuses.has(order.status);
+      return canReturnToDraft === order.canReturnToDraft
+        ? order
+        : { ...order, canReturnToDraft };
     },
     async getImportLines(id) {
       if (role !== "SELLER" && role !== "MANAGER") {
@@ -299,13 +318,46 @@ export function createExampleOrderSource(
           ),
         },
       });
-      return store.storeDraft(next);
+      if (store.draftIds().includes(id)) return store.storeDraft(next);
+      // A returned seed keeps its edits with the rest of the seed state.
+      store.write(next);
+      return next;
     },
     async submit(id, priceQuote) {
       return submitExample(read(id), priceQuote, store.write, store.nextNumber);
     },
     async retry(id) {
       return retryExample(read(id), store.write, store.nextNumber);
+    },
+    async returnToDraft(id) {
+      const url = `api/v1/orders/${id}/back-to-draft`;
+      if (role !== "SELLER")
+        throw new ApiError("Only the sample seller can return this order.", {
+          status: 403,
+          url,
+          body: undefined,
+        });
+      const order = read(id);
+      if (!exampleReturnableStatuses.has(order.status))
+        throw new ApiError("The sample order is not returnable.", {
+          status: 409,
+          url,
+          body: { type: `${problemBase}order-not-returnable` },
+        });
+      const note =
+        order.status === "SENDING" || order.status === "SEND_ERROR"
+          ? "Conferido no ERP: o pedido não está lá."
+          : null;
+      store.write({
+        ...moveOrder(
+          order,
+          "DRAFT",
+          { name: exampleSeller, role: "SELLER" },
+          note,
+        ),
+        canReturnToDraft: false,
+      });
+      return orderReturnedSchema.parse({ status: "DRAFT" });
     },
     async forward(id, justification) {
       return finance.forward(id, justification);

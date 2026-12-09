@@ -17,6 +17,7 @@ async function check(page: Page, testInfo: TestInfo, name: string) {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(violations).toEqual([]);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
     path: testInfo.outputPath(`${name}.png`),
     fullPage: true,
@@ -98,15 +99,17 @@ for (const width of [390, 1280]) {
       const card = page.getByRole("article", { name: customer });
       await expect(card.getByText(/^EX-C-9007 · \S/)).toBeVisible();
       await expect(card.getByRole("term")).toHaveText([
+        "Limite",
         "Total",
         "Disponível",
         "Passou",
         "Justificativa",
       ]);
       await expect(card.getByRole("definition")).toHaveText([
+        /^R\$\s60\.000,00$/,
         /^R\$\s33\.800,00$/,
         /^R\$\s32\.000,00$/,
-        /^R\$\s1\.800,00$/,
+        /^R\$\s1\.800,00\s*·\s*3% do limite$/,
         "Análise de crédito solicitada.",
       ]);
       await expect(
@@ -118,7 +121,7 @@ for (const width of [390, 1280]) {
       await expect(
         card.getByRole("link", { name: `Ver pedido de ${customer}` }),
       ).toHaveAttribute("href", /^\/pedidos\/[\da-f-]+$/);
-      await expect(page.getByText("1 pedido aguardando")).toBeVisible();
+      await expect(page.getByText("2 pedidos aguardando")).toBeVisible();
       await check(page, testInfo, "queue");
 
       await press(page, `Aprovar pedido de ${customer}`);
@@ -149,9 +152,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByText(`Pedido de ${customer} recusado.`),
       ).toBeVisible();
-      await expect(
-        page.getByText("Nenhum pedido aguardando o financeiro."),
-      ).toBeVisible();
+      await expect(page.getByText("1 pedido aguardando")).toBeVisible();
       await check(page, testInfo, "rejected-result");
 
       // In-app navigation only: a new page load would drop the sample store.
@@ -221,6 +222,68 @@ for (const width of [390, 1280]) {
         }),
       ).toHaveCount(0);
       await check(page, testInfo, "queue-order");
+    });
+
+    test(`S3-12 an over-ceiling order stays rejectable ${variant}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "FINANCE");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/fila-do-financeiro");
+
+      const eligible = page.getByRole("article", { name: customer });
+      await expect(
+        eligible.getByRole("button", { name: /^Aprovar/ }),
+      ).toBeEnabled();
+      const over = page.getByRole("article").filter({
+        has: page
+          .getByRole("note")
+          .filter({ hasText: "Precisa da diretoria: passa 32% do limite" }),
+      });
+      await expect(over.getByText(/·\s*32% do limite$/)).toBeVisible();
+      await expect(over.getByRole("button", { name: /^Aprovar/ })).toHaveCount(
+        0,
+      );
+      const reject = over.getByRole("button", { name: /^Recusar/ });
+      await expect(reject).toBeEnabled();
+      await check(page, testInfo, "approval-ceiling");
+      await reject.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        over.getByRole("textbox", { name: "Motivo da recusa" }),
+      ).toBeVisible();
+      await check(page, testInfo, "over-ceiling-reject");
+    });
+
+    test(`S3-12 a seller returns a credit-blocked order ${variant}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "SELLER");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+
+      await blockedDraft(page);
+      const back = page.getByRole("button", { name: "Voltar ao rascunho" });
+      await expect(back).toBeEnabled();
+      await check(page, testInfo, "return-action");
+      await back.focus();
+      await page.keyboard.press("Enter");
+
+      await expect(
+        page.getByRole("heading", { name: "Pedido em montagem" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(/Bloqueado por crédito\s*→\s*Rascunho/),
+      ).toBeVisible();
+      await expect(
+        page.getByText(/^Bloqueado por crédito: disponível/),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText("O número que vale é o do envio."),
+      ).toBeVisible();
+      await expect(back).toHaveCount(0);
+      await check(page, testInfo, "returned-draft");
     });
 
     test(`a seller forwards a blocked sample order ${variant}`, async ({

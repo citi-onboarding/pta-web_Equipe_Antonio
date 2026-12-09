@@ -84,8 +84,15 @@ export const orderStatusChangeSchema = z.object({
   note: z.string().nullable(),
 });
 
+export const orderReturnedSchema = z.object({ status: z.literal("DRAFT") });
+
 export const orderDetailSchema = orderSchema.extend({
-  credit: orderSchema.shape.credit.nullable(),
+  credit: orderSchema.shape.credit
+    .extend({
+      source: z.enum(["erp", "synced"]).optional(),
+    })
+    .nullable(),
+  canReturnToDraft: z.boolean().default(false),
   history: z.array(orderStatusChangeSchema),
   // Optional so a back-end that does not send them yet keeps the order screen.
   erpOrderNumber: z.number().int().positive().nullable().optional(),
@@ -99,7 +106,9 @@ export type OrderStatus = z.infer<typeof orderStatusSchema>;
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 export type OrderList = z.infer<typeof orderListSchema>;
 export type OrderStatusChange = z.infer<typeof orderStatusChangeSchema>;
+export type OrderReturned = z.infer<typeof orderReturnedSchema>;
 export type OrderDetail = z.infer<typeof orderDetailSchema>;
+export type CreditSource = NonNullable<OrderDetail["credit"]>["source"];
 
 export const productSearchSchema = z.object({
   products: z.array(

@@ -1,28 +1,46 @@
 import { ApiError } from "@/shared/lib/api/errors";
 import { parseAbsolute } from "@/shared/lib/datetime";
 
+import { exampleCeiling } from "../lib/approval-ceiling";
 import { problemBase } from "../lib/order-problems";
 import {
   financeQueueSchema,
   orderAwaitingFinanceSchema,
   orderRejectedSchema,
+  type ApprovalOverCeiling,
 } from "../types/finance";
 import type { OrderDetail } from "../types/order";
 import { orderSentSchema } from "../types/order-submission";
 import { moveOrder } from "./example-history";
-import { exampleOrders, exampleSeller } from "./example-orders";
+import {
+  exampleCreditLimits,
+  exampleDefaultCreditLimitCents,
+  exampleOrders,
+  exampleSeller,
+} from "./example-orders";
 import type { createExampleStore } from "./example-store";
 
 type Role = OrderDetail["history"][number]["changedBy"]["role"];
 type Store = ReturnType<typeof createExampleStore>;
 
 // Sample answers in the shape of the API contract, with the same errors.
-function failure(status: number, type?: string) {
+function failure(status: number, type?: string, figures?: ApprovalOverCeiling) {
   return new ApiError("Example finance request was refused.", {
     status,
     url: "api/v1/orders",
-    body: type ? { type: `${problemBase}${type}` } : undefined,
+    body: type ? { type: `${problemBase}${type}`, ...figures } : undefined,
   });
+}
+
+function examplePosition(order: OrderDetail) {
+  const creditLimitCents =
+    exampleCreditLimits[order.customer.code] ?? exampleDefaultCreditLimitCents;
+  const exceedsCents = order.credit?.exceedsCents ?? 0;
+  return {
+    creditLimitCents,
+    exceedsCents,
+    ...exampleCeiling(creditLimitCents, exceedsCents),
+  };
 }
 
 export function createExampleFinance(
@@ -79,7 +97,7 @@ export function createExampleFinance(
             seller,
             totalCents: order.totalCents,
             availableCents: order.credit?.availableCents ?? 0,
-            exceedsCents: order.credit?.exceedsCents ?? 0,
+            ...examplePosition(order),
             justification: forwarded.note ?? "",
             forwardedAt: forwarded.changedAt,
           },
@@ -96,6 +114,12 @@ export function createExampleFinance(
     approve(id: string, authorizedBy?: string) {
       if (!decides) throw failure(403);
       const order = waiting(id);
+      const { withinApprovalCeiling, ...figures } = examplePosition(order);
+      if (!withinApprovalCeiling)
+        throw failure(409, "order-over-approval-ceiling", {
+          ...figures,
+          totalCents: order.totalCents,
+        });
       const number = store.nextNumber();
       const start = Date.now();
       const approved = moveOrder(

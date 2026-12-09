@@ -102,20 +102,20 @@ describe("T19 the sample flow across roles", () => {
     ).toBeVisible();
     seller.unmount();
 
-    // Finance sees both orders, oldest first, and decides each.
+    // Finance sees the seed orders and the forwarded draft, oldest first.
     const finance = openAs(cache, "FINANCE", "/fila-do-financeiro");
     await screen.findByText("Elétrica Suape");
     expect(
       screen.getByText("Dados de exemplo · estes pedidos não vêm do servidor."),
     ).toBeVisible();
-    const [first, second] = within(
+    const [first, , third] = within(
       screen.getByRole("list", { name: "Pedidos aguardando o financeiro" }),
     ).getAllByRole("listitem");
     expect(first).toHaveTextContent("Elétrica Zimbro Ltda");
-    expect(second).toHaveTextContent("Elétrica Suape");
-    expect(second).toHaveTextContent("Cliente paga os títulos na sexta");
-    expect(second).toHaveTextContent("R$ 10,00");
-    expect(second).toHaveTextContent("R$ 20,00");
+    expect(third).toHaveTextContent("Elétrica Suape");
+    expect(third).toHaveTextContent("Cliente paga os títulos na sexta");
+    expect(third).toHaveTextContent("R$ 10,00");
+    expect(third).toHaveTextContent("R$ 20,00");
 
     await user.click(
       screen.getByRole("button", { name: "Aprovar pedido de Elétrica Suape" }),
@@ -147,9 +147,7 @@ describe("T19 the sample flow across roles", () => {
     expect(
       await screen.findByText("Pedido de Elétrica Zimbro Ltda recusado."),
     ).toBeVisible();
-    expect(
-      await screen.findByText("Nenhum pedido aguardando o financeiro."),
-    ).toBeVisible();
+    expect(await screen.findByText("1 pedido aguardando")).toBeVisible();
     finance.unmount();
 
     // The seller finds both outcomes on the orders themselves.
