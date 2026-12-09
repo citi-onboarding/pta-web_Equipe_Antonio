@@ -96,6 +96,10 @@ test("a manager works through the weekly matters with the keyboard", async ({
   await expect(whatsApp).toHaveAttribute("rel", "noopener noreferrer");
   await page.keyboard.press("Escape");
   await expect(message).toBeHidden();
+  // Esc closes only the message: the matters stay open and the focus goes
+  // back to the button that opened it.
+  await expect(window).toBeVisible();
+  await expect(talk).toBeFocused();
 
   // Every figure is sample data: no request for them leaves the browser.
   expect(
