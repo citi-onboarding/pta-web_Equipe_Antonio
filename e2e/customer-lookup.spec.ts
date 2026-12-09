@@ -153,8 +153,15 @@ test("the next user's back button never shows the previous user's search", async
   await page.goBack();
   await expect(page).toHaveURL(/\/clientes$/);
   await expect(search).toHaveValue("");
-  await expect(page.getByText("Obras Pitanga Ltda")).toHaveCount(0);
-  await expect(page.getByRole("main")).not.toContainText("pitanga");
+  const recent = page.getByRole("region", { name: "Recentes" });
+  await expect(recent.getByRole("link")).toHaveText([
+    "Comércio Bacurau Ltda",
+    "Obras Pitanga Ltda",
+    "Cabos Jatobá Ltda",
+    "Ferragens Tiziu Ltda",
+    "Instalações Murici Ltda",
+  ]);
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(5);
 });
 
 test("a manager sees the seller in customer results", async ({ page }) => {
@@ -264,6 +271,48 @@ test("allowed and empty-title FULL records have no block banner", async ({
 
 for (const width of [390, 1280]) {
   for (const colorScheme of ["light", "dark"] as const) {
+    test(`recent and search badges are accessible at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await startSignedIn(page, "SELLER");
+      await page.goto("/clientes");
+
+      const search = page.getByRole("searchbox", { name: "Buscar cliente" });
+      const recent = page.getByRole("region", { name: "Recentes" });
+      const pitanga = page.getByRole("region", { name: "Obras Pitanga Ltda" });
+      await expect(recent.getByRole("link")).toHaveCount(5);
+      await tabTo(page, search);
+      const firstRecent = recent.getByRole("link").first();
+      // The sample searches sit between the field and the recent list.
+      await tabTo(page, firstRecent);
+      await expect(firstRecent).toBeFocused();
+
+      for (const view of ["recent", "search"]) {
+        if (view === "search") {
+          await search.fill("pit");
+          await expect(recent).toHaveCount(0);
+        }
+        await expect(pitanga.getByText("Títulos vencidos")).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+        const accessibility = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(accessibility.violations).toEqual([]);
+        await page.screenshot({
+          path: testInfo.outputPath(
+            `customers-${view}-${width}-${colorScheme}.png`,
+          ),
+          fullPage: true,
+        });
+      }
+    });
+
     test(`former seller record is accessible at ${width} px in ${colorScheme}`, async ({
       page,
     }, testInfo) => {

@@ -131,6 +131,7 @@ function mockCustomerSearch() {
             city: "Recife",
             state: "PE",
             seller: second.seller,
+            hasOverdue: false,
             status: "ATIVO",
           },
         ],

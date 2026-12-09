@@ -122,7 +122,14 @@ describe("example customer source", () => {
     for (const record of records) {
       expect(customerRecordSchema.safeParse(record).success).toBe(true);
       expect(
-        customerSearchResultSchema.safeParse({ customers: [record] }).success,
+        customerSearchResultSchema.safeParse({
+          customers: [
+            {
+              ...record,
+              hasOverdue: (record.overdueReceivables?.length ?? 0) > 0,
+            },
+          ],
+        }).success,
       ).toBe(true);
       expect(record.code).toMatch(/^EX-C-9\d{3}$/);
       expect(record.cnpj.replace(/\D/g, "")).toHaveLength(14);
@@ -429,7 +436,10 @@ describe("example customer source", () => {
           expect(summary.cnpj.replace(/\D/g, "")).toHaveLength(14);
           const record = await source.getCustomer(summary.code);
           expect(customerRecordSchema.safeParse(record).success).toBe(true);
-          expect(record).toMatchObject(summary);
+          expect({
+            ...record,
+            hasOverdue: (record.overdueReceivables?.length ?? 0) > 0,
+          }).toMatchObject(summary);
         }
         return true;
       }),

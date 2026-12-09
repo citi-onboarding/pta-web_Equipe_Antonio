@@ -188,7 +188,7 @@ for (const width of [390, 1280] as const) {
       ).toBeVisible();
       await expect(
         page.getByRole("link", { name: /^Ver resultado/ }),
-      ).toHaveCount(5);
+      ).toHaveCount(6);
       await expectAccessible(page);
       await capture(page, testInfo, `triage-${width}-${colorScheme}.png`);
 
