@@ -7,14 +7,14 @@
 
 - [x] 2.1 Write failing unit tests for the Zod boundaries, the problem messages and the example source (T03, T05, T08).
 - [x] 2.2 Write failing integration tests for the detail page panel (T01, T02, T04).
-- [ ] 2.3 Write failing integration tests for the queue page, navigation and router (T06, T07).
+- [x] 2.3 Write failing integration tests for the queue page, navigation and router (T06, T07).
 - [ ] 2.4 Write the Playwright flow with axe for the new UI (T09).
 
 ## 3. Green
 
 - [x] 3.1 Implement schemas, api functions, problems, queries and the example source.
 - [x] 3.2 Implement the forward panel and compose it on the detail page.
-- [ ] 3.3 Implement the queue page, menu entry, icon and route.
+- [x] 3.3 Implement the queue page, menu entry, icon and route.
 
 ## 4. Refactor
 

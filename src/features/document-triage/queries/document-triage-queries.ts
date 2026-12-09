@@ -5,6 +5,7 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
 import type { DocumentTriageSource } from "../api/document-triage-source";
 import { reportTriageFailure } from "../lib/report-triage-failure";
+import type { ForwardBox } from "../types/document-forward";
 import { uploadRefusal } from "../lib/upload-failure";
 
 type SourceKind = DocumentTriageSource["kind"];
@@ -52,6 +53,18 @@ export function documentTriageDetailQueryOptions(
   return queryOptions({
     queryKey: triageDetailKey(source.kind, id),
     queryFn: ({ signal }) => source.get(id, signal),
+    retry: retryTriageRead,
+  });
+}
+
+export function forwardListQueryOptions(
+  source: DocumentTriageSource,
+  box: ForwardBox,
+  page: number,
+) {
+  return queryOptions({
+    queryKey: [...forwardListsKey(source.kind), box, page],
+    queryFn: ({ signal }) => source.listForwards(box, page, signal),
     retry: retryTriageRead,
   });
 }

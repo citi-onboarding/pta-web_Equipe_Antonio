@@ -12,6 +12,7 @@ import { DashboardPage } from "./routes/dashboard-page";
 import { DocumentTriageDetailPage } from "./routes/document-triage-detail-page";
 import { DocumentTriagePage } from "./routes/document-triage-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
+import { ForwardedDocumentsPage } from "./routes/forwarded-documents-page";
 import { HistoryImportPage } from "./routes/history-import-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
@@ -32,6 +33,12 @@ const pages = {
     <OrdersPage role={user.role} />
   ),
   [navigation.triage.path]: () => <DocumentTriagePage />,
+  [navigation.forwardedDocuments.path]: (user: PortalUser) => {
+    if (user.role === "ADMIN") {
+      throw new Error(`Unexpected role for forwarded documents: ${user.role}`);
+    }
+    return <ForwardedDocumentsPage role={user.role} />;
+  },
   [navigation.dashboard.path]: (user: PortalUser) => (
     <DashboardPage role={user.role} />
   ),

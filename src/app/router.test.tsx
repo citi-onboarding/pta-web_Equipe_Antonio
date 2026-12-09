@@ -103,6 +103,7 @@ const cases = [
       ["Clientes", "/clientes"],
       ["Meus pedidos", "/pedidos"],
       ["Triagem", "/triagem"],
+      ["Documentos encaminhados", "/documentos-encaminhados"],
       ["Clientes em risco", "/clientes-em-risco"],
       ["Clientes em atraso", "/clientes-em-atraso"],
     ],
@@ -118,6 +119,7 @@ const cases = [
       ["Clientes", "/clientes"],
       ["Clientes em risco", "/clientes-em-risco"],
       ["Triagem", "/triagem"],
+      ["Documentos encaminhados", "/documentos-encaminhados"],
       ["Contratos", "/contratos"],
       ["Fila do financeiro", "/fila-do-financeiro"],
     ],
@@ -132,6 +134,7 @@ const cases = [
       ["Pedidos", "/pedidos"],
       ["Painel", "/painel"],
       ["Fila do financeiro", "/fila-do-financeiro"],
+      ["Documentos encaminhados", "/documentos-encaminhados"],
     ],
   },
   {
@@ -162,6 +165,7 @@ const pagesWithContent = new Set([
   "/sincronizacao",
   "/contratos",
   "/fila-do-financeiro",
+  "/documentos-encaminhados",
 ]);
 
 type TestUser = Pick<(typeof cases)[number], "email" | "role">;
