@@ -70,6 +70,11 @@ const other = {
     { kind: "read_document", summary: "Li o documento" },
     { kind: "conclude", summary: "Concluí que não é pedido nem contrato" },
   ],
+  forwarding: {
+    summary:
+      "Comunicado de recesso de fim de ano do cliente.\nNão pede ação sobre pedidos nem contratos.",
+    suggestedDestination: "FINANCE",
+  },
 };
 
 const unreadable = {
@@ -188,5 +193,10 @@ export async function uploadExampleDocument(delayMs: number) {
 
 export function getExampleDocument(id: string) {
   getExampleTriage(id);
+  return exampleDocumentBlob();
+}
+
+/** The one invented PDF every sample downloads. */
+export function exampleDocumentBlob() {
   return new Blob([SAMPLE_PDF], { type: "application/pdf" });
 }
