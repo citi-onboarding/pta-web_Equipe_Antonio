@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiContractsSource } from "@/features/contracts/api/contracts-source";
@@ -24,10 +24,18 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import {
+  keepPortalMenuOpen,
+  openAccount,
+  portalMenu,
+} from "@/shared/testing/portal-shell";
 
 import { portalRoutes } from "./router";
 import { endRejectedSession } from "./session/end-rejected-session";
 import { PortalClientsContext } from "./session/portal-clients";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const dashboardSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
@@ -39,6 +47,9 @@ const historySource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
 const contractsSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
+const churnRiskSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
 
@@ -59,6 +70,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CONTRACTS_SOURCE() {
         return contractsSource.kind;
       },
+      get VITE_CHURN_RISK_SOURCE() {
+        return churnRiskSource.kind;
+      },
       VITE_ORDERS_SOURCE: "example",
     },
   };
@@ -70,11 +84,13 @@ afterEach(() => {
   customerSource.kind = "example";
   historySource.kind = "example";
   contractsSource.kind = "example";
+  churnRiskSource.kind = "example";
 });
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
 const contractsUrl = `${apiOrigin}/api/v1/contracts`;
+const churnRiskUrl = `${apiOrigin}/api/v1/churn-risk`;
 const customerRecordUrl = `${apiOrigin}/api/v1/customers/EX-C-9001`;
 
 const cases = [
@@ -97,11 +113,11 @@ const cases = [
     landing: "/painel",
     title: "Painel",
     menu: [
-      ["Clientes", "/clientes"],
-      ["Pedidos", "/pedidos"],
-      ["Triagem", "/triagem"],
       ["Painel", "/painel"],
+      ["Pedidos", "/pedidos"],
+      ["Clientes", "/clientes"],
       ["Clientes em risco", "/clientes-em-risco"],
+      ["Triagem", "/triagem"],
       ["Contratos", "/contratos"],
       ["Fila do financeiro", "/fila-do-financeiro"],
     ],
@@ -133,12 +149,14 @@ const cases = [
 
 // Destinations with content of their own; every other destination is still
 // a title-only placeholder (portal-navigation, add-sales-dashboard,
-// add-document-triage, erp-sync-status, add-contracts-list).
+// add-document-triage, erp-sync-status, add-contracts-list,
+// add-churn-risk-portal).
 const pagesWithContent = new Set([
   "/pedidos",
   "/painel",
   "/clientes",
   "/clientes-em-atraso",
+  "/clientes-em-risco",
   "/triagem",
   "/carga-do-historico",
   "/sincronizacao",
@@ -219,20 +237,23 @@ function renderVisitor(path: string) {
 
 afterEach(() => sessionStorage.clear());
 
+/** The dashboard's level-1 heading greets by the hour in Recife. */
+const GREETING = /^(Bom dia|Boa tarde|Boa noite)$/;
+
 describe("application router", () => {
   it.each(cases)("opens the landing page and menu for $role", async (user) => {
     const router = renderPortal(user);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: user.title }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: user.landing === "/painel" ? GREETING : user.title,
+      }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(user.landing);
 
-    const header = screen.getByRole("banner");
-    expect(within(header).getByText(user.email)).toBeInTheDocument();
-    expect(
-      within(header).getByRole("button", { name: "Sair" }),
-    ).toBeInTheDocument();
+    expect(portalMenu().getByText(user.email)).toBeInTheDocument();
+    expect(await openAccount()).toBeInTheDocument();
 
     const menu = screen.getByRole("navigation", { name: "Menu principal" });
     const links = within(menu).getAllByRole("link");
@@ -257,7 +278,7 @@ describe("application router", () => {
         }),
       ).toBeInTheDocument();
       expect(
-        within(main).getByRole("link", { name: "← Clientes" }),
+        within(main).getByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveAttribute("href", "/clientes");
       expect(
         within(
@@ -300,7 +321,9 @@ describe("application router", () => {
     expect(badge.parentElement?.parentElement).toBe(
       status.parentElement?.parentElement,
     );
-    expect(badge.parentElement).toHaveTextContent("×Títulos vencidos");
+    expect(
+      badge.parentElement?.querySelector("svg[aria-hidden=true]"),
+    ).toHaveAttribute("data-icon", "alert");
 
     cleanup();
     renderPortal(cases[0], "/clientes/EX-C-9005");
@@ -323,7 +346,9 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    const back = await screen.findByRole("link", { name: "← Clientes" });
+    const back = await screen.findByRole("link", {
+      name: "Voltar para Clientes",
+    });
     expect(back).toHaveAttribute("href", "/clientes");
 
     await user.click(back);
@@ -363,7 +388,9 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Voltar para Clientes" }),
+    );
     expect(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     ).toHaveFocus();
@@ -428,8 +455,8 @@ describe("application router", () => {
       level: 1,
       name: "Obras Pitanga Ltda",
     });
-    await user.click(screen.getByRole("button", { name: "Sair" }));
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await user.click(await openAccount());
+    await screen.findByRole("heading", { name: "Entrar" });
 
     // User B signs in in the same tab and goes back.
     await user.type(screen.getByLabelText("E-mail"), userB.email);
@@ -439,7 +466,7 @@ describe("application router", () => {
     );
     await user.click(screen.getByRole("button", { name: "Entrar" }));
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Painel" }),
+      await screen.findByRole("heading", { level: 1, name: GREETING }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/painel");
     customerRequests.length = 0;
@@ -478,18 +505,22 @@ describe("application router", () => {
     await user.click(
       await screen.findByRole("link", { name: "Obras Pitanga Ltda" }),
     );
-    await user.click(await screen.findByRole("link", { name: "← Clientes" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Voltar para Clientes" }),
+    );
     stop();
     expect(addresses.length).toBeGreaterThan(0);
     for (const address of addresses) {
       expect(address).not.toMatch(/pitanga|busca/i);
     }
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage)).toEqual(["distrilux.menu"]);
   });
 
   it("opens a record directly with a back link to the empty customer list", async () => {
     const router = renderPortal(cases[0], "/clientes/EX-C-9001");
-    const back = await screen.findByRole("link", { name: "← Clientes" });
+    const back = await screen.findByRole("link", {
+      name: "Voltar para Clientes",
+    });
     expect(back).toHaveAttribute("href", "/clientes");
     await userEvent.click(back);
     expect(router.state.location.state).toBeNull();
@@ -542,12 +573,14 @@ describe("application router", () => {
       );
       renderPortal(cases[3], path);
 
-      expect(
-        await screen.findByRole("heading", {
-          level: 1,
-          name: "Você não tem acesso a esta página",
-        }),
-      ).toBeInTheDocument();
+      const denied = await screen.findByRole("heading", {
+        level: 1,
+        name: "Você não tem acesso a esta página",
+      });
+      // The shared page heading carries the explanation as its subtitle.
+      expect(denied.parentElement?.textContent).toBe(
+        "Você não tem acesso a esta páginaO seu perfil não tem acesso a este endereço.",
+      );
       expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
       expect(customerRequests).toBe(0);
     },
@@ -557,7 +590,7 @@ describe("application router", () => {
     const router = renderVisitor("/clientes/EX-C-9001");
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
   });
@@ -595,6 +628,10 @@ describe("application router", () => {
 
     const main = screen.getByRole("main");
     expect(await within(main).findByText("R$ 0,01")).toBeVisible();
+    // The day the record refers to, not today.
+    expect(
+      within(main).getByText("Cadastro · situação em 29/11"),
+    ).toBeVisible();
     expect(main).toHaveTextContent("01/12/2026");
     expect(main).toHaveTextContent("30/11/2026");
     expect(main).toHaveTextContent("1 dia");
@@ -652,6 +689,56 @@ describe("application router", () => {
     expect(
       await within(screen.getByRole("main")).findByText("−R$ 500,00"),
     ).toBeVisible();
+  });
+
+  it("shows a former seller's paid title without credit, overdue details or an order action", async () => {
+    customerSource.kind = "api";
+    server.use(
+      http.get(customerRecordUrl, () =>
+        HttpResponse.json({
+          ...customerRecordFixture(),
+          seller: "Nilo Serafim",
+          access: "FORMER_SELLER",
+          titles: [
+            {
+              number: 9_900_009,
+              amountCents: 800_000,
+              issuedOn: "2026-11-17",
+              dueOn: "2026-12-17",
+              paidOn: "2026-11-27",
+            },
+          ],
+          creditLimitCents: null,
+          openCents: null,
+          overdueCents: null,
+          availableCents: null,
+          overdueReceivables: null,
+          newOrder: null,
+        }),
+      ),
+    );
+    renderPortal(cases[0], "/clientes/EX-C-9001");
+    const main = screen.getByRole("main");
+    expect(
+      await within(main).findByText(
+        /Este cliente agora é atendido por Nilo Serafim/,
+      ),
+    ).toBeVisible();
+    expect(
+      within(main).getByRole("region", { name: /^Títulos$/ }),
+    ).toHaveTextContent("Pago em 27/11/2026");
+    expect(
+      within(main).queryByRole("region", { name: "Limite disponível" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByRole("region", { name: "Títulos vencidos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByRole("button", { name: "+ Novo pedido" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(main).queryByText(/Pedido bloqueado:/),
+    ).not.toBeInTheDocument();
   });
 
   it.each([
@@ -716,6 +803,10 @@ describe("application router", () => {
     expect(button).not.toHaveAttribute("disabled");
     expect(button).toHaveAccessibleDescription(reasons.join(" "));
     for (const reason of reasons) expect(main).toHaveTextContent(reason);
+    for (const reason of reasons)
+      expect(main).toHaveTextContent(
+        reason.replace("Novo pedido indisponível:", "Pedido bloqueado:"),
+      );
     expect(main).not.toHaveTextContent(
       "A montagem de pedido chega na versão de 07/12",
     );
@@ -748,6 +839,9 @@ describe("application router", () => {
       screen.queryByText(/Novo pedido indisponível:/),
     ).not.toBeInTheDocument();
     expect(
+      within(screen.getByRole("main")).queryByText(/Pedido bloqueado:/),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByRole("heading", { name: "Obras Pitanga Ltda" }),
     ).toBeVisible();
   });
@@ -763,7 +857,9 @@ describe("application router", () => {
     );
     const router = renderPortal(cases[1], "/clientes/EX-C-9001");
     await screen.findByRole("heading", { name: "Obras Pitanga Ltda" });
-    await userEvent.click(screen.getByRole("link", { name: "← Clientes" }));
+    await userEvent.click(
+      screen.getByRole("link", { name: "Voltar para Clientes" }),
+    );
     await screen.findByRole("heading", { name: "Clientes" });
     await router.navigate("/clientes/EX-C-9001");
     expect(
@@ -818,7 +914,9 @@ describe("application router", () => {
           .queryAllByRole("heading", { level: 1 })
           .map((heading) => heading.textContent),
       ).toEqual(["Ficha do cliente"]);
-      const back = within(main).getByRole("link", { name: "← Clientes" });
+      const back = within(main).getByRole("link", {
+        name: "Voltar para Clientes",
+      });
       expect(back).toHaveAttribute("href", "/clientes");
       await userEvent.click(back);
       expect(router.state.location.pathname).toBe("/clientes");
@@ -847,7 +945,7 @@ describe("application router", () => {
       expect(await within(main).findByText("Carregando…")).toBeVisible();
       expect(headings()).toEqual(["Ficha do cliente"]);
       expect(
-        within(main).getByRole("link", { name: "← Clientes" }),
+        within(main).getByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveAttribute("href", "/clientes");
       release();
       expect(
@@ -858,7 +956,7 @@ describe("application router", () => {
       ).toBeVisible();
       expect(headings()).toEqual(["Obras Pitanga Ltda"]);
       expect(
-        within(main).getAllByRole("link", { name: "← Clientes" }),
+        within(main).getAllByRole("link", { name: "Voltar para Clientes" }),
       ).toHaveLength(1);
     } finally {
       release();
@@ -904,6 +1002,19 @@ describe("application router", () => {
       { ...customerRecordFixture(), creditLimitCents: 1.5 },
     ],
     ["missing order data", { ...customerRecordFixture(), newOrder: undefined }],
+    [
+      "former seller with credit",
+      {
+        ...customerRecordFixture(),
+        access: "FORMER_SELLER",
+        titles: [],
+        openCents: null,
+        overdueCents: null,
+        availableCents: null,
+        overdueReceivables: null,
+        newOrder: null,
+      },
+    ],
     [
       "blocked customer marked allowed",
       {
@@ -1044,12 +1155,10 @@ describe("application router", () => {
     expect(requests).toBe(3);
   });
 
-  it.each(cases)("offers an available Sair control to $role", (user) => {
+  it.each(cases)("offers an available Sair control to $role", async (user) => {
     renderPortal(user);
 
-    const signOut = within(screen.getByRole("banner")).getByRole("button", {
-      name: "Sair",
-    });
+    const signOut = await openAccount();
     expect(signOut).toBeEnabled();
     expect(signOut).not.toHaveAttribute("aria-disabled");
   });
@@ -1064,14 +1173,10 @@ describe("application router", () => {
     );
     const router = renderPortal(user);
 
-    await userEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", {
-        name: "Sair",
-      }),
-    );
+    await userEvent.click(await openAccount());
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(logouts).toEqual([`Bearer ${tokenFor(user)}`]);
@@ -1092,23 +1197,31 @@ describe("application router", () => {
       const content = screen.getByRole("main");
       const heading = await within(content).findByRole("heading", {
         level: 1,
-        name: title,
+        name: path === "/painel" ? GREETING : title,
       });
-      expect(content).toHaveTextContent(title);
+      if (path !== "/painel") expect(content).toHaveTextContent(title);
       if (path === "/clientes") {
         expect(heading).toHaveTextContent("Clientes");
         expect(content).toHaveTextContent(
-          user.role === "SELLER"
-            ? "Mostrando só a sua carteira."
-            : "Clientes de todas as carteiras.",
+          "Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.",
         );
       }
       if (path === "/contratos") {
         expect(
-          await within(content).findByText(/^Situação em \d{2}\/\d{2}\/\d{4}$/),
+          await within(content).findByRole("table", { name: "Contratos" }),
+        ).toBeInTheDocument();
+        expect(
+          within(content).getByText(
+            /^Contratos · situação em \d{2}\/\d{2}\/\d{4}$/,
+          ),
         ).toBeInTheDocument();
       }
-      if (!pagesWithContent.has(path)) {
+      if (path === "/usuarios") {
+        // No list of users exists in the API yet: the board's frame only.
+        expect(content.textContent).toBe(
+          `Administração · acessos${heading.textContent}Quem pode entrar no portal e com qual perfil.`,
+        );
+      } else if (!pagesWithContent.has(path)) {
         expect(content.textContent).toBe(heading.textContent);
       }
       expect(router.state.location.pathname).toBe(path);
@@ -1134,7 +1247,7 @@ describe("application router", () => {
 
   it.each([
     { ...cases[0], restrictedPath: "/usuarios", destinationTitle: "Usuários" },
-    { ...cases[0], restrictedPath: "/painel", destinationTitle: "Painel" },
+    { ...cases[0], restrictedPath: "/painel", destinationTitle: GREETING },
     {
       ...cases[0],
       restrictedPath: "/contratos",
@@ -1198,32 +1311,34 @@ describe("application router", () => {
   it("renders the not-found route in Portuguese", () => {
     renderPortal(cases[0], "/qualquer-coisa");
 
-    expect(
-      screen.getByRole("heading", { name: "Página não encontrada" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("O endereço solicitado não existe."),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Página não encontrada",
+    });
+    // The shared page heading: eyebrow, title and subtitle.
+    expect(heading.parentElement?.textContent).toBe(
+      "Erro 404Página não encontradaO endereço solicitado não existe.",
+    );
     expect(
       screen.getByRole("link", { name: "Voltar ao início" }),
     ).toHaveAttribute("href", "/");
   });
 
-  it("shows the dashboard tabs to a finance user", async () => {
+  it("shows the one-page dashboard to a finance user", async () => {
     renderPortal(cases[2], "/painel");
 
-    expect(
-      await screen.findByRole("tab", { name: "Semana" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Clientes em atraso" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Evolução mensal" }),
-    ).toBeInTheDocument();
+    for (const name of [
+      "Faturamento semana a semana",
+      "Hoje · em atraso",
+      "Análise de vendas",
+      "Clientes em atraso",
+      "Evolução mensal",
+    ])
+      expect(await screen.findByRole("region", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(
       within(
-        await screen.findByRole("region", { name: "Faturamento da semana" }),
+        await screen.findByRole("region", { name: /^Faturamento · semana de/ }),
       ).getByText(/^R\$ /),
     ).toBeInTheDocument();
   });
@@ -1269,9 +1384,8 @@ describe("application router", () => {
     const queryClient = createQueryClient();
     const router = renderPortal(cases[1], "/painel", queryClient);
     const writes = vi.spyOn(Storage.prototype, "setItem");
-    await userEvent.click(screen.getByRole("tab", { name: "Evolução mensal" }));
     const panel = within(
-      screen.getByRole("tabpanel", { name: "Evolução mensal" }),
+      await screen.findByRole("region", { name: "Evolução mensal" }),
     );
     const month = await panel.findByRole("button", {
       name: /^jan\/2025, parcial, R\$\s123\.456,78/,
@@ -1281,11 +1395,11 @@ describe("application router", () => {
     await userEvent.click(month);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(
-      screen.queryByRole("tabpanel", { name: "Evolução mensal" }),
+      screen.queryByRole("region", { name: "Evolução mensal" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/123\.456,78/)).not.toBeInTheDocument();
     expect(
@@ -1443,6 +1557,112 @@ describe("history load address with the real API", () => {
       await screen.findByText("A carga ainda não rodou."),
     ).toBeInTheDocument();
     expect(requests).toEqual([`${apiOrigin}/api/v1/history-load/report`]);
+  });
+});
+
+describe("at-risk customers address with the real API", () => {
+  function countChurnRiskRequests() {
+    const requests: (string | null)[] = [];
+    server.use(
+      http.get(churnRiskUrl, ({ request }) => {
+        requests.push(request.headers.get("Authorization"));
+        return HttpResponse.json({
+          asOf: "2026-12-08",
+          source: "model",
+          scoredOn: "2026-12-08",
+          counts: { high: 1, medium: 0 },
+          customers: [
+            {
+              customerCode: "EX-C-9001",
+              companyName: "Obras Pitanga Ltda",
+              seller: "Marina Teixeira",
+              segment: "Construção",
+              band: "high",
+              mainReason: "Sem comprar há 75 dias",
+              lastPurchaseOn: "2026-09-24",
+              revenue12mCents: 24500000,
+              contactedAt: null,
+            },
+          ],
+        });
+      }),
+    );
+    return requests;
+  }
+
+  it.each([cases[0], cases[1]])(
+    "loads the at-risk list for $role with the session token",
+    async (user) => {
+      churnRiskSource.kind = "api";
+      const requests = countChurnRiskRequests();
+      renderPortal(user, "/clientes-em-risco");
+
+      expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+      expect(requests).toEqual([`Bearer ${tokenFor(user)}`]);
+    },
+  );
+
+  it.each([cases[2], cases[3]])(
+    "sends no churn-risk request for $role",
+    async (user) => {
+      churnRiskSource.kind = "api";
+      const requests = countChurnRiskRequests();
+      const queryClient = createQueryClient();
+      renderPortal(user, "/clientes-em-risco", queryClient);
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }),
+      ).toEqual([]);
+      expect(requests).toEqual([]);
+    },
+  );
+
+  it("clears cached churn-risk data on sign-out", async () => {
+    churnRiskSource.kind = "api";
+    countChurnRiskRequests();
+    server.use(
+      http.post(
+        `${apiOrigin}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const queryClient = createQueryClient();
+    renderPortal(cases[1], "/clientes-em-risco", queryClient);
+
+    expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+    expect(
+      queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }).length,
+    ).toBeGreaterThan(0);
+
+    await userEvent.click(await openAccount());
+    expect(
+      await screen.findByRole("heading", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    expect(
+      queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }),
+    ).toEqual([]);
+  });
+
+  it("opens a synthetic customer record from the Ver ficha link in example mode", async () => {
+    renderPortal(cases[1], "/clientes-em-risco");
+
+    const link = await screen.findByRole("link", {
+      name: /Ver ficha de Obras Pitanga Ltda/,
+    });
+    await userEvent.click(link);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Obras Pitanga Ltda",
+      }),
+    ).toBeInTheDocument();
   });
 });
 

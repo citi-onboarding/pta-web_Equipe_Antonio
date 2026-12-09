@@ -25,6 +25,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   mode.source = "api";
 });
 
@@ -102,32 +103,140 @@ describe("OverdueCustomersPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Clientes em atraso" }),
     ).toBeInTheDocument();
-    const table = await screen.findByRole("table");
+    const list = await screen.findByRole("list", {
+      name: "Clientes em atraso",
+    });
+    expect(screen.getByText("Cobrança · situação em 29/11")).toBeVisible();
     expect(
-      within(table)
-        .getAllByRole("columnheader")
-        .map((header) => header.textContent),
-    ).toEqual(["Cliente", "Valor vencido", "Maior atraso"]);
-    expect(
-      within(table).getByRole("row", { name: /Delta Lighting Ltd/ }),
-    ).toHaveTextContent("R$ 750,00");
-    expect(
-      within(table).getByRole("row", { name: /Echo Cables Ltd/ }),
-    ).toHaveTextContent("3 dias");
+      screen.getByText(
+        "2 clientes da sua carteira têm títulos vencidos, somando R$ 873,45. O atraso mais antigo vem primeiro.",
+      ),
+    ).toBeVisible();
+    const entries = within(list).getAllByRole("button");
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toHaveAccessibleName("Delta Lighting Ltd");
+    expect(entries[0]).toHaveAccessibleDescription(
+      /^1 título há 20 dias R\$\s750,00$/,
+    );
+    expect(entries[1]).toHaveAccessibleName("Echo Cables Ltd");
+    expect(entries[1]).toHaveAccessibleDescription(
+      /^1 título há 3 dias R\$\s123,45$/,
+    );
+    expect(entries.map((entry) => entry.getAttribute("aria-expanded"))).toEqual(
+      ["false", "false"],
+    );
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText("Seller A")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.getByText("Posição em 29/11/2026")).toBeInTheDocument();
     expect(authorizations).toEqual(["Bearer seller-token"]);
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
 
     await userEvent.click(
-      within(table).getByRole("button", { name: "Delta Lighting Ltd" }),
+      within(list).getByRole("button", { name: "Delta Lighting Ltd" }),
     );
+    expect(entries[0]).toHaveAttribute("aria-expanded", "true");
+    const titles = screen.getByRole("list", {
+      name: "Títulos vencidos de Delta Lighting Ltd",
+    });
+    expect(
+      within(titles)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Título 5 · venceu em 09/11/2026 (há 20 dias)R$ 750,00"]);
+    expect(entries[0]).toHaveAttribute(
+      "aria-controls",
+      titles.parentElement?.id,
+    );
+
+    await userEvent.click(entries[0]);
+    expect(entries[0]).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("list", {
+        name: "Títulos vencidos de Delta Lighting Ltd",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens and closes an entry with the keyboard", async () => {
+    server.use(http.get(overdueUrl, () => HttpResponse.json(ownList)));
+    renderPage();
+
+    const entry = await screen.findByRole("button", {
+      name: "Echo Cables Ltd",
+    });
+    entry.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(entry).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("list", { name: "Títulos vencidos de Echo Cables Ltd" }),
+    ).toHaveTextContent("Título 6 · venceu em 26/11/2026 (há 3 dias)");
+    await userEvent.keyboard(" ");
+    expect(entry).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("counts titles and days in the singular and plural, and one customer in the singular", async () => {
+    server.use(
+      http.get(overdueUrl, () =>
+        HttpResponse.json({
+          asOf: "2026-11-29",
+          customers: [
+            {
+              ...ownList.customers[0],
+              overdueCents: 100_000,
+              maxDaysOverdue: 1,
+              receivables: [
+                {
+                  number: 7,
+                  amountCents: 40_000,
+                  dueOn: "2026-11-28",
+                  daysOverdue: 1,
+                },
+                {
+                  number: 8,
+                  amountCents: 60_000,
+                  dueOn: "2026-11-28",
+                  daysOverdue: 1,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const entry = await screen.findByRole("button", {
+      name: "Delta Lighting Ltd",
+    });
+    expect(entry).toHaveAccessibleDescription(
+      /^2 títulos há 1 dia R\$\s1\.000,00$/,
+    );
+    expect(
+      screen.getByText(
+        "1 cliente da sua carteira tem títulos vencidos, somando R$ 1.000,00. O atraso mais antigo vem primeiro.",
+      ),
+    ).toBeVisible();
+    await userEvent.click(entry);
     expect(
       screen.getByRole("list", {
         name: "Títulos vencidos de Delta Lighting Ltd",
       }),
-    ).toHaveTextContent("Vencimento 09/11/2026");
+    ).toHaveTextContent("Título 7 · venceu em 28/11/2026 (há 1 dia)");
+  });
+
+  it("dates the heading with today in Recife while the list fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T02:30:00Z"));
+    server.use(
+      http.get(overdueUrl, () => HttpResponse.json({}, { status: 503 })),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("Não foi possível carregar os dados."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Cobrança · situação em 07/12")).toBeVisible();
+    expect(screen.queryByText(/da sua carteira/)).not.toBeInTheDocument();
   });
 
   it("says when the seller has no overdue customer", async () => {
@@ -141,6 +250,8 @@ describe("OverdueCustomersPage", () => {
     expect(
       await screen.findByText("Nenhum cliente em atraso."),
     ).toBeInTheDocument();
+    expect(screen.getByText("Cobrança · situação em 29/11")).toBeVisible();
+    expect(screen.queryByText(/da sua carteira/)).not.toBeInTheDocument();
   });
 
   it("shows an error with retry instead of figures", async () => {
@@ -152,13 +263,17 @@ describe("OverdueCustomersPage", () => {
     expect(
       await screen.findByText("Não foi possível carregar os dados."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Clientes em atraso" }),
+    ).not.toBeInTheDocument();
 
     server.use(http.get(overdueUrl, () => HttpResponse.json(ownList)));
     await userEvent.click(
       screen.getByRole("button", { name: "Tentar novamente" }),
     );
-    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("list", { name: "Clientes em atraso" }),
+    ).toBeInTheDocument();
   });
 
   it("labels sample figures and sends no request", async () => {
@@ -176,11 +291,12 @@ describe("OverdueCustomersPage", () => {
       ).toBeInTheDocument();
       expect(screen.getByText(notice)).toBeInTheDocument();
       // One fictitious portfolio, as RN-08 gives a real seller (Alam, PR #8).
-      expect(
-        within(screen.getByRole("table"))
-          .getAllByRole("button", { expanded: false })
-          .map((button) => button.textContent),
-      ).toEqual(["Elétrica Exemplo Ltda", "Materiais Fictícios ME"]);
+      const entries = within(
+        screen.getByRole("list", { name: "Clientes em atraso" }),
+      ).getAllByRole("button", { expanded: false });
+      expect(entries).toHaveLength(2);
+      expect(entries[0]).toHaveAccessibleName("Elétrica Exemplo Ltda");
+      expect(entries[1]).toHaveAccessibleName("Materiais Fictícios ME");
       expect(
         screen.queryByText("Construtora Modelo S.A."),
       ).not.toBeInTheDocument();

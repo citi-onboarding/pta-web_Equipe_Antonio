@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import {
   authPassword,
   authUsers,
@@ -97,9 +97,7 @@ test("the sign-in page loads under the published policy", async ({ page }) => {
   const policy = await enforcePublishedPolicy(page);
 
   await page.goto("/entrar");
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 
   expect(policy.policed.length).toBeGreaterThan(0);
   await expect.poll(() => policy.violations, { timeout: 1_000 }).toEqual([]);
@@ -195,6 +193,11 @@ for (const width of [390, 1280] as const) {
 
       const input = page.getByLabel("Documento em PDF");
       await input.focus();
+      // The field itself is invisible: the area around it shows the focus.
+      await expect(page.locator(".upload-area")).toHaveCSS(
+        "outline-style",
+        "solid",
+      );
       await page.keyboard.press("Enter");
       await (
         await chooser
@@ -222,7 +225,9 @@ for (const width of [390, 1280] as const) {
         `triage-result-${width}-${colorScheme}.png`,
       );
 
-      await page.getByRole("link", { name: "← Triagem" }).press("Enter");
+      await page
+        .getByRole("link", { name: "Voltar para Triagem" })
+        .press("Enter");
       // The result page has a button of the same name: wait until it is gone.
       // The name is exact because "Resultado da triagem" also contains it.
       await expect(page).toHaveURL(/\/triagem$/);

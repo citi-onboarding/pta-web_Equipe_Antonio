@@ -47,6 +47,8 @@ const customer = {
   seller: "Seller One",
   status: "ATIVO",
   segment: "Construção",
+  access: "FULL",
+  titles: [],
   creditLimitCents: 5_000_000,
   openCents: 3_000_000,
   overdueCents: 0,
@@ -206,6 +208,11 @@ describe("order flow", () => {
     expect(main).toHaveTextContent("R$ 756,00");
     expect(main).toHaveTextContent("Disponível: R$ 20.000,00");
     expect(main).toHaveTextContent("Para revisão");
+    expect(
+      within(main).getByRole("link", {
+        name: "Voltar para Ficha do cliente",
+      }),
+    ).toHaveAttribute("href", "/clientes/C0007");
     expect(reads).toHaveLength(1);
   });
 
@@ -660,7 +667,7 @@ describe("order flow", () => {
     );
     renderPortal(null, `/pedidos/${id}`);
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(reads).toBe(0);
   });

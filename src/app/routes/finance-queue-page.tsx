@@ -5,12 +5,13 @@ import {
   FinanceDecisionPanel,
   type DecisionKind,
 } from "@/features/orders/components/finance-decision-panel";
-import { FinanceQueueTable } from "@/features/orders/components/finance-queue-table";
+import { FinanceQueueList } from "@/features/orders/components/finance-queue-list";
 import { FinanceResultNotice } from "@/features/orders/components/finance-result-notice";
 import { financeQueueQueryOptions } from "@/features/orders/queries/finance-queries";
 import { useFinanceDecisions } from "@/features/orders/queries/use-finance-decisions";
 import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { navigation, type PortalRole } from "../navigation";
 import { useOrdersSource } from "../orders-source";
@@ -33,9 +34,22 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
   }, [outcome]);
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <PageHeading title={navigation.financeQueue.label} />
-      <div ref={result} tabIndex={-1} className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-6">
+      <PageHeading
+        eyebrow="Crédito · pedidos acima do limite"
+        title={navigation.financeQueue.label}
+        subtitle="Pedidos que passaram do limite do cliente e esperam uma decisão, do mais antigo para o mais novo."
+      />
+      {source.kind === "example" ? (
+        <SampleNotice>
+          Dados de exemplo · estes pedidos não vêm do servidor.
+        </SampleNotice>
+      ) : null}
+      <div
+        ref={result}
+        tabIndex={-1}
+        className="border-line bg-surface-raised grid min-w-0 gap-4 rounded-lg border p-4 empty:hidden sm:p-6"
+      >
         {outcome ? <FinanceResultNotice outcome={outcome} /> : null}
       </div>
       {queue.isError ? (
@@ -46,21 +60,32 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
           </Button>
         </div>
       ) : orders === undefined ? (
-        <p role="status">Carregando a fila…</p>
+        <p role="status" className="ui-loading-status text-ink-muted">
+          Carregando a fila…
+        </p>
       ) : (
         <>
-          <Button
-            variant="secondary"
-            className="justify-self-start"
-            busy={queue.isFetching}
-            onClick={() => void queue.refetch()}
-          >
-            Atualizar
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {orders.length > 0 ? (
+              <p className="text-ink-muted text-sm">
+                {orders.length === 1
+                  ? "1 pedido aguardando"
+                  : `${orders.length} pedidos aguardando`}
+              </p>
+            ) : null}
+            <Button
+              variant="secondary"
+              className="ms-auto"
+              busy={queue.isFetching}
+              onClick={() => void queue.refetch()}
+            >
+              Atualizar
+            </Button>
+          </div>
           {orders.length === 0 ? (
             <p role="status">Nenhum pedido aguardando o financeiro.</p>
           ) : (
-            <FinanceQueueTable
+            <FinanceQueueList
               orders={orders}
               now={new Date()}
               decision={(order) => {

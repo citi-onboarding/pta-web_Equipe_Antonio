@@ -2,7 +2,7 @@ import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
@@ -14,10 +14,14 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen } from "@/shared/testing/portal-shell";
 
 import { LoginPage } from "../routes/login-page";
 import { PortalClientsContext } from "./portal-clients";
 import { SessionBoundary } from "./session-boundary";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const apiOrigin = "http://localhost:3001";
 const currentUserUrl = apiOrigin + "/api/v1/auth/me";
@@ -185,7 +189,7 @@ describe("background session re-check", () => {
     recheck.release();
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(readSessionToken()).toBeNull();

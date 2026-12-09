@@ -8,6 +8,10 @@ import { orderImportSchema } from "../types/order-import";
 
 export const exampleSeller = "Marina Teixeira";
 
+// The available credit of the sample customers (EX-C-9005, EX-C-9007 and
+// EX-C-9999 in the sample customer records).
+const availableCents = 3_200_000;
+
 const pdfPrices = [4490, 1890, 3200, 2500, 5900, 8700, 1300, 1000, 1200];
 const pdfQuantities = [2, 3, 1, 4, 1, 2, 5, 10, 8];
 export const examplePdfOrderId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
@@ -35,7 +39,7 @@ export const examplePdfOrder: OrderDetail = {
     (total, item) => total + item.subtotalCents,
     0,
   ),
-  credit: { availableCents: 3200000, exceedsCents: 0 },
+  credit: { availableCents, exceedsCents: 0 },
   history: [
     {
       fromStatus: null,
@@ -99,7 +103,11 @@ function seed(summary: OrderSummary, history: OrderStatusChange[]) {
         needsReview: true,
       },
     ],
-    credit: { availableCents: 3200000, exceedsCents: 0 },
+    // The excess follows the total, as the server computes it.
+    credit: {
+      availableCents,
+      exceedsCents: Math.max(0, totalCents - availableCents),
+    },
     history,
     // Sample orders always demonstrate sending; nothing reaches the ERP.
     submissionEnabled: true,
@@ -135,7 +143,8 @@ export const exampleOrders = [
       seller: exampleSeller,
       status: "AWAITING_FINANCE",
       createdAt: "2026-12-01T16:55:00.000Z",
-      totalCents: 96000,
+      // Above the available credit, which is why it went to finance.
+      totalCents: 3_380_000,
       erpOrderNumber: null,
     },
     [

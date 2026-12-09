@@ -20,10 +20,14 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen } from "@/shared/testing/portal-shell";
 
 import type { PortalRole } from "../navigation";
 import { portalRoutes } from "../router";
 import { PortalClientsContext } from "../session/portal-clients";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 const mode = vi.hoisted(() => ({
   source: "api" as "api" | "example",
@@ -598,10 +602,9 @@ describe("triage result page", () => {
         await screen.findByRole("heading", { level: 2, name: heading }),
       ).toBeInTheDocument();
       expectFrame();
-      expect(main().getByRole("link", { name: "← Triagem" })).toHaveAttribute(
-        "href",
-        "/triagem",
-      );
+      expect(
+        main().getByRole("link", { name: "Voltar para Triagem" }),
+      ).toHaveAttribute("href", "/triagem");
       const menu = within(
         screen.getByRole("navigation", { name: "Menu principal" }),
       );
@@ -632,7 +635,7 @@ describe("triage result page", () => {
     const { router } = renderPortal(null);
 
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/entrar");
     expect(triageRequests).toEqual([]);
@@ -752,7 +755,7 @@ describe("triage result page", () => {
 
     await act(() => router.navigate(`/triagem/${triageId}`));
     await screen.findByRole("heading", { level: 2, name: heading });
-    await user.click(main().getByRole("link", { name: "← Triagem" }));
+    await user.click(main().getByRole("link", { name: "Voltar para Triagem" }));
 
     expect(main().getByText("Analisando o documento…")).toBeInTheDocument();
     const input = screen.getByLabelText("Documento em PDF");
@@ -775,7 +778,7 @@ describe("triage result page", () => {
       main()
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["← Triagem"]);
+    ).toEqual(["Voltar para Triagem"]);
     const buttons = main().getAllByRole("button");
     expect(buttons).toHaveLength(2);
     expect(buttons[1]).toHaveAccessibleName(
@@ -816,7 +819,7 @@ describe("triage result page", () => {
     await user.click(screen.getByRole("button", { name: "Enviar" }));
     await screen.findByRole("heading", { level: 2, name: heading });
     expect(router.state.location.pathname).toBe(`/triagem/${triageId}`);
-    await user.click(main().getByRole("link", { name: "← Triagem" }));
+    await user.click(main().getByRole("link", { name: "Voltar para Triagem" }));
 
     const link = await screen.findByRole("link", {
       name: `Ver resultado: ${orderResult.fileName}`,

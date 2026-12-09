@@ -94,7 +94,7 @@ describe("session confirmation timeout", () => {
         }
       } else {
         expect(
-          await screen.findByRole("heading", { name: "Entrar no portal" }),
+          await screen.findByRole("heading", { name: "Entrar" }),
         ).toBeInTheDocument();
         expect(
           screen.queryByRole("button", { name: "Tentar de novo" }),

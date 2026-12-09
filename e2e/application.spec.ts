@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
 
 test("renders an accessible seller home and follows the desktop menu", async ({

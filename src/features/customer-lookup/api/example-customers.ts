@@ -1,9 +1,16 @@
-import { addDays, todayInRecife } from "@/shared/lib/civil-date";
+import { addDays, daysBetween, todayInRecife } from "@/shared/lib/civil-date";
 
 import { customerRecordSchema } from "../types/customer-lookup";
-import type { CustomerRecord, CustomerStatus } from "../types/customer-lookup";
+import type {
+  CustomerRecord,
+  CustomerStatus,
+  NewOrderReason,
+} from "../types/customer-lookup";
 
 export const EXAMPLE_SELLER = "Marina Teixeira";
+
+/** Searches that find sample customers, whoever is signed in. */
+export const EXAMPLE_SEARCHES = ["Pitanga", "Elétrica", "Quila", "Ltda"];
 
 type ExampleIdentity = {
   code: string;
@@ -12,7 +19,19 @@ type ExampleIdentity = {
   status?: CustomerStatus;
   overdue?: boolean;
   negativeAvailable?: boolean;
+  formerSeller?: string;
+  noTitles?: boolean;
 };
+
+type ExampleTitle = CustomerRecord["titles"][number];
+
+const CREDIT_LIMIT_CENTS = 5_000_000;
+const DAYS_SINCE_TRANSFER = 18;
+
+/** The Recife day the invented customer moved to its current seller. */
+export function exampleTransferOn(now: number): string {
+  return addDays(todayInRecife(now), -DAYS_SINCE_TRANSFER);
+}
 
 const identities: ExampleIdentity[] = [
   { code: "EX-C-9001", companyName: "Obras Pitanga Ltda", overdue: true },
@@ -38,6 +57,12 @@ const identities: ExampleIdentity[] = [
     overdue: true,
   },
   {
+    code: "EX-C-9009",
+    companyName: "Comercial Vagalume Ltda",
+    seller: "Nilo Serafim",
+    formerSeller: EXAMPLE_SELLER,
+  },
+  {
     code: "EX-C-9999",
     companyName: "Comércio Bacurau Ltda",
     seller: "Nilo Serafim",
@@ -46,14 +71,24 @@ const identities: ExampleIdentity[] = [
     code: `EX-C-${9100 + index}`,
     companyName: `Ateliê Quila ${String(index + 1).padStart(2, "0")} Ltda`,
   })),
+  {
+    code: "EX-C-9010",
+    companyName: "Redes Guapuruvu Ltda",
+    noTitles: true,
+  },
 ];
 
 export function getExampleCustomers(now: number): CustomerRecord[] {
   const today = todayInRecife(now);
   return identities.map((identity, index) => {
     const status = identity.status ?? "ATIVO";
-    const reasons: CustomerRecord["newOrder"]["reasons"] = [];
-    if (identity.overdue) reasons.push("OVERDUE_RECEIVABLES");
+    const reasons: NewOrderReason[] = [];
+    const titles = exampleTitles(identity, index, today);
+    const unpaid = titles.filter((title) => title.paidOn === null);
+    const overdue = unpaid.filter((title) => title.dueOn < today);
+    const openCents = sumCents(unpaid.filter((title) => title.dueOn >= today));
+    const overdueCents = sumCents(overdue);
+    if (overdue.length > 0) reasons.push("OVERDUE_RECEIVABLES");
     if (status === "BLOQUEADO") reasons.push("CUSTOMER_BLOCKED");
     if (status === "INATIVO") reasons.push("CUSTOMER_INACTIVE");
 
@@ -64,28 +99,78 @@ export function getExampleCustomers(now: number): CustomerRecord[] {
       city: "Recife",
       state: "PE",
       segment: "Construção",
+      access: "FULL",
       seller: identity.seller ?? EXAMPLE_SELLER,
       status,
-      creditLimitCents: 5_000_000,
-      openCents: identity.negativeAvailable ? 5_050_000 : 1_800_000,
-      overdueCents: identity.overdue ? 600_000 : 0,
-      availableCents: identity.negativeAvailable
-        ? -50_000
-        : identity.overdue
-          ? 2_600_000
-          : 3_200_000,
-      overdueReceivables: identity.overdue
-        ? [
-            {
-              number: 900_001 + index,
-              amountCents: 600_000,
-              dueOn: addDays(today, -12),
-              daysOverdue: 12,
-            },
-          ]
-        : [],
+      titles,
+      creditLimitCents: CREDIT_LIMIT_CENTS,
+      openCents,
+      overdueCents,
+      availableCents: CREDIT_LIMIT_CENTS - openCents - overdueCents,
+      overdueReceivables: overdue.map((title) => ({
+        number: title.number,
+        amountCents: title.amountCents,
+        dueOn: title.dueOn,
+        daysOverdue: daysBetween(title.dueOn, today),
+      })),
       newOrder: { allowed: reasons.length === 0, reasons },
       asOf: today,
     });
   });
+}
+
+export function isFormerSellerExample(code: string, seller: string): boolean {
+  return identities.some(
+    (identity) => identity.code === code && identity.formerSeller === seller,
+  );
+}
+
+/** Titles newest first, as the API orders them; credit is derived from them. */
+function exampleTitles(
+  identity: ExampleIdentity,
+  index: number,
+  today: string,
+): ExampleTitle[] {
+  if (identity.noTitles) return [];
+  if (identity.formerSeller) {
+    const transferOn = addDays(today, -DAYS_SINCE_TRANSFER);
+    return [
+      {
+        number: 9_900_010,
+        amountCents: 300_000,
+        issuedOn: addDays(transferOn, 1),
+        dueOn: addDays(today, 13),
+        paidOn: null,
+      },
+      {
+        number: 9_900_009,
+        amountCents: 800_000,
+        issuedOn: addDays(transferOn, -3),
+        dueOn: addDays(today, 9),
+        paidOn: addDays(transferOn, 7),
+      },
+    ];
+  }
+  const openTitle: ExampleTitle = {
+    number: 910_001 + index,
+    amountCents: identity.negativeAvailable ? 5_050_000 : 1_800_000,
+    issuedOn: addDays(today, -5),
+    dueOn: addDays(today, 25),
+    paidOn: null,
+  };
+  if (!identity.overdue) return [openTitle];
+  return [
+    openTitle,
+    {
+      number: 900_001 + index,
+      amountCents: 600_000,
+      issuedOn: addDays(today, -42),
+      dueOn: addDays(today, -12),
+      paidOn: null,
+    },
+  ];
+}
+
+function sumCents(titles: ExampleTitle[]): number {
+  return titles.reduce((total, title) => total + title.amountCents, 0);
 }

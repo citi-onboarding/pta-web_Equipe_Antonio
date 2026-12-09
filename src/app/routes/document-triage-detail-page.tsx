@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { DownloadPdfButton } from "@/features/document-triage/components/download-pdf-button";
 import { TriageNotices } from "@/features/document-triage/components/triage-notices";
@@ -7,15 +7,18 @@ import { TriageResult } from "@/features/document-triage/components/triage-resul
 import {
   TriageErrorState,
   TriageLoadingState,
+  TriageRefusalState,
 } from "@/features/document-triage/components/triage-states";
 import { triageReadRefusal } from "@/features/document-triage/lib/read-refusal";
 import { isAiSpendLimit } from "@/features/document-triage/lib/ai-spend-limit";
-import { orderProblem } from "@/features/orders/lib/order-problems";
+import { triageEyebrow } from "@/features/document-triage/lib/triage-labels";
 import { useCreateOrderDraft } from "@/features/document-triage/queries/use-create-order-draft";
 import { useTriage } from "@/features/document-triage/queries/use-triage";
+import { orderProblem } from "@/features/orders/lib/order-problems";
 import { ApiError } from "@/shared/lib/api/errors";
+import { BackLink } from "@/shared/ui/back-link";
 import { Button } from "@/shared/ui/button";
-import { PageHeading } from "@/shared/ui/page-heading";
+import { Eyebrow } from "@/shared/ui/page-heading";
 
 import { useDocumentTriageSource } from "../document-triage-source";
 import { navigation } from "../navigation";
@@ -87,45 +90,47 @@ export function DocumentTriageDetailPage({ role }: { role: PortalRole }) {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <Link
-        to={navigation.triage.path}
-        className="text-azul w-fit font-semibold underline underline-offset-4"
-      >
-        ← {navigation.triage.label}
-      </Link>
-      <PageHeading title="Resultado da triagem" />
+      <Eyebrow>{triageEyebrow}</Eyebrow>
       <TriageNotices isSample={source.kind === "example"} />
-      {/* Error before data: losing access hides what was already shown. */}
-      {refusal ? (
-        <p role="alert">{refusal}</p>
-      ) : query.isError ? (
-        <TriageErrorState onRetry={() => void query.refetch()} />
-      ) : query.data ? (
-        <>
+      <BackLink to={navigation.triage.path}>{navigation.triage.label}</BackLink>
+      <div className="grid min-w-0 gap-4">
+        <h1 className="font-display text-ink text-figure leading-tight font-bold">
+          Resultado da triagem
+        </h1>
+        {/* Error before data: losing access hides what was already shown. */}
+        {refusal ? (
+          <TriageRefusalState>{refusal}</TriageRefusalState>
+        ) : query.isError ? (
+          <TriageErrorState onRetry={() => void query.refetch()} />
+        ) : query.data ? (
           <TriageResult
             result={query.data}
             action={
-              canCreate ? (
-                <div className="grid justify-items-start gap-2">
-                  <Button busy={creation.isPending} onClick={createDraft}>
-                    Criar rascunho do pedido
-                  </Button>
-                  {creation.error ? (
-                    <p role="alert">{draftFailure(creation.error)}</p>
+              <div className="grid justify-items-start gap-2">
+                <div className="flex flex-wrap items-start gap-2">
+                  {canCreate ? (
+                    <Button busy={creation.isPending} onClick={createDraft}>
+                      Criar rascunho do pedido
+                    </Button>
                   ) : null}
+                  <DownloadPdfButton
+                    source={source}
+                    id={query.data.id}
+                    fileName={query.data.fileName}
+                  />
                 </div>
-              ) : undefined
+                {canCreate && creation.error ? (
+                  <p role="alert" className="text-bad text-sm font-semibold">
+                    {draftFailure(creation.error)}
+                  </p>
+                ) : null}
+              </div>
             }
           />
-          <DownloadPdfButton
-            source={source}
-            id={query.data.id}
-            fileName={query.data.fileName}
-          />
-        </>
-      ) : (
-        <TriageLoadingState />
-      )}
+        ) : (
+          <TriageLoadingState />
+        )}
+      </div>
     </div>
   );
 }

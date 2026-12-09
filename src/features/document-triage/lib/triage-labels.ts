@@ -1,5 +1,8 @@
 import type { DocumentTriageSummary } from "../types/document-triage";
 
+/** The line above the title of both triage pages. */
+export const triageEyebrow = "Documentos · leitura assistida";
+
 const typeLabels = { order: "Pedido", contract: "Contrato", other: "Outro" };
 
 export function documentTypeLabel(type: DocumentTriageSummary["documentType"]) {

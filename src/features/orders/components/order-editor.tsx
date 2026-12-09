@@ -1,7 +1,7 @@
-import { Link } from "react-router-dom";
-
+import { BackLink } from "@/shared/ui/back-link";
 import { PageHeading } from "@/shared/ui/page-heading";
 import { Button } from "@/shared/ui/button";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { Order, Product } from "../types/order";
@@ -74,12 +74,9 @@ export function OrderEditor({
   const locked = recovering || order.status !== "DRAFT" || sendLocked;
   return (
     <div className="grid min-w-0 gap-6">
-      <Link
-        className="text-azul w-fit font-semibold underline underline-offset-4"
-        to={`/clientes/${encodeURIComponent(order.customer.code)}`}
-      >
-        ← Ficha do cliente
-      </Link>
+      <BackLink to={`/clientes/${encodeURIComponent(order.customer.code)}`}>
+        Ficha do cliente
+      </BackLink>
       <PageHeading
         title={order.status === "DRAFT" ? "Pedido em montagem" : "Pedido"}
       />
@@ -109,12 +106,9 @@ export function OrderEditor({
         <p>{draftNotSentNotice}</p>
       ) : null}
       {sample ? (
-        <p
-          role="note"
-          className="border-line rounded-md border border-dashed px-3 py-2 text-sm font-medium"
-        >
+        <SampleNotice>
           Dados de exemplo · este rascunho não fica salvo ao fechar a aba.
-        </p>
+        </SampleNotice>
       ) : null}
       {order.status !== "DRAFT" ? (
         <p role="alert">Este pedido não está mais em montagem.</p>

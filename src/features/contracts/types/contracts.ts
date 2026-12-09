@@ -13,6 +13,7 @@ export const contractSituationSchema = z.enum([
   "notify_by",
   "notice_overdue",
   "expired",
+  "renewed_automatically",
 ]);
 
 const contractSchema = z.object({
