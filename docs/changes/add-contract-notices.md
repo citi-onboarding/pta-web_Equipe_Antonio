@@ -16,17 +16,18 @@ Bring server-selected contract notice deadlines to the attention of managers on 
 
 ## Change made
 
-Added a Zod-validated notices API source and labelled invented examples, a safe portal-destination allow-list, and a query shared by the contracts strip and the manager menu count. The portal selects contract notice kinds but preserves server order and server-provided detail text. Notices are shown only when their source mode matches the page's data source; the menu count is limited to MANAGER API notices.
+Added a Zod-validated notices API source and labelled invented examples, a safe portal-destination allow-list, and a query shared by the contracts strip and the manager menu count. The portal selects contract notice kinds but preserves server order and server-provided detail text. Notices are shown only when their source mode matches the page's data source; the menu count is limited to MANAGER and matches the contracts page source.
 
-Added `VITE_NOTICES_SOURCE` with an `example` default and documented the rollout dependency. Example notices are never counted. The notices path does not fall back to examples after an API failure.
+Added `VITE_NOTICES_SOURCE` with an `example` default and documented the rollout dependency. Matching example notices are counted for the manager. The notices path does not fall back to examples after an API failure.
 
 ## Resulting behavior
 
-- MANAGER sees the notice strip above `/contratos`; the `Contratos` menu entry includes an accessible count only for non-empty API notices.
+- MANAGER sees the notice strip above `/contratos`; the `Contratos` menu entry includes an accessible count for non-empty notices from the matching source.
 - SELLER sees server-filtered notices above `/clientes`, linked to the server-provided customer destination. The portal does not filter by portfolio or calculate deadlines.
 - Empty, loading, failed, or invalid notice responses render no strip; the contracts table and customer search remain available.
-- Invented notices are labelled, shown only alongside matching example data, and never counted in the menu.
+- Invented notices are labelled, shown only alongside matching example data, and counted in the manager menu when both sources use examples.
 - Destinations outside the role's allowed portal paths render as plain text.
+- Customer links with safely encoded codes remain clickable, matching the S3-09 API's `encodeURIComponent` output; encoded separators remain plain text.
 
 ## Impact
 

@@ -275,6 +275,7 @@ describe("menu content", () => {
 
   it("announces the API-backed manager count in desktop navigation and the drawer", async () => {
     config.noticesSource = "api";
+    config.contractsSource = "api";
     let calls = 0;
     server.use(
       http.get(noticesUrl, ({ request }) => {
@@ -309,6 +310,7 @@ describe("menu content", () => {
 
   it("uses singular wording for one API-backed contract notice", async () => {
     config.noticesSource = "api";
+    config.contractsSource = "api";
     server.use(
       http.get(noticesUrl, () => HttpResponse.json(contractNotices(1))),
     );
@@ -323,6 +325,43 @@ describe("menu content", () => {
     ).toBeVisible();
   });
 
+  it("counts the two invented manager notices when contracts are also samples", async () => {
+    config.noticesSource = "example";
+    config.contractsSource = "example";
+    let calls = 0;
+    server.use(
+      http.get(noticesUrl, () => {
+        calls += 1;
+        return HttpResponse.json(contractNotices(2));
+      }),
+    );
+
+    renderShell({ role: "MANAGER", withClients: true });
+    const menu = within(await screen.findByRole("complementary"));
+    expect(
+      await menu.findByRole("link", {
+        name: "Contratos (2 contratos pedem aviso)",
+      }),
+    ).toBeVisible();
+    expect(calls).toBe(0);
+  });
+
+  it("hides the manager count when contracts and notices use different sources", async () => {
+    config.noticesSource = "api";
+    config.contractsSource = "example";
+    let calls = 0;
+    server.use(
+      http.get(noticesUrl, () => {
+        calls += 1;
+        return HttpResponse.json(contractNotices(2));
+      }),
+    );
+
+    renderShell({ role: "MANAGER", withClients: true });
+    const menu = within(await screen.findByRole("complementary"));
+    expect(menu.getByRole("link", { name: "Contratos" })).toBeVisible();
+    expect(calls).toBe(0);
+  });
   it.each(["SELLER", "FINANCE", "ADMIN"] as const)(
     "%s does not request a contract notice count",
     async (role) => {
@@ -345,9 +384,9 @@ describe("menu content", () => {
   it.each([
     ["an empty API response", "api", 0],
     ["a failed API response", "api", -1],
-    ["sample mode", "example", 2],
   ] as const)("shows no count for %s", async (_label, source, count) => {
     config.noticesSource = source;
+    config.contractsSource = source;
     let calls = 0;
     server.use(
       http.get(noticesUrl, () => {

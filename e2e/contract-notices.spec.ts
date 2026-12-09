@@ -59,7 +59,10 @@ for (const scenario of [
               ? await openDrawer(page)
               : page.getByRole("complementary");
           await expect(
-            menu.getByRole("link", { name: "Contratos", exact: true }),
+            menu.getByRole("link", {
+              name: "Contratos (2 contratos pedem aviso)",
+              exact: true,
+            }),
           ).toBeVisible();
         }
 

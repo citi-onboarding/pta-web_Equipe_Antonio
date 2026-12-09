@@ -1,7 +1,10 @@
 import { useContext } from "react";
 import { useQueries } from "@tanstack/react-query";
 
-import { createApiNoticesSource } from "@/features/contracts/api/notices-source";
+import {
+  createApiNoticesSource,
+  createExampleNoticesSource,
+} from "@/features/contracts/api/notices-source";
 import { noticesQueryOptions } from "@/features/contracts/queries/contracts-queries";
 import { financeQueueQueryOptions } from "@/features/orders/queries/finance-queries";
 import { overdueCustomersQueryOptions } from "@/features/sales-dashboard/queries/sales-dashboard-queries";
@@ -25,7 +28,8 @@ function shown(value: number | undefined, words: (value: number) => string) {
 
 /**
  * The counts beside menu entries, from the same queries as their pages. Each
- * role requests only the counts it can read, and sample data is never counted.
+ * role requests only the counts it can read. Contract sample notices are
+ * counted only alongside the sample contracts page.
  */
 export function useMenuCounts(role: PortalRole): MenuCounts {
   const salesSource = useSalesDashboardSource();
@@ -36,7 +40,9 @@ export function useMenuCounts(role: PortalRole): MenuCounts {
   const countsQueue =
     (role === "FINANCE" || role === "MANAGER") && ordersSource.kind === "api";
   const countsNotices =
-    role === "MANAGER" && env.VITE_NOTICES_SOURCE === "api" && clients !== null;
+    role === "MANAGER" &&
+    env.VITE_NOTICES_SOURCE === env.VITE_CONTRACTS_SOURCE &&
+    (env.VITE_NOTICES_SOURCE === "example" || clients !== null);
 
   const overdueQueries: ReturnType<typeof overdueCustomersQueryOptions>[] =
     countsOverdue ? [overdueCustomersQueryOptions(salesSource, "own")] : [];
@@ -51,10 +57,13 @@ export function useMenuCounts(role: PortalRole): MenuCounts {
           },
         ]
       : [];
-  const noticeQueries: ReturnType<typeof noticesQueryOptions>[] =
-    countsNotices && clients
-      ? [noticesQueryOptions(createApiNoticesSource(clients.protectedClient))]
-      : [];
+  const noticeQueries: ReturnType<typeof noticesQueryOptions>[] = countsNotices
+    ? env.VITE_NOTICES_SOURCE === "example"
+      ? [noticesQueryOptions(createExampleNoticesSource("MANAGER"))]
+      : clients
+        ? [noticesQueryOptions(createApiNoticesSource(clients.protectedClient))]
+        : []
+    : [];
 
   const overdue = useQueries({ queries: overdueQueries }).at(0);
   const queue = useQueries({ queries: queueQueries }).at(0);

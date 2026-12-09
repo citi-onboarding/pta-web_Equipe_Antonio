@@ -13,8 +13,23 @@ export function noticeDestination(
   if (!customerPath) return null;
 
   const customerCode = customerPath[1];
-  if (customerCode === "." || customerCode === "..") return null;
-  if (customerCode?.includes("%")) return null;
+  if (customerCode) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(customerCode);
+    } catch {
+      return null;
+    }
+    if (
+      decoded === "." ||
+      decoded === ".." ||
+      decoded.includes("/") ||
+      decoded.includes("\\") ||
+      encodeURIComponent(decoded) !== customerCode
+    ) {
+      return null;
+    }
+  }
 
   return link;
 }

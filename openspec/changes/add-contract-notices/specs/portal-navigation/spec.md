@@ -1,8 +1,8 @@
 ## ADDED Requirements
 
-### Requirement: Manager navigation reports API-backed contract notices
+### Requirement: Manager navigation reports contract notices
 
-The portal SHALL show the number of contract notices next to Contratos for MANAGER only when notices come from the API and the request succeeds with at least one contract notice. The count SHALL be accessible in the link name. Sample, loading, failed, invalid, and zero-notice responses SHALL show no count.
+The portal SHALL show the number of contract notices next to Contratos for MANAGER when the notices source matches the contracts page source and the request succeeds with at least one contract notice. The count SHALL be accessible in the link name. Loading, failed, invalid, zero-notice, and mismatched-source responses SHALL show no count.
 
 #### Scenario: Manager count is accessible on desktop and drawer
 
@@ -14,9 +14,14 @@ The portal SHALL show the number of contract notices next to Contratos for MANAG
 - **WHEN** a manager has one API-backed contract notice
 - **THEN** the link is named `Contratos (1 contrato pede aviso)`
 
-#### Scenario: No count for sample, empty, loading, or failed notices
+#### Scenario: Sample count is accessible without an API request
 
-- **WHEN** the manager's notices are sample data, loading, invalid, failed, or contain no contract notices
+- **WHEN** a manager uses the sample contracts and notices sources
+- **THEN** the Contratos link reports the two invented notices and no API request is sent
+
+#### Scenario: No count for empty, loading, or failed notices
+
+- **WHEN** the manager's notices are loading, invalid, failed, contain no contract notices, or use a source different from the contracts page
 - **THEN** the menu link is named only `Contratos` and has no count
 
 #### Scenario: Other roles do not request counts

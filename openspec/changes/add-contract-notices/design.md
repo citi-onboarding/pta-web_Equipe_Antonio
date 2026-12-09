@@ -14,7 +14,7 @@ See `proposal.md` for motivation and `specs/contracts/spec.md` plus `specs/porta
 - Keep `kind` as a string in the transport schema, then select only the two contract kinds. Rejecting future kinds at the schema boundary could hide otherwise valid contract warnings when the server adds another notice kind.
 - Preserve `detail` verbatim rather than parsing the contract number or company name. The endpoint has no dedicated identifier fields, so the portal cannot reliably reconstruct structured copy from presentation text.
 - Allow only role-valid same-origin portal paths as links; render disallowed links as plain text. External URL parsing or trusting arbitrary server paths were rejected because the destination must remain inside this portal.
-- Use a separate query and source-mode equality check. API failure never falls back to samples, and a page does not mix real data with sample warnings. The count is API-only and MANAGER-only.
+- Use a separate query and source-mode equality check. API failure never falls back to samples, and a page does not mix real data with sample warnings. The count is MANAGER-only and uses the same source-mode match as the contracts page.
 - Follow the existing `StatusChip`, `SampleNotice`, and contract situation tone mapping. New UI uses the repository's available semantic utilities (`warn`, `bad`, `line-forte`, `ink`, `text-caption`) and existing spacing/radius conventions; no new color, font, or radius value is introduced. The notice heading and list use Barlow body text; the existing StatusChip carries its status icon and label.
 
 ## Risks / Trade-offs
