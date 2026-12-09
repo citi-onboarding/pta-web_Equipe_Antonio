@@ -434,7 +434,9 @@ describe("application router", () => {
       });
       expect(router.state.location.state).toBeNull();
       if (returnMethod === "back link") {
-        await user.click(screen.getByRole("link", { name: "← Clientes" }));
+        await user.click(
+          screen.getByRole("link", { name: "Voltar para Clientes" }),
+        );
       } else {
         await act(() => router.navigate(-1));
       }
@@ -446,7 +448,10 @@ describe("application router", () => {
       expect(
         await screen.findByRole("region", { name: "Recentes" }),
       ).toBeVisible();
-      expect(Object.keys(localStorage)).toEqual([]);
+      // Only the menu keeps its own preference; nothing of the search.
+      expect(
+        Object.keys(localStorage).filter((key) => key !== "distrilux.menu"),
+      ).toEqual([]);
       expect(Object.keys(sessionStorage)).toEqual(["distrilux-session-token"]);
     },
   );
