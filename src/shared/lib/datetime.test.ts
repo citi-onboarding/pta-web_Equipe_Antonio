@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatRecifeDateTime,
+  formatRecifeFullDateTime,
+  formatRecifeDayMonth,
   formatRecifeTime,
   isSameRecifeDay,
   parseAbsolute,
   parseWallClock,
+  recifeDate,
 } from "./datetime";
 
 describe("parseWallClock", () => {
@@ -50,6 +53,15 @@ describe("formatRecifeDateTime", () => {
   );
 });
 
+describe("formatRecifeFullDateTime", () => {
+  it.each([
+    ["2026-11-24T02:05:00Z", "23/11/2026 às 23h05"],
+    ["2027-01-01T02:59:00Z", "31/12/2026 às 23h59"],
+  ])("adds the Recife year to %s", (instant, text) => {
+    expect(formatRecifeFullDateTime(parseAbsolute(instant))).toBe(text);
+  });
+});
+
 describe("formatRecifeTime", () => {
   it.each([
     ["2026-12-05T18:40:00Z", "15:40"],
@@ -70,5 +82,23 @@ describe("isSameRecifeDay", () => {
     expect(isSameRecifeDay(parseAbsolute(first), parseAbsolute(second))).toBe(
       same,
     );
+  });
+});
+
+describe("formatRecifeDayMonth", () => {
+  it.each([
+    ["2026-12-05T03:00:00Z", "05/12"],
+    ["2026-12-05T02:59:00Z", "04/12"],
+  ])("shows %s as %s in Recife", (instant, day) => {
+    expect(formatRecifeDayMonth(parseAbsolute(instant))).toBe(day);
+  });
+});
+
+describe("recifeDate", () => {
+  it.each([
+    ["2026-12-05T03:00:00Z", "2026-12-05"],
+    ["2027-01-01T02:59:59Z", "2026-12-31"],
+  ])("places %s on %s", (instant, date) => {
+    expect(recifeDate(parseAbsolute(instant))).toBe(date);
   });
 });

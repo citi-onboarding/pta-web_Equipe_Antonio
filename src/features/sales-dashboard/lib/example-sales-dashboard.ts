@@ -50,8 +50,11 @@ function sumCells(
   return total;
 }
 
-/** Weeks the sample covers: the last closed week and the three before it. */
-const EXAMPLE_COVERED_WEEKS = 4;
+/**
+ * Weeks the sample covers: the last closed week and the thirteen before it,
+ * so that the thirteen bars of the chart and their band are all sample data.
+ */
+const EXAMPLE_COVERED_WEEKS = 14;
 
 /** Sample weekly revenue in the shape of `GET .../weekly-revenue`. */
 export function getExampleWeeklyRevenue(

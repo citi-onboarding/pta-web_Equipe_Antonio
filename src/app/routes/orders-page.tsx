@@ -14,18 +14,26 @@ import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice"
 import { ordersListQueryOptions } from "@/features/orders/queries/order-queries";
 import type { OrderSummary } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
+import { formatCivilDayMonth } from "@/shared/lib/civil-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { useRecifeDate } from "@/shared/lib/use-recife-date";
 import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { useCustomerLookupSource } from "../customer-lookup-source";
 import { navigation, navigationLabel, type PortalRole } from "../navigation";
 import { useOrdersSource } from "../orders-source";
 
+// What the list says when it has no rows: loading, empty or failed.
+const stateClass =
+  "border-line bg-surface-raised shadow-card rounded-lg border p-4 sm:p-6";
+
 export function OrdersPage({ role }: { role: PortalRole }) {
   const source = useOrdersSource(role);
   const customerSource = useCustomerLookupSource(role, source.kind);
   const location = useLocation();
+  const today = useRecifeDate();
   const [params, setParams] = useSearchParams();
   const statusRef = useRef<HTMLSelectElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
@@ -86,6 +94,8 @@ export function OrdersPage({ role }: { role: PortalRole }) {
   function clear() {
     setCustomerChoice(undefined);
     setCustomerSearch("");
+    // The button that clears goes away with the last filter.
+    statusRef.current?.focus();
     apply(() => ({ page: 1 }));
   }
 
@@ -113,119 +123,136 @@ export function OrdersPage({ role }: { role: PortalRole }) {
   );
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <PageHeading title={navigationLabel(navigation.orders, role)} />
+    <div className="grid min-w-0 gap-6">
+      <PageHeading
+        eyebrow={`Pedidos · atualizado em ${formatCivilDayMonth(today)}`}
+        title={navigationLabel(navigation.orders, role)}
+        subtitle={
+          canFilterSeller
+            ? "Acompanhe os pedidos da equipe, o status de cada um e o número no ERP."
+            : "Acompanhe os seus pedidos, o status de cada um e o número no ERP."
+        }
+      />
       {source.kind === "example" ? (
-        <p role="note">Dados de exemplo · estes pedidos não vêm do servidor.</p>
+        <SampleNotice>
+          Dados de exemplo · estes pedidos não vêm do servidor.
+        </SampleNotice>
       ) : role === "SELLER" ? (
         // The list does not say whether the server sends orders (only the
         // order detail does), so real orders keep the notice here.
         <p>{draftNotSentNotice}</p>
       ) : null}
-      <OrdersFilters
-        appliedSearch={location.search}
-        statusRef={statusRef}
-        filters={filters}
-        customerName={customerName}
-        canFilterSeller={canFilterSeller}
-        sellers={sellers}
-        customers={
-          searchReady && !search.isError ? (search.data?.customers ?? []) : []
-        }
-        customerSearch={customerSearch}
-        customerSearchPending={
-          customerSearch.trim().length >= 2 &&
-          (!searchReady || search.isPending)
-        }
-        customerSearchError={searchReady && search.isError}
-        onSearch={setCustomerSearch}
-        onCustomer={selectCustomer}
-        onApply={apply}
-        onClear={clear}
-      />
+      <div className="grid min-w-0 gap-4">
+        <OrdersFilters
+          appliedSearch={location.search}
+          statusRef={statusRef}
+          filters={filters}
+          customerName={customerName}
+          canFilterSeller={canFilterSeller}
+          sellers={sellers}
+          customers={
+            searchReady && !search.isError ? (search.data?.customers ?? []) : []
+          }
+          customerSearch={customerSearch}
+          customerSearchPending={
+            customerSearch.trim().length >= 2 &&
+            (!searchReady || search.isPending)
+          }
+          customerSearchError={searchReady && search.isError}
+          onSearch={setCustomerSearch}
+          onCustomer={selectCustomer}
+          onApply={apply}
+          onClear={clear}
+        />
 
-      <section
-        aria-label="Resultados de pedidos"
-        tabIndex={-1}
-        ref={resultsRef}
-        className="grid min-w-0 gap-4"
-      >
-        {query.isError ? (
-          <div role="alert" className="grid justify-items-start gap-3">
-            <p>
-              {forbidden
-                ? "Você não tem acesso aos pedidos."
-                : "Não foi possível carregar os pedidos."}
-            </p>
-            {forbidden ? null : (
-              <Button variant="secondary" onClick={() => void query.refetch()}>
-                Tentar de novo
-              </Button>
-            )}
-          </div>
-        ) : !list ? (
-          <p role="status">Carregando pedidos…</p>
-        ) : list.orders.length > 0 ? (
-          <>
-            <OrdersTable
-              orders={list.orders}
-              listSearch={location.search}
-              onCustomer={selectCustomer}
-              showSeller={canFilterSeller}
-            />
-            <nav
-              aria-label="Paginação de pedidos"
-              className="flex flex-wrap items-center gap-3"
+        <section
+          aria-label="Resultados de pedidos"
+          tabIndex={-1}
+          ref={resultsRef}
+          className="grid min-w-0 gap-2"
+        >
+          {query.isError ? (
+            <div
+              role="alert"
+              className={`grid justify-items-start gap-3 ${stateClass}`}
             >
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={list.page <= 1}
-                onClick={() => goToPage(list.page - 1)}
-              >
-                Anterior
-              </Button>
-              <p className="tabular-nums">
-                Página {list.page} de {list.totalPages}
+              <p>
+                {forbidden
+                  ? "Você não tem acesso aos pedidos."
+                  : "Não foi possível carregar os pedidos."}
               </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={list.page >= list.totalPages || list.page >= 100000}
-                onClick={() => goToPage(list.page + 1)}
-              >
-                Próxima
-              </Button>
-            </nav>
-          </>
-        ) : list.totalPages > 0 ? (
-          <div className="grid justify-items-start gap-3">
-            <p>Nenhum pedido nesta página.</p>
-            <Button variant="secondary" onClick={() => goToPage(1)}>
-              Ir para a primeira página
-            </Button>
-          </div>
-        ) : (
-          <div className="grid justify-items-start gap-3">
-            <p>
-              {hasFilters
-                ? "Nenhum pedido com esses filtros."
-                : "Nenhum pedido ainda"}
+              {forbidden ? null : (
+                <Button
+                  variant="secondary"
+                  onClick={() => void query.refetch()}
+                >
+                  Tentar de novo
+                </Button>
+              )}
+            </div>
+          ) : !list ? (
+            <p
+              role="status"
+              className={`ui-loading-status text-ink-muted ${stateClass}`}
+            >
+              Carregando pedidos…
             </p>
-            {hasFilters ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  clear();
-                  statusRef.current?.focus();
-                }}
+          ) : list.orders.length > 0 ? (
+            <>
+              <OrdersTable
+                orders={list.orders}
+                listSearch={location.search}
+                onCustomer={selectCustomer}
+                showSeller={canFilterSeller}
+              />
+              <nav
+                aria-label="Paginação de pedidos"
+                className="flex flex-wrap items-center justify-center gap-3"
               >
-                Limpar filtros
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={list.page <= 1}
+                  onClick={() => goToPage(list.page - 1)}
+                >
+                  Anterior
+                </Button>
+                <p className="text-ink-muted text-sm tabular-nums">
+                  Página {list.page} de {list.totalPages}
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={list.page >= list.totalPages || list.page >= 100000}
+                  onClick={() => goToPage(list.page + 1)}
+                >
+                  Próxima
+                </Button>
+              </nav>
+            </>
+          ) : list.totalPages > 0 ? (
+            <div className={`grid justify-items-start gap-3 ${stateClass}`}>
+              <p>Nenhum pedido nesta página.</p>
+              <Button variant="secondary" onClick={() => goToPage(1)}>
+                Ir para a primeira página
               </Button>
-            ) : null}
-          </div>
-        )}
-      </section>
+            </div>
+          ) : (
+            <div className={`grid justify-items-start gap-3 ${stateClass}`}>
+              <p>
+                {hasFilters
+                  ? "Nenhum pedido com esses filtros."
+                  : "Nenhum pedido ainda"}
+              </p>
+              {hasFilters ? (
+                <Button variant="secondary" onClick={clear}>
+                  Limpar filtros
+                </Button>
+              ) : null}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

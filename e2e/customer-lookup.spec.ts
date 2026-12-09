@@ -1,15 +1,18 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import {
   authPassword,
   authUsers,
+  openAccount,
   sessionStorageKey,
   startSignedIn,
 } from "./auth-session";
 
 const sampleNotice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
+const caption =
+  "Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.";
 const restriction = "Novo pedido indisponível: o cliente tem títulos vencidos.";
 
 test("a seller searches and opens a sample record with the keyboard", async ({
@@ -23,7 +26,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   });
   await startSignedIn(page, "SELLER");
   await page.goto("/clientes");
-  await expect(page.getByText("Mostrando só a sua carteira.")).toBeVisible();
+  await expect(page.getByText(caption)).toBeVisible();
   await expect(page.getByRole("note")).toHaveText(sampleNotice);
   const search = page.getByRole("searchbox", { name: "Buscar cliente" });
   await search.fill("a");
@@ -39,6 +42,13 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await expect(page).toHaveURL(/\/clientes$/);
   expect(page.url()).not.toContain("pitanga");
   await search.focus();
+  // The sample searches come between the field and the results.
+  for (const shortcut of ["Pitanga", "Elétrica", "Quila", "Ltda"]) {
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: shortcut, exact: true }),
+    ).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(customer).toBeFocused();
   await page.keyboard.press("Enter");
@@ -54,7 +64,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   const order = page.getByRole("button", { name: "+ Novo pedido" });
   await expect(order).toHaveAttribute("aria-disabled", "true");
   await expect(order).toHaveAccessibleDescription(restriction);
-  await page.getByRole("link", { name: "← Clientes" }).focus();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).focus();
   await page.keyboard.press("Tab");
   await expect(order).toBeFocused();
   await page.keyboard.press("Enter");
@@ -63,9 +73,12 @@ test("a seller searches and opens a sample record with the keyboard", async ({
     local: Object.keys(localStorage),
     session: Object.keys(sessionStorage),
   }));
-  expect(storage).toEqual({ local: [], session: [sessionStorageKey] });
+  expect(storage).toEqual({
+    local: ["distrilux.menu"],
+    session: [sessionStorageKey],
+  });
   // The back link returns to the same search, with its results.
-  await page.getByRole("link", { name: "← Clientes" }).click();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).click();
   await expect(page).toHaveURL(/\/clientes$/);
   await expect(search).toHaveValue("pitanga");
   await expect(customer).toBeVisible();
@@ -103,7 +116,7 @@ test("returning from a record puts the list back where it was", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Ateliê Quila 15 Ltda" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "← Clientes" }).click();
+  await page.getByRole("link", { name: "Voltar para Clientes" }).click();
   await expect(page).toHaveURL(/\/clientes$/);
   await expect(opened).toBeFocused();
   await expect.poll(scrollY).toBe(listScroll);
@@ -129,10 +142,8 @@ test("the next user's back button never shows the previous user's search", async
   await expect(
     page.getByRole("heading", { level: 1, name: "Obras Pitanga Ltda" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Sair" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Entrar no portal" }),
-  ).toBeVisible();
+  await (await openAccount(page)).click();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 
   await page.getByLabel("E-mail").fill(authUsers.MANAGER.email);
   await page.getByLabel("Senha", { exact: true }).fill(authPassword);
@@ -148,7 +159,7 @@ test("the next user's back button never shows the previous user's search", async
 test("a manager sees the seller in customer results", async ({ page }) => {
   await startSignedIn(page, "MANAGER");
   await page.goto("/clientes");
-  await expect(page.getByText("Clientes de todas as carteiras.")).toBeVisible();
+  await expect(page.getByText(caption)).toBeVisible();
   await page.getByRole("searchbox").fill("pitanga");
   await expect(
     page.getByRole("link", { name: "Obras Pitanga Ltda" }),
@@ -158,8 +169,125 @@ test("a manager sees the seller in customer results", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("a former seller sees only served titles without credit or order actions", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes");
+  await page
+    .getByRole("searchbox", { name: "Buscar cliente" })
+    .fill("vagalume");
+  await page.getByRole("link", { name: "Comercial Vagalume Ltda" }).click();
+  await expect(
+    page.getByText(/Este cliente agora é atendido por Nilo Serafim/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Você vê só os títulos do período em que o atendeu/),
+  ).toBeVisible();
+  const titles = page.getByRole("region", { name: "Títulos", exact: true });
+  await expect(titles).toContainText("9900009");
+  await expect(titles).toContainText("R$ 8.000,00");
+  await expect(titles).toContainText(/Pago em \d{2}\/\d{2}\/\d{4}/);
+  await expect(titles).not.toContainText("9900010");
+  await expect(
+    page.getByRole("region", { name: "Limite disponível" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Títulos vencidos" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "+ Novo pedido" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Pedido bloqueado:" }),
+  ).toHaveCount(0);
+});
+
+test("a blocked full record announces its reason above credit", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes/EX-C-9001");
+  const banner = page
+    .getByRole("status")
+    .filter({ hasText: "Pedido bloqueado:" });
+  await expect(
+    banner.getByText("Pedido bloqueado: o cliente tem títulos vencidos."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "+ Novo pedido" }),
+  ).toHaveAccessibleDescription(restriction);
+  const bannerBox = await banner.boundingBox();
+  const creditBox = await page
+    .getByRole("region", { name: "Limite disponível" })
+    .boundingBox();
+  expect(bannerBox).not.toBeNull();
+  expect(creditBox).not.toBeNull();
+  expect(bannerBox!.y).toBeLessThan(creditBox!.y);
+});
+
+for (const role of ["MANAGER", "FINANCE"] as const) {
+  test(`${role} sees every title on a FULL record and the blocked banner on a blocked one`, async ({
+    page,
+  }) => {
+    await startSignedIn(page, role);
+    await page.goto("/clientes/EX-C-9009");
+    const titles = page.getByRole("region", { name: "Títulos", exact: true });
+    await expect(titles).toContainText("9900009");
+    await expect(titles).toContainText("9900010");
+    await expect(
+      page.getByRole("region", { name: "Limite disponível" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Você vê só os títulos do período/),
+    ).toHaveCount(0);
+    await page.goto("/clientes/EX-C-9001");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Pedido bloqueado:" }),
+    ).toContainText("o cliente tem títulos vencidos.");
+  });
+}
+
+test("allowed and empty-title FULL records have no block banner", async ({
+  page,
+}) => {
+  await startSignedIn(page, "SELLER");
+  await page.goto("/clientes/EX-C-9010");
+  await expect(
+    page.getByRole("region", { name: "Títulos", exact: true }),
+  ).toContainText("Nenhum título disponível.");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Pedido bloqueado:" }),
+  ).toHaveCount(0);
+});
+
 for (const width of [390, 1280]) {
   for (const colorScheme of ["light", "dark"] as const) {
+    test(`former seller record is accessible at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "SELLER");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/clientes/EX-C-9009");
+      await expect(
+        page.getByRole("region", { name: "Títulos", exact: true }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      const accessibility = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(accessibility.violations).toEqual([]);
+      await page.screenshot({
+        path: testInfo.outputPath(`former-seller-${width}-${colorScheme}.png`),
+        fullPage: true,
+      });
+    });
+
     test(`customer pages are accessible at ${width} px in ${colorScheme}`, async ({
       page,
     }, testInfo) => {
@@ -175,6 +303,7 @@ for (const width of [390, 1280]) {
           await expect(
             page.getByRole("button", { name: "+ Novo pedido" }),
           ).toBeVisible();
+          await expect(page.getByText(/Pedido bloqueado:/)).toBeVisible();
         }
         await expect(page.getByRole("note")).toHaveText(sampleNotice);
         expect(

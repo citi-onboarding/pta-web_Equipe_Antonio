@@ -2,9 +2,13 @@ import { formatCents } from "@/shared/lib/currency";
 import { formatCivilDate } from "@/shared/lib/civil-date";
 import { Card } from "@/shared/ui/card";
 
-import type { CustomerRecord } from "../types/customer-lookup";
+import type { CustomerRecordFull } from "../types/customer-lookup";
 
-export function OverdueReceivables({ customer }: { customer: CustomerRecord }) {
+export function OverdueReceivables({
+  customer,
+}: {
+  customer: CustomerRecordFull;
+}) {
   return (
     <Card title="Títulos vencidos">
       {customer.overdueReceivables.length === 0 ? (
@@ -14,7 +18,7 @@ export function OverdueReceivables({ customer }: { customer: CustomerRecord }) {
           {customer.overdueReceivables.map((receivable) => (
             <li
               key={receivable.number}
-              className="border-line grid min-w-0 gap-2 rounded-md border p-3 sm:grid-cols-4"
+              className="border-line grid min-w-0 grid-cols-2 gap-2 rounded-md border p-3 text-center sm:grid-cols-4"
             >
               <div className="min-w-0">
                 <p className="text-ink-muted text-sm">Título</p>
@@ -28,14 +32,14 @@ export function OverdueReceivables({ customer }: { customer: CustomerRecord }) {
               </div>
               <div className="min-w-0">
                 <p className="text-ink-muted text-sm">Dias de atraso</p>
-                <p>
+                <p className="text-bad font-semibold">
                   {receivable.daysOverdue}{" "}
                   {receivable.daysOverdue === 1 ? "dia" : "dias"}
                 </p>
               </div>
               <div className="min-w-0">
                 <p className="text-ink-muted text-sm">Valor</p>
-                <p className="tabular-nums">
+                <p className="font-semibold tabular-nums">
                   {formatCents(receivable.amountCents)}
                 </p>
               </div>
