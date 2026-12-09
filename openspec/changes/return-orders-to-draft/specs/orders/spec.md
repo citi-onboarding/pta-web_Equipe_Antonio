@@ -54,7 +54,7 @@ Example mode SHALL present one approvable order and one whose excess is 32% of t
 - **WHEN** an example order exceeds the ceiling
 - **THEN** approval returns the ceiling conflict with all four figures and the order stays waiting
 - **WHEN** an example order has exactly 20% excess, exceeds that ratio by a cent, has positive excess with no limit, has zero excess with no limit, or exceeds a three-cent limit by one cent
-- **THEN** the respective basis points and eligibility are 2000 and allowed, 2001 and denied, null and denied, zero and allowed, and 3334 and denied
+- **THEN** the respective basis points and eligibility are 2000 and allowed, 2001 and denied, null and denied, null and denied, and 3334 and denied
 - **WHEN** an eligible sample order is returned
 - **THEN** the next read shows Rascunho and its history entry without an HTTP request
 

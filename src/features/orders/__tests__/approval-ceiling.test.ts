@@ -28,7 +28,7 @@ describe("S3-12 approval ceiling figures", () => {
     [10_000_000, 2_000_000, 2000, true],
     [10_000_000, 2_000_001, 2001, false],
     [0, 1, null, false],
-    [0, 0, 0, true],
+    [0, 0, null, false],
     [3, 1, 3334, false],
     [-500, 1, null, false],
   ] as const)(

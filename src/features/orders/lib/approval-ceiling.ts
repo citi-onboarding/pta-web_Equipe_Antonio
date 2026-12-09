@@ -12,10 +12,10 @@ export function boardNotice(basisPoints: number | null): string {
 
 /** Applies the API's integer ceiling rule to the example source. */
 export function exampleCeiling(creditLimitCents: number, exceedsCents: number) {
-  if (exceedsCents === 0)
-    return { exceedsBasisPoints: 0, withinApprovalCeiling: true };
   if (creditLimitCents <= 0)
     return { exceedsBasisPoints: null, withinApprovalCeiling: false };
+  if (exceedsCents === 0)
+    return { exceedsBasisPoints: 0, withinApprovalCeiling: true };
   const excess = BigInt(exceedsCents);
   const limit = BigInt(creditLimitCents);
   return {

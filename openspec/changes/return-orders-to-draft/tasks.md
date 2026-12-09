@@ -55,3 +55,8 @@ Refactor verification on Node 22.23.5, after merging `develop` at `417ec58`:
 Consolidation verification on Node 22.23.5: the change document records the real output of format check, verify, coverage, build and the full Playwright run. Sanitized sample screenshots are in `docs/changes/screenshots/return-orders-to-draft/`.
 
 Gate 2: one independent reviewer reviewed `7999d6d` (PASS with two P2 findings), both fixed in `2b10582` (stale return notice, test first) and `8fe36d1` (example return coverage); the same reviewer confirmed `8fe36d1` with `VERDICT: PASS`. After the fixes the focused selection reported `Tests  532 passed (532)`.
+
+### PR review correction: zero credit limit
+
+- Red: `vitest run src/features/orders/__tests__/approval-ceiling.test.ts` failed the zero-limit, zero-excess assertion (`1 failed | 11 passed`).
+- Green: the corrected example rule passed the same file (`12 passed`) and the related example suite (`28 passed` across both files). `tsc --noEmit`, strict OpenSpec validation (`14 passed, 0 failed`), targeted Prettier and `git diff --check` passed. These local commands used Node.js 26 because Node.js 22 and pnpm were unavailable in the review checkout.
