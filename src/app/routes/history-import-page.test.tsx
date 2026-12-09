@@ -566,6 +566,7 @@ describe("HistoryImportPage summary and list from the same load", () => {
     const reads = serveRuns([7], [7]);
     renderPage();
     await linesTable();
+    // Proves an extra read never starts; no condition can wait for an absence.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(reads).toEqual({ reports: 1, lists: 1 });
     expect(screen.queryByText(refreshing)).not.toBeInTheDocument();
@@ -586,6 +587,7 @@ describe("HistoryImportPage summary and list from the same load", () => {
       await waitFor(() =>
         expect(screen.queryByText(refreshing)).not.toBeInTheDocument(),
       );
+      // Proves an extra read never starts; no condition can wait for an absence.
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(reads.reports).toBe(2);
       expect(reads.lists).toBe(1);
@@ -597,6 +599,7 @@ describe("HistoryImportPage summary and list from the same load", () => {
     renderPage();
     await waitFor(() => expect(reads).toEqual({ reports: 2, lists: 2 }));
     await linesTable();
+    // Proves an extra read never starts; no condition can wait for an absence.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(reads).toEqual({ reports: 2, lists: 2 });
     expect(screen.queryByText(refreshing)).not.toBeInTheDocument();

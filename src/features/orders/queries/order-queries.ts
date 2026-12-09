@@ -16,6 +16,20 @@ export function orderQueryOptions(source: OrderSource, id: string) {
   });
 }
 
+export function importLinesQueryOptions(
+  source: OrderSource,
+  id: string,
+  enabled: boolean,
+) {
+  return queryOptions({
+    queryKey: ["orders", source.kind, "import-lines", id],
+    queryFn: ({ signal }) => source.getImportLines(id, signal),
+    enabled,
+    retry: false,
+    staleTime: 0,
+  });
+}
+
 export function ordersListQueryOptions(
   source: OrderSource,
   filters: OrderListFilters,

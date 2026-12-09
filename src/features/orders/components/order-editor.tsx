@@ -1,11 +1,14 @@
+import type { OrderImport } from "@/shared/lib/order-import";
 import { BackLink } from "@/shared/ui/back-link";
 import { PageHeading } from "@/shared/ui/page-heading";
+import { Button } from "@/shared/ui/button";
 import { SampleNotice } from "@/shared/ui/sample-notice";
 
 import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { Order, Product } from "../types/order";
 import { CreditSummary } from "./credit-summary";
 import { OrderItemsTable } from "./order-items-table";
+import { ImportLinesPanel } from "./import-lines-panel";
 import { ProductSearch } from "./product-search";
 
 export function OrderEditor({
@@ -30,6 +33,11 @@ export function OrderEditor({
   notSentNotice = false,
   refusedCodes,
   onUnsaved,
+  originFileName,
+  importLines = [],
+  importLoading = false,
+  importError = false,
+  onRetryImport,
 }: {
   order: Order;
   sample: boolean;
@@ -55,6 +63,11 @@ export function OrderEditor({
   /** Products the ERP refused in the last send, marked in their lines. */
   refusedCodes?: readonly string[];
   onUnsaved: (code: string, unsaved: boolean) => void;
+  originFileName?: string;
+  importLines?: OrderImport["lines"];
+  importLoading?: boolean;
+  importError?: boolean;
+  onRetryImport?: () => void;
 }) {
   // Locked: no edit can be saved, so the actions look unavailable. A save in
   // progress only makes them wait, without changing their look.
@@ -71,6 +84,28 @@ export function OrderEditor({
         {order.customer.companyName} ·{" "}
         <span className="tabular-nums">{order.customer.code}</span>
       </p>
+      {originFileName ? (
+        <p
+          role="note"
+          className="border-line bg-surface-alt rounded-md border px-3 py-2 break-words"
+        >
+          Rascunho criado a partir de {originFileName}
+        </p>
+      ) : null}
+      {importLoading ? (
+        <p role="status" className="ui-loading-status text-ink-muted">
+          Carregando linhas do PDF…
+        </p>
+      ) : null}
+      {importError ? (
+        <div role="alert" className="grid justify-items-start gap-2">
+          <p>Não foi possível carregar as linhas do PDF.</p>
+          <Button variant="secondary" onClick={onRetryImport}>
+            Tentar carregar linhas
+          </Button>
+        </div>
+      ) : null}
+      <ImportLinesPanel lines={importLines} />
       {order.status === "DRAFT" && notSentNotice ? (
         <p>{draftNotSentNotice}</p>
       ) : null}
@@ -113,6 +148,7 @@ export function OrderEditor({
         locked={locked}
         failedSaves={failedSaves}
         refusedCodes={refusedCodes}
+        importLines={importLines}
         onUnsaved={onUnsaved}
       />
       <CreditSummary order={order} />

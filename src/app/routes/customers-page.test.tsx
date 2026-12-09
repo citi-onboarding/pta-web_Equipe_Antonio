@@ -1144,10 +1144,12 @@ describe("customer search page", () => {
 
   it("never shows the late answer of an abandoned refinement", async () => {
     const abandoned = deferred();
+    let lateAnswered = false;
     const terms = serveByTerm(async (term) => {
       if (term === "pitanga") return HttpResponse.json({ customers: [first] });
       if (term === "pitangas") {
         await abandoned.pending;
+        lateAnswered = true;
         return HttpResponse.json({
           customers: [{ ...second, companyName: "Resposta antiga" }],
         });
@@ -1155,7 +1157,7 @@ describe("customer search page", () => {
       return HttpResponse.json({ customers: [second] });
     });
     try {
-      renderPage();
+      const { queryClient } = renderPage();
       const user = userEvent.setup();
       const input = screen.getByPlaceholderText(placeholder);
       await user.type(input, "pitanga");
@@ -1170,7 +1172,9 @@ describe("customer search page", () => {
         await screen.findByRole("link", { name: second.companyName }),
       ).toBeVisible();
       abandoned.release();
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      // The late answer has arrived and the client has dealt with it.
+      await waitFor(() => expect(lateAnswered).toBe(true));
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
       expect(screen.queryByText("Resposta antiga")).not.toBeInTheDocument();
       expect(terms).toEqual(["pitanga", "pitangas", "pitangasx"]);
     } finally {

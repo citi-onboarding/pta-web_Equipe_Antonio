@@ -8,6 +8,7 @@ import {
   sessionStorageKey,
   startSignedIn,
 } from "./auth-session";
+import { tabTo } from "./keyboard";
 
 const sampleNotice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";
@@ -41,7 +42,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   // The search stays in the tab's history entry, never in the address.
   await expect(page).toHaveURL(/\/clientes$/);
   expect(page.url()).not.toContain("pitanga");
-  await search.focus();
+  await tabTo(page, search, { backwards: true });
   // The sample searches come between the field and the results.
   for (const shortcut of ["Pitanga", "Elétrica", "Quila", "Ltda"]) {
     await page.keyboard.press("Tab");
