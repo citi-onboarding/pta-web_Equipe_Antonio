@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { formatCents } from "@/shared/lib/currency";
+import type { OrderImport } from "@/shared/lib/order-import";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { StatusChip } from "@/shared/ui/status-chip";
@@ -21,6 +22,7 @@ function OrderItemRow({
   failedSaves,
   refused,
   onUnsaved,
+  printedPrices,
 }: {
   item: OrderItem;
   /** The quantity the page still has to save for this line, if any. */
@@ -35,6 +37,7 @@ function OrderItemRow({
   /** The ERP refused this product in the last send. */
   refused: boolean;
   onUnsaved: (code: string, unsaved: boolean) => void;
+  printedPrices: readonly number[];
 }) {
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -118,6 +121,16 @@ function OrderItemRow({
       <p className="tabular-nums">
         Subtotal: <strong>{formatCents(item.subtotalCents)}</strong>
       </p>
+      {printedPrices.map((printedPrice) => (
+        <p
+          key={printedPrice}
+          role="note"
+          className="border-warn bg-warn-bg text-warn rounded-md border px-3 py-2 tabular-nums"
+        >
+          No PDF: {formatCents(printedPrice)} · Vale o ERP:{" "}
+          {formatCents(item.unitPriceCents)}
+        </p>
+      ))}
       <div className="flex flex-wrap items-end gap-2">
         <label className="font-display text-ink-muted grid gap-1 font-semibold">
           Quantidade de {item.productCode}
@@ -188,6 +201,7 @@ export function OrderItemsTable({
   failedSaves,
   refusedCodes = [],
   onUnsaved,
+  importLines = [],
 }: {
   items: OrderItem[];
   /** Quantities typed and not confirmed yet, by product code. */
@@ -200,6 +214,7 @@ export function OrderItemsTable({
   /** Products the ERP refused in the last send. */
   refusedCodes?: readonly string[];
   onUnsaved: (code: string, unsaved: boolean) => void;
+  importLines?: OrderImport["lines"];
 }) {
   const list = useRef<HTMLDivElement>(null);
   const removing = useRef<string | null>(null);
@@ -229,6 +244,19 @@ export function OrderItemsTable({
                 failedSaves={failedSaves}
                 refused={refusedCodes.includes(item.productCode)}
                 onUnsaved={onUnsaved}
+                printedPrices={[
+                  ...new Set(
+                    importLines
+                      .filter(
+                        (line) =>
+                          line.productCode === item.productCode &&
+                          line.printedUnitPriceCents !== null &&
+                          line.printedUnitPriceCents !== item.unitPriceCents,
+                      )
+                      .map((line) => line.printedUnitPriceCents)
+                      .filter((price): price is number => price !== null),
+                  ),
+                ]}
                 onQuantity={onQuantity}
                 onRemove={(code) => {
                   removing.current = code;

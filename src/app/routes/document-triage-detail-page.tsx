@@ -11,17 +11,70 @@ import {
   TriageLoadingState,
   TriageRefusalState,
 } from "@/features/document-triage/components/triage-states";
+import { isAiSpendLimit } from "@/features/document-triage/lib/ai-spend-limit";
 import { triageReadRefusal } from "@/features/document-triage/lib/read-refusal";
 import { triageEyebrow } from "@/features/document-triage/lib/triage-labels";
+import { useCreateOrderDraft } from "@/features/document-triage/queries/use-create-order-draft";
 import { useTriage } from "@/features/document-triage/queries/use-triage";
 import type { DocumentTriageResult } from "@/features/document-triage/types/document-triage";
+import { orderProblem } from "@/features/orders/lib/order-problems";
+import { ApiError } from "@/shared/lib/api/errors";
 import { BackLink } from "@/shared/ui/back-link";
+import { Button } from "@/shared/ui/button";
 import { Eyebrow } from "@/shared/ui/page-heading";
 
 import { useContractsSource } from "../contracts-source";
 import { useDocumentTriageSource } from "../document-triage-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
+import { useOrdersSource } from "../orders-source";
+
+/** Refusals the server reports with certainty; no draft is left to look for. */
+const definiteRefusals: Record<string, string> = {
+  "order-import-in-progress":
+    "A leitura deste PDF já está em andamento. Tente de novo em instantes.",
+  "customer-not-eligible":
+    "Este cliente não pode receber um novo pedido agora.",
+  "order-not-draft":
+    "O pedido criado deste PDF não está mais em montagem. Confira seus pedidos.",
+  "document-not-order": "Este documento não é um pedido.",
+  "document-customer-required":
+    "Não foi possível usar o cliente deste documento para criar o rascunho.",
+  "document-customer-fixed":
+    "Não foi possível usar o cliente deste documento para criar o rascunho.",
+  "order-lines-not-found": "Nenhum item de pedido foi encontrado neste PDF.",
+  "product-not-available":
+    "O catálogo mudou durante a leitura. Tente criar o rascunho novamente.",
+};
+
+function draftFailure(error: Error) {
+  const problemType = orderProblem(error)?.type ?? "";
+  if (
+    error instanceof ApiError &&
+    error.status === 503 &&
+    problemType === "order-extraction-failed"
+  )
+    return "Não foi possível ler os itens deste PDF. Tente novamente.";
+  if (
+    isAiSpendLimit(error) ||
+    (error instanceof ApiError && error.status === 503)
+  )
+    return "A leitura do PDF está indisponível agora";
+  if (error instanceof ApiError && error.status === 429)
+    return "Limite de leituras por hora atingido. Tente mais tarde.";
+  if (error instanceof ApiError && error.status === 403)
+    return "Você não tem acesso para criar este rascunho.";
+  if (error instanceof ApiError && error.status === 404)
+    return "Triagem ou cliente não encontrado.";
+  const refusal = definiteRefusals[problemType];
+  if (
+    error instanceof ApiError &&
+    (error.status === 409 || error.status === 422) &&
+    refusal
+  )
+    return refusal;
+  return "Não foi possível confirmar o rascunho. Confira seus pedidos antes de tentar de novo.";
+}
 
 /**
  * Only a manager may propose a contract, only from a classified contract with
@@ -45,7 +98,11 @@ function canProposeContract(
 }
 
 export function DocumentTriageDetailPage({ role }: { role: PortalRole }) {
-  const { id } = useParams<{ id: string }>();
+  const { id = "" } = useParams<{ id: string }>();
+  return <DocumentTriageDetail key={id} id={id} role={role} />;
+}
+
+function DocumentTriageDetail({ id, role }: { id: string; role: PortalRole }) {
   const navigate = useNavigate();
   const location = useLocation();
   const discarded =
@@ -53,9 +110,27 @@ export function DocumentTriageDetailPage({ role }: { role: PortalRole }) {
       ?.contractProposalDiscarded === true;
   const source = useDocumentTriageSource();
   const contractsSource = useContractsSource();
-  const query = useTriage(source, id ?? "");
+  const ordersSource = useOrdersSource(role);
+  const query = useTriage(source, id);
+  const creation = useCreateOrderDraft(source, id);
   const refusal = query.error ? triageReadRefusal(query.error) : undefined;
   const result = query.data;
+  const canCreate =
+    role === "SELLER" &&
+    source.kind === ordersSource.kind &&
+    query.data?.status === "classified" &&
+    query.data.documentType === "order" &&
+    query.data.customer !== null;
+
+  function createDraft() {
+    if (!canCreate || !query.data) return;
+    const fileName = query.data.fileName;
+    creation.create((answer) => {
+      void navigate(`/pedidos/${answer.orderId}`, {
+        state: { originFileName: fileName },
+      });
+    });
+  }
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -83,28 +158,40 @@ export function DocumentTriageDetailPage({ role }: { role: PortalRole }) {
           <TriageResult
             result={result}
             action={
-              <div className="flex flex-wrap items-start gap-3">
-                {canProposeContract(
-                  role,
-                  result,
-                  source.kind,
-                  contractsSource.kind,
-                ) ? (
-                  <ProposeContractAction
+              <div className="grid justify-items-start gap-2">
+                <div className="flex flex-wrap items-start gap-2">
+                  {canCreate ? (
+                    <Button busy={creation.isBusy} onClick={createDraft}>
+                      Criar rascunho do pedido
+                    </Button>
+                  ) : null}
+                  {canProposeContract(
+                    role,
+                    result,
+                    source.kind,
+                    contractsSource.kind,
+                  ) ? (
+                    <ProposeContractAction
+                      source={source}
+                      triageId={result.id}
+                      onProposed={(proposal) =>
+                        void navigate(
+                          `${navigation.triage.path}/${encodeURIComponent(result.id)}/contrato?proposta=${encodeURIComponent(proposal.id)}`,
+                        )
+                      }
+                    />
+                  ) : null}
+                  <DownloadPdfButton
                     source={source}
-                    triageId={result.id}
-                    onProposed={(proposal) =>
-                      void navigate(
-                        `${navigation.triage.path}/${encodeURIComponent(result.id)}/contrato?proposta=${encodeURIComponent(proposal.id)}`,
-                      )
-                    }
+                    id={result.id}
+                    fileName={result.fileName}
                   />
+                </div>
+                {canCreate && creation.error ? (
+                  <p role="alert" className="text-bad text-sm font-semibold">
+                    {draftFailure(creation.error)}
+                  </p>
                 ) : null}
-                <DownloadPdfButton
-                  source={source}
-                  id={result.id}
-                  fileName={result.fileName}
-                />
               </div>
             }
           />

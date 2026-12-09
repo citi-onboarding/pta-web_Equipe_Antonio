@@ -110,10 +110,10 @@ describe("DistriLux shared visual contract", () => {
     expect(link).toHaveAttribute("aria-current", "page");
     expect(link).toHaveClass(
       "font-display",
-      "aria-[current=page]:bg-item-atual",
-      "aria-[current=page]:text-ink",
-      "aria-[current=page]:font-bold",
-      "aria-[current=page]:border-l-azul",
+      "aria-current-page:bg-item-atual",
+      "aria-current-page:text-ink",
+      "aria-current-page:font-bold",
+      "aria-current-page:border-l-azul",
     );
     expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });

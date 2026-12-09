@@ -12,6 +12,7 @@ import {
   startSignedIn,
   tokenFor,
 } from "./auth-session";
+import { tabTo } from "./keyboard";
 
 test.use({ timezoneId: "Asia/Tokyo" });
 
@@ -129,7 +130,7 @@ for (const { colorScheme, background } of cases) {
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
-    await menu.focus();
+    await tabTo(page, menu);
     await page.keyboard.press("Enter");
     await expect(drawer).toBeVisible();
     await page.keyboard.press("Escape");

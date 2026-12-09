@@ -8,6 +8,7 @@ describe("environment", () => {
     expect(env.VITE_API_URL).toBe("http://localhost:3001");
     expect(env.VITE_ERP_SYNC_INTERVAL_MINUTES).toBe(60);
     expect(env.VITE_SALES_DASHBOARD_SOURCE).toBe("example");
+    expect(env.VITE_CHURN_RISK_SOURCE).toBe("example");
     expect(env.VITE_ORDERS_SOURCE).toBe("api");
     expect(parseEnvironment({})).toEqual({
       VITE_APP_NAME: "DistriLux",
@@ -15,6 +16,7 @@ describe("environment", () => {
       VITE_API_URL: "http://localhost:3001",
       VITE_ERP_SYNC_INTERVAL_MINUTES: 60,
       VITE_SALES_DASHBOARD_SOURCE: "example",
+      VITE_CHURN_RISK_SOURCE: "example",
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
       VITE_ORDERS_SOURCE: "api",
       VITE_TRIAGE_SOURCE: "example",
@@ -31,6 +33,7 @@ describe("environment", () => {
         VITE_API_URL: "https://api.example.com",
         VITE_ERP_SYNC_INTERVAL_MINUTES: "30",
         VITE_SALES_DASHBOARD_SOURCE: "api",
+        VITE_CHURN_RISK_SOURCE: "api",
         VITE_CUSTOMER_LOOKUP_SOURCE: "api",
         VITE_ORDERS_SOURCE: "example",
         VITE_TRIAGE_SOURCE: "api",
@@ -43,6 +46,7 @@ describe("environment", () => {
       VITE_API_URL: "https://api.example.com",
       VITE_ERP_SYNC_INTERVAL_MINUTES: 30,
       VITE_SALES_DASHBOARD_SOURCE: "api",
+      VITE_CHURN_RISK_SOURCE: "api",
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
       VITE_ORDERS_SOURCE: "example",
       VITE_TRIAGE_SOURCE: "api",
@@ -55,6 +59,12 @@ describe("environment", () => {
     expect(() => parseEnvironment({ VITE_API_URL: "not-a-url" })).toThrow(
       "Invalid environment variables",
     );
+  });
+
+  it("rejects an unknown churn risk source", () => {
+    expect(() =>
+      parseEnvironment({ VITE_CHURN_RISK_SOURCE: "unmarked" }),
+    ).toThrow("VITE_CHURN_RISK_SOURCE");
   });
 
   it.each(["1", "360", "1440"])(

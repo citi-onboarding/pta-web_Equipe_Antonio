@@ -23,6 +23,29 @@ function chosenFile() {
 }
 
 describe("sample document triage", () => {
+  it("returns the same nine-item draft identity and all PDF lines on repeat", async () => {
+    const samples = source();
+    const order = (await samples.list(1)).items.find(
+      (item) => item.documentType === "order",
+    );
+    expect(order).toBeDefined();
+    expect(samples).toHaveProperty("createOrderDraft");
+    const first = await samples.createOrderDraft(order!.id);
+    const second = await samples.createOrderDraft(order!.id);
+
+    expect(second).toEqual(first);
+    expect(first.lines).toHaveLength(10);
+    expect(
+      first.lines.filter((line) => line.status === "needs_review"),
+    ).toHaveLength(2);
+    expect(
+      first.lines.filter((line) => line.status === "not_found"),
+    ).toHaveLength(1);
+    expect(first.lines[0]).toMatchObject({
+      printedUnitPriceCents: 4100,
+      erpUnitPriceCents: 4490,
+    });
+  });
   it("covers every status and document type in one page", async () => {
     const list = await source().list(1);
 

@@ -1,10 +1,11 @@
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 import { server } from "@/shared/testing/msw/server";
 
+import { createOrderDraft } from "../api/create-order-draft";
 import { createApiDocumentTriageSource } from "../api/document-triage-source";
 import { downloadDocument } from "../api/download-document";
 import { getTriage } from "../api/get-triage";
@@ -29,6 +30,144 @@ function client() {
 }
 
 describe("document triage API calls", () => {
+  it("creates a PDF draft with only the document id and validates imported lines", async () => {
+    const requests: Request[] = [];
+    const importAnswer = {
+      orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+      lines: [
+        {
+          lineNumber: 1,
+          printedText: "P00011 disjuntor",
+          productCode: "P00011",
+          quantity: 1,
+          unit: "UN",
+          erpUnitPriceCents: 4490,
+          printedUnitPriceCents: 4100,
+          status: "matched",
+        },
+      ],
+    };
+    server.use(
+      http.post(`${triageUrl}/${triageId}/order-draft`, ({ request }) => {
+        requests.push(request);
+        return HttpResponse.json(importAnswer, { status: 201 });
+      }),
+    );
+    const source = createApiDocumentTriageSource(client());
+
+    expect(source).toHaveProperty("createOrderDraft");
+    await expect(source.createOrderDraft(triageId)).resolves.toEqual(
+      importAnswer,
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0].headers.get("Authorization")).toBe("Bearer token");
+    expect(await requests[0].text()).toBe("");
+  });
+
+  it("rejects a creation answer with a negative printed price", async () => {
+    server.use(
+      http.post(`${triageUrl}/${triageId}/order-draft`, () =>
+        HttpResponse.json(
+          {
+            orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+            lines: [
+              {
+                lineNumber: 1,
+                printedText: "Produto",
+                productCode: "P00011",
+                quantity: 1,
+                unit: "UN",
+                erpUnitPriceCents: 4490,
+                printedUnitPriceCents: -1,
+                status: "matched",
+              },
+            ],
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+
+    await expect(
+      createApiDocumentTriageSource(client()).createOrderDraft(triageId),
+    ).rejects.toBeInstanceOf(ApiContractError);
+  });
+
+  describe("createOrderDraft timeout", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const slowAnswer = {
+      orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+      lines: [
+        {
+          lineNumber: 1,
+          printedText: "P00011 disjuntor",
+          productCode: "P00011",
+          quantity: 1,
+          unit: "UN",
+          erpUnitPriceCents: 4490,
+          printedUnitPriceCents: 4100,
+          status: "matched",
+        },
+      ],
+    };
+
+    function delayedFetch(ms: number | null) {
+      return vi.fn<typeof fetch>().mockImplementation((_input, init) => {
+        return new Promise((resolve, reject) => {
+          if (ms !== null) {
+            setTimeout(
+              () => resolve(Response.json(slowAnswer, { status: 201 })),
+              ms,
+            );
+          }
+          init?.signal?.addEventListener(
+            "abort",
+            () => reject(init.signal?.reason),
+            { once: true },
+          );
+        });
+      });
+    }
+
+    it("resolves a slow multi-turn extraction arriving after 30 seconds", async () => {
+      vi.useFakeTimers();
+      const slowClient = createApiClient({
+        baseUrl: apiOrigin,
+        fetch: delayedFetch(30_000),
+      });
+
+      const pending = createOrderDraft(slowClient, triageId);
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      await expect(pending).resolves.toEqual(slowAnswer);
+    });
+
+    it("aborts with TimeoutError after 120 seconds", async () => {
+      vi.useFakeTimers();
+      const slowClient = createApiClient({
+        baseUrl: apiOrigin,
+        fetch: delayedFetch(null),
+      });
+
+      let settled = false;
+      const pending = createOrderDraft(slowClient, triageId).finally(() => {
+        settled = true;
+      });
+      const rejected = expect(pending).rejects.toHaveProperty(
+        "name",
+        "TimeoutError",
+      );
+
+      await vi.advanceTimersByTimeAsync(119_999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+
+      await rejected;
+    });
+  });
   it("lists a page of triages with the session token", async () => {
     const received: Request[] = [];
     server.use(

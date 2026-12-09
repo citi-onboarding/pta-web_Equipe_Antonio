@@ -2,6 +2,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { createExampleContractProposals } from "../lib/example-contract-proposals";
 import {
+  createExampleOrderDraft,
   getExampleDocument,
   getExampleTriage,
   listExampleTriages,
@@ -16,8 +17,10 @@ import type {
   DocumentTriageList,
   DocumentTriageResult,
 } from "../types/document-triage";
+import type { OrderImport } from "@/shared/lib/order-import";
 import { confirmContractProposal } from "./confirm-contract-proposal";
 import { createContractProposal } from "./create-contract-proposal";
+import { createOrderDraft } from "./create-order-draft";
 import { discardContractProposal } from "./discard-contract-proposal";
 import { downloadDocument } from "./download-document";
 import { getContractProposal } from "./get-contract-proposal";
@@ -32,6 +35,7 @@ export type DocumentTriageSource = {
   list(page: number, signal?: AbortSignal): Promise<DocumentTriageList>;
   get(id: string, signal?: AbortSignal): Promise<DocumentTriageResult>;
   download(id: string): Promise<Blob>;
+  createOrderDraft(id: string): Promise<OrderImport>;
   proposeContract(triageId: string): Promise<ContractProposal>;
   getContractProposal(
     id: string,
@@ -54,6 +58,7 @@ export function createApiDocumentTriageSource(
     list: (page, signal) => listTriages(client, page, signal),
     get: (id, signal) => getTriage(client, id, signal),
     download: (id) => downloadDocument(client, id),
+    createOrderDraft: (id) => createOrderDraft(client, id),
     proposeContract: (triageId) => createContractProposal(client, triageId),
     getContractProposal: (id, signal) =>
       getContractProposal(client, id, signal),
@@ -79,6 +84,7 @@ export function createExampleDocumentTriageSource({
     list: async (page) => listExampleTriages(page),
     get: async (id) => getExampleTriage(id),
     download: async (id) => getExampleDocument(id),
+    createOrderDraft: async (id) => createExampleOrderDraft(id),
     proposeContract: (triageId) => proposals.propose(triageId),
     getContractProposal: (id) => proposals.get(id),
     confirmContractProposal: (id, body) => proposals.confirm(id, body),

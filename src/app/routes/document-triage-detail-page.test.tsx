@@ -29,7 +29,10 @@ import { PortalClientsContext } from "../session/portal-clients";
 beforeEach(keepPortalMenuOpen);
 afterEach(() => localStorage.clear());
 
-const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+const mode = vi.hoisted(() => ({
+  source: "api" as "api" | "example",
+  orders: "api" as "api" | "example",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -39,6 +42,10 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_TRIAGE_SOURCE() {
         return mode.source;
       },
+      get VITE_ORDERS_SOURCE() {
+        return mode.orders;
+      },
+      VITE_CUSTOMER_LOOKUP_SOURCE: "example",
     },
   };
 });
@@ -50,6 +57,79 @@ const sampleNotice =
 const detailUrl = `${triageUrl}/${triageId}`;
 const heading = "Pedido · Construtora Maracatu (C0007)";
 const sampleHeading = "Pedido · Construtora Maracatu (EX-C-9100)";
+const draftId = "0f104afd-213b-4d73-a857-d24f8c047f7a";
+const importAnswer = {
+  orderId: draftId,
+  lines: [
+    {
+      lineNumber: 1,
+      printedText: "P00011 disjuntor",
+      productCode: "P00011",
+      quantity: 2,
+      unit: "UN",
+      erpUnitPriceCents: 4490,
+      printedUnitPriceCents: 4100,
+      status: "matched",
+    },
+    {
+      lineNumber: 2,
+      printedText: "Cabo para conferir",
+      productCode: "P00012",
+      quantity: 3,
+      unit: "M",
+      erpUnitPriceCents: 1000,
+      printedUnitPriceCents: 900,
+      status: "needs_review",
+    },
+    {
+      lineNumber: 3,
+      printedText: "<script>alert(1)</script>",
+      productCode: null,
+      quantity: null,
+      unit: null,
+      erpUnitPriceCents: null,
+      printedUnitPriceCents: null,
+      status: "not_found",
+    },
+  ],
+};
+const draftAnswer = {
+  id: draftId,
+  status: "DRAFT",
+  customer: { code: "C0007", companyName: "Construtora Maracatu" },
+  items: [
+    {
+      productCode: "P00011",
+      description: "Disjuntor",
+      unit: "UN",
+      quantity: 2,
+      unitPriceCents: 4490,
+      subtotalCents: 8980,
+      needsReview: false,
+    },
+    {
+      productCode: "P00012",
+      description: "Cabo",
+      unit: "M",
+      quantity: 3,
+      unitPriceCents: 1000,
+      subtotalCents: 3000,
+      needsReview: true,
+    },
+  ],
+  totalCents: 11980,
+  credit: { availableCents: 100000, exceedsCents: 0 },
+  history: [
+    {
+      fromStatus: null,
+      toStatus: "DRAFT",
+      changedBy: { name: "Patrícia", role: "SELLER" },
+      changedAt: "2026-12-08T09:00:00.000Z",
+      note: null,
+    },
+  ],
+  submissionEnabled: true,
+};
 
 let triageRequests: string[];
 const record = ({ request }: { request: Request }) => {
@@ -70,6 +150,7 @@ afterEach(() => {
   server.events.removeListener("request:start", record);
   sessionStorage.clear();
   mode.source = "api";
+  mode.orders = "api";
 });
 
 function answerDetail(answer: () => Response) {
@@ -119,6 +200,398 @@ function expectFrame() {
 }
 
 describe("triage result page", () => {
+  it("offers draft creation only to a seller with an order customer and paired sources", async () => {
+    answerDetail(() => HttpResponse.json(orderResult));
+    renderPortal("SELLER");
+
+    expect(
+      await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens a draft with review lines and ERP prices without submitting it", async () => {
+    const posts: string[] = [];
+    const submits: string[] = [];
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.post(`${detailUrl}/order-draft`, ({ request }) => {
+        posts.push(request.url);
+        return HttpResponse.json(importAnswer, { status: 201 });
+      }),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
+        HttpResponse.json(importAnswer),
+      ),
+      http.post(
+        `${apiOrigin}/api/v1/orders/${draftId}/submit`,
+        ({ request }) => {
+          submits.push(request.url);
+          return HttpResponse.json({}, { status: 500 });
+        },
+      ),
+    );
+    const { router } = renderPortal("SELLER");
+    const user = userEvent.setup();
+    await user.click(
+      await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+    );
+
+    expect(
+      await main().findByText(
+        `Rascunho criado a partir de ${orderResult.fileName}`,
+      ),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/pedidos/${draftId}`);
+    expect(
+      await main().findByText("<script>alert(1)</script>"),
+    ).toBeInTheDocument();
+    expect(document.querySelector("script")).toBeNull();
+    expect(
+      main().getByText("No PDF: R$ 41,00 · Vale o ERP: R$ 44,90"),
+    ).toBeInTheDocument();
+    expect(main().getByText("Total:").parentElement).toHaveTextContent(
+      "R$ 119,80",
+    );
+    expect(
+      main().getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeInTheDocument();
+    expect(posts).toHaveLength(1);
+    expect(submits).toEqual([]);
+  });
+
+  it("restores imported lines on direct reopen without inventing a file name", async () => {
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
+        HttpResponse.json(importAnswer),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${draftId}`);
+
+    expect(
+      await main().findByRole("region", { name: "Linhas do PDF para revisar" }),
+    ).toBeInTheDocument();
+    expect(main().getByText("<script>alert(1)</script>")).toBeInTheDocument();
+    expect(
+      main().getByText("No PDF: R$ 41,00 · Vale o ERP: R$ 44,90"),
+    ).toBeInTheDocument();
+    expect(main().queryByText(/Rascunho criado a partir de/)).toBeNull();
+  });
+
+  it("keeps the order editable and offers a retry when imported lines fail", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () => {
+        reads += 1;
+        return HttpResponse.json({ title: "Unavailable" }, { status: 503 });
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${draftId}`);
+
+    const alert = await main().findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Não foi possível carregar as linhas do PDF.",
+    );
+    expect(
+      main().getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeInTheDocument();
+    expect(
+      main().getByRole("region", { name: "Itens do pedido" }),
+    ).toBeInTheDocument();
+    const beforeRetry = reads;
+    await userEvent
+      .setup()
+      .click(main().getByRole("button", { name: "Tentar carregar linhas" }));
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(beforeRetry));
+  });
+
+  it("announces malformed imported lines and lets the seller retry", async () => {
+    let valid = false;
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
+        HttpResponse.json(
+          valid
+            ? importAnswer
+            : {
+                orderId: draftId,
+                lines: [{ ...importAnswer.lines[0], status: "untrusted" }],
+              },
+        ),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${draftId}`);
+
+    expect(await main().findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar as linhas do PDF.",
+    );
+    expect(
+      main().getByRole("region", { name: "Itens do pedido" }),
+    ).toBeInTheDocument();
+    valid = true;
+    await userEvent
+      .setup()
+      .click(main().getByRole("button", { name: "Tentar carregar linhas" }));
+    expect(
+      await main().findByRole("region", { name: "Linhas do PDF para revisar" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show PDF review or price warnings for a manual order", async () => {
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
+        HttpResponse.json({ orderId: draftId, lines: [] }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${draftId}`);
+
+    await main().findByRole("region", { name: "Itens do pedido" });
+    expect(
+      main().queryByRole("region", { name: "Linhas do PDF para revisar" }),
+    ).not.toBeInTheDocument();
+    expect(main().queryByText(/No PDF:/)).not.toBeInTheDocument();
+    expect(main().queryByText(/Rascunho criado a partir de/)).toBeNull();
+  });
+
+  it("omits the warning when printed and ERP prices agree or are absent", async () => {
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
+        HttpResponse.json({
+          orderId: draftId,
+          lines: importAnswer.lines.map((line) => ({
+            ...line,
+            printedUnitPriceCents: line.productCode === "P00011" ? 4490 : null,
+          })),
+        }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${draftId}`);
+
+    await main().findByRole("region", { name: "Linhas do PDF para revisar" });
+    expect(main().queryByText(/No PDF:/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the triage visible when PDF reading is unavailable", async () => {
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.post(`${detailUrl}/order-draft`, () =>
+        HttpResponse.json(
+          { detail: "Limite de uso da IA atingido" },
+          { status: 503 },
+        ),
+      ),
+    );
+    const { router } = renderPortal("SELLER");
+    await userEvent
+      .setup()
+      .click(
+        await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+      );
+
+    expect(await main().findByRole("alert")).toHaveTextContent(
+      "A leitura do PDF está indisponível agora",
+    );
+    expect(router.state.location.pathname).toBe(`/triagem/${triageId}`);
+    expect(
+      main().getByRole("heading", { level: 2, name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the hourly limit and never retries draft creation automatically", async () => {
+    let requests = 0;
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.post(`${detailUrl}/order-draft`, () => {
+        requests += 1;
+        return HttpResponse.json(
+          { title: "Too many requests" },
+          { status: 429 },
+        );
+      }),
+    );
+    const { router } = renderPortal("SELLER");
+    await userEvent
+      .setup()
+      .click(
+        await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+      );
+
+    expect(await main().findByRole("alert")).toHaveTextContent(
+      "Limite de leituras por hora atingido. Tente mais tarde.",
+    );
+    expect(
+      main().getByRole("heading", { level: 2, name: heading }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/triagem/${triageId}`);
+    expect(requests).toBe(1);
+  });
+
+  it("does not offer creation to a manager or with mixed example and API sources", async () => {
+    answerDetail(() => HttpResponse.json(orderResult));
+    renderPortal("MANAGER");
+    await screen.findByRole("heading", { level: 2, name: heading });
+    expect(
+      main().queryByRole("button", { name: "Criar rascunho do pedido" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "contract",
+      "classified",
+      { code: "C0007", companyName: "Construtora Maracatu" },
+    ],
+    ["order", "classified", null],
+    ["order", "failed", { code: "C0007", companyName: "Construtora Maracatu" }],
+    [
+      "order",
+      "unreadable",
+      { code: "C0007", companyName: "Construtora Maracatu" },
+    ],
+  ] as const)(
+    "hides creation from a seller for %s / %s / customer %s",
+    async (documentType, status, customer) => {
+      let posts = 0;
+      answerDetail(() =>
+        HttpResponse.json({ ...orderResult, documentType, status, customer }),
+      );
+      server.use(
+        http.post(`${detailUrl}/order-draft`, () => {
+          posts += 1;
+          return HttpResponse.json(importAnswer, { status: 201 });
+        }),
+      );
+      renderPortal("SELLER");
+      await main().findByText(orderResult.fileName);
+
+      expect(
+        main().queryByRole("button", { name: "Criar rascunho do pedido" }),
+      ).not.toBeInTheDocument();
+      expect(posts).toBe(0);
+    },
+  );
+
+  it.each([
+    ["example", "api"],
+    ["api", "example"],
+  ] as const)(
+    "hides creation when triage is %s and orders are %s",
+    async (triage, orders) => {
+      mode.source = triage;
+      mode.orders = orders;
+      if (triage === "api") answerDetail(() => HttpResponse.json(orderResult));
+      renderPortal(
+        "SELLER",
+        triage === "api"
+          ? undefined
+          : "/triagem/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d001",
+      );
+      await screen.findByRole("heading", {
+        level: 2,
+        name: triage === "api" ? heading : sampleHeading,
+      });
+      expect(
+        main().queryByRole("button", { name: "Criar rascunho do pedido" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("opens the nine-item example with review and unmatched lines", async () => {
+    mode.source = "example";
+    mode.orders = "example";
+    const { router } = renderPortal(
+      "SELLER",
+      "/triagem/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d001",
+    );
+    await userEvent
+      .setup()
+      .click(
+        await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+      );
+
+    expect(
+      await main().findByText(
+        "Rascunho criado a partir de Pedido de Compra 0412-2026 - Construtora Maracatu.pdf",
+      ),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(
+      "/pedidos/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101",
+    );
+    expect(
+      within(
+        main().getByRole("region", { name: "Itens do pedido" }),
+      ).getAllByRole("listitem"),
+    ).toHaveLength(9);
+    const review = within(
+      main().getByRole("region", { name: "Linhas do PDF para revisar" }),
+    );
+    expect(review.getAllByRole("listitem")).toHaveLength(3);
+    expect(review.getByText("Não encontrada")).toBeInTheDocument();
+  });
+
+  it("keeps one request pending despite another activation", async () => {
+    let requests = 0;
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.post(`${detailUrl}/order-draft`, async () => {
+        requests += 1;
+        await delay("infinite");
+        return HttpResponse.json(importAnswer, { status: 201 });
+      }),
+    );
+    renderPortal("SELLER");
+    const button = await main().findByRole("button", {
+      name: "Criar rascunho do pedido",
+    });
+    const user = userEvent.setup();
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await user.click(button);
+    expect(requests).toBe(1);
+    expect(
+      main().getByRole("heading", { level: 2, name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps triage and avoids automatic retry after a malformed creation answer", async () => {
+    let requests = 0;
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.post(`${detailUrl}/order-draft`, () => {
+        requests += 1;
+        return HttpResponse.json(
+          { orderId: "bad", lines: [] },
+          { status: 201 },
+        );
+      }),
+    );
+    const { router } = renderPortal("SELLER");
+    await userEvent
+      .setup()
+      .click(
+        await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+      );
+    expect(await main().findByRole("alert")).toHaveTextContent(
+      "Não foi possível confirmar o rascunho",
+    );
+    expect(router.state.location.pathname).toBe(`/triagem/${triageId}`);
+    expect(requests).toBe(1);
+  });
   it.each(["SELLER", "MANAGER"] as const)(
     "shows the result to %s inside the portal",
     async (role) => {
@@ -291,7 +764,7 @@ describe("triage result page", () => {
     expect(posts).toHaveLength(1);
   });
 
-  it("offers only the way back and the PDF", async () => {
+  it("offers the way back, the PDF and the seller draft action", async () => {
     answerDetail(() =>
       HttpResponse.json({
         ...orderResult,
@@ -307,10 +780,11 @@ describe("triage result page", () => {
         .map((link) => link.textContent),
     ).toEqual(["Voltar para Triagem"]);
     const buttons = main().getAllByRole("button");
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toHaveAccessibleName(
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1]).toHaveAccessibleName(
       `Baixar PDF: ${orderResult.fileName}`,
     );
+    expect(buttons[0]).toHaveAccessibleName("Criar rascunho do pedido");
   });
 
   it("sends a PDF, reads the result and finds it in the refreshed list", async () => {
@@ -355,5 +829,229 @@ describe("triage result page", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: heading }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("PDF draft review corrections", () => {
+  it("keeps imported lines readable after the printed text expires", async () => {
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
+        HttpResponse.json({
+          orderId: draftId,
+          lines: importAnswer.lines.map((line) => ({
+            ...line,
+            printedText: null,
+          })),
+        }),
+      ),
+    );
+    renderPortal("SELLER", `/pedidos/${draftId}`);
+
+    const region = await main().findByRole("region", {
+      name: "Linhas do PDF para revisar",
+    });
+    expect(
+      within(region).getAllByText("Texto do PDF não está mais disponível."),
+    ).toHaveLength(2);
+    expect(
+      main().getByText("No PDF: R$ 41,00 · Vale o ERP: R$ 44,90"),
+    ).toBeInTheDocument();
+    expect(main().queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      503,
+      "order-extraction-failed",
+      "Não foi possível ler os itens deste PDF. Tente novamente.",
+    ],
+    [404, "not-found", "Triagem ou cliente não encontrado."],
+    [
+      409,
+      "order-import-in-progress",
+      "A leitura deste PDF já está em andamento. Tente de novo em instantes.",
+    ],
+    [
+      409,
+      "customer-not-eligible",
+      "Este cliente não pode receber um novo pedido agora.",
+    ],
+    [
+      409,
+      "order-not-draft",
+      "O pedido criado deste PDF não está mais em montagem. Confira seus pedidos.",
+    ],
+    [409, "document-not-order", "Este documento não é um pedido."],
+    [
+      409,
+      "document-customer-required",
+      "Não foi possível usar o cliente deste documento para criar o rascunho.",
+    ],
+    [
+      409,
+      "document-customer-fixed",
+      "Não foi possível usar o cliente deste documento para criar o rascunho.",
+    ],
+    [
+      422,
+      "order-lines-not-found",
+      "Nenhum item de pedido foi encontrado neste PDF.",
+    ],
+    [
+      422,
+      "product-not-available",
+      "O catálogo mudou durante a leitura. Tente criar o rascunho novamente.",
+    ],
+  ])(
+    "explains a %s %s refusal without suggesting an uncertain draft",
+    async (status, type, message) => {
+      answerDetail(() => HttpResponse.json(orderResult));
+      server.use(
+        http.post(`${detailUrl}/order-draft`, () =>
+          HttpResponse.json(
+            {
+              type: `https://node-boilerplate.dev/problems/${type}`,
+              title: "Refused",
+              status,
+              detail: "Refused",
+              instance: `/api/v1/document-triage/${triageId}/order-draft`,
+            },
+            { status },
+          ),
+        ),
+      );
+      const { router } = renderPortal("SELLER");
+      await userEvent.setup().click(
+        await main().findByRole("button", {
+          name: "Criar rascunho do pedido",
+        }),
+      );
+
+      expect(await main().findByRole("alert")).toHaveTextContent(message);
+      expect(main().queryByText(/Não foi possível confirmar/)).toBeNull();
+      expect(router.state.location.pathname).toBe(`/triagem/${triageId}`);
+    },
+  );
+
+  it("does not request import lines outside the editable seller draft editor", async () => {
+    let importRequests = 0;
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () => {
+        importRequests += 1;
+        return HttpResponse.json(importAnswer);
+      }),
+    );
+
+    renderPortal("MANAGER", `/pedidos/${draftId}`);
+    expect(await main().findByText(/Construtora Maracatu/)).toBeInTheDocument();
+    expect(importRequests).toBe(0);
+  });
+
+  it("does not request import lines for a SENT order viewed by a seller, and fetches once for an editable draft", async () => {
+    let importRequests = 0;
+    const sentId = "0f104afd-213b-4d73-a857-d24f8c047f7b";
+    server.use(
+      http.get(`${apiOrigin}/api/v1/orders/${sentId}`, () =>
+        HttpResponse.json({
+          ...draftAnswer,
+          id: sentId,
+          status: "SENT",
+          erpOrderNumber: 70001,
+        }),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${sentId}/import-lines`, () => {
+        importRequests += 1;
+        return HttpResponse.json({ orderId: sentId, lines: [] });
+      }),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
+        HttpResponse.json(draftAnswer),
+      ),
+      http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () => {
+        importRequests += 1;
+        return HttpResponse.json(importAnswer);
+      }),
+    );
+
+    const { router } = renderPortal("SELLER", `/pedidos/${sentId}`);
+    expect(await main().findByText(/Construtora Maracatu/)).toBeInTheDocument();
+    expect(importRequests).toBe(0);
+
+    await act(() => router.navigate(`/pedidos/${draftId}`));
+    expect(
+      await main().findByRole("region", { name: "Linhas do PDF para revisar" }),
+    ).toBeInTheDocument();
+    expect(importRequests).toBe(1);
+    expect(main().queryByText("Carregando linhas do PDF…")).toBeNull();
+  });
+
+  it("keeps draft creation busy without a second POST after leaving and returning to the triage", async () => {
+    let posts = 0;
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.post(`${detailUrl}/order-draft`, async () => {
+        posts += 1;
+        await delay("infinite");
+        return HttpResponse.json(importAnswer, { status: 201 });
+      }),
+    );
+    const { router } = renderPortal("SELLER");
+    const user = userEvent.setup();
+    await user.click(
+      await main().findByRole("button", { name: "Criar rascunho do pedido" }),
+    );
+    await vi.waitFor(() => expect(posts).toBe(1));
+
+    await user.click(main().getByRole("link", { name: "Voltar para Triagem" }));
+    await screen.findByRole("heading", { level: 1, name: "Triagem" });
+
+    await act(() => router.navigate(`/triagem/${triageId}`));
+    const button = await main().findByRole("button", {
+      name: "Criar rascunho do pedido",
+    });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await user.click(button);
+    expect(posts).toBe(1);
+  });
+
+  it("clears a previous creation error when navigating to another triage document", async () => {
+    const otherId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d999";
+    const otherResult = {
+      ...orderResult,
+      id: otherId,
+      fileName: "Outro pedido.pdf",
+    };
+    answerDetail(() => HttpResponse.json(orderResult));
+    server.use(
+      http.get(`${triageUrl}/${otherId}`, () => HttpResponse.json(otherResult)),
+      http.post(`${detailUrl}/order-draft`, () =>
+        HttpResponse.json(
+          {
+            type: "https://node-boilerplate.dev/problems/order-import-in-progress",
+            title: "Conflict",
+            status: 409,
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { router } = renderPortal("SELLER");
+    await userEvent.setup().click(
+      await main().findByRole("button", {
+        name: "Criar rascunho do pedido",
+      }),
+    );
+    expect(await main().findByRole("alert")).toHaveTextContent(
+      "A leitura deste PDF já está em andamento. Tente de novo em instantes.",
+    );
+
+    await act(() => router.navigate(`/triagem/${otherId}`));
+    expect(await main().findByText("Outro pedido.pdf")).toBeInTheDocument();
+    expect(main().queryByRole("alert")).toBeNull();
   });
 });
