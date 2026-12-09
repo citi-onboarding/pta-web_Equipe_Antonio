@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 
 import { DownloadPdfButton } from "@/features/document-triage/components/download-pdf-button";
+import { ForwardPanel } from "@/features/document-triage/components/forward-panel";
 import { TriageNotices } from "@/features/document-triage/components/triage-notices";
 import { TriageResult } from "@/features/document-triage/components/triage-result";
 import {
@@ -12,6 +13,8 @@ import { isAiSpendLimit } from "@/features/document-triage/lib/ai-spend-limit";
 import { triageReadRefusal } from "@/features/document-triage/lib/read-refusal";
 import { triageEyebrow } from "@/features/document-triage/lib/triage-labels";
 import { useCreateOrderDraft } from "@/features/document-triage/queries/use-create-order-draft";
+import { useForwardDocument } from "@/features/document-triage/queries/use-forward-document";
+import { useForwardState } from "@/features/document-triage/queries/use-forward-state";
 import { useTriage } from "@/features/document-triage/queries/use-triage";
 import { orderProblem } from "@/features/orders/lib/order-problems";
 import { ApiError } from "@/shared/lib/api/errors";
@@ -82,6 +85,13 @@ function DocumentTriageDetail({ id, role }: { id: string; role: PortalRole }) {
   const ordersSource = useOrdersSource(role);
   const query = useTriage(source, id);
   const creation = useCreateOrderDraft(source, id);
+  // Only the uploader of an other document can forward it; the server says who.
+  const canAskForward =
+    (role === "SELLER" || role === "MANAGER") &&
+    query.data?.status === "classified" &&
+    query.data.documentType === "other";
+  const forwardState = useForwardState(source, id, canAskForward);
+  const forwarding = useForwardDocument(source, id);
   const refusal = query.error ? triageReadRefusal(query.error) : undefined;
   const canCreate =
     role === "SELLER" &&
@@ -131,6 +141,17 @@ function DocumentTriageDetail({ id, role }: { id: string; role: PortalRole }) {
                     fileName={query.data.fileName}
                   />
                 </div>
+                {canAskForward && forwardState.data ? (
+                  <ForwardPanel
+                    state={forwardState.data}
+                    suggestion={
+                      query.data.forwarding?.suggestedDestination ?? null
+                    }
+                    busy={forwarding.isBusy}
+                    error={forwarding.error}
+                    onForward={forwarding.forward}
+                  />
+                ) : null}
                 {canCreate && creation.error ? (
                   <p role="alert" className="text-bad text-sm font-semibold">
                     {draftFailure(creation.error)}

@@ -10,7 +10,7 @@ The back S3-18 routes: `GET /api/v1/document-forwards/{documentId}` (`{ canForwa
 ## Decisions
 
 - **W-A State from the server.** For a classified `other` triage read by a SELLER or MANAGER the page asks the forward state. The panel with the radio group and `Encaminhar` appears only when `canForward` is true; when `forward` is set a read-only line shows it (also after a reload); a 404 shows no panel and no message. Rejected: inferring the uploader from the list or the role.
-- **W-B After confirming.** The panel becomes `Encaminhado para Financeiro em 09/12/2026 14:32` (Recife time). On `409 document-already-forwarded` it shows the fixed refusal and re-reads the state.
+- **W-B After confirming.** The panel becomes `Encaminhado para Financeiro em 09/12/2026 às 14h32` (Recife time, the portal's full date format). On `409 document-already-forwarded` it shows the fixed refusal and re-reads the state.
 - **W-C Queue.** `/documentos-encaminhados` for SELLER, MANAGER and FINANCE. MANAGER and FINANCE see `Recebidos`; SELLER sees only `Enviados por mim`; MANAGER sees both. No request for `received` is made by a SELLER. Menu order: after `Triagem` for SELLER and MANAGER, after `Fila do financeiro` for FINANCE.
 - **W-D Unavailable.** A null summary shows `Resumo indisponível.`; `fileAvailable: false` offers no download and shows `PDF indisponível: apagado depois de 90 dias.`; a 410 on download shows the same text; a 404 shows `Documento não encontrado.`.
 - **Source.** The forwards methods join `DocumentTriageSource`, so `VITE_TRIAGE_SOURCE` switches them too. Rejected: a new env variable.

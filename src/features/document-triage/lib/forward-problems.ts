@@ -46,3 +46,12 @@ export function forwardDownloadMessage(error: Error): string {
     return "Documento não encontrado.";
   return "Não foi possível baixar o PDF.";
 }
+
+/** The server says someone already chose a destination for this document. */
+export function isAlreadyForwarded(error: Error): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    problemType(error) === "document-already-forwarded"
+  );
+}

@@ -10,7 +10,8 @@ import { isAiSpendLimit } from "./ai-spend-limit";
  */
 const expectedStatuses = new Set([400, 401, 403, 404, 413, 415, 429]);
 
-export type TriageOperation = "upload" | "list" | "detail" | "download";
+export type TriageOperation =
+  "upload" | "list" | "detail" | "download" | "forward" | "forward-state";
 
 /**
  * Reports an unexpected failure without anything from the document. The

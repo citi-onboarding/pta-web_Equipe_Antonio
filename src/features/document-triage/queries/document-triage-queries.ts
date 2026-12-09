@@ -19,6 +19,14 @@ export function triageDetailKey(kind: SourceKind, id: string) {
   return ["document-triage", kind, "detail", id] as const;
 }
 
+export function forwardStateKey(kind: SourceKind, id: string) {
+  return ["document-triage", kind, "forward-state", id] as const;
+}
+
+export function forwardListsKey(kind: SourceKind) {
+  return ["document-triage", kind, "forwards"] as const;
+}
+
 function retryTriageRead(failureCount: number, error: Error) {
   if (error instanceof ApiContractError) return false;
   if (error instanceof ApiError && [400, 401, 403, 404].includes(error.status))
@@ -44,6 +52,18 @@ export function documentTriageDetailQueryOptions(
   return queryOptions({
     queryKey: triageDetailKey(source.kind, id),
     queryFn: ({ signal }) => source.get(id, signal),
+    retry: retryTriageRead,
+  });
+}
+
+/** Whether the reader may forward a triage; a 4xx is an answer, not a failure. */
+export function forwardStateQueryOptions(
+  source: DocumentTriageSource,
+  id: string,
+) {
+  return queryOptions({
+    queryKey: forwardStateKey(source.kind, id),
+    queryFn: ({ signal }) => source.getForwardState(id, signal),
     retry: retryTriageRead,
   });
 }
