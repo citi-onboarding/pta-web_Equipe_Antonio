@@ -50,7 +50,7 @@ export function PeriodFilter({
 
   return (
     <FilterPanel label="Período" onSubmit={() => onApply({ from, to })}>
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div className="flex flex-wrap items-end gap-4">
         <FilterField label="De">
           <select
             className={filterControl}
