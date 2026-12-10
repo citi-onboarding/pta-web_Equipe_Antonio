@@ -35,6 +35,7 @@ export default defineConfig({
       VITE_CONTRACTS_SOURCE: "example",
       VITE_NOTICES_SOURCE: "example",
       VITE_USERS_SOURCE: "example",
+      VITE_MONITORING_METRICS_SOURCE: "example",
     },
     url: `${previewURL}/health.json`,
     reuseExistingServer: !process.env.CI,

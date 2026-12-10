@@ -33,6 +33,7 @@ export const envSchema = z.object({
   VITE_CONTRACTS_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_NOTICES_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_USERS_SOURCE: z.enum(["example", "api"]).default("api"),
+  VITE_MONITORING_METRICS_SOURCE: z.enum(["example", "api"]).default("example"),
 });
 
 export type Env = z.infer<typeof envSchema>;

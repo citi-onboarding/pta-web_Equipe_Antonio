@@ -30,6 +30,7 @@ const menuByRole = {
   ],
   MANAGER: [
     "Painel",
+    "Métricas",
     "Pedidos",
     "Clientes",
     "Clientes em risco",

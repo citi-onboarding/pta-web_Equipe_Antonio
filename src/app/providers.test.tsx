@@ -126,9 +126,9 @@ describe("AppProviders", () => {
 
   it("covers the portal root and every internal destination", () => {
     // The root, the ten destinations of the role matrix (PRD tables 4.2 and
-    // 10.1), the seller's overdue customers (S1-17), and the forwarded
-    // documents (S3-18).
-    expect(internalPaths).toHaveLength(13);
+    // 10.1), the seller's overdue customers (S1-17), the forwarded documents
+    // (S3-18) and the manager's monitoring metrics (S3-19).
+    expect(internalPaths).toHaveLength(14);
   });
 
   it.each(internalPaths)(
