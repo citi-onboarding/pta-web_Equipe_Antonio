@@ -4,7 +4,10 @@ import { useRef, useState } from "react";
 import type { CustomerLookupSource } from "../api/customer-lookup-source";
 import { refreshFailure } from "../lib/customer-refresh-problems";
 import type { CustomerRecord } from "../types/customer-lookup";
-import { customerRecordQueryOptions } from "./customer-lookup-queries";
+import {
+  customerListsQueryKeys,
+  customerRecordQueryOptions,
+} from "./customer-lookup-queries";
 
 export type RefreshOutcome =
   | { kind: "pending" }
@@ -35,6 +38,9 @@ export function useRefreshCustomer(source: CustomerLookupSource, code: string) {
     onMutate: (customer) => setOutcome(customer, { kind: "pending" }),
     onSuccess: async ({ refreshedAt, ...record }, customer) => {
       await showRecord(record);
+      // The lists may still show this customer's old status or overdue badge.
+      for (const queryKey of Object.values(customerListsQueryKeys(source)))
+        void cache.invalidateQueries({ queryKey });
       setOutcome(customer, { kind: "succeeded", refreshedAt });
     },
     onError: async (error, customer) => {

@@ -15,6 +15,11 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
+import { createApiCustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
+import {
+  customerRecentQueryOptions,
+  customerSearchQueryOptions,
+} from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { server } from "@/shared/testing/msw/server";
 
@@ -296,6 +301,42 @@ describe("manual customer refresh", () => {
     fireEvent.click(refreshButton());
 
     await announced(failed);
+  });
+
+  it("marks the search and recent lists stale after a successful refresh", async () => {
+    serveReads();
+    let calls = 0;
+    serveRefresh(() =>
+      ++calls === 1
+        ? HttpResponse.json(
+            { type: `${problems}/customer-refresh-too-soon`, retryAfter: 60 },
+            { status: 429 },
+          )
+        : HttpResponse.json(refreshed()),
+    );
+    const queryClient = await openRecord();
+    const source = createApiCustomerLookupSource(
+      createApiClient({ baseUrl: origin }),
+    );
+    const lists = [
+      customerSearchQueryOptions(source, "pit").queryKey,
+      customerRecentQueryOptions(source).queryKey,
+    ];
+    lists.forEach((queryKey) =>
+      queryClient.setQueryData(queryKey, { customers: [] }),
+    );
+    const invalidated = () =>
+      lists.map(
+        (queryKey) => queryClient.getQueryState(queryKey)?.isInvalidated,
+      );
+
+    fireEvent.click(refreshButton());
+    await announced("Aguarde 1 minuto para atualizar de novo");
+    expect(invalidated()).toEqual([false, false]);
+
+    fireEvent.click(refreshButton());
+    await announced(succeeded);
+    expect(invalidated()).toEqual([true, true]);
   });
 
   it("omits the times when the record has none", async () => {
