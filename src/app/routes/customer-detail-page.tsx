@@ -38,10 +38,12 @@ import type { PortalRole } from "../navigation";
 
 function recordErrorMessage(error: Error): string | undefined {
   if (!(error instanceof ApiError)) return undefined;
-  if (error.status === 403) return "Você não tem acesso a este cliente.";
+  // The API answers 404 for a missing code and for another seller's customer
+  // (RN-08), so both read as no access: the page never says which codes exist.
+  if (error.status === 403 || error.status === 404)
+    return "Você não tem acesso a este cliente.";
   // 400 means the server rejects the code itself, so retrying cannot work.
-  if (error.status === 400 || error.status === 404)
-    return "Cliente não encontrado.";
+  if (error.status === 400) return "Cliente não encontrado.";
   return undefined;
 }
 

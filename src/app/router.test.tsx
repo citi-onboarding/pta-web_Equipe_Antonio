@@ -976,7 +976,9 @@ describe("application router", () => {
 
   it.each([
     [403, "Você não tem acesso a este cliente."],
-    [404, "Cliente não encontrado."],
+    // The API answers 404 for another seller's customer, as for a missing
+    // one, so the page cannot tell them apart and must not reveal either.
+    [404, "Você não tem acesso a este cliente."],
     [400, "Cliente não encontrado."],
   ])(
     "shows the specific customer message for HTTP %i",
@@ -1002,7 +1004,7 @@ describe("application router", () => {
 
   it.each([
     [403, "Você não tem acesso a este cliente."],
-    [404, "Cliente não encontrado."],
+    [404, "Você não tem acesso a este cliente."],
     [500, "Não foi possível carregar os dados."],
   ])(
     "keeps a page heading and a way back when the record fails with HTTP %i",
