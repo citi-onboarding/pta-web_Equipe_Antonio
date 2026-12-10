@@ -27,9 +27,9 @@ Tests only; no production, delivery or configuration file changed.
 
 Not applicable: the portal behaves as before. Findings recorded:
 
-- **S3-36-A1 (medium), open:** `nginx.conf` sends no CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS, `Cross-Origin-Opener-Policy` or `Permissions-Policy`.
+- **S3-36-A1 (medium), fixed by [secure-portal-delivery](secure-portal-delivery.md):** `nginx.conf` sent no CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS, `Cross-Origin-Opener-Policy` or `Permissions-Policy`.
 - **S3-36-A2 (low), closed:** `vercel.json` declares no HSTS, but the published portal sends it.
-- **S3-36-A3 (low), open:** `vite build` accepts `VITE_API_URL=http://api.example.test`.
+- **S3-36-A3 (low), fixed by [secure-portal-delivery](secure-portal-delivery.md):** `vite build` accepted `VITE_API_URL=http://api.example.test`.
 - No serious finding: no role saw another role's page and no API text ran as markup.
 
 ## Impact
@@ -42,7 +42,7 @@ Run on 2026-12-10 with Node 22 and `VITE_CUSTOMER_LOOKUP_SOURCE`, `VITE_TRIAGE_S
 
 - `pnpm install --frozen-lockfile`: exit 0.
 - `pnpm format:check`: "All matched files use Prettier code style!".
-- `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, `openspec validate`, skills): exit 0; 170 files, 2818 tests passed, 8 expected failures; specs 20 passed, 0 failed.
+- `VITEST_MAX_WORKERS=2 pnpm verify` (typecheck, lint, tests, `openspec validate`, skills): exit 0; 170 files, 2818 tests passed, 8 expected failures; specs 20 passed, 0 failed (19 after archiving).
 - `VITEST_MAX_WORKERS=2 pnpm test:coverage`: statements 97.73%, branches 95.19%, functions 98.75%, lines 98.57%.
 - `pnpm build`: exit 0.
 - `pnpm test:e2e`: 428 passed.
