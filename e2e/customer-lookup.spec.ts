@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import AxeBuilder from "./axe";
 import {
@@ -15,6 +15,12 @@ const sampleNotice =
 const caption =
   "Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos.";
 const restriction = "Novo pedido indisponível: o cliente tem títulos vencidos.";
+// Every link in the main area except the seller's contract notices (S3-10).
+const resultLinks = (page: Page) =>
+  page
+    .getByRole("main")
+    .getByRole("link")
+    .filter({ hasNotText: /^Contrato / });
 
 test("a seller searches and opens a sample record with the keyboard", async ({
   page,
@@ -34,18 +40,14 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await expect(
     page.getByText("Digite ao menos 2 caracteres para buscar."),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Obras Pitanga Ltda", exact: true }),
-  ).toHaveCount(0);
+  await expect(resultLinks(page)).toHaveCount(0);
   await search.fill("pitanga");
   const customer = page.getByRole("link", {
     name: "Obras Pitanga Ltda",
     exact: true,
   });
   await expect(customer).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Obras Pitanga Ltda", exact: true }),
-  ).toHaveCount(1);
+  await expect(resultLinks(page)).toHaveCount(1);
   // The search stays in the tab's history entry, never in the address.
   await expect(page).toHaveURL(/\/clientes$/);
   expect(page.url()).not.toContain("pitanga");
@@ -355,9 +357,7 @@ for (const width of [390, 1280]) {
       await page.emulateMedia({ colorScheme });
       await page.goto("/clientes");
       await page.getByRole("searchbox").fill("uirapuru");
-      const customerLink = page.getByRole("link", {
-        name: /Soluções Uirapuru para Instalações Industriais/,
-      });
+      const customerLink = resultLinks(page);
       await expect(customerLink).toHaveCount(1);
       for (const screenName of ["list", "record"] as const) {
         if (screenName === "record") {
