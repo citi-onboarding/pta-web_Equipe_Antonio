@@ -2,7 +2,7 @@
 
 ### Requirement: Display server credit and civil dates exactly
 
-A loaded FULL record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the FULL record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `Voltar para Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. For FULL access, `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. Above those rows, a decorative bar hidden from assistive technology SHALL divide the limit among the open, overdue and available amounts. A zero or negative amount SHALL take no part of the bar, which MUST stay inside its card whatever the amounts are. The page SHALL show `Cadastro · situação em dd/mm` with the day the record refers to, or the current day in Recife until it is known. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals. A FORMER_SELLER record SHALL show the same identity and server civil dates but MUST NOT show the credit or overdue sections.
+A loaded FULL record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the FULL record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `Voltar para Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. For FULL access, `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. Above those rows, a decorative bar hidden from assistive technology SHALL divide the limit among the open, overdue and available amounts. A zero or negative amount SHALL take no part of the bar, which MUST stay inside its card whatever the amounts are. The page SHALL show `Cadastro · situação em dd/mm` with the day the record refers to, or the current day in Recife until it is known. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals. A FORMER_SELLER record SHALL show the same identity and server civil dates but MUST NOT show the credit or overdue sections. A loaded full record SHALL offer an `Atualizar` action to every role that can open it; a former seller's record SHALL NOT offer it, because the API refuses that refresh. When a refresh or its `503` answers a former seller's record, the page SHALL show that record. A loaded record, when it carries a data time, SHALL show `Dados de DD/MM às HHhMM` in Recife time; without one it SHALL show no time line.
 
 #### Scenario: Customer credit and overdue title
 
@@ -54,9 +54,19 @@ A loaded FULL record SHALL show the company name as the sole page heading, statu
 - **THEN** it displays as `12.345.678/0001-90`
 - **AND** values with 13 or 15 digits, an empty string, and non-numeric text display unchanged, and code `C0007` retains its leading zeros
 
+#### Scenario: Time of the data
+
+- **WHEN** a record has data time `2026-12-07T13:00:00Z`
+- **THEN** it shows `Dados de 07/12 às 10h00` and an `Atualizar` action
+
+#### Scenario: Unknown data time
+
+- **WHEN** a record has a null data time
+- **THEN** no `Dados de` line is shown and `Atualizar` is still offered
+
 ### Requirement: Real reads preserve the customer contract
 
-Real customer reads SHALL use the protected portal API with the session Bearer token, encoded search parameters and encoded record codes. Responses MUST satisfy the supplied S2-21 contract: a search envelope of at most 20 summaries; statuses ATIVO, BLOQUEADO or INATIVO; an `access` discriminator and title list; integer cents and civil dates in YYYY-MM-DD. FULL MUST require identity, four credit amounts, overdue title list, eligibility and as-of date. FORMER_SELLER MUST require the same identity and as-of date, titles only from the period served, and null for all six credit, overdue and eligibility fields. Each title MUST carry integer number and amount, issue and due dates, and a nullable paid date. In FULL, eligibility reasons MUST be ordered OVERDUE_RECEIVABLES, CUSTOMER_BLOCKED, CUSTOMER_INACTIVE and match the overdue title list/status exactly, with allowed true exactly when reasons are empty. Reads MUST respect cancellation. Invalid responses MUST expose no partial data. Automatic retries SHALL be absent for 400, 401, 403, 404 and invalid contracts, and limited to one for other failures.
+Real customer reads SHALL use the protected portal API with the session Bearer token, encoded search parameters and encoded record codes. Responses MUST satisfy the supplied S2-21 contract: a search envelope of at most 20 summaries; statuses ATIVO, BLOQUEADO or INATIVO; an `access` discriminator and title list; integer cents and civil dates in YYYY-MM-DD. FULL MUST require identity, four credit amounts, overdue title list, eligibility and as-of date. FORMER_SELLER MUST require the same identity and as-of date, titles only from the period served, and null for all six credit, overdue and eligibility fields. Each title MUST carry integer number and amount, issue and due dates, and a nullable paid date. In FULL, eligibility reasons MUST be ordered OVERDUE_RECEIVABLES, CUSTOMER_BLOCKED, CUSTOMER_INACTIVE and match the overdue title list/status exactly, with allowed true exactly when reasons are empty. Reads MUST respect cancellation. Invalid responses MUST expose no partial data. Automatic retries SHALL be absent for 400, 401, 403, 404 and invalid contracts, and limited to one for other failures. Both access variants MUST also require `dataAsOf`, null or a date-time with `Z` or an offset and at most three fraction digits.
 
 #### Scenario: Parameters are safely encoded
 
@@ -82,9 +92,15 @@ Real customer reads SHALL use the protected portal API with the session Bearer t
 - **THEN** the portal accepts only the matching shape, preserving returned cents and dates
 - **AND** a missing access mode, FULL with null credit, FORMER_SELLER with a non-null sensitive field, or a malformed title shows the generic retry error without record data
 
+#### Scenario: Data time in the contract
+
+- **WHEN** a record carries a null `dataAsOf` or a date-time with offset
+- **THEN** it is accepted and its time can be displayed
+- **AND** a record with a missing or date-only `dataAsOf`, or with more than three fraction digits, shows the generic error
+
 ### Requirement: Invented examples are explicit and deterministic
 
-The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. The recent example lists SHALL follow a fixed order for each role. Example list items SHALL report overdue status from their sample records; a former seller's sample record SHALL report none. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and current/former portfolio rules. Every FULL example MUST derive its credit from its own titles as the server does: open cents SHALL equal the sum of unpaid titles due on or after `asOf`, overdue cents SHALL equal the sum of unpaid titles due before `asOf`, the overdue receivables SHALL be exactly those overdue titles, and titles SHALL be ordered by issue date and title number, newest first. Example dates, including the transfer date, SHALL be relative to the Recife day so that these rules hold on any day.
+The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. The recent example lists SHALL follow a fixed order for each role. Example list items SHALL report overdue status from their sample records; a former seller's sample record SHALL report none. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and current/former portfolio rules. Every FULL example MUST derive its credit from its own titles as the server does: open cents SHALL equal the sum of unpaid titles due on or after `asOf`, overdue cents SHALL equal the sum of unpaid titles due before `asOf`, the overdue receivables SHALL be exactly those overdue titles, and titles SHALL be ordered by issue date and title number, newest first. Example dates, including the transfer date, SHALL be relative to the Recife day so that these rules hold on any day. Every sample record SHALL carry a data time. Refreshing a permitted sample SHALL succeed without any request, with the current time as both its data time and refresh time; refreshing an unknown code or, for a SELLER, a sample outside the portfolio SHALL fail with 404.
 
 #### Scenario: Source setting and notices
 
@@ -138,6 +154,12 @@ The default customer source SHALL remain `example` for unrelated customer views;
 - **WHEN** recent customers are opened in example mode
 - **THEN** SELLER sees `EX-C-9001` through `EX-C-9005` in order, and MANAGER and FINANCE see `EX-C-9999` followed by `EX-C-9001` through `EX-C-9004`
 - **AND** `Obras Pitanga Ltda` has the overdue badge in both recent and search results, the example note is visible, and no customer API request is made
+
+#### Scenario: Refreshing a sample
+
+- **WHEN** a permitted sample record is refreshed
+- **THEN** it answers the sample with the current time and no customer API request is made
+- **AND** an unknown code and, for a SELLER, `EX-C-9999` are both refused with 404
 
 ## ADDED Requirements
 

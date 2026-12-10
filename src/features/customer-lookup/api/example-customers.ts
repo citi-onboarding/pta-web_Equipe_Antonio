@@ -115,6 +115,7 @@ export function getExampleCustomers(now: number): CustomerRecord[] {
       })),
       newOrder: { allowed: reasons.length === 0, reasons },
       asOf: today,
+      dataAsOf: new Date(now).toISOString(),
     });
   });
 }
