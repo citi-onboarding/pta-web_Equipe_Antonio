@@ -4,7 +4,7 @@ import { instant } from "./triage-instant";
 
 /**
  * Shapes of the document forward routes, mirrored from the pta-api
- * `openapi.json` of back PR #61 at `cd0da2e` (S3-18).
+ * `openapi.json` of the back `develop` at `b021528` (back #61 merged, S3-18).
  */
 export const forwardDestinationSchema = z.enum(["FINANCE", "MANAGER"]);
 export const forwardBoxSchema = z.enum(["received", "sent"]);
