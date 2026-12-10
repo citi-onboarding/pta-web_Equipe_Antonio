@@ -263,6 +263,29 @@ describe("history load source", () => {
   });
 });
 
+describe("build settings", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  // env.ts lists each variable by hand: one it misses always takes the default,
+  // so a build set to "api" would still show the examples.
+  const sources = Object.entries(parseEnvironment({})).filter(([name]) =>
+    name.endsWith("_SOURCE"),
+  );
+
+  it.each(sources)("reads %s from the build", async (name, fallback) => {
+    const chosen = fallback === "api" ? "example" : "api";
+    vi.stubEnv(name, chosen);
+    vi.resetModules();
+
+    const reloaded = await import("./env");
+
+    expect(reloaded.env).toHaveProperty(name, chosen);
+  });
+});
+
 describe("users source", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
