@@ -31,6 +31,7 @@ export const envSchema = z.object({
   VITE_TRIAGE_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_HISTORY_LOAD_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_CONTRACTS_SOURCE: z.enum(["example", "api"]).default("example"),
+  VITE_NOTICES_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_USERS_SOURCE: z.enum(["example", "api"]).default("api"),
 });
 

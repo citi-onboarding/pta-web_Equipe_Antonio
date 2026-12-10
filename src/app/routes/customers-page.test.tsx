@@ -19,7 +19,11 @@ import type { PortalRole } from "../navigation";
 import { PortalClientsContext } from "../session/portal-clients";
 import { CustomersPage } from "./customers-page";
 
-const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+const mode = vi.hoisted(() => ({
+  source: "api" as "api" | "example",
+  noticesSource: "example" as "api" | "example",
+  ordersSource: "example" as "api" | "example",
+}));
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
   return {
@@ -28,12 +32,18 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CUSTOMER_LOOKUP_SOURCE() {
         return mode.source;
       },
-      VITE_ORDERS_SOURCE: "example",
+      get VITE_NOTICES_SOURCE() {
+        return mode.noticesSource;
+      },
+      get VITE_ORDERS_SOURCE() {
+        return mode.ordersSource;
+      },
     },
   };
 });
 
 const url = "http://localhost:3001/api/v1/customers";
+const noticesUrl = "http://localhost:3001/api/v1/notices";
 const recentUrl = `${url}/recent`;
 const recentEmpty =
   "Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ.";
@@ -108,6 +118,8 @@ function serve(body: unknown = { customers: [first, second] }) {
 
 beforeEach(() => {
   mode.source = "api";
+  mode.noticesSource = "example";
+  mode.ordersSource = "example";
   server.use(http.get(recentUrl, () => HttpResponse.json({ customers: [] })));
 });
 afterEach(() => {
@@ -357,6 +369,196 @@ describe("recent customers", () => {
 });
 
 describe("customer search page", () => {
+  it("shows the seller's server notice, keeps it while searching, and opens its customer", async () => {
+    mode.noticesSource = "api";
+    const notices = {
+      asOf: "2026-12-04",
+      notices: [
+        {
+          kind: "contract_notice",
+          title: "Prazo de aviso de contrato",
+          detail:
+            "Contrato EX-2026-031 da Obras Pitanga: avisar até 31/01/2027.",
+          referenceDate: "2027-01-31",
+          link: "/clientes/C-1",
+        },
+      ],
+    };
+    server.use(
+      http.get(noticesUrl, () => HttpResponse.json(notices)),
+      http.get(url, () => HttpResponse.json({ customers: [first] })),
+    );
+
+    renderPage("SELLER");
+
+    const region = await screen.findByRole("region", {
+      name: "1 contrato pede aviso",
+    });
+    const noticeLink = within(region).getByRole("link", {
+      name: notices.notices[0].detail,
+    });
+    expect(noticeLink).toHaveAttribute("href", "/clientes/C-1");
+
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("region", { name: "1 contrato pede aviso" }),
+    ).toBeVisible();
+
+    await userEvent.click(noticeLink);
+    expect(screen.getByTestId("router-location")).toHaveTextContent(
+      "/clientes/C-1",
+    );
+  });
+
+  it("renders an untrusted notice destination as text", async () => {
+    mode.noticesSource = "api";
+    const detail = "Contrato EX-2026-031: avisar até 31/01/2027.";
+    server.use(
+      http.get(noticesUrl, () =>
+        HttpResponse.json({
+          asOf: "2026-12-04",
+          notices: [
+            {
+              kind: "contract_notice",
+              title: "Prazo de aviso de contrato",
+              detail,
+              referenceDate: "2027-01-31",
+              link: "javascript:alert(1)",
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderPage("SELLER");
+
+    const region = await screen.findByRole("region", {
+      name: "1 contrato pede aviso",
+    });
+    expect(within(region).getByText(detail)).toBeVisible();
+    expect(within(region).queryByRole("link")).toBeNull();
+  });
+
+  it.each([
+    ["API customers with sample notices", "api", "example"],
+    ["sample customers with API notices", "example", "api"],
+  ] as const)(
+    "does not show or request notices for %s",
+    async (_label, customerSource, noticeSource) => {
+      mode.source = customerSource;
+      mode.noticesSource = noticeSource;
+      let noticeRequests = 0;
+      server.use(
+        http.get(noticesUrl, () => {
+          noticeRequests += 1;
+          return HttpResponse.json({ asOf: "2026-12-04", notices: [] });
+        }),
+      );
+
+      renderPage("SELLER");
+
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("region", { name: /contrato.*pede aviso/ }),
+      ).toBeNull();
+      expect(noticeRequests).toBe(0);
+    },
+  );
+
+  it("matches API notices to the seller's API source forced by API orders", async () => {
+    mode.source = "example";
+    mode.ordersSource = "api";
+    mode.noticesSource = "api";
+    let noticeRequests = 0;
+    server.use(
+      http.get(noticesUrl, () => {
+        noticeRequests += 1;
+        return HttpResponse.json({
+          asOf: "2026-12-04",
+          notices: [
+            {
+              kind: "contract_notice",
+              title: "Prazo de aviso de contrato",
+              detail: "Contrato EX-2026-031: avisar até 31/01/2027.",
+              referenceDate: "2027-01-31",
+              link: "/clientes/C-1",
+            },
+          ],
+        });
+      }),
+    );
+
+    renderPage("SELLER");
+
+    expect(
+      await screen.findByRole("region", { name: "1 contrato pede aviso" }),
+    ).toBeVisible();
+    expect(noticeRequests).toBe(1);
+  });
+
+  it("does not request or show notices for FINANCE on the customer page", async () => {
+    mode.noticesSource = "api";
+    let noticeRequests = 0;
+    server.use(
+      http.get(noticesUrl, () => {
+        noticeRequests += 1;
+        return HttpResponse.json({
+          asOf: "2026-12-04",
+          notices: [
+            {
+              kind: "contract_notice",
+              title: "Prazo de aviso de contrato",
+              detail: "Contrato EX-2026-031: avisar até 31/01/2027.",
+              referenceDate: "2027-01-31",
+              link: "/contratos",
+            },
+          ],
+        });
+      }),
+    );
+
+    renderPage("FINANCE");
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: /contrato.*pede aviso/ }),
+    ).toBeNull();
+    expect(noticeRequests).toBe(0);
+  });
+
+  it("does not request notices on the manager's customer page", async () => {
+    mode.noticesSource = "api";
+    const requested: string[] = [];
+    const onRequest = ({ request }: { request: Request }) => {
+      requested.push(request.url);
+    };
+    server.events.on("request:start", onRequest);
+    server.use(
+      http.get(noticesUrl, () =>
+        HttpResponse.json({ asOf: "2026-12-04", notices: [] }),
+      ),
+    );
+
+    renderPage("MANAGER");
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeVisible();
+    expect(requested).not.toContain(noticesUrl);
+    expect(
+      screen.queryByRole("heading", { name: /contrato pede aviso/ }),
+    ).toBeNull();
+
+    server.events.removeListener("request:start", onRequest);
+  });
+
   it.each(["SELLER", "MANAGER", "FINANCE"] as const)(
     "shows the accessible search and the board's heading for %s",
     (role) => {

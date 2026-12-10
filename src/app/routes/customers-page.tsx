@@ -9,6 +9,7 @@ import {
 } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
+import { ContractNotices } from "@/features/contracts/components/contract-notices";
 import {
   CustomerErrorState,
   CustomerLoadingState,
@@ -41,6 +42,7 @@ import { useCustomerLookupSource } from "../customer-lookup-source";
 import type { CustomerListReturn } from "../customer-search-memory";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
+import { useNoticesSource } from "../notices-source";
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return (
@@ -85,6 +87,18 @@ function restoreListPosition(
   if (scrollY !== null) window.scrollTo({ top: scrollY, left: 0 });
   if (link && (scrollY === null || !isInViewport(link)))
     link.scrollIntoView({ block: "center" });
+}
+
+function SellerContractNotices({
+  customerSourceKind,
+}: {
+  customerSourceKind: CustomerLookupSource["kind"];
+}) {
+  const noticesSource = useNoticesSource("SELLER");
+
+  if (customerSourceKind !== noticesSource.kind) return null;
+
+  return <ContractNotices source={noticesSource} role="SELLER" />;
 }
 
 function CustomerSearch({
@@ -294,6 +308,9 @@ export function CustomersPage({
         subtitle="Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos."
       />
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
+      {role === "SELLER" ? (
+        <SellerContractNotices customerSourceKind={source.kind} />
+      ) : null}
       <FilterPanel label="Busca de clientes">
         <div className="grid min-w-0 gap-3">
           <FilterField label="Buscar cliente">
