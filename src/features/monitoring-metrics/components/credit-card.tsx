@@ -15,26 +15,35 @@ export function CreditCard({
       {credit === null ? (
         <NotMeasured since={measuredSince} />
       ) : (
-        <dl className="flex flex-col gap-2">
-          <Figure label="Pedidos bloqueados" value={credit.blockedOrders} />
-          <Figure label="Pedidos decididos" value={credit.decidedOrders} />
-          <Figure
-            label="Aprovados pelo financeiro"
-            value={credit.decisions.approvedByFinance}
-          />
-          <Figure
-            label="Recusados pelo financeiro"
-            value={credit.decisions.rejectedByFinance}
-          />
-          <Figure
-            label="Aprovados pela gerência"
-            value={credit.decisions.approvedByManager}
-          />
-          <Figure
-            label="Recusados pela gerência"
-            value={credit.decisions.rejectedByManager}
-          />
-        </dl>
+        <div className="flex flex-col gap-3">
+          <dl className="flex flex-col gap-2">
+            <Figure
+              label="Barrados pelo limite de crédito"
+              value={credit.blockedOrders}
+            />
+            <Figure label="Pedidos decididos" value={credit.decidedOrders} />
+            <Figure
+              label="Aprovados pelo financeiro"
+              value={credit.decisions.approvedByFinance}
+            />
+            <Figure
+              label="Recusados pelo financeiro"
+              value={credit.decisions.rejectedByFinance}
+            />
+            <Figure
+              label="Aprovados pela gerência"
+              value={credit.decisions.approvedByManager}
+            />
+            <Figure
+              label="Recusados pela gerência"
+              value={credit.decisions.rejectedByManager}
+            />
+          </dl>
+          <p className="text-ink-muted text-sm">
+            Não conta pedidos recusados por título vencido ou cliente inativo:
+            esses ficam em rascunho, sem registro.
+          </p>
+        </div>
       )}
     </Card>
   );

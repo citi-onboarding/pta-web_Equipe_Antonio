@@ -42,6 +42,15 @@ The portal SHALL show a block that is null as `Sem medição neste mês` with `M
 - **WHEN** a month has `contractsNotMeasured` above zero
 - **THEN** the triage card says how many confirmed contracts are left out of the contract figures, and says nothing when it is zero
 
+### Requirement: Credit blocks are the credit-limit blocks only
+
+The portal SHALL label `blockedOrders` as `Barrados pelo limite de crédito` and SHALL say, in the credit card, that orders refused for overdue titles or an inactive customer are not counted, because they stay in draft and leave no record.
+
+#### Scenario: Credit-limit blocks
+
+- **WHEN** a month has `blockedOrders` 3
+- **THEN** the portal shows `Barrados pelo limite de crédito` 3 and the sentence that refusals by overdue titles or an inactive customer are not counted
+
 ### Requirement: Every source says since when it is measured
 
 The portal SHALL show once, under the pending finance stock, the line `Fontes medidas desde:` with the day each source began to be measured (orders, ERP order count, PDF imports, contract corrections, churn contacts), or `ainda sem medição` for a source without a date, so that a month in which a source began is read as partial. The portal MUST NOT reconstruct a past.
@@ -81,7 +90,7 @@ The portal SHALL show a loading state, an error state with one retry, `Nenhum da
 #### Scenario: Loading, failure, empty and invalid body
 
 - **WHEN** the request is pending, fails, returns only null blocks, or returns a body without `generatedAt`
-- **THEN** the portal shows loading, the error with a retry that makes one new request, `Nenhum dado neste período.`, and the error state, respectively
+- **THEN** the portal shows loading, the error with a retry that makes one new request, `Nenhum dado neste período.` together with the pending finance stock and the `Fontes medidas desde:` line, and the error state, respectively
 
 #### Scenario: Example source
 

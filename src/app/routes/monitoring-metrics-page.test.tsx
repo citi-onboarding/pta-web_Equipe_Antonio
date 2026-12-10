@@ -166,7 +166,7 @@ describe("the monitoring metrics page", () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        "Período: nov/2026 · Consulta às 14:32 de 09/12/2026 · ERP contado até 09/12/2026 13:05 · Última sincronização 13:05",
+        "Período: nov/2026 · Consulta às 14:32 de 09/12/2026 · ERP contado até 09/12/2026 13:05 · Última sincronização 09/12/2026 13:05",
       ),
     ).toBeVisible();
     const share = card(section, "Pedidos pelo portal");
@@ -176,6 +176,18 @@ describe("the monitoring metrics page", () => {
       screen.getByText("Pedidos aguardando o financeiro agora: 3"),
     ).toBeVisible();
     expect(received).toEqual([metricsUrl]);
+  });
+
+  it("dates a last sync from an earlier day", async () => {
+    answerWith(() =>
+      HttpResponse.json(body({ lastErpSyncAt: "2026-12-08T16:05:00.000Z" })),
+    );
+    renderPage();
+
+    await monthSection("nov/2026");
+    expect(
+      screen.getByText(/· Última sincronização 08\/12\/2026 13:05$/),
+    ).toBeVisible();
   });
 
   it("omits the update times the server did not give", async () => {
@@ -296,9 +308,14 @@ describe("the monitoring metrics page", () => {
     expect(within(contacts).getByText("Sem medição neste mês")).toBeVisible();
     expect(within(contacts).getByText("Ainda sem medição")).toBeVisible();
     const credits = card(section, "Crédito");
-    expect(figure(credits, "Pedidos bloqueados")).toHaveTextContent(
-      /^Pedidos bloqueados0$/,
-    );
+    expect(
+      figure(credits, "Barrados pelo limite de crédito"),
+    ).toHaveTextContent(/^Barrados pelo limite de crédito0$/);
+    expect(
+      within(credits).getByText(
+        /Não conta pedidos recusados por título vencido/,
+      ),
+    ).toBeVisible();
     expect(within(credits).queryByText("Sem medição neste mês")).toBeNull();
   });
 
@@ -494,6 +511,10 @@ describe("the states of the page", () => {
     renderPage();
 
     expect(await screen.findByText("Nenhum dado neste período.")).toBeVisible();
+    expect(screen.getByText(/^Fontes medidas desde:/)).toBeVisible();
+    expect(
+      screen.getByText(/^Pedidos aguardando o financeiro agora: \d+$/),
+    ).toBeVisible();
   });
 
   it("shows the error state for a body that fails validation", async () => {

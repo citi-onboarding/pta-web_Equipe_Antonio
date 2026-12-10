@@ -133,18 +133,20 @@ export function MonitoringMetricsPage({ role }: { role: PortalRole }) {
             : "Não foi possível carregar as métricas."
         }
       >
-        {(metrics) =>
-          metrics.months.every(hasNoData) ? (
-            <p role="status" className="text-ink-muted">
-              Nenhum dado neste período.
+        {(metrics) => (
+          <div className="flex flex-col gap-8">
+            <p className="font-display font-semibold tabular-nums">
+              {`Pedidos aguardando o financeiro agora: ${metrics.pendingFinanceNow}`}
             </p>
-          ) : (
-            <div className="flex flex-col gap-8">
-              <p className="font-display font-semibold tabular-nums">
-                {`Pedidos aguardando o financeiro agora: ${metrics.pendingFinanceNow}`}
+            {/* Since when each source is measured matters most when the
+                period has no data at all. */}
+            <MeasuredSources measuredSince={metrics.measuredSince} />
+            {metrics.months.every(hasNoData) ? (
+              <p role="status" className="text-ink-muted">
+                Nenhum dado neste período.
               </p>
-              <MeasuredSources measuredSince={metrics.measuredSince} />
-              {[...metrics.months]
+            ) : (
+              [...metrics.months]
                 .sort((first, second) =>
                   second.month.localeCompare(first.month),
                 )
@@ -154,10 +156,10 @@ export function MonitoringMetricsPage({ role }: { role: PortalRole }) {
                     month={month}
                     measuredSince={metrics.measuredSince}
                   />
-                ))}
-            </div>
-          )
-        }
+                ))
+            )}
+          </div>
+        )}
       </QueryResult>
     </div>
   );

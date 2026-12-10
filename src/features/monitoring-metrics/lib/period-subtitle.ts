@@ -29,8 +29,9 @@ export function periodSubtitle(metrics: MonitoringMetrics): string {
     );
   }
   if (metrics.lastErpSyncAt !== null) {
+    const synced = Date.parse(metrics.lastErpSyncAt);
     parts.push(
-      `Última sincronização ${formatRecifeTime(Date.parse(metrics.lastErpSyncAt))}`,
+      `Última sincronização ${dayText(synced)} ${formatRecifeTime(synced)}`,
     );
   }
   return parts.join(" · ");
