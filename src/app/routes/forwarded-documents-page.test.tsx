@@ -252,6 +252,46 @@ describe("forwarded documents page", () => {
     expect(await within(row!).findByText(text)).toBeVisible();
   });
 
+  it("drops the download button once the API says the PDF is gone", async () => {
+    let purged = false;
+    server.use(
+      http.get(forwardsUrl, ({ request }) => {
+        requests.push(new URL(request.url));
+        return HttpResponse.json({
+          items: [
+            purged
+              ? { ...forwardedListItem, fileAvailable: false }
+              : forwardedListItem,
+          ],
+          page: 1,
+          totalPages: 1,
+        });
+      }),
+      http.get(`${forwardsUrl}/${forwardedListItem.documentId}/file`, () => {
+        purged = true;
+        return HttpResponse.json({ type: "about:blank" }, { status: 410 });
+      }),
+    );
+    renderPortal("FINANCE");
+    const user = userEvent.setup();
+
+    await user.click(
+      await main().findByRole("button", {
+        name: `Baixar PDF: ${availableName}`,
+      }),
+    );
+
+    const row = (await main().findByText(availableName)).closest("tr");
+    await vi.waitFor(() =>
+      expect(
+        within(row!).queryByRole("button", { name: /Baixar PDF/ }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      within(row!).getByText("PDF indisponível: apagado depois de 90 dias."),
+    ).toBeVisible();
+  });
+
   it("shows summaries and file names as literal text", async () => {
     server.use(
       http.get(forwardsUrl, () =>

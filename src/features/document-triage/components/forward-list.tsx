@@ -49,7 +49,7 @@ function ForwardFile({
       <Button
         variant="link"
         aria-label={`Baixar PDF: ${forward.fileName}`}
-        disabled={file.isPending}
+        busy={file.isPending}
         onClick={file.download}
       >
         Baixar PDF

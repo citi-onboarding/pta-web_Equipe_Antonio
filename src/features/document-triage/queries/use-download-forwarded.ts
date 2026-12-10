@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "@/shared/lib/api/errors";
 import { readSessionToken } from "@/shared/lib/session-token";
 
 import type { DocumentTriageSource } from "../api/document-triage-source";
 import { reportTriageFailure } from "../lib/report-triage-failure";
 import { saveFile } from "../lib/save-file";
+import { forwardListsKey } from "./document-triage-queries";
 
 /** Downloads the PDF of one forward; the file is never kept in the cache. */
 export function useDownloadForwarded({
@@ -32,7 +34,14 @@ export function useDownloadForwarded({
       if (readSessionToken() !== token) return;
       saveFile(blob, fileName);
     },
-    onError: (error) => reportTriageFailure("download", error),
+    onError: (error) => {
+      // Gone: read the lists again so the row stops offering the PDF.
+      if (error instanceof ApiError && error.status === 410)
+        void queryClient.invalidateQueries({
+          queryKey: forwardListsKey(source.kind),
+        });
+      reportTriageFailure("download", error);
+    },
     retry: false,
     networkMode: "always",
     gcTime: 0,
