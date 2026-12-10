@@ -1,6 +1,6 @@
 ## 1. SDD
 
-- [x] 1.1 Confirm the back contract (PR #60, `openapi.json` at `471a77d`) and the repository conventions.
+- [x] 1.1 Confirm the back contract (PR #60, merged as `c1bf4b6`, schemas checked on the back `develop` at `0057163`) and the repository conventions.
 - [x] 1.2 Write the OpenSpec artifacts and validate them strictly.
 
 ## 2. Block (a): schema, api, format

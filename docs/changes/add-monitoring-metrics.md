@@ -40,7 +40,7 @@ Give the sales manager a `Métricas` screen that shows, per Recife month, whethe
 ## Impact
 
 - Reads the protected `GET /api/v1/monitoring-metrics` of back PR #60. Until that PR is deployed, `VITE_MONITORING_METRICS_SOURCE=example` (the default) keeps the screen on labelled samples, even where the dashboard reads the API.
-- No back or mobile change, no new dependency or environment variable, and no change to `dashboard-page.tsx`.
+- No back or mobile change and no new dependency. One new public build setting, `VITE_MONITORING_METRICS_SOURCE` (default `example`). No change to `dashboard-page.tsx`.
 - The percent is never computed in the browser: it is `shareBasisPoints / 100`, or `Indisponível`.
 
 ## Validations executed
@@ -68,6 +68,6 @@ Sign in as a manager and open `Métricas`. With `VITE_MONITORING_METRICS_SOURCE=
 
 ## Implementation notes
 
-- The contract was checked against the back branch of PR #60, not a merged `develop`; recheck `openapi.json` after the merge.
+- The contract was rechecked after back PR #60 was merged (`c1bf4b6`), against `monitoring-metrics.schemas.ts` on the back `develop` at `0057163`.
 - `Aplicar` is a secondary button so a period costs one request. The page keeps the applied period outside the server's answer so a 400 does not lose the choice.
 - The back has no ERP backfill: months before the ERP count began show `Indisponível` with the reason, and sources show `Medido desde` the day they began.

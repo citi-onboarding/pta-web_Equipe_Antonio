@@ -22,4 +22,4 @@ The sales manager needs to know whether the portal reduces retyping and whether 
 
 ## Impact
 
-Reads the protected `GET /api/v1/monitoring-metrics?from&to` of the back PR #60 (`openapi.json` at `471a77d` of `feat/s3-19-monitoring-metrics`). The server decides access (RN-08); the web hides the menu entry and shows the access-denied state on a 403. No back, mobile or `dashboard-page.tsx` change, no new dependency, no new environment variable.
+Reads the protected `GET /api/v1/monitoring-metrics?from&to` of the back PR #60 (merged as `c1bf4b6`; schemas checked on the back `develop` at `0057163`). The server decides access (RN-08); the web hides the menu entry and shows the access-denied state on a 403. No back, mobile or `dashboard-page.tsx` change, no new dependency, no new environment variable.
