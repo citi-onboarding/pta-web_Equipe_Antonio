@@ -1,6 +1,7 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { createExampleContractProposals } from "../lib/example-contract-proposals";
+import { createExampleForwards } from "../lib/example-document-forwards";
 import {
   createExampleOrderDraft,
   getExampleDocument,
@@ -14,6 +15,14 @@ import type {
   ContractProposal,
 } from "../types/contract-proposal";
 import type {
+  DocumentForward,
+  ForwardBox,
+  ForwardDestination,
+  ForwardList,
+  ForwardReaderRole,
+  ForwardState,
+} from "../types/document-forward";
+import type {
   DocumentTriageList,
   DocumentTriageResult,
 } from "../types/document-triage";
@@ -23,8 +32,12 @@ import { createContractProposal } from "./create-contract-proposal";
 import { createOrderDraft } from "./create-order-draft";
 import { discardContractProposal } from "./discard-contract-proposal";
 import { downloadDocument } from "./download-document";
+import { downloadForwardedDocument } from "./download-forwarded-document";
+import { forwardDocument } from "./forward-document";
 import { getContractProposal } from "./get-contract-proposal";
+import { getForwardState } from "./get-forward-state";
 import { getTriage } from "./get-triage";
+import { listForwards } from "./list-forwards";
 import { listTriages } from "./list-triages";
 import { uploadDocument } from "./upload-document";
 
@@ -46,6 +59,22 @@ export type DocumentTriageSource = {
     body: ConfirmContractBody,
   ): Promise<ConfirmedContract>;
   discardContractProposal(id: string): Promise<void>;
+  /** Records the forward the uploader confirmed (S3-18). */
+  forwardDocument(
+    documentId: string,
+    destination: ForwardDestination,
+  ): Promise<DocumentForward>;
+  getForwardState(
+    documentId: string,
+    signal?: AbortSignal,
+  ): Promise<ForwardState>;
+  listForwards(
+    box: ForwardBox,
+    page: number,
+    signal?: AbortSignal,
+    readerRole?: ForwardReaderRole,
+  ): Promise<ForwardList>;
+  downloadForwarded(documentId: string): Promise<Blob>;
 };
 
 /** Real triages from the portal API, sent with the client's session token. */
@@ -65,6 +94,14 @@ export function createApiDocumentTriageSource(
     confirmContractProposal: (id, body) =>
       confirmContractProposal(client, id, body),
     discardContractProposal: (id) => discardContractProposal(client, id),
+    forwardDocument: (documentId, destination) =>
+      forwardDocument(client, documentId, destination),
+    getForwardState: (documentId, signal) =>
+      getForwardState(client, documentId, signal),
+    listForwards: (box, page, signal) =>
+      listForwards(client, box, page, signal),
+    downloadForwarded: (documentId) =>
+      downloadForwardedDocument(client, documentId),
   };
 }
 
@@ -78,6 +115,7 @@ export function createExampleDocumentTriageSource({
   delayMs = 800,
 }: { delayMs?: number } = {}): DocumentTriageSource {
   const proposals = createExampleContractProposals(delayMs);
+  const forwards = createExampleForwards();
   return {
     kind: "example",
     upload: () => uploadExampleDocument(delayMs),
@@ -89,5 +127,11 @@ export function createExampleDocumentTriageSource({
     getContractProposal: (id) => proposals.get(id),
     confirmContractProposal: (id, body) => proposals.confirm(id, body),
     discardContractProposal: (id) => proposals.discard(id),
+    forwardDocument: async (documentId, destination) =>
+      forwards.forward(documentId, destination),
+    getForwardState: async (documentId) => forwards.state(documentId),
+    listForwards: async (box, page, _signal, readerRole) =>
+      forwards.list(box, page, readerRole),
+    downloadForwarded: async (documentId) => forwards.download(documentId),
   };
 }

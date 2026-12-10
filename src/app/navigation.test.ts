@@ -19,6 +19,7 @@ const pagesByRole = {
     "/clientes",
     "/pedidos",
     "/triagem",
+    "/documentos-encaminhados",
     "/clientes-em-risco",
     "/clientes-em-atraso",
   ],
@@ -28,10 +29,17 @@ const pagesByRole = {
     "/clientes",
     "/clientes-em-risco",
     "/triagem",
+    "/documentos-encaminhados",
     "/contratos",
     "/fila-do-financeiro",
   ],
-  FINANCE: ["/clientes", "/pedidos", "/painel", "/fila-do-financeiro"],
+  FINANCE: [
+    "/clientes",
+    "/pedidos",
+    "/painel",
+    "/fila-do-financeiro",
+    "/documentos-encaminhados",
+  ],
   ADMIN: ["/usuarios", "/carga-do-historico", "/sincronizacao"],
 } satisfies Record<PortalRole, string[]>;
 

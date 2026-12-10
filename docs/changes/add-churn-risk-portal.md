@@ -5,7 +5,7 @@ status: in-progress
 owners: [Kaio Ruan da Silva Barros, Equipe Antonio]
 tags: [churn-risk, portal, plan-b2]
 related_adrs: []
-openspec_change: openspec/changes/add-churn-risk-portal/
+openspec_change: openspec/changes/archive/2026-12-09-add-churn-risk-portal/
 ---
 
 # S3-05 At-risk customers in the portal (Plan B2)
@@ -27,7 +27,7 @@ Replace the heading-only `/clientes-em-risco` placeholder with the full Plan B2 
 - **Route, mutation safety & router:**
   - Updated `src/app/routes/at-risk-customers-page.tsx` with `PageHeading` eyebrow (`Ritmo de compra · calculado em dd/mm`) and prototype subtitle, removed synchronous `setState` during render, distinguished empty-portfolio vs empty-filter copy, disabled sibling contact buttons while a mutation is in flight, added synchronous `useRef` lock + `queryClient.cancelQueries({ queryKey })` in `onMutate`/`onSuccess` + `{ code, companyName, queryKey }` mutation variables, and triggered `Toast` on confirmed contact (without invented authorship).
   - Narrowed `user.role` in `src/app/router.tsx` without an `as` cast, added API-mode tests in `src/app/router.test.tsx` proving `FINANCE`/`ADMIN` send zero requests to `GET /api/v1/churn-risk` and `Sair` clears cached churn-risk queries, and updated `e2e/churn-risk.spec.ts` to use `./axe` and `Tab` keyboard navigation.
-- **OpenSpec:** Added the `MODIFIED` delta in `openspec/changes/add-churn-risk-portal/specs/portal-navigation/spec.md` removing `/clientes-em-risco` from the title-only placeholders and updated `proposal.md`, `design.md`, `tasks.md`, and `specs/churn-risk/spec.md`.
+- **OpenSpec:** Added the `MODIFIED` delta in `openspec/changes/archive/2026-12-09-add-churn-risk-portal/specs/portal-navigation/spec.md` removing `/clientes-em-risco` from the title-only placeholders and updated `proposal.md`, `design.md`, `tasks.md`, and `specs/churn-risk/spec.md`.
 
 ## Resulting behavior
 
@@ -52,11 +52,11 @@ The route `/clientes-em-risco` changes for `MANAGER` and `SELLER`; the existing 
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-churn-risk-portal/proposal.md)
-- [Churn-risk specification](../../openspec/changes/add-churn-risk-portal/specs/churn-risk/spec.md)
-- [Portal-navigation delta](../../openspec/changes/add-churn-risk-portal/specs/portal-navigation/spec.md)
-- [Design](../../openspec/changes/add-churn-risk-portal/design.md)
-- [Tasks](../../openspec/changes/add-churn-risk-portal/tasks.md)
+- [Proposal](../../openspec/changes/archive/2026-12-09-add-churn-risk-portal/proposal.md)
+- [Churn-risk specification](../../openspec/changes/archive/2026-12-09-add-churn-risk-portal/specs/churn-risk/spec.md)
+- [Portal-navigation delta](../../openspec/changes/archive/2026-12-09-add-churn-risk-portal/specs/portal-navigation/spec.md)
+- [Design](../../openspec/changes/archive/2026-12-09-add-churn-risk-portal/design.md)
+- [Tasks](../../openspec/changes/archive/2026-12-09-add-churn-risk-portal/tasks.md)
 - ADR: Not applicable. The source switch, injected client, `Toast`, and bar tokens extend existing portal patterns without introducing a new durable boundary, dependency, or security invariant.
 
 ## Usage

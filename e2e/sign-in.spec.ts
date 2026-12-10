@@ -24,6 +24,7 @@ const menuByRole = {
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Documentos encaminhados",
     "Clientes em risco",
     "Clientes em atraso",
   ],
@@ -33,10 +34,17 @@ const menuByRole = {
     "Clientes",
     "Clientes em risco",
     "Triagem",
+    "Documentos encaminhados",
     "Contratos",
     "Fila do financeiro",
   ],
-  FINANCE: ["Clientes", "Pedidos", "Painel", "Fila do financeiro"],
+  FINANCE: [
+    "Clientes",
+    "Pedidos",
+    "Painel",
+    "Fila do financeiro",
+    "Documentos encaminhados",
+  ],
   ADMIN: ["Usuários", "Carga do histórico", "Sincronização"],
 } as const;
 // The dashboard's level-1 heading greets by the hour in Recife.

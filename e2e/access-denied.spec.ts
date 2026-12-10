@@ -24,6 +24,7 @@ test("a restricted address keeps the seller menu and offers a way home", async (
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Documentos encaminhados",
     "Clientes em risco",
     "Clientes em atraso",
   ]);
@@ -61,6 +62,7 @@ test("a seller who types the dashboard address sees the no-access page", async (
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Documentos encaminhados",
     "Clientes em risco",
     "Clientes em atraso",
   ]);

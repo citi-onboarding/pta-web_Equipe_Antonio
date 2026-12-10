@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { ContractsSource } from "@/features/contracts/api/contracts-source";
 import type { DocumentTriageSource } from "@/features/document-triage/api/document-triage-source";
 import { DownloadPdfButton } from "@/features/document-triage/components/download-pdf-button";
+import { ForwardPanel } from "@/features/document-triage/components/forward-panel";
 import { ProposeContractAction } from "@/features/document-triage/components/propose-contract-action";
 import { TriageNotices } from "@/features/document-triage/components/triage-notices";
 import { TriageResult } from "@/features/document-triage/components/triage-result";
@@ -15,6 +16,8 @@ import { isAiSpendLimit } from "@/features/document-triage/lib/ai-spend-limit";
 import { triageReadRefusal } from "@/features/document-triage/lib/read-refusal";
 import { triageEyebrow } from "@/features/document-triage/lib/triage-labels";
 import { useCreateOrderDraft } from "@/features/document-triage/queries/use-create-order-draft";
+import { useForwardDocument } from "@/features/document-triage/queries/use-forward-document";
+import { useForwardState } from "@/features/document-triage/queries/use-forward-state";
 import { useTriage } from "@/features/document-triage/queries/use-triage";
 import type { DocumentTriageResult } from "@/features/document-triage/types/document-triage";
 import { orderProblem } from "@/features/orders/lib/order-problems";
@@ -113,6 +116,13 @@ function DocumentTriageDetail({ id, role }: { id: string; role: PortalRole }) {
   const ordersSource = useOrdersSource(role);
   const query = useTriage(source, id);
   const creation = useCreateOrderDraft(source, id);
+  // Only the uploader of an other document can forward it; the server says who.
+  const canAskForward =
+    (role === "SELLER" || role === "MANAGER") &&
+    query.data?.status === "classified" &&
+    query.data.documentType === "other";
+  const forwardState = useForwardState(source, id, canAskForward);
+  const forwarding = useForwardDocument(source, id);
   const refusal = query.error ? triageReadRefusal(query.error) : undefined;
   const result = query.data;
   const canCreate =
@@ -187,6 +197,15 @@ function DocumentTriageDetail({ id, role }: { id: string; role: PortalRole }) {
                     fileName={result.fileName}
                   />
                 </div>
+                {canAskForward && forwardState.data ? (
+                  <ForwardPanel
+                    state={forwardState.data}
+                    suggestion={result.forwarding?.suggestedDestination ?? null}
+                    busy={forwarding.isBusy}
+                    error={forwarding.error}
+                    onForward={forwarding.forward}
+                  />
+                ) : null}
                 {canCreate && creation.error ? (
                   <p role="alert" className="text-bad text-sm font-semibold">
                     {draftFailure(creation.error)}

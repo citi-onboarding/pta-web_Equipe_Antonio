@@ -157,12 +157,7 @@ The portal SHALL show a not-found page in Portuguese for unknown addresses.
 
 ### Requirement: Destinations without content yet display placeholder titles
 
-The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` is not one either: it runs and lists the ERP synchronizations (capability `erp-sync-status`). `/fila-do-financeiro` is not one either: it shows the finance queue (capability `orders`) for FINANCE and MANAGER. `/usuarios` SHALL also show `Administração · acessos` above its title and `Quem pode entrar no portal e com qual perfil.` below it, and nothing else, since the API has no list of users yet.
-
-| Address              | Page title        |
-| -------------------- | ----------------- |
-| `/clientes-em-risco` | Clientes em risco |
-| `/usuarios`          | Usuários          |
+No portal destination SHALL be a title only. `/contratos` shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` runs and lists the ERP synchronizations (capability `erp-sync-status`). `/fila-do-financeiro` shows the finance queue (capability `orders`) for FINANCE and MANAGER. `/clientes-em-risco` shows the at-risk customers list (capability `churn-risk`) for MANAGER and SELLER. `/usuarios` shows the list of accounts (capability `users`) for ADMIN, below `Administração · acessos`, the title Usuários and `Quem pode entrar no portal e com qual perfil.`.
 
 The orders address SHALL keep its role-dependent menu label and title.
 
@@ -179,7 +174,7 @@ The orders address SHALL keep its role-dependent menu label and title.
 #### Scenario: A seller or manager opens the at-risk customers address
 
 - **WHEN** a seller or manager opens `/clientes-em-risco` directly
-- **THEN** the portal displays the Clientes em risco heading inside the role's layout.
+- **THEN** the portal displays the Clientes em risco heading inside the role's layout and shows the at-risk customers content rather than a title only.
 
 #### Scenario: A manager or finance user opens orders from the menu
 
@@ -194,7 +189,7 @@ The orders address SHALL keep its role-dependent menu label and title.
 #### Scenario: An administrator opens Usuários
 
 - **WHEN** an administrator opens `/usuarios`
-- **THEN** the page shows `Administração · acessos`, the title Usuários and `Quem pode entrar no portal e com qual perfil.`, with no list, table or sample users
+- **THEN** the page shows `Administração · acessos`, the title Usuários, `Quem pode entrar no portal e com qual perfil.` and the list of accounts
 
 ### Requirement: Triage results share the triage page authorization
 

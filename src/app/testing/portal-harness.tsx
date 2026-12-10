@@ -13,6 +13,7 @@ import { server } from "@/shared/testing/msw/server";
 
 import type { PortalRole } from "../navigation";
 import { portalRoutes } from "../router";
+import { endRejectedSession } from "../session/end-rejected-session";
 import { PortalClientsContext } from "../session/portal-clients";
 
 export const apiOrigin = "http://localhost:3001";
@@ -35,14 +36,16 @@ export function renderPortal(role: PortalRole | null, path: string) {
     });
     writeSessionToken("token");
   }
+  const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
   const clients = {
     publicClient: createApiClient({ baseUrl: apiOrigin }),
     protectedClient: createApiClient({
       baseUrl: apiOrigin,
       getAuthHeaders: sessionAuthHeaders,
+      onUnauthorized: () =>
+        endRejectedSession({ queryClient, navigate: router.navigate }),
     }),
   };
-  const router = createMemoryRouter(portalRoutes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={queryClient}>
       <PortalClientsContext.Provider value={clients}>
