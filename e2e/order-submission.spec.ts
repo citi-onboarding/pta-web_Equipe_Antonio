@@ -1,7 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
+import { tabTo } from "./keyboard";
 
 /** Opens a new sample draft and adds one product to it, all by keyboard. */
 async function draftWith(
@@ -13,7 +14,7 @@ async function draftWith(
   await page.goto("/clientes/EX-C-9005");
   const create = page.getByRole("button", { name: "+ Novo pedido" });
   await expect(create).toBeEnabled();
-  await create.focus();
+  await tabTo(page, create);
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Pedido em montagem" }),
@@ -25,7 +26,7 @@ async function draftWith(
     name: "Quantidade para adicionar",
   });
   await amount.fill(quantity);
-  await amount.focus();
+  await expect(amount).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(add).toBeFocused();
   await page.keyboard.press("Enter");
@@ -42,7 +43,7 @@ async function expectUsable(page: Page, name: string) {
 
 async function activate(page: Page, name: string) {
   const button = await expectUsable(page, name);
-  await button.focus();
+  await tabTo(page, button);
   await page.keyboard.press("Enter");
 }
 

@@ -8,7 +8,7 @@ const lastNumberKey = ["orders", "example", "tab", "last-number"] as const;
 // The sample order that is already sent holds this number.
 const seededNumber = 70001;
 
-type StoredDraft = Order & Pick<OrderDetail, "history">;
+type StoredDraft = OrderDetail & { credit: Order["credit"] };
 
 /** What the sample orders keep while the tab lives, in its query cache. */
 export function createExampleStore(cache: QueryClient) {

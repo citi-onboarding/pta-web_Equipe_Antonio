@@ -1,3 +1,4 @@
+import { expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 
 export const authUsers = {
@@ -93,7 +94,42 @@ export async function installErpStatusApi(
   return authorization;
 }
 
-export async function installAuthApi(page: Page) {
+/**
+ * Opens the account in the desktop menu or, on a narrow screen, in the drawer.
+ * Returns its Sair button.
+ */
+export async function openAccount(page: Page) {
+  await expect(page.getByRole("banner")).toBeVisible();
+  const narrow = (page.viewportSize()?.width ?? 1280) < 768;
+  const menu = narrow
+    ? page.getByRole("dialog", { name: "Menu" })
+    : page.getByRole("complementary");
+  if (narrow && !(await menu.isVisible())) {
+    await page.getByRole("button", { name: "Abrir menu" }).click();
+  }
+  const account = menu.getByRole("button", { name: /@/ });
+  if ((await account.getAttribute("aria-expanded")) !== "true") {
+    await account.click();
+  }
+  return menu.getByRole("button", { name: "Sair" });
+}
+
+type PortalOptions = {
+  /** The desktop menu starts collapsed. Only its own tests start that way. */
+  menu?: "open" | "collapsed";
+};
+
+export async function installAuthApi(
+  page: Page,
+  { menu = "open" }: PortalOptions = {},
+) {
+  if (menu === "open") {
+    await page.addInitScript(() => {
+      if (localStorage.getItem("distrilux.menu") === null) {
+        localStorage.setItem("distrilux.menu", "open");
+      }
+    });
+  }
   await installErpStatusApi(page);
   await page.route("**/api/v1/auth/**", async (route) => {
     const request = route.request();
@@ -166,8 +202,12 @@ export async function recordLogout(page: Page, status = 204) {
   return authorizations;
 }
 
-export async function startSignedIn(page: Page, role: AuthRole = "SELLER") {
-  await installAuthApi(page);
+export async function startSignedIn(
+  page: Page,
+  role: AuthRole = "SELLER",
+  options?: PortalOptions,
+) {
+  await installAuthApi(page, options);
   await page.addInitScript(
     ({ key, token }) => {
       if (!sessionStorage.getItem(key)) {

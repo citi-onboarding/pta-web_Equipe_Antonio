@@ -13,8 +13,13 @@ function dayNumber(date: string): number {
  * RN-11 / US-021 as the server applies it (pta-back `contracts.service.ts`),
  * used here only as a test oracle for the sample data.
  */
-function expectedSituation(asOf: string, endsOn: string, deadline: string) {
-  if (asOf > endsOn) return "expired";
+function expectedSituation(
+  asOf: string,
+  endsOn: string,
+  deadline: string,
+  autoRenewal: boolean,
+) {
+  if (asOf > endsOn) return autoRenewal ? "renewed_automatically" : "expired";
   if (deadline < asOf) return "notice_overdue";
   if (dayNumber(deadline) - dayNumber(asOf) <= 30) return "notify_by";
   return "on_track";
@@ -70,6 +75,7 @@ describe("example contracts", () => {
         "notice_overdue",
         "notify_by",
         "on_track",
+        "renewed_automatically",
       ]);
       expect(contracts.some((contract) => contract.hasAmendment)).toBe(true);
       expect(contracts.some((contract) => !contract.hasAmendment)).toBe(true);
@@ -84,7 +90,12 @@ describe("example contracts", () => {
       for (const contract of contracts) {
         expect(contract.noticeDeadline < contract.endsOn).toBe(true);
         expect(contract.situation).toBe(
-          expectedSituation(asOf, contract.endsOn, contract.noticeDeadline),
+          expectedSituation(
+            asOf,
+            contract.endsOn,
+            contract.noticeDeadline,
+            contract.number === "EX-2025-018",
+          ),
         );
       }
     },

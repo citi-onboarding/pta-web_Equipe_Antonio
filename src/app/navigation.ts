@@ -35,6 +35,11 @@ export const navigation = {
     label: "Painel",
     roles: ["MANAGER", "FINANCE"],
   },
+  metrics: {
+    path: "/metricas",
+    label: "Métricas",
+    roles: ["MANAGER"],
+  },
   atRiskCustomers: {
     path: "/clientes-em-risco",
     label: "Clientes em risco",
@@ -45,6 +50,11 @@ export const navigation = {
     label: "Clientes em atraso",
     roles: ["SELLER"],
   },
+  forwardedDocuments: {
+    path: "/documentos-encaminhados",
+    label: "Documentos encaminhados",
+    roles: ["SELLER", "MANAGER", "FINANCE"],
+  },
   contracts: {
     path: "/contratos",
     label: "Contratos",
@@ -53,7 +63,7 @@ export const navigation = {
   financeQueue: {
     path: "/fila-do-financeiro",
     label: "Fila do financeiro",
-    roles: ["FINANCE"],
+    roles: ["FINANCE", "MANAGER"],
   },
   users: {
     path: "/usuarios",
@@ -83,8 +93,43 @@ export function navigationLabel(entry: NavigationEntry, role: PortalRole) {
   return role === "SELLER" ? (entry.sellerLabel ?? entry.label) : entry.label;
 }
 
+type Destination = keyof typeof navigation;
+
+// The order of the approved prototype. The permissions stay above: an entry
+// listed here for a role that may not open it does not appear.
+const menuOrder = {
+  SELLER: [
+    "customers",
+    "orders",
+    "triage",
+    "forwardedDocuments",
+    "atRiskCustomers",
+    "overdueCustomers",
+  ],
+  MANAGER: [
+    "dashboard",
+    "metrics",
+    "orders",
+    "customers",
+    "atRiskCustomers",
+    "triage",
+    "forwardedDocuments",
+    "contracts",
+    "financeQueue",
+  ],
+  FINANCE: [
+    "customers",
+    "orders",
+    "dashboard",
+    "financeQueue",
+    "forwardedDocuments",
+  ],
+  ADMIN: ["users", "historyImport", "synchronization"],
+} satisfies Record<PortalRole, readonly Destination[]>;
+
+/** The destinations a role may open, in the order of its menu. */
 export function menuForRole(role: PortalRole) {
-  return Object.values<NavigationEntry>(navigation).filter((entry) =>
-    entry.roles.includes(role),
-  );
+  return menuOrder[role]
+    .map((destination: Destination) => navigation[destination])
+    .filter((entry) => (entry.roles as readonly PortalRole[]).includes(role));
 }

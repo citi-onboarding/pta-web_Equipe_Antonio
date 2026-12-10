@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { env } from "./env";
 import { parseEnvironment } from "./schema";
@@ -8,6 +8,7 @@ describe("environment", () => {
     expect(env.VITE_API_URL).toBe("http://localhost:3001");
     expect(env.VITE_ERP_SYNC_INTERVAL_MINUTES).toBe(60);
     expect(env.VITE_SALES_DASHBOARD_SOURCE).toBe("example");
+    expect(env.VITE_CHURN_RISK_SOURCE).toBe("example");
     expect(env.VITE_ORDERS_SOURCE).toBe("api");
     expect(parseEnvironment({})).toEqual({
       VITE_APP_NAME: "DistriLux",
@@ -15,11 +16,15 @@ describe("environment", () => {
       VITE_API_URL: "http://localhost:3001",
       VITE_ERP_SYNC_INTERVAL_MINUTES: 60,
       VITE_SALES_DASHBOARD_SOURCE: "example",
+      VITE_CHURN_RISK_SOURCE: "example",
       VITE_CUSTOMER_LOOKUP_SOURCE: "example",
       VITE_ORDERS_SOURCE: "api",
       VITE_TRIAGE_SOURCE: "example",
       VITE_HISTORY_LOAD_SOURCE: "example",
       VITE_CONTRACTS_SOURCE: "example",
+      VITE_NOTICES_SOURCE: "example",
+      VITE_USERS_SOURCE: "api",
+      VITE_MONITORING_METRICS_SOURCE: "example",
     });
   });
 
@@ -31,11 +36,15 @@ describe("environment", () => {
         VITE_API_URL: "https://api.example.com",
         VITE_ERP_SYNC_INTERVAL_MINUTES: "30",
         VITE_SALES_DASHBOARD_SOURCE: "api",
+        VITE_CHURN_RISK_SOURCE: "api",
         VITE_CUSTOMER_LOOKUP_SOURCE: "api",
         VITE_ORDERS_SOURCE: "example",
         VITE_TRIAGE_SOURCE: "api",
         VITE_HISTORY_LOAD_SOURCE: "api",
         VITE_CONTRACTS_SOURCE: "api",
+        VITE_NOTICES_SOURCE: "api",
+        VITE_USERS_SOURCE: "example",
+        VITE_MONITORING_METRICS_SOURCE: "api",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -43,11 +52,15 @@ describe("environment", () => {
       VITE_API_URL: "https://api.example.com",
       VITE_ERP_SYNC_INTERVAL_MINUTES: 30,
       VITE_SALES_DASHBOARD_SOURCE: "api",
+      VITE_CHURN_RISK_SOURCE: "api",
       VITE_CUSTOMER_LOOKUP_SOURCE: "api",
       VITE_ORDERS_SOURCE: "example",
       VITE_TRIAGE_SOURCE: "api",
       VITE_HISTORY_LOAD_SOURCE: "api",
       VITE_CONTRACTS_SOURCE: "api",
+      VITE_NOTICES_SOURCE: "api",
+      VITE_USERS_SOURCE: "example",
+      VITE_MONITORING_METRICS_SOURCE: "api",
     });
   });
 
@@ -55,6 +68,12 @@ describe("environment", () => {
     expect(() => parseEnvironment({ VITE_API_URL: "not-a-url" })).toThrow(
       "Invalid environment variables",
     );
+  });
+
+  it("rejects an unknown churn risk source", () => {
+    expect(() =>
+      parseEnvironment({ VITE_CHURN_RISK_SOURCE: "unmarked" }),
+    ).toThrow("VITE_CHURN_RISK_SOURCE");
   });
 
   it.each(["1", "360", "1440"])(
@@ -166,6 +185,34 @@ describe("environment", () => {
       );
     },
   );
+
+  it("defaults contract notices to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_NOTICES_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_NOTICES_SOURCE", "example");
+  });
+
+  it.each(["example", "api"])(
+    "accepts contract notices source %s",
+    (source) => {
+      expect(parseEnvironment({ VITE_NOTICES_SOURCE: source })).toHaveProperty(
+        "VITE_NOTICES_SOURCE",
+        source,
+      );
+    },
+  );
+
+  it.each(["real", "", "API"])(
+    "rejects contract notices source %j, naming the setting",
+    (source) => {
+      expect(() => parseEnvironment({ VITE_NOTICES_SOURCE: source })).toThrow(
+        "VITE_NOTICES_SOURCE",
+      );
+    },
+  );
+
   it("defaults document triage to labelled examples", () => {
     expect(parseEnvironment({})).toHaveProperty(
       "VITE_TRIAGE_SOURCE",
@@ -213,5 +260,90 @@ describe("history load source", () => {
     expect(() =>
       parseEnvironment({ VITE_HISTORY_LOAD_SOURCE: "real" }),
     ).toThrow("VITE_HISTORY_LOAD_SOURCE");
+  });
+});
+
+describe("build settings", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  // env.ts lists each variable by hand: one it misses always takes the default,
+  // so a build set to "api" would still show the examples.
+  const sources = Object.entries(parseEnvironment({})).filter(([name]) =>
+    name.endsWith("_SOURCE"),
+  );
+
+  it.each(sources)("reads %s from the build", async (name, fallback) => {
+    const chosen = fallback === "api" ? "example" : "api";
+    vi.stubEnv(name, chosen);
+    vi.resetModules();
+
+    const reloaded = await import("./env");
+
+    expect(reloaded.env).toHaveProperty(name, chosen);
+  });
+});
+
+describe("users source", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("defaults to the API", () => {
+    expect(parseEnvironment({})).toHaveProperty("VITE_USERS_SOURCE", "api");
+    expect(env).toHaveProperty("VITE_USERS_SOURCE", "api");
+  });
+
+  // env.ts lists each variable by hand: one it misses always takes the default.
+  it("reads the build setting", async () => {
+    vi.stubEnv("VITE_USERS_SOURCE", "example");
+    vi.resetModules();
+
+    const reloaded = await import("./env");
+
+    expect(reloaded.env).toHaveProperty("VITE_USERS_SOURCE", "example");
+  });
+
+  it.each(["real", "", "API"])("rejects %j, naming the setting", (source) => {
+    expect(() => parseEnvironment({ VITE_USERS_SOURCE: source })).toThrow(
+      "VITE_USERS_SOURCE",
+    );
+  });
+});
+
+describe("monitoring metrics source", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("defaults to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_MONITORING_METRICS_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_MONITORING_METRICS_SOURCE", "example");
+  });
+
+  // env.ts lists each variable by hand: one it misses always takes the default.
+  it("reads the build setting", async () => {
+    vi.stubEnv("VITE_MONITORING_METRICS_SOURCE", "api");
+    vi.resetModules();
+
+    const reloaded = await import("./env");
+
+    expect(reloaded.env).toHaveProperty(
+      "VITE_MONITORING_METRICS_SOURCE",
+      "api",
+    );
+  });
+
+  it.each(["real", "", "API"])("rejects %j, naming the setting", (source) => {
+    expect(() =>
+      parseEnvironment({ VITE_MONITORING_METRICS_SOURCE: source }),
+    ).toThrow("VITE_MONITORING_METRICS_SOURCE");
   });
 });

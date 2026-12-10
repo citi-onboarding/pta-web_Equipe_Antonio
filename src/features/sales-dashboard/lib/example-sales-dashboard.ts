@@ -5,8 +5,17 @@ import {
 } from "@/shared/lib/civil-date";
 import type { CivilDate } from "@/shared/lib/civil-date";
 
-import type { OverdueCustomers, WeeklyRevenue } from "../types/sales-dashboard";
-import { WeekNotCoveredError } from "./week-coverage";
+import type {
+  MonthDetail,
+  MonthlyRevenue,
+  OverdueCustomers,
+  WeeklyRevenue,
+} from "../types/sales-dashboard";
+import {
+  MONTHLY_REVENUE_START_YEAR,
+  monthOffsetFromSeriesStart,
+} from "./monthly-revenue-calendar";
+import { MonthNotCoveredError, WeekNotCoveredError } from "./week-coverage";
 
 /*
  * Sample data shown while VITE_SALES_DASHBOARD_SOURCE is `example`. Every
@@ -41,8 +50,11 @@ function sumCells(
   return total;
 }
 
-/** Weeks the sample covers: the last closed week and the three before it. */
-const EXAMPLE_COVERED_WEEKS = 4;
+/**
+ * Weeks the sample covers: the last closed week and the thirteen before it,
+ * so that the thirteen bars of the chart and their band are all sample data.
+ */
+const EXAMPLE_COVERED_WEEKS = 14;
 
 /** Sample weekly revenue in the shape of `GET .../weekly-revenue`. */
 export function getExampleWeeklyRevenue(
@@ -84,6 +96,79 @@ export function getExampleWeeklyRevenue(
     previousTotalCents: weekSum(previous, () => true),
     bySeller,
     byState,
+  });
+}
+
+const LAST_MONTH_WITH_CATEGORIES = "2026-09";
+
+function exampleMonthAt(offset: number) {
+  const year = MONTHLY_REVENUE_START_YEAR + Math.floor(offset / 12);
+  const month = String((offset % 12) + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+function exampleMonthCents(offset: number) {
+  return 18_000_000 + ((offset * 17) % 31) * 415_000;
+}
+
+export function getExampleMonthlyRevenue(now: number): Promise<MonthlyRevenue> {
+  const currentMonth = todayInRecife(now).slice(0, 7);
+  const months = Array.from(
+    { length: monthOffsetFromSeriesStart(currentMonth) + 1 },
+    (_, index) => ({
+      month: exampleMonthAt(index),
+      totalCents: exampleMonthCents(index),
+      previousYearCents: index < 12 ? null : exampleMonthCents(index - 12),
+    }),
+  );
+
+  return Promise.resolve({
+    currentMonth,
+    currentMonthPartial: true,
+    coverageStart: `${MONTHLY_REVENUE_START_YEAR}-01-01`,
+    historyPending: 12,
+    months,
+  });
+}
+
+export function getExampleMonthDetail(
+  month: string,
+  now: number,
+): Promise<MonthDetail> {
+  const currentMonth = todayInRecife(now).slice(0, 7);
+  const offset = monthOffsetFromSeriesStart(month);
+  if (offset < 0 || month > currentMonth || exampleMonthAt(offset) !== month) {
+    return Promise.reject(new MonthNotCoveredError(month));
+  }
+
+  const totalCents = exampleMonthCents(offset);
+  const firstSeller = Math.floor(totalCents * 0.45);
+  const secondSeller = Math.floor(totalCents * 0.32);
+  const cables = Math.floor(totalCents * 0.5);
+  const breakers = Math.floor(totalCents * 0.3);
+
+  return Promise.resolve({
+    month,
+    totalCents,
+    bySeller: [
+      { seller: sellers[0], totalCents: firstSeller },
+      { seller: sellers[1], totalCents: secondSeller },
+      {
+        seller: sellers[2],
+        totalCents: totalCents - firstSeller - secondSeller,
+      },
+    ],
+    byCategory:
+      month > LAST_MONTH_WITH_CATEGORIES
+        ? null
+        : [
+            { category: "Cabos", totalCents: cables },
+            { category: "Disjuntores", totalCents: breakers },
+            {
+              category: "Iluminação",
+              totalCents: totalCents - cables - breakers,
+            },
+          ],
   });
 }
 

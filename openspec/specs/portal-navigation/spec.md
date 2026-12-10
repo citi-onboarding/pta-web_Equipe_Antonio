@@ -32,43 +32,56 @@ The portal SHALL expose `/clientes/:code` within the protected portal for SELLER
 
 ### Requirement: Portal layout provides shared navigation
 
-The portal SHALL display a menu, a header with the signed-in user's e-mail and a `Sair` control, and a content area for the selected page.
+The portal SHALL display a header with the brand and the ERP synchronization status, a menu, and a content area for the selected page. At 48 rem (768 px at the default browser font size) or wider, the header SHALL stay at the top of the viewport while the page scrolls, and SHALL NOT cover the control or link that receives keyboard focus. The menu SHALL hold, below the destinations of the role, the theme choice and the account of the signed-in user: the initial of the e-mail, the e-mail, and the name of the role as `Vendas`, `Gerência`, `Financeiro` or `Administração`. Activating the account SHALL reveal the `Sair` control and report itself as expanded; activating it again SHALL hide the control. The e-mail and `Sair` SHALL NOT appear in the header.
 
 #### Scenario: A user opens a portal page
 
-- **WHEN** a signed-in user opens a portal destination available to their role
-- **THEN** the portal displays the menu, the user's e-mail, the `Sair` control, and the destination heading in the content area.
+- **WHEN** a signed-in user whose menu is open opens a portal destination available to their role
+- **THEN** the portal displays the header, the menu with the user's e-mail and role name, and the destination heading in the content area
+- **AND** the header shows neither the e-mail nor `Sair`
+
+#### Scenario: The account reveals Sair
+
+- **WHEN** a signed-in user activates their account in the menu with the pointer or the keyboard
+- **THEN** the account reports itself as expanded and the `Sair` control appears beside it and is the next keyboard stop
+- **AND** activating the account again hides `Sair`
+
+#### Scenario: The header stays in view
+
+- **WHEN** a user scrolls a page taller than the viewport at desktop width
+- **THEN** the header stays at the top of the viewport
+- **AND** returning to a customer list whose opened customer would be covered by the header scrolls to that customer
 
 ### Requirement: The menu and landing page depend on the user's role
 
-The portal SHALL display exactly the menu entries for the active role and SHALL open the corresponding landing page when the user visits the portal root.
+The portal SHALL display exactly the menu entries for the active role, in the order below, and SHALL open the corresponding landing page when the user visits the portal root.
 
-| Role    | Menu entries                                                           | Landing page |
-| ------- | ---------------------------------------------------------------------- | ------------ |
-| SELLER  | Clientes, Meus pedidos, Triagem, Clientes em risco, Clientes em atraso | Clientes     |
-| MANAGER | Clientes, Pedidos, Triagem, Painel, Clientes em risco, Contratos       | Painel       |
-| FINANCE | Clientes, Pedidos, Painel, Fila do financeiro                          | Painel       |
-| ADMIN   | Usuários, Carga do histórico, Sincronização                            | Usuários     |
+| Role    | Menu entries                                                                         | Landing page |
+| ------- | ------------------------------------------------------------------------------------ | ------------ |
+| SELLER  | Clientes, Meus pedidos, Triagem, Clientes em risco, Clientes em atraso               | Clientes     |
+| MANAGER | Painel, Pedidos, Clientes, Clientes em risco, Triagem, Contratos, Fila do financeiro | Painel       |
+| FINANCE | Clientes, Pedidos, Painel, Fila do financeiro                                        | Painel       |
+| ADMIN   | Usuários, Carga do histórico, Sincronização                                          | Usuários     |
 
 #### Scenario: A seller enters the portal
 
 - **WHEN** a seller visits the portal root
-- **THEN** the Clientes page opens and the menu contains only Clientes, Meus pedidos, Triagem, Clientes em risco, and Clientes em atraso.
+- **THEN** the Clientes page opens and the menu contains only Clientes, Meus pedidos, Triagem, Clientes em risco, and Clientes em atraso, in this order.
 
 #### Scenario: A manager enters the portal
 
 - **WHEN** a manager visits the portal root
-- **THEN** the Painel page opens and the menu contains only Clientes, Pedidos, Triagem, Painel, Clientes em risco, and Contratos.
+- **THEN** the Painel page opens and the menu contains only Painel, Pedidos, Clientes, Clientes em risco, Triagem, Contratos, and Fila do financeiro, in this order.
 
 #### Scenario: A finance user enters the portal
 
 - **WHEN** a finance user visits the portal root
-- **THEN** the Painel page opens and the menu contains only Clientes, Pedidos, Painel, and Fila do financeiro.
+- **THEN** the Painel page opens and the menu contains only Clientes, Pedidos, Painel, and Fila do financeiro, in this order.
 
 #### Scenario: An admin enters the portal
 
 - **WHEN** an admin visits the portal root
-- **THEN** the Usuários page opens and the menu contains only Usuários, Carga do histórico, and Sincronização.
+- **THEN** the Usuários page opens and the menu contains only Usuários, Carga do histórico, and Sincronização, in this order.
 
 #### Scenario: A seller opens the overdue customers entry
 
@@ -77,16 +90,16 @@ The portal SHALL display exactly the menu entries for the active role and SHALL 
 
 ### Requirement: Mobile navigation opens in a drawer
 
-At a viewport width of 390 px the portal SHALL provide a menu control that opens the navigation drawer. If the drawer is open when the viewport reaches 48 rem (768 px at the default browser font size) or wider, the drawer SHALL close and the desktop navigation SHALL accept input. Clicking the backdrop SHALL close the drawer and return focus to the menu control. Clicking its heading or empty interior space SHALL leave it open.
+At a viewport width of 390 px the portal SHALL provide a menu control that opens the navigation drawer, which holds the same destinations, theme choice and account as the desktop menu. If the drawer is open when the viewport reaches 48 rem (768 px at the default browser font size) or wider, the drawer SHALL close and the desktop menu SHALL accept input in the state the user left it, open or collapsed. Clicking the backdrop SHALL close the drawer and return focus to the menu control. Clicking its heading or empty interior space SHALL leave it open.
 
 #### Scenario: A user opens the mobile drawer
 
 - **WHEN** a user activates the menu control at a viewport width of 390 px
-- **THEN** the drawer opens and displays the menu entries for that user's role.
+- **THEN** the drawer opens and displays the menu entries for that user's role, the theme choice, and the account that reveals `Sair`.
 
 #### Scenario: The viewport widens while the drawer is open
 
-- **WHEN** a user opens the drawer at 390 px and widens the viewport to 1280 px
+- **WHEN** a user whose desktop menu is open opens the drawer at 390 px and widens the viewport to 1280 px
 - **THEN** the drawer closes and selecting a destination in the desktop menu opens that destination.
 
 #### Scenario: A user clicks outside the mobile drawer
@@ -144,13 +157,7 @@ The portal SHALL show a not-found page in Portuguese for unknown addresses.
 
 ### Requirement: Destinations without content yet display placeholder titles
 
-The portal SHALL provide the following addresses whose page content consists of a title. `/contratos` is no longer a title-only destination: it shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` is not one either: it runs and lists the ERP synchronizations (capability `erp-sync-status`).
-
-| Address               | Page title         |
-| --------------------- | ------------------ |
-| `/clientes-em-risco`  | Clientes em risco  |
-| `/fila-do-financeiro` | Fila do financeiro |
-| `/usuarios`           | Usuários           |
+No portal destination SHALL be a title only. `/contratos` shows the contracts list (capability `contracts`) and stays MANAGER-only. `/sincronizacao` runs and lists the ERP synchronizations (capability `erp-sync-status`). `/fila-do-financeiro` shows the finance queue (capability `orders`) for FINANCE and MANAGER. `/clientes-em-risco` shows the at-risk customers list (capability `churn-risk`) for MANAGER and SELLER. `/usuarios` shows the list of accounts (capability `users`) for ADMIN, below `Administração · acessos`, the title Usuários and `Quem pode entrar no portal e com qual perfil.`.
 
 The orders address SHALL keep its role-dependent menu label and title.
 
@@ -167,7 +174,7 @@ The orders address SHALL keep its role-dependent menu label and title.
 #### Scenario: A seller or manager opens the at-risk customers address
 
 - **WHEN** a seller or manager opens `/clientes-em-risco` directly
-- **THEN** the portal displays the Clientes em risco heading inside the role's layout.
+- **THEN** the portal displays the Clientes em risco heading inside the role's layout and shows the at-risk customers content rather than a title only.
 
 #### Scenario: A manager or finance user opens orders from the menu
 
@@ -178,6 +185,11 @@ The orders address SHALL keep its role-dependent menu label and title.
 
 - **WHEN** a manager selects Contratos
 - **THEN** the address is `/contratos`, the title is Contratos, and the page shows more than the title.
+
+#### Scenario: An administrator opens Usuários
+
+- **WHEN** an administrator opens `/usuarios`
+- **THEN** the page shows `Administração · acessos`, the title Usuários, `Quem pode entrar no portal e com qual perfil.` and the list of accounts
 
 ### Requirement: Triage results share the triage page authorization
 
@@ -197,3 +209,170 @@ The portal SHALL expose `/triagem/:id` within the protected portal for SELLER an
 
 - **WHEN** a visitor without a token opens `/triagem/{id}`
 - **THEN** the portal replaces the route with `/entrar` without requesting any triage
+
+### Requirement: The finance queue address is closed to sellers and admins
+
+The portal SHALL open `/fila-do-financeiro` only for FINANCE and MANAGER. For SELLER and ADMIN it SHALL show the no-access page with the role's menu and a link to its landing page, and no request to the finance queue SHALL be sent. A visitor without a session SHALL go to sign-in.
+
+#### Scenario: T15 A seller or admin opens the finance queue address
+
+- **WHEN** a signed-in seller or admin types `/fila-do-financeiro` in the address bar
+- **THEN** the no-access page appears with that role's menu, the queue heading is absent and no finance-queue request is sent
+
+#### Scenario: T15 A visitor opens the finance queue address
+
+- **WHEN** a visitor without a session opens `/fila-do-financeiro`
+- **THEN** the sign-in page opens
+
+#### Scenario: T15 A manager or finance user opens the finance queue address
+
+- **WHEN** a manager or finance user opens `/fila-do-financeiro`
+- **THEN** the finance queue page opens inside the role's layout
+
+### Requirement: Portal views share a responsive visual hierarchy
+
+The portal SHALL present headings, actions, content groups and statuses in a consistent visual order across role-specific screens, including existing views without a dedicated reference board.
+
+#### Scenario: A user views the portal at desktop and phone widths
+
+- **WHEN** a permitted user opens a portal screen in either color scheme at a desktop or phone width
+- **THEN** the main heading, controls and content SHALL remain legible and reachable in a coherent layout
+- **AND** the page SHALL fit the viewport with local scrolling allowed for two-dimensional information
+- **AND** the available navigation and actions SHALL remain those of the existing role and flow
+
+### Requirement: Portal motion respects the user preference
+
+The portal SHALL use brief visual effects to signal screen entry, loading or interaction where appropriate, with stationary alternatives for reduced motion.
+
+#### Scenario: Motion is permitted
+
+- **WHEN** a portal screen opens, content is pending, or a user interacts with a control or a list item and reduced motion is not requested
+- **THEN** applicable transitions SHALL briefly indicate the change without blocking interaction
+- **AND** pending, selected and keyboard focus states SHALL be discernible
+
+#### Scenario: Reduced motion is requested
+
+- **WHEN** the same views and states appear with reduced motion requested
+- **THEN** entry, loading, control and list motion SHALL be suppressed
+- **AND** pending, selected and keyboard focus states SHALL remain discernible without motion
+
+### Requirement: The desktop menu collapses
+
+At 48 rem (768 px at the default browser font size) or wider, the portal SHALL start with the menu collapsed to one control and SHALL give the freed width to the content. Activating the control SHALL open the menu beside the content, moving the content instead of covering it, and activating it again SHALL collapse the menu. The control SHALL keep one accessible name, SHALL report whether the menu is expanded, and SHALL keep keyboard focus. While collapsed, the destinations, the theme choice and the account SHALL be neither visible nor reachable by keyboard or assistive technology. The portal SHALL remember the state in this browser across pages, reloads and sign-ins, and SHALL work with the menu collapsed at first when the browser blocks storage. The preference SHALL hold no user or business data.
+
+#### Scenario: The menu starts collapsed
+
+- **WHEN** a signed-in user opens the portal for the first time in a browser at 1280 px
+- **THEN** only the menu control is shown, reported as collapsed, and no destination can be reached with the Tab key
+
+#### Scenario: A user opens and collapses the menu
+
+- **WHEN** the user activates the menu control and then activates it again
+- **THEN** the first activation shows the destinations of the role beside the content, without horizontal scrolling, and reports the control as expanded
+- **AND** the second hides them again, with the focus still on the control
+
+#### Scenario: The state is remembered
+
+- **WHEN** a user opens the menu, goes to another destination and reloads the page
+- **THEN** the menu is still open
+
+#### Scenario: The browser blocks storage
+
+- **WHEN** the browser refuses access to local storage
+- **THEN** the portal opens with the menu collapsed, and the control still opens and collapses it
+
+### Requirement: A user chooses the portal theme
+
+The portal SHALL follow the color scheme of the operating system until the user chooses a theme in the menu. The choices SHALL be the system's, light and dark, each with an accessible name and its selected state. A choice SHALL apply at once to the whole portal, including the color of the browser's interface, SHALL win over the operating system, and SHALL be remembered in this browser across reloads and sign-ins. An unknown stored value SHALL count as no choice. When the browser blocks storage, the choice SHALL still apply until the page is reloaded. The preference SHALL hold no user or business data.
+
+#### Scenario: Dark chosen on a light system
+
+- **WHEN** the operating system uses the light scheme and the user chooses the dark theme
+- **THEN** the portal turns dark at once, the dark choice is reported as selected, and the portal is still dark after a reload, without showing the light theme first
+
+#### Scenario: Back to the system
+
+- **WHEN** a user who chose a theme chooses the system's again
+- **THEN** the portal follows the operating system, including when its scheme changes while the page is open
+
+#### Scenario: An unknown stored value
+
+- **WHEN** the stored choice is not one of the portal's themes
+- **THEN** the portal follows the operating system
+
+#### Scenario: The choice without storage
+
+- **WHEN** the browser refuses access to local storage and the user chooses a theme
+- **THEN** the theme applies to the open page and no error is shown
+
+### Requirement: Portal screens reproduce the approved prototype
+
+Each portal screen SHALL reproduce its approved prototype board in both themes: an overline, the page title and a subtitle, and the board's grouping of cards, filters, tables and statuses. An element of a board that depends on data the portal does not receive, or on behavior it does not have yet, SHALL be absent rather than filled with invented data, and no permission, address, request or business rule SHALL change because of a board. A board element that fails WCAG 2.1 AA contrast, hides keyboard focus, or moves when reduced motion is requested SHALL be adjusted until it passes. Screens without a board SHALL use the same headings, cards, tables and statuses.
+
+#### Scenario: A screen follows its board
+
+- **WHEN** a permitted user opens, at 1536 px in either theme, a screen other than the dashboard and the customers at risk, whose boards depend on behavior the portal does not have yet
+- **THEN** the overline, title and subtitle of its board appear, followed by the board's groups in the board's order
+
+#### Scenario: A screen without a board uses the shared pieces
+
+- **WHEN** a user opens the order detail, the no-access page, the not-found page or the route error page
+- **THEN** its title and explanation appear in the shared page heading, with `Erro 404` above the not-found title, and the order detail goes back to its list through the shared `Voltar para` link
+
+#### Scenario: Missing data is not invented
+
+- **WHEN** a board shows a value that the portal does not receive, such as the user's first name
+- **THEN** the screen omits it or shows the closest received value, such as the e-mail, and never a made-up one
+
+#### Scenario: Statuses keep an icon and a label
+
+- **WHEN** any status is shown
+- **THEN** it has an icon and a text label, and no two kinds of status differ by color alone
+
+#### Scenario: Screens remain accessible
+
+- **WHEN** an automated accessibility check runs on the screens of every role at 390 px and 1280 px in both themes
+- **THEN** it reports no WCAG 2.1 A or AA violation, also with the decorative background images removed so that text contrast can be measured
+
+### Requirement: Menu entries count the work waiting behind them
+
+In the menu, `Clientes em atraso` SHALL show, for a seller, how many customers of their own portfolio are overdue, and `Fila do financeiro` SHALL show, for finance and the manager, how many orders wait for a decision. Each count SHALL come from the same request and cached answer as its page: `GET /api/v1/sales-dashboard/overdue-customers` for the seller and `GET /api/v1/finance-queue` for finance and the manager. No other role SHALL request them for the menu, and no other entry SHALL show a count: risk and contracts counts are out of scope. The menu shows no sample-data notice, so a count SHALL come only from a source in `api` mode; with sample data the entry SHALL show no number. The menu MAY keep the queue's count for half a minute before asking again. A count SHALL appear only after its answer arrived and only when it is above zero; while loading, after a failure, or with zero, the entry SHALL show no number, never `0`. The entry's accessible name SHALL include the count in words, in parentheses after the label, as `Clientes em atraso (2 clientes)` or `Fila do financeiro (1 pedido aguardando)`, and the visible number SHALL not be read twice.
+
+#### Scenario: A seller with overdue customers
+
+- **WHEN** a seller signs in with the API and their portfolio has two overdue customers
+- **THEN** the menu link is named `Clientes em atraso (2 clientes)` and shows `2`, and no finance queue request is sent.
+
+#### Scenario: Finance with waiting orders
+
+- **WHEN** a finance user signs in with the API and three orders wait
+- **THEN** the menu link is named `Fila do financeiro (3 pedidos aguardando)` and shows `3`, and the menu sends no overdue request.
+
+#### Scenario: Nothing to count yet
+
+- **WHEN** the count request is still loading, fails, or answers an empty list, or the source uses sample data
+- **THEN** the entry is named only `Clientes em atraso` or `Fila do financeiro` and shows no number.
+
+#### Scenario: An admin has no counts
+
+- **WHEN** an admin signs in
+- **THEN** the menu sends neither request and shows no number.
+
+### Requirement: Error reports carry no response content
+
+When the portal reports an unexpected error to the browser console, the report SHALL contain only the error's name, a fixed message for every error but a plain `Error`, the kind the portal raises, whose message is kept, the HTTP status when there is one, a short problem code taken from the response when it is a plain identifier, and the context given by the portal. It MUST NOT contain the response body, a message provided by the API, the request address, headers, or the session token.
+
+#### Scenario: A route fails with an API error
+
+- **WHEN** a route fails with an API error whose response body carries a customer's name and a message
+- **THEN** the console report has the name `ApiError`, a fixed message, the status and the problem code, and neither the name, the API's message, the address nor the body.
+
+#### Scenario: A thrown value that is not an error
+
+- **WHEN** a route fails with a value that is not an error object
+- **THEN** the report says only that a non-error value was thrown, without the value.
+
+#### Scenario: A validation error
+
+- **WHEN** a value fails validation and the error's message quotes it
+- **THEN** the report has the name `ZodError` and a fixed message, without the value.

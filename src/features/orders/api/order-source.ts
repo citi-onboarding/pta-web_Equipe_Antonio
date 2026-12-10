@@ -2,19 +2,36 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { ApiError } from "@/shared/lib/api/errors";
+import { problemBase } from "../lib/order-problems";
+import { approveOrder } from "./approve-order";
 import { createOrder } from "./create-order";
+import { createExampleFinance } from "./example-finance";
+import { moveOrder } from "./example-history";
+import { forwardOrder } from "./forward-order";
+import { getFinanceQueue } from "./get-finance-queue";
+import { rejectOrder } from "./reject-order";
 import { getOrder } from "./get-order";
-import { exampleOrders, exampleSeller } from "./example-orders";
+import { getImportLines } from "./get-import-lines";
+import {
+  exampleOrders,
+  exampleSeller,
+  examplePdfImport,
+  examplePdfOrder,
+  examplePdfOrderId,
+  examplePdfProducts,
+} from "./example-orders";
 import { retryExample, submitExample } from "./example-sending";
 import { createExampleStore } from "./example-store";
 import { listOrders } from "./list-orders";
 import type { OrderListFilters } from "../lib/order-list-filters";
 import { retryOrder } from "./retry-order";
+import { returnToDraft } from "./return-to-draft";
 import { searchProducts } from "./search-products";
 import { submitOrder } from "./submit-order";
 import { updateOrderItems } from "./update-order-items";
 import {
   orderDetailSchema,
+  orderReturnedSchema,
   orderSchema,
   productSearchSchema,
 } from "../types/order";
@@ -22,14 +39,22 @@ import type {
   Order,
   OrderDetail,
   OrderList,
+  OrderReturned,
+  OrderStatus,
   OrderStatusChange,
   OrderSummary,
   Product,
   ProductSearch,
 } from "../types/order";
+import type {
+  FinanceQueue,
+  OrderAwaitingFinance,
+  OrderRejected,
+} from "../types/finance";
 import type { OrderSent } from "../types/order-submission";
 
 import type { OrderItemInput } from "./update-order-items";
+import type { OrderImport } from "@/shared/lib/order-import";
 
 export type OrderSource = {
   kind: "api" | "example";
@@ -38,6 +63,7 @@ export type OrderSource = {
     sampleCustomer?: { companyName: string; availableCents: number },
   ): Promise<Order>;
   getOrder(id: string): Promise<OrderDetail>;
+  getImportLines(id: string, signal?: AbortSignal): Promise<OrderImport>;
   listOrders(
     filters: OrderListFilters,
     signal?: AbortSignal,
@@ -46,6 +72,11 @@ export type OrderSource = {
   searchProducts(search: string): Promise<ProductSearch>;
   submit(id: string, priceQuote?: string): Promise<OrderSent>;
   retry(id: string): Promise<OrderSent>;
+  returnToDraft(id: string): Promise<OrderReturned>;
+  forward(id: string, justification: string): Promise<OrderAwaitingFinance>;
+  financeQueue(signal?: AbortSignal): Promise<FinanceQueue>;
+  approve(id: string, authorizedBy?: string): Promise<OrderSent>;
+  reject(id: string, reason: string): Promise<OrderRejected>;
 };
 
 export function createApiOrderSource(client: ApiClient): OrderSource {
@@ -53,11 +84,17 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     kind: "api",
     createDraft: (customerCode) => createOrder(client, customerCode),
     getOrder: (id) => getOrder(client, id),
+    getImportLines: (id, signal) => getImportLines(client, id, signal),
     listOrders: (filters, signal) => listOrders(client, filters, signal),
     replaceItems: (id, items) => updateOrderItems(client, id, items),
     searchProducts: (search) => searchProducts(client, search),
     submit: (id, priceQuote) => submitOrder(client, id, priceQuote),
     retry: (id) => retryOrder(client, id),
+    returnToDraft: (id) => returnToDraft(client, id),
+    forward: (id, justification) => forwardOrder(client, id, justification),
+    financeQueue: (signal) => getFinanceQueue(client, signal),
+    approve: (id, authorizedBy) => approveOrder(client, id, authorizedBy),
+    reject: (id, reason) => rejectOrder(client, id, reason),
   };
 }
 
@@ -80,6 +117,7 @@ const exampleProducts: Product[] = [
     unit: "UN",
     listPriceCents: 4750,
   },
+  ...examplePdfProducts,
 ];
 
 function notFound(id: string) {
@@ -98,6 +136,12 @@ function normalize(text: string) {
 }
 
 const examplePageSize = 20;
+const exampleReturnableStatuses = new Set<OrderStatus>([
+  "CREDIT_BLOCKED",
+  "REJECTED",
+  "SEND_ERROR",
+  "SENDING",
+]);
 const exampleWriteSchema = orderDetailSchema.extend({
   credit: orderSchema.shape.credit,
 });
@@ -112,6 +156,13 @@ export function createExampleOrderSource(
     role === "FINANCE" ||
     (role === "SELLER" && seller === exampleSeller);
   const read = (id: string) => {
+    if (id === examplePdfOrderId) {
+      if (!canRead(exampleSeller)) throw notFound(id);
+      return (
+        store.readDraft(id) ??
+        store.addDraft(exampleWriteSchema.parse(examplePdfOrder))
+      );
+    }
     const seed = exampleOrders.find((entry) => entry.summary.id === id);
     if (seed) {
       if (!canRead(seed.summary.seller)) throw notFound(id);
@@ -123,6 +174,7 @@ export function createExampleOrderSource(
     if (!order || !canRead(exampleSeller)) throw notFound(id);
     return order;
   };
+  const finance = createExampleFinance(role, store, read);
   return {
     kind: "example",
     async createDraft(customerCode, customer) {
@@ -154,7 +206,25 @@ export function createExampleOrderSource(
       return store.addDraft(order);
     },
     async getOrder(id) {
-      return read(id);
+      const order = read(id);
+      const canReturnToDraft =
+        role === "SELLER" && exampleReturnableStatuses.has(order.status);
+      return canReturnToDraft === order.canReturnToDraft
+        ? order
+        : { ...order, canReturnToDraft };
+    },
+    async getImportLines(id) {
+      if (role !== "SELLER" && role !== "MANAGER") {
+        throw new ApiError("Import lines are forbidden for this role.", {
+          status: 403,
+          url: `api/v1/orders/${id}/import-lines`,
+          body: undefined,
+        });
+      }
+      read(id);
+      return id === examplePdfOrderId
+        ? examplePdfImport
+        : { orderId: id, lines: [] };
     },
     async listOrders({ customer, status, seller, page }) {
       if (role === "SELLER" && seller !== undefined) {
@@ -248,13 +318,58 @@ export function createExampleOrderSource(
           ),
         },
       });
-      return store.storeDraft(next);
+      if (store.draftIds().includes(id)) return store.storeDraft(next);
+      // A returned seed keeps its edits with the rest of the seed state.
+      store.write(next);
+      return next;
     },
     async submit(id, priceQuote) {
       return submitExample(read(id), priceQuote, store.write, store.nextNumber);
     },
     async retry(id) {
       return retryExample(read(id), store.write, store.nextNumber);
+    },
+    async returnToDraft(id) {
+      const url = `api/v1/orders/${id}/back-to-draft`;
+      if (role !== "SELLER")
+        throw new ApiError("Only the sample seller can return this order.", {
+          status: 403,
+          url,
+          body: undefined,
+        });
+      const order = read(id);
+      if (!exampleReturnableStatuses.has(order.status))
+        throw new ApiError("The sample order is not returnable.", {
+          status: 409,
+          url,
+          body: { type: `${problemBase}order-not-returnable` },
+        });
+      const note =
+        order.status === "SENDING" || order.status === "SEND_ERROR"
+          ? "Conferido no ERP: o pedido não está lá."
+          : null;
+      store.write({
+        ...moveOrder(
+          order,
+          "DRAFT",
+          { name: exampleSeller, role: "SELLER" },
+          note,
+        ),
+        canReturnToDraft: false,
+      });
+      return orderReturnedSchema.parse({ status: "DRAFT" });
+    },
+    async forward(id, justification) {
+      return finance.forward(id, justification);
+    },
+    async financeQueue() {
+      return finance.financeQueue();
+    },
+    async approve(id, authorizedBy) {
+      return finance.approve(id, authorizedBy);
+    },
+    async reject(id, reason) {
+      return finance.reject(id, reason);
     },
     async searchProducts(search) {
       const text = normalize(search.trim());

@@ -10,9 +10,12 @@ import {
   createExampleContractsSource,
 } from "../api/contracts-source";
 import { getContracts } from "../api/get-contracts";
+import { createApiNoticesSource } from "../api/notices-source";
+import { getNotices } from "../api/get-notices";
 
 const apiOrigin = "http://localhost:3001";
 const contractsUrl = `${apiOrigin}/api/v1/contracts`;
+const noticesUrl = `${apiOrigin}/api/v1/notices`;
 
 // Shape of `ContractList` in pta-back S2-15 (`contracts.schemas.ts`, develop 8223132).
 const contractList = {
@@ -37,6 +40,41 @@ const contractList = {
   ],
 };
 
+const noticeEnvelope = {
+  asOf: "2026-12-04",
+  notices: [
+    {
+      kind: "contract_notice_overdue",
+      title: "Prazo de aviso vencido",
+      detail:
+        "Contrato EX-2026-044 de Iluminação Exemplo Ltda: venceu em 30/11/2026.",
+      referenceDate: "2026-11-30",
+      link: "/contratos",
+    },
+    {
+      kind: "order_waiting_finance",
+      title: "Pedido aguardando financeiro",
+      detail: "Pedido EX-P-1 aguarda análise.",
+      referenceDate: "2026-12-02",
+      link: "/fila-do-financeiro",
+    },
+    {
+      kind: "contract_notice",
+      title: "Prazo de aviso de contrato",
+      detail: "Contrato EX-2026-052: avisar até 16/12/2026.",
+      referenceDate: "2026-12-16",
+      link: "/contratos",
+    },
+    {
+      kind: "future_notice_kind",
+      title: "Outro aviso",
+      detail: "Tipo futuro.",
+      referenceDate: "2026-12-01",
+      link: "/contratos",
+    },
+  ],
+};
+
 type Received = { url: string; authorization: string | null };
 
 const client = () =>
@@ -48,6 +86,19 @@ const client = () =>
 function answerWith(body: unknown, received: Received[] = []) {
   server.use(
     http.get(contractsUrl, ({ request }) => {
+      received.push({
+        url: request.url,
+        authorization: request.headers.get("Authorization"),
+      });
+      return HttpResponse.json(body as never);
+    }),
+  );
+  return received;
+}
+
+function answerNoticesWith(body: unknown, received: Received[] = []) {
+  server.use(
+    http.get(noticesUrl, ({ request }) => {
       received.push({
         url: request.url,
         authorization: request.headers.get("Authorization"),
@@ -84,6 +135,19 @@ describe("getContracts", () => {
     await expect(getContracts(client())).resolves.toEqual({
       asOf: "2026-12-04",
       contracts: [],
+    });
+  });
+
+  it("accepts an automatically renewed situation from the API", async () => {
+    const renewed = {
+      ...contractList.contracts[0],
+      situation: "renewed_automatically",
+    };
+    answerWith({ ...contractList, contracts: [renewed] });
+
+    await expect(getContracts(client())).resolves.toEqual({
+      ...contractList,
+      contracts: [renewed],
     });
   });
 
@@ -154,5 +218,60 @@ describe("contracts sources", () => {
     expect(list.asOf).toBe("2026-12-04");
     expect(list.contracts.length).toBeGreaterThan(0);
     expect(requested).toEqual([]);
+  });
+});
+
+describe("getNotices", () => {
+  it("reads the protected route and keeps only contract kinds in server order", async () => {
+    const received = answerNoticesWith(noticeEnvelope);
+    const apiClient = client();
+
+    await expect(getNotices(apiClient)).resolves.toEqual({
+      asOf: "2026-12-04",
+      notices: [noticeEnvelope.notices[0], noticeEnvelope.notices[2]],
+    });
+    expect(received).toEqual([
+      { url: noticesUrl, authorization: "Bearer session-token-1" },
+    ]);
+  });
+
+  it.each([
+    ["a non-envelope body", []],
+    [
+      "a blank detail",
+      {
+        ...noticeEnvelope,
+        notices: [{ ...noticeEnvelope.notices[0], detail: " " }],
+      },
+    ],
+    [
+      "an impossible reference date",
+      {
+        ...noticeEnvelope,
+        notices: [
+          { ...noticeEnvelope.notices[0], referenceDate: "2026-02-30" },
+        ],
+      },
+    ],
+  ])("rejects %s", async (_description, body) => {
+    answerNoticesWith(body);
+
+    await expect(getNotices(client())).rejects.toBeInstanceOf(ApiContractError);
+  });
+});
+
+describe("API notices source", () => {
+  it("exposes API notices without falling back to samples", async () => {
+    answerNoticesWith({
+      ...noticeEnvelope,
+      notices: [noticeEnvelope.notices[0]],
+    });
+    const source = createApiNoticesSource(client());
+
+    expect(source.kind).toBe("api");
+    await expect(source.getNotices()).resolves.toEqual({
+      asOf: noticeEnvelope.asOf,
+      notices: [noticeEnvelope.notices[0]],
+    });
   });
 });

@@ -1,5 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -124,6 +131,7 @@ function mockCustomerSearch() {
             city: "Recife",
             state: "PE",
             seller: second.seller,
+            hasOverdue: false,
             status: "ATIVO",
           },
         ],
@@ -201,7 +209,7 @@ describe("orders routes", () => {
     expect(
       within(firstRow).getByText(first.customer.companyName),
     ).toBeVisible();
-    expect(within(firstRow).getByText("02/12 às 14h10")).toBeVisible();
+    expect(within(firstRow).getByText("02/12/2026 às 14h10")).toBeVisible();
     expect(within(firstRow).getByText(/R\$\s*756,00/)).toBeVisible();
     expect(within(firstRow).getByText("70001")).toBeVisible();
     expect(
@@ -280,11 +288,11 @@ describe("orders routes", () => {
     );
     await user.click(
       screen.getByRole("link", {
-        name: "Abrir pedido de Elétrica Suape de 01/12 às 14h10",
+        name: "Ver pedido de Elétrica Suape de 01/12/2026 às 14h10",
       }),
     );
     await user.click(
-      await screen.findByRole("link", { name: /← Meus pedidos/ }),
+      await screen.findByRole("link", { name: "Voltar para Meus pedidos" }),
     );
     expect(await screen.findByText("Página 3 de 3")).toBeVisible();
     expect(router.state.location.search).toBe("?page=3");
@@ -496,10 +504,10 @@ describe("orders routes", () => {
     expect(
       screen.queryByText("Nenhum pedido com esses filtros."),
     ).not.toBeInTheDocument();
-    // Only the filter form's own button; the empty state offers none.
+    // With nothing to clear, neither the filters nor the empty state offer it.
     expect(
-      screen.getAllByRole("button", { name: "Limpar filtros" }),
-    ).toHaveLength(1);
+      screen.queryByRole("button", { name: "Limpar filtros" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([
@@ -796,6 +804,172 @@ describe("draft not sent notice on the list", () => {
   });
 });
 
+describe("clearing filters", () => {
+  const clearButton = () =>
+    screen.queryByRole("button", { name: "Limpar filtros" });
+
+  it("is offered only while a filter is applied", async () => {
+    const requests = mockList();
+    const { router } = renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    expect(clearButton()).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    await waitFor(() => expect(clearButton()).toBeVisible());
+    await user.click(clearButton()!);
+
+    await waitFor(() => expect(requests.at(-1)).toEqual({ page: "1" }));
+    expect(router.state.location.search).toBe("");
+    expect(clearButton()).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Status")).toHaveFocus();
+  });
+
+  it.each([
+    ["a customer", "/pedidos?customer=C0007"],
+    ["a seller", "/pedidos?seller=Nilo"],
+  ])("is offered for %s in the address", async (_, path) => {
+    mockList();
+    renderPortal("MANAGER", path);
+    await screen.findByRole("table");
+    expect(clearButton()).toBeVisible();
+  });
+
+  it.each(["Buscar cliente", "Vendedor"])(
+    "is offered for text typed in %s and empties it",
+    async (field) => {
+      mockList();
+      mockCustomerSearch();
+      renderPortal("MANAGER", "/pedidos");
+      const user = userEvent.setup();
+      await screen.findByRole("table");
+      await user.type(screen.getByLabelText(field), "Nilo");
+      await user.click(clearButton()!);
+      expect(screen.getByLabelText(field)).toHaveValue("");
+      expect(clearButton()).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Status")).toHaveFocus();
+    },
+  );
+});
+
+describe("the approved board", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    [
+      "SELLER",
+      "Acompanhe os seus pedidos, o status de cada um e o número no ERP.",
+    ],
+    [
+      "MANAGER",
+      "Acompanhe os pedidos da equipe, o status de cada um e o número no ERP.",
+    ],
+    [
+      "FINANCE",
+      "Acompanhe os pedidos da equipe, o status de cada um e o número no ERP.",
+    ],
+  ] as const)("heads the list of %s", async (role, subtitle) => {
+    // 8 December in UTC, still the 7th in Recife.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 8, 1) });
+    mockList();
+    renderPortal(role, "/pedidos");
+    await screen.findByRole("table");
+    expect(screen.getByText("Pedidos · atualizado em 07/12")).toBeVisible();
+    expect(screen.getByText(subtitle)).toBeVisible();
+  });
+
+  it.each([
+    [
+      "MANAGER",
+      ["Cliente", "Data e hora", "Total", "Status", "Nº ERP", "Vendedor"],
+    ],
+    ["SELLER", ["Cliente", "Data e hora", "Total", "Status", "Nº ERP"]],
+  ] as const)("orders the columns of %s", async (role, columns) => {
+    mockList();
+    renderPortal(role, "/pedidos");
+    const table = await screen.findByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual([...columns, "Pedido"]);
+    expect(within(table).getAllByText("Ver pedido")[0]).toBeVisible();
+  });
+
+  it("names each filter and shows what it accepts", async () => {
+    mockList();
+    renderPortal("MANAGER", "/pedidos");
+    await screen.findByRole("table");
+    const filters = within(
+      screen.getByRole("form", { name: "Filtros de pedidos" }),
+    );
+    expect(filters.getByLabelText("Buscar cliente")).toHaveAttribute(
+      "placeholder",
+      "Nome ou código do cliente",
+    );
+    expect(filters.getByLabelText("Vendedor")).toHaveAttribute(
+      "placeholder",
+      "Código, ex.: V001",
+    );
+    expect(filters.getByLabelText("Status")).toHaveDisplayValue(
+      "Todos os status",
+    );
+  });
+
+  it("marks only orders awaiting finance or with a send error", async () => {
+    const statuses = [
+      "DRAFT",
+      "SENDING",
+      "SENT",
+      "SEND_ERROR",
+      "CREDIT_BLOCKED",
+      "AWAITING_FINANCE",
+      "APPROVED",
+      "REJECTED",
+    ];
+    mockList(() =>
+      HttpResponse.json({
+        orders: statuses.map((status, index) => ({
+          ...first,
+          id: detail.id.replace(/b$/, String(index)),
+          status,
+        })),
+        page: 1,
+        totalPages: 1,
+      }),
+    );
+    renderPortal("MANAGER", "/pedidos");
+    const [, ...rows] = within(await screen.findByRole("table")).getAllByRole(
+      "row",
+    );
+    expect(
+      statuses.filter((_, index) => rows[index].dataset.attention === "true"),
+    ).toEqual(["SEND_ERROR", "AWAITING_FINANCE"]);
+  });
+
+  it("emphasizes the total in two degrees", async () => {
+    const totals = [600000, 600001, 2000000, 2000001];
+    mockList(() =>
+      HttpResponse.json({
+        orders: totals.map((totalCents, index) => ({
+          ...first,
+          id: detail.id.replace(/b$/, String(index)),
+          totalCents,
+        })),
+        page: 1,
+        totalPages: 1,
+      }),
+    );
+    renderPortal("SELLER", "/pedidos");
+    const table = await screen.findByRole("table");
+    expect(
+      [/6\.000,00/, /6\.000,01/, /20\.000,00/, /20\.000,01/].map(
+        (total) => within(table).getByText(total).dataset.degree,
+      ),
+    ).toEqual(["0", "1", "1", "2"]);
+  });
+});
+
 describe("seller column", () => {
   it.each(["MANAGER", "FINANCE"] as const)(
     "shows %s which seller each order belongs to",
@@ -859,6 +1033,56 @@ describe("filters applied on change", () => {
     expectChosenFilters();
     await expectSellerApplied(requests, { customer: "C0008", page: "1" });
     expectChosenFilters();
+  });
+
+  it("keeps a filter changed in the same moment as the customer choice", async () => {
+    const requests = mockList();
+    mockCustomerSearch();
+    renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await user.type(screen.getByLabelText("Buscar cliente"), "Suape");
+    const suggestion = await findCustomerSuggestion(/Elétrica Suape/);
+
+    // Both changes reach the page before it renders again, as when a seller
+    // that settles and a customer that is chosen fall in the same instant:
+    // each must build on the other, not on the filters of the last render.
+    act(() => {
+      fireEvent.change(screen.getByLabelText("Status"), {
+        target: { value: "SENT" },
+      });
+      fireEvent.click(suggestion);
+    });
+
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        customer: "C0008",
+        status: "SENT",
+        page: "1",
+      }),
+    );
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
+  });
+
+  it("applies a filter again after another navigation replaced it", async () => {
+    const requests = mockList();
+    const { router } = renderPortal("MANAGER", "/pedidos");
+    const user = userEvent.setup();
+    await screen.findByRole("table");
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Status"), {
+        target: { value: "SENT" },
+      });
+      await router.navigate("/pedidos");
+    });
+    expect(router.state.location.search).toBe("");
+    expect(screen.getByLabelText("Status")).toHaveValue("");
+
+    await user.selectOptions(screen.getByLabelText("Status"), "SENT");
+    await waitFor(() =>
+      expect(requests).toContainEqual({ status: "SENT", page: "1" }),
+    );
+    expect(screen.getByLabelText("Status")).toHaveValue("SENT");
   });
 
   it("keeps the chosen status and seller when a customer name in the table is chosen", async () => {

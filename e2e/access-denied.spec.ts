@@ -1,7 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
+
+// The dashboard's level-1 heading greets by the hour in Recife.
+const dashboardGreeting = /^(Bom dia|Boa tarde|Boa noite)$/;
 
 test("a restricted address keeps the seller menu and offers a way home", async ({
   page,
@@ -21,6 +24,7 @@ test("a restricted address keeps the seller menu and offers a way home", async (
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Documentos encaminhados",
     "Clientes em risco",
     "Clientes em atraso",
   ]);
@@ -50,7 +54,7 @@ test("a seller who types the dashboard address sees the no-access page", async (
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Painel" }),
+    page.getByRole("heading", { level: 1, name: dashboardGreeting }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("navigation", { name: "Menu principal" }).getByRole("link"),
@@ -58,6 +62,7 @@ test("a seller who types the dashboard address sees the no-access page", async (
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Documentos encaminhados",
     "Clientes em risco",
     "Clientes em atraso",
   ]);
@@ -71,7 +76,7 @@ test("a manager opens the dashboard address", async ({ page }) => {
   await page.goto("/painel");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Painel" }),
+    page.getByRole("heading", { level: 1, name: dashboardGreeting }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Você não tem acesso a esta página" }),

@@ -47,7 +47,7 @@ function rowOf(number: string) {
 }
 
 describe("ContractsTable", () => {
-  it("shows each contract's fields in the order received, with the reference date", () => {
+  it("shows each contract's fields in the order received", () => {
     render(
       <ContractsTable
         list={list([
@@ -68,7 +68,6 @@ describe("ContractsTable", () => {
       />,
     );
 
-    expect(screen.getByText("Situação em 04/12/2026")).toBeInTheDocument();
     expect(
       screen.getAllByRole("columnheader").map((h) => h.textContent),
     ).toEqual([
@@ -84,9 +83,9 @@ describe("ContractsTable", () => {
         "CT-2",
         "01/01/2027",
         "02/12/2026",
-        "×Prazo de aviso vencido",
+        "Prazo de aviso vencido",
       ],
-      ["Echo Cables Ltd", "CT-1", "31/03/2027", "01/03/2027", "✓Em dia"],
+      ["Echo Cables Ltd", "CT-1", "31/03/2027", "01/03/2027", "Em dia"],
     ]);
   });
 
@@ -121,7 +120,6 @@ describe("ContractsTable", () => {
       />,
     );
 
-    expect(screen.getByText("Situação em 31/12/2026")).toBeInTheDocument();
     expect(bodyRows()[0].slice(2, 4)).toEqual(["01/01/2027", "01/12/2026"]);
   });
 
@@ -143,11 +141,51 @@ describe("ContractsTable", () => {
 
     const situations = bodyRows().map((row) => row[4]);
     expect(situations).toEqual([
-      "✓Em dia",
-      "!Avisar até 15/12/2026",
-      "×Prazo de aviso vencido",
-      "•Vencido",
+      "Em dia",
+      "Avisar até 15/12/2026",
+      "Prazo de aviso vencido",
+      "Vencido",
     ]);
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) =>
+          row.querySelector("svg[aria-hidden=true]")?.getAttribute("data-icon"),
+        ),
+    ).toEqual(["check", "clock", "alert", "cross"]);
+  });
+
+  it("labels an automatically renewed contract with its own distinct icon as the server sent it", () => {
+    render(
+      <ContractsTable
+        list={list([
+          contract({ number: "CT-A", situation: "on_track" }),
+          contract({ number: "CT-B", situation: "notify_by" }),
+          contract({ number: "CT-C", situation: "notice_overdue" }),
+          contract({ number: "CT-D", situation: "expired" }),
+          contract({
+            number: "CT-RENEWED",
+            situation: "renewed_automatically",
+            endsOn: "2026-11-30",
+            noticeDeadline: "2026-10-31",
+          }),
+        ])}
+      />,
+    );
+
+    const renewedRow = rowOf("CT-RENEWED");
+    expect(
+      within(renewedRow).getByText("Renovado automaticamente"),
+    ).toBeVisible();
+    const icons = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) =>
+        row.querySelector("svg[aria-hidden=true]")?.getAttribute("data-icon"),
+      );
+    expect(icons).toEqual(["check", "clock", "alert", "cross", "sync"]);
+    expect(new Set(icons).size).toBe(5);
   });
 
   it("shows the situation as sent, even when the dates suggest another one", () => {
@@ -183,6 +221,27 @@ describe("ContractsTable", () => {
     expect(
       within(rowOf("CT-G")).getByText("Avisar até 01/01/2028"),
     ).toBeVisible();
+  });
+
+  it("marks for attention only the contracts whose notice deadline is past or near", () => {
+    render(
+      <ContractsTable
+        list={list([
+          contract({ number: "CT-A", situation: "on_track" }),
+          contract({ number: "CT-B", situation: "notify_by" }),
+          contract({ number: "CT-C", situation: "notice_overdue" }),
+          contract({ number: "CT-D", situation: "expired" }),
+          contract({ number: "CT-E", situation: "renewed_automatically" }),
+        ])}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.getAttribute("data-attention")),
+    ).toEqual([null, "true", "true", null, null]);
   });
 
   it("marks only the amended contracts", () => {

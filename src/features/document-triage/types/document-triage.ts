@@ -1,25 +1,12 @@
 import { z } from "zod";
 
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { forwardDestinationSchema } from "./document-forward";
+import { instant } from "./triage-instant";
 
 /**
  * Shapes of the document triage routes, mirrored from the pta-api
  * `openapi.json` on `develop` at `cd8cb9a` (S2-13).
  */
-const instant = z.string().transform((value, context) => {
-  const normalized = value.toUpperCase().replace(/(\.\d{3})\d+(?=[Z+-])/, "$1");
-
-  try {
-    return parseAbsolute(normalized);
-  } catch {
-    context.addIssue({
-      code: "custom",
-      message: "Expected a valid date-time with a timezone.",
-    });
-    return z.NEVER;
-  }
-});
-
 const customerSchema = z.object({ code: z.string(), companyName: z.string() });
 
 const summarySchema = z.object({
@@ -36,6 +23,14 @@ export const documentTriageResultSchema = summarySchema.extend({
   customerOptions: z.array(customerSchema.extend({ cnpj: z.string() })),
   observations: z.array(z.string()),
   steps: z.array(z.object({ kind: z.string(), summary: z.string() })),
+  /** Only an `other` document carries it (S3-18); older results do not. */
+  forwarding: z
+    .object({
+      summary: z.string().nullable(),
+      suggestedDestination: forwardDestinationSchema.nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const documentTriageListSchema = z.object({

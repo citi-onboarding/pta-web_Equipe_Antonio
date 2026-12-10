@@ -98,5 +98,6 @@ describe("savedRecordsLabel", () => {
     expect(savedRecordsLabel(1)).toBe("1 registro salvo");
     expect(savedRecordsLabel(0)).toBe("0 registros salvos");
     expect(savedRecordsLabel(120)).toBe("120 registros salvos");
+    expect(savedRecordsLabel(23_509)).toBe("23.509 registros salvos");
   });
 });

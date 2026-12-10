@@ -47,6 +47,8 @@ const customer = {
   seller: "Seller One",
   status: "ATIVO",
   segment: "Construção",
+  access: "FULL",
+  titles: [],
   creditLimitCents: 5_000_000,
   openCents: 3_000_000,
   overdueCents: 0,
@@ -54,6 +56,7 @@ const customer = {
   overdueReceivables: [],
   newOrder: { allowed: true, reasons: [] },
   asOf: "2026-12-02",
+  dataAsOf: "2026-12-02T13:00:00.000Z",
 };
 const product = {
   code: "P00012",
@@ -206,6 +209,11 @@ describe("order flow", () => {
     expect(main).toHaveTextContent("R$ 756,00");
     expect(main).toHaveTextContent("Disponível: R$ 20.000,00");
     expect(main).toHaveTextContent("Para revisão");
+    expect(
+      within(main).getByRole("link", {
+        name: "Voltar para Ficha do cliente",
+      }),
+    ).toHaveAttribute("href", "/clientes/C0007");
     expect(reads).toHaveLength(1);
   });
 
@@ -341,11 +349,15 @@ describe("order flow", () => {
     let reads = 0;
     let answerLateRead!: () => void;
     const lateRead = new Promise<void>((resolve) => (answerLateRead = resolve));
+    let lateAnswered = false;
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, async () => {
         reads += 1;
         const snapshot = current;
-        if (reads === 2) await lateRead;
+        if (reads === 2) {
+          await lateRead;
+          lateAnswered = true;
+        }
         return HttpResponse.json(snapshot);
       }),
       http.get(`${origin}/api/v1/products`, () =>
@@ -367,7 +379,7 @@ describe("order flow", () => {
         return HttpResponse.json(current);
       }),
     );
-    renderPortal("SELLER", `/pedidos/${id}`);
+    const { cache } = renderPortal("SELLER", `/pedidos/${id}`);
     await screen.findByRole("heading", { name: "Pedido em montagem" });
     // A reconnection reads the draft again in the background.
     onlineManager.setOnline(false);
@@ -388,7 +400,9 @@ describe("order flow", () => {
     const summary = screen.getByRole("region", { name: "Resumo do pedido" });
     await waitFor(() => expect(summary).toHaveTextContent("R$ 756,00"));
     answerLateRead();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The late read has answered and the client has dealt with it.
+    await waitFor(() => expect(lateAnswered).toBe(true));
+    await waitFor(() => expect(cache.isFetching()).toBe(0));
     expect(summary).toHaveTextContent("R$ 756,00");
     await userEvent.click(
       screen.getByRole("button", { name: "Adicionar Disjuntor de teste" }),
@@ -660,7 +674,7 @@ describe("order flow", () => {
     );
     renderPortal(null, `/pedidos/${id}`);
     expect(
-      await screen.findByRole("heading", { name: "Entrar no portal" }),
+      await screen.findByRole("heading", { name: "Entrar" }),
     ).toBeVisible();
     expect(reads).toBe(0);
   });

@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Link, useBlocker, useLocation, useParams } from "react-router-dom";
+import { useBlocker, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
+import { FinanceArea } from "@/features/orders/components/finance-area";
 import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
 import { LeaveWhileSavingNotice } from "@/features/orders/components/leave-while-saving-notice";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
+import { OrderAlert } from "@/features/orders/components/order-notice";
+import { ReturnToDraftPanel } from "@/features/orders/components/return-to-draft-panel";
 import { OrderView } from "@/features/orders/components/order-view";
 import { SubmitPanel } from "@/features/orders/components/submit-panel";
 import {
@@ -24,10 +27,13 @@ import {
 } from "@/features/orders/lib/order-problems";
 import {
   orderQueryKey,
+  importLinesQueryOptions,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
+import { useForwardOrder } from "@/features/orders/queries/use-forward-order";
 import { useFollowedOrder } from "@/features/orders/queries/use-followed-order";
 import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
+import { useReturnToDraft } from "@/features/orders/queries/use-return-to-draft";
 import { useUnsavedQuantities } from "@/features/orders/queries/use-unsaved-quantities";
 import {
   orderSchema,
@@ -36,6 +42,7 @@ import {
 } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { BackLink } from "@/shared/ui/back-link";
 import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 
@@ -77,22 +84,28 @@ export function OrderDetailPage({
   const { id = "" } = useParams<{ id: string }>();
   const { state } = useLocation();
   const search: unknown = state?.listSearch;
+  const fileName: unknown = state?.originFileName;
   const validId = orderSchema.shape.id.safeParse(id).success;
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <Link
-        className="text-azul w-fit font-semibold underline underline-offset-4"
+    <div className="grid min-w-0 gap-6">
+      <BackLink
         to={{
           pathname: navigation.orders.path,
           search:
             typeof search === "string" && search.startsWith("?") ? search : "",
         }}
       >
-        ← {navigationLabel(navigation.orders, role)}
-      </Link>
+        {navigationLabel(navigation.orders, role)}
+      </BackLink>
       {validId ? (
-        <OrderDraft key={id} id={id} role={role} userId={userId} />
+        <OrderDraft
+          key={id}
+          id={id}
+          role={role}
+          userId={userId}
+          originFileName={typeof fileName === "string" ? fileName : undefined}
+        />
       ) : (
         <div className="grid gap-4">
           <PageHeading title="Pedido" />
@@ -107,15 +120,20 @@ function OrderDraft({
   id,
   role,
   userId,
+  originFileName,
 }: {
   id: string;
   role: PortalRole;
   userId: string;
+  originFileName?: string;
 }) {
   const source = useOrdersSource(role);
   const cache = useQueryClient();
   const orderKey = orderQueryKey(source, id);
   const submission = useOrderSubmission(source, id, userId);
+  // A forward ends the blocked-send alert of this page: the order moved on.
+  const forwarding = useForwardOrder(source, id, submission.clear);
+  const returning = useReturnToDraft(source, id, submission.clear);
   const followUp = useFollowedOrder(source, id, submission);
   const { query } = followUp;
   const quantities = useUnsavedQuantities();
@@ -176,6 +194,7 @@ function OrderDraft({
       // The replacement answers neither the history nor the sending flag.
       cache.setQueryData<OrderDetail>(orderKey, (previous) => ({
         ...confirmed,
+        canReturnToDraft: false,
         history: previous?.history ?? [],
         submissionEnabled: previous?.submissionEnabled ?? false,
       }));
@@ -240,6 +259,13 @@ function OrderDraft({
     order.isOwner !== false &&
     (isDraft || openedEditor);
   if (canEdit && !openedEditor) setOpenedEditor(true);
+  // Once a send from this page takes the order out of draft, the editor gives
+  // way to the detail; a refusal brings the order, and the editor, back.
+  const leftBySending =
+    submission.startedHere && order !== undefined && order.status !== "DRAFT";
+  const imported = useQuery(
+    importLinesQueryOptions(source, id, canEdit && !leftBySending),
+  );
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
@@ -372,7 +398,9 @@ function OrderDraft({
             ) : null}
           </div>
         ) : (
-          <p role="status">Carregando pedido…</p>
+          <p role="status" className="ui-loading-status text-ink-muted">
+            Carregando pedido…
+          </p>
         )}
       </div>
     );
@@ -401,9 +429,13 @@ function OrderDraft({
       ) : null}
     </>
   ) : null;
-  // Once a send from this page takes the order out of draft, the editor gives
-  // way to the detail; a refusal brings the order, and the editor, back.
-  const leftBySending = submission.startedHere && order.status !== "DRAFT";
+  const financeArea = (
+    <FinanceArea order={order} role={role} forwarding={forwarding} />
+  );
+  const returnMessage = returning.messageFor(order.status);
+  const returnFailure = returnMessage ? (
+    <OrderAlert>{returnMessage}</OrderAlert>
+  ) : null;
   const refusal =
     submission.outcome?.kind === "failed" &&
     submission.outcome.problem.kind === "erp-refused"
@@ -415,7 +447,22 @@ function OrderDraft({
       <OrderView
         order={order}
         sample={source.kind === "example"}
-        actions={sendArea}
+        actions={
+          <>
+            {sendArea}
+            {financeArea}
+            {order.canReturnToDraft ? (
+              <ReturnToDraftPanel
+                pending={returning.pending}
+                isOwner={order.isOwner !== false}
+                onReturn={() =>
+                  returning.returnToDraft(order.isOwner !== false)
+                }
+              />
+            ) : null}
+            {returnFailure}
+          </>
+        }
       />
     );
   }
@@ -431,6 +478,7 @@ function OrderDraft({
       ) : null}
       <OrderEditor
         order={{ ...order, credit: order.credit }}
+        creditSource={order.credit.source}
         sample={source.kind === "example"}
         search={search}
         onSearch={setSearch}
@@ -455,6 +503,14 @@ function OrderDraft({
         refusedCodes={refusal?.productCodes}
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
+        originFileName={originFileName}
+        importLines={imported.data?.orderId === id ? imported.data.lines : []}
+        importLoading={imported.isLoading}
+        importError={
+          imported.isError ||
+          (imported.data !== undefined && imported.data.orderId !== id)
+        }
+        onRetryImport={() => void imported.refetch()}
         error={
           inputError ??
           (mutation.error ? saveErrorMessage(mutation.error) : null)
@@ -462,6 +518,8 @@ function OrderDraft({
         addedMessage={addedMessage}
       />
       {sendArea}
+      {financeArea}
+      {returnFailure}
       <OrderHistory history={order.history} />
     </>
   );

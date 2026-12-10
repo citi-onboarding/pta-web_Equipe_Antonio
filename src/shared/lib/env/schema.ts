@@ -25,11 +25,15 @@ export const envSchema = z.object({
   VITE_API_URL: z.url().default("http://localhost:3001"),
   VITE_ERP_SYNC_INTERVAL_MINUTES: syncIntervalMinutes,
   VITE_SALES_DASHBOARD_SOURCE: z.enum(["example", "api"]).default("example"),
+  VITE_CHURN_RISK_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_CUSTOMER_LOOKUP_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_ORDERS_SOURCE: z.enum(["example", "api"]).default("api"),
   VITE_TRIAGE_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_HISTORY_LOAD_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_CONTRACTS_SOURCE: z.enum(["example", "api"]).default("example"),
+  VITE_NOTICES_SOURCE: z.enum(["example", "api"]).default("example"),
+  VITE_USERS_SOURCE: z.enum(["example", "api"]).default("api"),
+  VITE_MONITORING_METRICS_SOURCE: z.enum(["example", "api"]).default("example"),
 });
 
 export type Env = z.infer<typeof envSchema>;

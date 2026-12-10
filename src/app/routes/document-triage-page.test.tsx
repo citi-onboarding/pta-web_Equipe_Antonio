@@ -37,7 +37,7 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 });
 
 const notice =
-  "O resultado é uma sugestão da IA. Nada foi gravado em pedido, contrato ou cliente.";
+  "O resultado é uma sugestão da IA. A triagem, por si só, não grava pedido, contrato ou cliente.";
 const sampleNotice =
   "Demonstração: o arquivo escolhido não é enviado nem lido; o resultado é sempre o mesmo exemplo.";
 
@@ -98,6 +98,12 @@ describe("triage page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Triagem" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Documentos · leitura assistida")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Envie um PDF e veja que tipo de documento é, de qual cliente e como a IA chegou à conclusão.",
+      ),
+    ).toBeVisible();
     expect(screen.getByText(notice)).toHaveAttribute("role", "note");
     expect(screen.getByText(sampleNotice)).toBeInTheDocument();
   });

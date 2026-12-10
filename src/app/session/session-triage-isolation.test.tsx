@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -22,10 +22,14 @@ import {
   writeSessionToken,
 } from "@/shared/lib/session-token";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen, openAccount } from "@/shared/testing/portal-shell";
 
 import { portalRoutes } from "../router";
 import { endRejectedSession } from "./end-rejected-session";
 import { PortalClientsContext } from "./portal-clients";
+
+beforeEach(keepPortalMenuOpen);
+afterEach(() => localStorage.clear());
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -76,7 +80,8 @@ function holdAnswer(
     async releaseAndSettle() {
       release();
       await vi.waitFor(() => expect(state.answered).toBe(true));
-      // Let the client read the body and run whatever would follow.
+      // Let the client read the body and run whatever would follow; the test
+      // then proves nothing crossed, an absence no condition can wait for.
       await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     },
   };
@@ -117,9 +122,7 @@ type Portal = ReturnType<typeof renderPortal>;
 
 const endings = {
   "the person signs out": async ({ user }: Portal) => {
-    await user.click(
-      within(screen.getByRole("banner")).getByRole("button", { name: "Sair" }),
-    );
+    await user.click(await openAccount());
   },
   "a protected request is rejected": async ({ queryClient }: Portal) => {
     server.use(
@@ -164,7 +167,7 @@ describe.each(Object.entries(endings))("when %s", (_label, endSession) => {
     await vi.waitFor(() => expect(upload.state.received).toBe(true));
 
     await endSession(portal);
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
     await upload.releaseAndSettle();
 
     await expectNothingCrossed(portal);
@@ -188,7 +191,7 @@ describe.each(Object.entries(endings))("when %s", (_label, endSession) => {
     await vi.waitFor(() => expect(download.state.received).toBe(true));
 
     await endSession(portal);
-    await screen.findByRole("heading", { name: "Entrar no portal" });
+    await screen.findByRole("heading", { name: "Entrar" });
     await download.releaseAndSettle();
 
     await expectNothingCrossed(portal);

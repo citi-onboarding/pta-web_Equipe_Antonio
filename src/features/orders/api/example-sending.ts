@@ -3,6 +3,7 @@ import { ApiError } from "@/shared/lib/api/errors";
 import { problemBase } from "../lib/order-problems";
 import type { OrderDetail, OrderStatus } from "../types/order";
 import type { OrderSent } from "../types/order-submission";
+import { moveOrder } from "./example-history";
 import { exampleSeller } from "./example-orders";
 
 // Sample answers in the shape of the API contract. These products choose the
@@ -29,20 +30,7 @@ function failure(
 }
 
 function moveTo(order: OrderDetail, status: OrderStatus): OrderDetail {
-  return {
-    ...order,
-    status,
-    history: [
-      ...order.history,
-      {
-        fromStatus: order.status,
-        toStatus: status,
-        changedBy: { name: exampleSeller, role: "SELLER" },
-        changedAt: new Date().toISOString(),
-        note: null,
-      },
-    ],
-  };
+  return moveOrder(order, status, { name: exampleSeller, role: "SELLER" });
 }
 
 function reprice(order: OrderDetail): OrderDetail {

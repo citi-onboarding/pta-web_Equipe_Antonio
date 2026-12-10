@@ -6,14 +6,17 @@ import { navigation } from "./navigation";
 import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
 import { ContractsPage } from "./routes/contracts-page";
+import { ContractProposalPage } from "./routes/contract-proposal-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
 import { DashboardPage } from "./routes/dashboard-page";
 import { DocumentTriageDetailPage } from "./routes/document-triage-detail-page";
 import { DocumentTriagePage } from "./routes/document-triage-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
+import { ForwardedDocumentsPage } from "./routes/forwarded-documents-page";
 import { HistoryImportPage } from "./routes/history-import-page";
 import { LoginPage } from "./routes/login-page";
+import { MonitoringMetricsPage } from "./routes/monitoring-metrics-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { OrdersPage } from "./routes/orders-page";
 import { OrderDetailPage } from "./routes/order-detail-page";
@@ -32,11 +35,29 @@ const pages = {
     <OrdersPage role={user.role} />
   ),
   [navigation.triage.path]: () => <DocumentTriagePage />,
-  [navigation.dashboard.path]: () => <DashboardPage />,
-  [navigation.atRiskCustomers.path]: () => <AtRiskCustomersPage />,
+  [navigation.forwardedDocuments.path]: (user: PortalUser) => {
+    if (user.role === "ADMIN") {
+      throw new Error(`Unexpected role for forwarded documents: ${user.role}`);
+    }
+    return <ForwardedDocumentsPage role={user.role} />;
+  },
+  [navigation.dashboard.path]: (user: PortalUser) => (
+    <DashboardPage role={user.role} />
+  ),
+  [navigation.metrics.path]: (user: PortalUser) => (
+    <MonitoringMetricsPage role={user.role} />
+  ),
+  [navigation.atRiskCustomers.path]: (user: PortalUser) => {
+    if (user.role !== "MANAGER" && user.role !== "SELLER") {
+      throw new Error(`Unexpected role for at-risk customers: ${user.role}`);
+    }
+    return <AtRiskCustomersPage role={user.role} userId={user.id} />;
+  },
   [navigation.overdueCustomers.path]: () => <OverdueCustomersPage />,
   [navigation.contracts.path]: () => <ContractsPage />,
-  [navigation.financeQueue.path]: () => <FinanceQueuePage />,
+  [navigation.financeQueue.path]: (user: PortalUser) => (
+    <FinanceQueuePage role={user.role} />
+  ),
   [navigation.users.path]: () => <UsersPage />,
   [navigation.historyImport.path]: () => <HistoryImportPage />,
   [navigation.synchronization.path]: () => <SynchronizationPage />,
@@ -57,7 +78,16 @@ function createProtectedChildren(): RouteObject[] {
       element: (
         <SessionPage
           path={navigation.triage.path}
-          createPage={() => <DocumentTriageDetailPage />}
+          createPage={(user) => <DocumentTriageDetailPage role={user.role} />}
+        />
+      ),
+    },
+    {
+      path: "triagem/:id/contrato",
+      element: (
+        <SessionPage
+          path={navigation.contracts.path}
+          createPage={() => <ContractProposalPage />}
         />
       ),
     },

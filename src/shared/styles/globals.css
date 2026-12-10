@@ -1,17 +1,29 @@
 @import "tailwindcss";
 
+/* The menu entry of the open page; a named variant keeps class lists free
+   of arbitrary values. */
+@custom-variant aria-current-page (&[aria-current="page"]);
+
+/* Values: assets/tokens.css of the citi-distrilux-design skill, plus the ones
+   measured on the approved prototype (ADR-0012). */
 :root {
   --surface: #ffffff;
   --surface-alt: #eef1f5;
-  --surface-raised: #f7f9fb;
+  --surface-raised: #ffffff;
+  --fundo: #eef2fb;
+  --brilho: #c9d8f5;
+  --ponto: rgb(11 18 32 / 0.1);
   --ink: #0b1220;
   --ink-muted: #4b5563;
   --line: #cdd4dd;
   --line-forte: #6b7583;
   --azul: #0a4fd6;
   --azul-hover: #083fad;
+  --azul-bg: #e1eafb;
+  --azul-claro: #3a6bc4;
   --on-azul: #ffffff;
   --energia: #2f86ff;
+  --energia-halo: rgb(47 134 255 / 0.3);
   --prata: #a7b0bc;
   --prata-forte: #6b7583;
   --ok: #13683f;
@@ -20,22 +32,71 @@
   --warn-bg: #fbefcf;
   --bad: #a3202a;
   --bad-bg: #fbe1e3;
+  --tabela-cabecalho: #e2e8f0;
+  --item-atual: #eef1f5;
+  --sombra-cartao:
+    0 1px 2px rgb(11 18 32 / 0.06), 0 8px 24px rgb(11 18 32 / 0.06);
+  --brilho-botao: 0 0 #0000;
+  --brilho-valor: 0 0 #0000;
+  --cidade-longe: #dce2ea;
+  --cidade-perto: #c5cdd8;
+  --janela: #eef2f6;
+  --estrada: #2b323c;
+  --faixa: #e8ecf1;
+  --bau: #ffffff;
+  --bau-borda: #c3cbd5;
+  --cabine: #0a4fd6;
+  --vidro: #bfd3f2;
+  --chassi: #1b222c;
+  --pneu: #12161c;
+  --farol: #dce8ff;
+  /* Weekly chart: bars against the normal band, the selected week and its
+     bolt, the band itself and the sales analysis bars. */
+  --barra-abaixo: #7d90b0;
+  --barra-faixa: #5c8fe8;
+  --barra-acima: #0b4fd6;
+  --barra-escolhida: #08245a;
+  --barra-raio: #7db5ff;
+  --barra-venda: #0a4fd6;
+  --faixa-normal: rgb(10 79 214 / 0.08);
+  --brilho-barra: 0 0 #0000;
+  /* The sign-in card over its scene; the same depth in both themes. */
+  --sombra-entrar: 0 24px 72px rgb(0 0 0 / 0.55);
   color-scheme: light;
+  /* The same in both themes. */
+  --palco: #050807;
+  --citi: #1fd17a;
+  /* The logo on the truck, whose body is light in both themes. */
+  --marca-azul: #0a4fd6;
+  --marca-tinta: #0b1220;
+  --marca-prata: #6b7583;
+  /* The red lights of the sign-in scene. Not a status. */
+  --sinal: #f2545f;
+  --dur-ui: 200ms;
+  --dur-enter: 180ms;
+  --portal-header: 60px;
 }
 
+/* Both dark blocks must be equal: theme-styles.test.ts compares them. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --surface: #06080c;
     --surface-alt: #0e131b;
     --surface-raised: #151b25;
+    --fundo: #06080c;
+    --brilho: rgb(76 141 255 / 0.2);
+    --ponto: rgb(255 255 255 / 0.06);
     --ink: #eef2f7;
     --ink-muted: #a3adbb;
     --line: #2a3340;
     --line-forte: #6b7583;
     --azul: #4c8dff;
     --azul-hover: #75a7ff;
+    --azul-bg: #1b2a41;
+    --azul-claro: #8fbaff;
     --on-azul: #04101f;
     --energia: #7db5ff;
+    --energia-halo: rgb(125 181 255 / 0.32);
     --prata: #8e98a6;
     --prata-forte: #b5bec9;
     --ok: #5fd69a;
@@ -44,8 +105,89 @@
     --warn-bg: #2e2408;
     --bad: #ff8a8f;
     --bad-bg: #3a1215;
+    --tabela-cabecalho: #1c2735;
+    --item-atual: #0e131b;
+    --sombra-cartao: 0 0 #0000;
+    --brilho-botao: 0 4px 18px rgb(76 141 255 / 0.35);
+    --brilho-valor: 0 0 12px rgb(76 141 255 / 0.7);
+    --cidade-longe: #111824;
+    --cidade-perto: #18212e;
+    --janela: #2c4a78;
+    --estrada: #0b0f15;
+    --faixa: #4a5566;
+    --bau: #dde2e8;
+    --bau-borda: #aeb7c2;
+    --cabine: #2f6be0;
+    --vidro: #223247;
+    --chassi: #0a0d12;
+    --pneu: #050608;
+    --farol: #cfe2ff;
+    --barra-abaixo: #4569b3;
+    --barra-faixa: #4c8dff;
+    --barra-acima: #7db5ff;
+    --barra-escolhida: #ffffff;
+    --barra-raio: #0a4fd6;
+    --barra-venda: #7db5ff;
+    --faixa-normal: rgb(125 181 255 / 0.1);
+    --brilho-barra: 0 0 14px rgb(125 181 255 / 0.55);
+    --sombra-entrar: 0 24px 72px rgb(0 0 0 / 0.55);
     color-scheme: dark;
   }
+}
+
+[data-theme="dark"] {
+  --surface: #06080c;
+  --surface-alt: #0e131b;
+  --surface-raised: #151b25;
+  --fundo: #06080c;
+  --brilho: rgb(76 141 255 / 0.2);
+  --ponto: rgb(255 255 255 / 0.06);
+  --ink: #eef2f7;
+  --ink-muted: #a3adbb;
+  --line: #2a3340;
+  --line-forte: #6b7583;
+  --azul: #4c8dff;
+  --azul-hover: #75a7ff;
+  --azul-bg: #1b2a41;
+  --azul-claro: #8fbaff;
+  --on-azul: #04101f;
+  --energia: #7db5ff;
+  --energia-halo: rgb(125 181 255 / 0.32);
+  --prata: #8e98a6;
+  --prata-forte: #b5bec9;
+  --ok: #5fd69a;
+  --ok-bg: #0f2a1d;
+  --warn: #f0c25a;
+  --warn-bg: #2e2408;
+  --bad: #ff8a8f;
+  --bad-bg: #3a1215;
+  --tabela-cabecalho: #1c2735;
+  --item-atual: #0e131b;
+  --sombra-cartao: 0 0 #0000;
+  --brilho-botao: 0 4px 18px rgb(76 141 255 / 0.35);
+  --brilho-valor: 0 0 12px rgb(76 141 255 / 0.7);
+  --cidade-longe: #111824;
+  --cidade-perto: #18212e;
+  --janela: #2c4a78;
+  --estrada: #0b0f15;
+  --faixa: #4a5566;
+  --bau: #dde2e8;
+  --bau-borda: #aeb7c2;
+  --cabine: #2f6be0;
+  --vidro: #223247;
+  --chassi: #0a0d12;
+  --pneu: #050608;
+  --farol: #cfe2ff;
+  --barra-abaixo: #4569b3;
+  --barra-faixa: #4c8dff;
+  --barra-acima: #7db5ff;
+  --barra-escolhida: #ffffff;
+  --barra-raio: #0a4fd6;
+  --barra-venda: #7db5ff;
+  --faixa-normal: rgb(125 181 255 / 0.1);
+  --brilho-barra: 0 0 14px rgb(125 181 255 / 0.55);
+  --sombra-entrar: 0 24px 72px rgb(0 0 0 / 0.55);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -70,13 +212,64 @@
   --color-warn-bg: var(--warn-bg);
   --color-bad: var(--bad);
   --color-bad-bg: var(--bad-bg);
+  --color-fundo: var(--fundo);
+  --color-azul-bg: var(--azul-bg);
+  --color-energia-halo: var(--energia-halo);
+  --color-tabela-cabecalho: var(--tabela-cabecalho);
+  --color-item-atual: var(--item-atual);
+  --color-cidade-longe: var(--cidade-longe);
+  --color-cidade-perto: var(--cidade-perto);
+  --color-janela: var(--janela);
+  --color-estrada: var(--estrada);
+  --color-faixa: var(--faixa);
+  --color-bau: var(--bau);
+  --color-bau-borda: var(--bau-borda);
+  --color-cabine: var(--cabine);
+  --color-vidro: var(--vidro);
+  --color-chassi: var(--chassi);
+  --color-pneu: var(--pneu);
+  --color-farol: var(--farol);
+  --color-barra-abaixo: var(--barra-abaixo);
+  --color-barra-faixa: var(--barra-faixa);
+  --color-barra-acima: var(--barra-acima);
+  --color-barra-escolhida: var(--barra-escolhida);
+  --color-barra-raio: var(--barra-raio);
+  --color-barra-venda: var(--barra-venda);
+  --color-faixa-normal: var(--faixa-normal);
+  --color-marca-azul: var(--marca-azul);
+  --color-marca-tinta: var(--marca-tinta);
+  --color-marca-prata: var(--marca-prata);
+  --color-palco: var(--palco);
+  --color-citi: var(--citi);
+  --color-sinal: var(--sinal);
+  --color-cena-predio: var(--cena-predio);
+  --color-cena-lado: var(--cena-lado);
+  --color-cena-telhado: var(--cena-telhado);
+  --color-cena-metal: var(--cena-metal);
+  --color-cena-janela: var(--cena-janela);
   --color-background: var(--surface);
   --color-foreground: var(--ink);
   --font-display: "Saira", "Arial Narrow", system-ui, sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
+  --tracking-eyebrow: 0.14em;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
+  --text-menu: 0.9375rem;
+  --text-menu--line-height: 1.5;
+  --text-subtitle: 1.0625rem;
+  --text-subtitle--line-height: 1.5;
+  --text-record: 1.75rem;
+  --text-figure: 1.625rem;
+  --shadow-card: var(--sombra-cartao);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
+}
+
+@media (width >= 48rem) {
+  html {
+    scroll-padding-top: calc(var(--portal-header) + 12px);
+  }
 }
 
 body {
@@ -87,7 +280,1031 @@ body {
   font-family: var(--font-sans);
 }
 
-:focus-visible {
-  outline: 2px solid var(--azul);
-  outline-offset: 2px;
+/* In the base layer, so a component that draws its focus elsewhere (such as
+   .ui-stretched) can take the outline off the control itself. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* The prototype's dotted page with its two glows. It scrolls with the page. */
+  .portal-backdrop {
+    background-color: var(--fundo);
+    background-image:
+      radial-gradient(circle, var(--ponto) 1px, transparent 1.5px),
+      radial-gradient(52rem 36rem at 100% 0, var(--brilho), transparent 72%),
+      radial-gradient(
+        46rem 28rem at 0 100%,
+        color-mix(in srgb, var(--brilho) 45%, transparent),
+        transparent 72%
+      );
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size:
+      22px 22px,
+      auto,
+      auto;
+  }
+
+  /* The header and menu of the prototype. The customer list reads the scroll
+     padding to know what the header covers. */
+  .portal-header {
+    position: relative;
+    z-index: 20;
+  }
+
+  .portal-header::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    block-size: 2px;
+    background-image: linear-gradient(to right, var(--azul), transparent);
+  }
+
+  .portal-sidebar {
+    display: none;
+  }
+
+  .portal-menu-list {
+    display: grid;
+    gap: 2px;
+  }
+
+  .portal-menu-title {
+    letter-spacing: 0.16em;
+  }
+
+  .menu-glow {
+    background-image: radial-gradient(
+      18rem 16rem at 100% 0,
+      var(--brilho),
+      transparent 75%
+    );
+  }
+
+  @media (width >= 48rem) {
+    .portal-header {
+      position: sticky;
+      inset-block-start: 0;
+      min-block-size: var(--portal-header);
+    }
+
+    .portal-sidebar {
+      display: block;
+      position: sticky;
+      z-index: 10;
+      inset-block-start: var(--portal-header);
+      flex: none;
+      align-self: flex-start;
+      inline-size: 20px;
+      block-size: calc(100dvh - var(--portal-header));
+    }
+
+    .portal-sidebar[data-open="true"] {
+      inline-size: 232px;
+    }
+
+    /* Centered on the border of the open menu; whole when it is collapsed. */
+    .portal-sidebar-toggle {
+      position: absolute;
+      z-index: 10;
+      inset-block-start: 19px;
+      inset-inline-start: 12px;
+    }
+
+    .portal-sidebar[data-open="true"] .portal-sidebar-toggle {
+      inset-inline-start: calc(100% - 16px);
+    }
+  }
+
+  /* The sign-in page: one column on narrow screens; on the others, the brand
+     on the left, the card on the right and the scene behind both. */
+  .sign-in-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template:
+      "logo" auto
+      "card" auto
+      "headline" auto
+      "scene" 1fr
+      / minmax(0, 1fr);
+    gap: 20px;
+    justify-items: center;
+    min-block-size: 100dvh;
+    padding: 24px 16px 0;
+    background-image:
+      radial-gradient(
+        circle,
+        color-mix(in srgb, var(--ink) 7%, transparent) 1px,
+        transparent 1.5px
+      ),
+      radial-gradient(
+        64% 60% at 89% 0,
+        color-mix(in srgb, var(--azul) 38%, transparent),
+        transparent
+      );
+    background-size:
+      48px 48px,
+      auto;
+  }
+
+  .sign-in-logo {
+    position: relative;
+    z-index: 1;
+    grid-area: logo;
+    inline-size: 190px;
+  }
+
+  .sign-in-logo::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -110% -18%;
+    background-image: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--azul) 36%, transparent),
+      transparent
+    );
+  }
+
+  .sign-in-logo svg {
+    overflow: visible;
+  }
+
+  .logo-halo {
+    filter: drop-shadow(
+      0 0 6px color-mix(in srgb, var(--azul) 70%, transparent)
+    );
+  }
+
+  /* Over the shadow of the card. */
+  .sign-in-headline {
+    z-index: 2;
+    grid-area: headline;
+    inline-size: 100%;
+    max-inline-size: 470px;
+  }
+
+  .sign-in-headline h1 {
+    font-size: 1.75rem;
+    line-height: 1.08;
+  }
+
+  .sign-in-headline p {
+    margin-block-start: 8px;
+  }
+
+  .sign-in-card {
+    z-index: 1;
+    grid-area: card;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    inline-size: 100%;
+    max-inline-size: 470px;
+    padding: 28px 24px 24px;
+    border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    border-radius: 24px;
+    /* Almost opaque, so that the lights moving behind never reach the text. */
+    background: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface) 76%, var(--azul-bg)) 97%,
+      transparent
+    );
+    box-shadow: var(--sombra-entrar);
+  }
+
+  .sign-in-card-title {
+    margin-block-end: 6px;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 36px;
+    text-align: center;
+  }
+
+  .sign-in-scene {
+    position: relative;
+    grid-area: scene;
+    place-self: end stretch;
+    margin-inline: -16px;
+    block-size: clamp(170px, 34vw, 280px);
+  }
+
+  .sign-in-pause {
+    position: absolute;
+    inset: auto 12px 10px auto;
+  }
+
+  @media (width >= 64rem) {
+    .sign-in-page {
+      grid-template:
+        "logo card" auto
+        "headline card" auto
+        ". card" 1fr
+        / minmax(0, 1fr) 470px;
+      gap: 0 32px;
+      justify-items: start;
+      padding: 0 6.4vw 0 4.2vw;
+    }
+
+    .sign-in-logo {
+      inline-size: 300px;
+      margin-block-start: 72px;
+    }
+
+    .sign-in-headline {
+      margin-block-start: 23px;
+      max-inline-size: none;
+    }
+
+    .sign-in-headline h1 {
+      max-inline-size: 14.5em;
+      font-size: clamp(2rem, 2.58vw, 2.75rem);
+      line-height: 1.07;
+    }
+
+    .sign-in-headline p {
+      margin-block-start: 9px;
+      font-size: 1.125rem;
+    }
+
+    .sign-in-card {
+      align-self: center;
+      margin-block: 72px;
+      padding: 32px 36px 26px;
+    }
+
+    .sign-in-scene {
+      position: absolute;
+      inset: auto 0 0;
+      margin-inline: 0;
+      block-size: min(27.55vw, 65dvh);
+    }
+
+    .sign-in-pause {
+      inset: auto 24px 20px auto;
+    }
+  }
+
+  /* The drawing. Every measure is a share of its height, so that the pieces
+     stay together at any size. Only transform and opacity move. */
+  .scene {
+    --cena-predio: color-mix(in srgb, var(--cidade-perto) 91%, var(--azul));
+    --cena-lado: color-mix(in srgb, var(--cidade-longe) 80%, var(--palco));
+    --cena-predio-meio: color-mix(
+      in srgb,
+      var(--cena-predio) 62%,
+      var(--estrada)
+    );
+    --cena-predio-base: color-mix(
+      in srgb,
+      var(--cena-predio) 30%,
+      var(--estrada)
+    );
+    --cena-vidro: color-mix(in srgb, var(--janela) 85%, var(--cidade-longe));
+    --cena-metal: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--line-forte) 68%, var(--azul-bg)) 92%,
+      var(--azul)
+    );
+    --cena-telhado: color-mix(
+      in srgb,
+      var(--cena-metal) 28%,
+      var(--cena-predio)
+    );
+    --cena-janela: color-mix(in srgb, var(--warn) 72%, var(--farol));
+    --cena-longe: color-mix(in srgb, var(--cidade-longe) 75%, var(--palco));
+    --cena-nevoa: color-mix(in srgb, var(--cidade-longe) 85%, var(--azul));
+    --cena-cabine: color-mix(in srgb, var(--cabine) 45%, var(--marca-azul));
+    --cena-cabine-sombra: color-mix(
+      in srgb,
+      var(--marca-azul) 58%,
+      var(--marca-tinta)
+    );
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .scene-layer,
+  .scene-ground {
+    position: absolute;
+    inset: 0 auto auto 0;
+    block-size: 100%;
+    max-inline-size: none;
+  }
+
+  .scene-layer {
+    inline-size: auto;
+  }
+
+  .scene-ground {
+    inline-size: 100%;
+  }
+
+  .scene-skyline {
+    --scene-step: calc(-100% / 3);
+    --scene-time: 140s;
+  }
+
+  .scene-city {
+    --scene-step: calc(-100% / 3);
+    --scene-time: 64s;
+  }
+
+  .scene-roadside {
+    --scene-step: calc(-100% / 7);
+    --scene-time: 4.4s;
+  }
+
+  .scene-lanes {
+    --scene-step: calc(-100% / 20);
+    --scene-time: 0.9s;
+  }
+
+  .scene-truck {
+    position: absolute;
+    inset: 59.49% auto auto 22.1%;
+    block-size: 33.57%;
+    aspect-ratio: 2430 / 435;
+  }
+
+  .scene-truck-part {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+    inline-size: 100%;
+  }
+
+  .scene-wheel {
+    position: absolute;
+    inset-block-start: 68.97%;
+    inline-size: 4.362%;
+    aspect-ratio: 1;
+  }
+
+  .scene-wheel-rear {
+    inset-inline-start: 4.486%;
+  }
+
+  .scene-wheel-middle {
+    inset-inline-start: 10.247%;
+  }
+
+  .scene-wheel-front {
+    inset-inline-start: 40.905%;
+  }
+
+  .scene-wind {
+    position: absolute;
+    block-size: 1.5px;
+    background-image: linear-gradient(to right, transparent, var(--energia));
+    opacity: 0.8;
+  }
+
+  .scene-wind-top {
+    inset: 29.9% auto auto -8.2%;
+    inline-size: 7.5%;
+  }
+
+  .scene-wind-middle {
+    inset: 49.4% auto auto -11.7%;
+    inline-size: 11.4%;
+    animation-delay: -0.5s;
+  }
+
+  .scene-wind-bottom {
+    inset: 66.2% auto auto -18.7%;
+    inline-size: 18.7%;
+    animation-delay: -1s;
+  }
+
+  .scene-pulse {
+    position: absolute;
+    inset: 75.8% auto auto 48.2%;
+    block-size: 3.47%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--energia);
+    box-shadow: 0 0 14px 2px var(--energia-halo);
+  }
+
+  .ui-live-dot {
+    inline-size: 8px;
+    block-size: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+  }
+
+  /* Keep the loading mark visible even when animation is disabled. */
+  .ui-pending-indicator,
+  .ui-loading-status::before {
+    display: inline-block;
+    inline-size: calc(var(--spacing) * 3);
+    block-size: calc(var(--spacing) * 3);
+    flex: none;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+  }
+
+  .ui-loading-status {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .ui-loading-status::before {
+    content: "";
+  }
+
+  .ui-glow {
+    box-shadow: var(--brilho-botao);
+  }
+
+  .ui-field {
+    font-weight: 500;
+  }
+
+  /* A select draws its own arrow, away from the edge as in the prototype. */
+  select.ui-field {
+    appearance: none;
+    padding-inline-end: calc(var(--spacing) * 12);
+    font-weight: 600;
+    background-image:
+      linear-gradient(
+        45deg,
+        transparent 42%,
+        currentcolor 42% 58%,
+        transparent 58%
+      ),
+      linear-gradient(
+        -45deg,
+        transparent 42%,
+        currentcolor 42% 58%,
+        transparent 58%
+      );
+    background-position:
+      right 22px center,
+      right 16px center;
+    background-repeat: no-repeat;
+    background-size: 7px 7px;
+  }
+
+  .orders-filters {
+    display: grid;
+    gap: calc(var(--spacing) * 4);
+    min-inline-size: 0;
+  }
+
+  @media (width >= 64rem) {
+    .orders-filters {
+      gap: 14px;
+      grid-template-columns: minmax(0, 1.64fr) minmax(0, 1fr);
+    }
+
+    .orders-filters[data-columns="3"] {
+      grid-template-columns: minmax(0, 1.79fr) minmax(0, 1.17fr) minmax(0, 1fr);
+    }
+  }
+
+  .order-total[data-degree="1"] {
+    color: var(--azul-claro);
+  }
+
+  .order-total[data-degree="2"] {
+    color: var(--azul);
+    text-shadow: var(--brilho-valor);
+  }
+
+  /* Up to four customers side by side. */
+  .customer-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+
+  .credit-bar {
+    display: flex;
+    gap: 3px;
+    block-size: 18px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--line) 45%, transparent);
+  }
+
+  .credit-part {
+    flex: 1 1 0;
+    min-inline-size: 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--azul) 85%, var(--surface-raised));
+  }
+
+  .credit-part[data-part="overdue"] {
+    background: var(--bad);
+  }
+
+  .credit-part[data-part="available"] {
+    background: var(--energia);
+  }
+
+  .credit-bar > [data-part="available"] {
+    box-shadow: 0 0 18px color-mix(in srgb, var(--energia) 55%, transparent);
+  }
+
+  /* A waiting order: the available part of its total, then the excess. */
+  .queue-bar {
+    display: flex;
+    gap: 4px;
+    block-size: 12px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--line) 45%, transparent);
+  }
+
+  .queue-part {
+    flex: 1 1 0;
+    min-inline-size: 6px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--azul) 85%, var(--surface-raised));
+  }
+
+  .queue-part[data-part="exceeds"] {
+    background: var(--bad);
+  }
+
+  /* The square beside each amount, in the color of its part. */
+  .credit-key {
+    display: inline-block;
+    inline-size: 10px;
+    block-size: 10px;
+    margin-inline-end: 8px;
+    border-radius: 3px;
+  }
+
+  /* A note that always holds, with a blue edge. */
+  .notice-bar {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--azul);
+    border-radius: var(--radius-md);
+    background-image: linear-gradient(
+      to right,
+      var(--surface-raised) 40%,
+      var(--azul-bg)
+    );
+  }
+
+  /* The file field fills the area and is invisible: the area shows its state. */
+  .upload-area {
+    position: relative;
+    display: grid;
+    gap: calc(var(--spacing) * 1);
+    justify-items: center;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: calc(var(--spacing) * 7) calc(var(--spacing) * 4);
+    border: 2px dashed var(--azul);
+    border-radius: 12px;
+    background: var(--tabela-cabecalho);
+  }
+
+  .upload-area:hover:not(:has(:disabled)) {
+    background: var(--azul-bg);
+  }
+
+  .upload-area:has(:focus-visible) {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+  }
+
+  .upload-area:has(:disabled) {
+    border-color: var(--line-forte);
+  }
+
+  .upload-area[data-problem] {
+    border-color: var(--bad);
+  }
+
+  /* A modal window: up to 940 px wide, its own scroll inside the screen. */
+  .ui-modal {
+    inline-size: min(940px, 100% - 32px);
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 32px);
+    margin: auto;
+    overflow-y: auto;
+    box-shadow: var(--shadow-card);
+  }
+
+  .ui-modal::backdrop {
+    background: color-mix(in srgb, var(--palco) 72%, transparent);
+  }
+
+  .ui-modal-close {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  .ui-toast {
+    position: fixed;
+    inset-block-end: 24px;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    max-inline-size: calc(100% - 32px);
+  }
+
+  /* Revenue at stake: one proportional block per customer in the filtered portfolio. */
+  .risk-revenue-bar {
+    display: flex;
+    gap: 4px;
+    block-size: 40px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-alt);
+  }
+
+  .risk-revenue-segment {
+    flex: 0 1 0%;
+    min-inline-size: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--barra-abaixo);
+  }
+
+  .risk-revenue-segment[data-state="high"] {
+    background: var(--energia);
+    box-shadow: var(--brilho-barra);
+  }
+
+  .risk-revenue-segment[data-state="medium"] {
+    background: var(--barra-abaixo);
+  }
+
+  .risk-revenue-segment[data-state="contacted"] {
+    background: var(--barra-escolhida);
+    color: var(--barra-raio);
+    box-shadow: var(--brilho-barra);
+  }
+
+  .risk-revenue-key {
+    display: inline-block;
+    flex: none;
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 3px;
+  }
+
+  .risk-band-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  @media (width >= 40rem) {
+    .risk-band-group {
+      border-radius: 9999px;
+    }
+  }
+
+  .risk-band-pill {
+    min-block-size: 40px;
+    padding: 0 16px;
+    border-radius: 9999px;
+    font-family: var(--font-display);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .risk-band-pill:hover {
+    background: var(--surface-alt);
+  }
+
+  .risk-band-pill[aria-pressed="true"] {
+    background: var(--azul);
+    color: var(--on-azul);
+    box-shadow: var(--brilho-botao);
+  }
+
+  /* Weekly chart: the plot keeps its height while the bars change; the
+     band is a strip behind the bars. */
+  .ui-week-plot {
+    position: relative;
+    block-size: 12rem;
+  }
+
+  .ui-week-band {
+    position: absolute;
+    inset-inline: 0;
+    border-block: 1px dashed var(--barra-faixa);
+    background: var(--faixa-normal);
+  }
+
+  /* The glow of the selected week and the weeks above the band (dark). */
+  .ui-week-bar-glow {
+    box-shadow: var(--brilho-barra);
+  }
+
+  /* The selected week's short amount over its bar. */
+  .ui-week-amount::before {
+    content: attr(data-amount);
+  }
+
+  /* The previous week's amount, as a dashed outline behind the bar. */
+  .ui-sales-previous {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border: 1px dashed var(--line-forte);
+    border-radius: 4px;
+  }
+
+  /* A card list cut before its end: the last row fades out, so the list
+     reads as continuing in its window. Static, so no motion preference. */
+  .ui-fade-cut {
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - 2.5rem),
+      transparent
+    );
+  }
+
+  /* As many equal cards side by side as fit, up to the whole width. */
+  .card-columns {
+    display: grid;
+    gap: calc(var(--spacing) * 4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+
+  .numbered-steps {
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+    counter-reset: step;
+  }
+
+  .numbered-steps > li {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--spacing) * 3);
+    min-inline-size: 0;
+    counter-increment: step;
+  }
+
+  .numbered-steps > li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 27px;
+    block-size: 27px;
+    border-radius: 50%;
+    background: var(--azul);
+    color: var(--on-azul);
+    font-family: var(--font-display);
+    font-size: var(--text-caption);
+    font-weight: 700;
+  }
+
+  .ui-heading-line {
+    block-size: 1px;
+    flex: 1;
+    background-image: linear-gradient(to right, var(--azul), transparent);
+  }
+
+  /* A table row or its card: a bar at the start and a glow under the pointer.
+     The bar of a card steps back over the card's own padding. */
+  .ui-row > :first-child {
+    position: relative;
+  }
+
+  .ui-row > :first-child::before {
+    content: "";
+    position: absolute;
+    inset-block: 10px;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    border-radius: 0 2px 2px 0;
+    background: color-mix(in srgb, var(--azul) 45%, transparent);
+  }
+
+  @container (width < 48rem) {
+    .ui-row > :first-child::before {
+      inset-block: 0;
+      inset-inline-start: calc(var(--spacing) * -4);
+    }
+  }
+
+  .ui-row[data-attention="true"] > :first-child::before {
+    background: var(--energia);
+    box-shadow: 0 0 10px var(--energia-halo);
+  }
+
+  /* The glow is always painted; the pointer only raises its strength, which
+     can then be transitioned. */
+  .ui-row {
+    background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--azul) var(--row-glow), transparent),
+      transparent 70%
+    );
+  }
+
+  .ui-row:hover {
+    --row-glow: 12%;
+  }
+
+  /* A control whose target covers its whole positioned parent, so that a
+     card's figures can be clicked without joining the control's name. */
+  .ui-stretched::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .ui-stretched:focus-visible {
+    outline: none;
+  }
+
+  .ui-stretched:focus-visible::after {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+  }
+
+  .ui-interactive:active:not([aria-disabled="true"], [aria-busy="true"]) {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
+  /* No animation keeps a fill: a finished fade would leave the element in its
+     own stacking context. */
+  @media (prefers-reduced-motion: no-preference) {
+    .portal-enter {
+      animation: portal-enter var(--dur-enter) ease-out;
+    }
+
+    .ui-list-item {
+      animation: portal-enter var(--dur-enter) ease-out;
+    }
+
+    .ui-toast {
+      animation: portal-enter var(--dur-enter) ease-out;
+    }
+
+    .portal-sidebar-panel {
+      animation: portal-enter var(--dur-ui) ease-out;
+    }
+
+    .ui-drawer[open],
+    .ui-drawer[open]::backdrop {
+      animation: portal-enter var(--dur-ui) ease-out;
+    }
+
+    .ui-row {
+      transition: --row-glow var(--dur-ui) ease-out;
+    }
+
+    /* The bars are drawings beside their figures; growing them moves nothing
+       else and no target. */
+    .credit-bar,
+    .queue-bar {
+      transform-origin: left center;
+      animation: bar-grow calc(var(--dur-ui) * 3) ease-out;
+    }
+
+    .risk-revenue-bar {
+      transform-origin: left center;
+      animation: bar-grow calc(var(--dur-ui) * 3) ease-out;
+    }
+
+    /* A press leaves the hit target fixed and changes no foreground color. */
+    .ui-interactive {
+      transition: box-shadow var(--dur-ui) ease-out;
+    }
+
+    .ui-pending-indicator,
+    .ui-loading-status::before {
+      animation: portal-loading calc(var(--dur-ui) * 4) linear infinite;
+    }
+
+    .scene-layer {
+      animation: scene-drive var(--scene-time) linear infinite;
+      will-change: transform;
+    }
+
+    .scene-wheel {
+      animation: scene-turn 0.8s linear infinite;
+      will-change: transform;
+    }
+
+    .scene-truck-body {
+      animation: scene-sway 0.7s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    .scene-wind {
+      animation: scene-wind 1.5s ease-in-out infinite;
+    }
+
+    .scene-pulse {
+      animation: scene-pulse 6s linear infinite;
+      will-change: transform, opacity;
+    }
+
+    .scene[data-paused="true"] * {
+      animation-play-state: paused;
+    }
+  }
+}
+
+/* Fade in without shifting text, focus, scroll or a target. */
+@keyframes portal-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The strength of a row's glow, typed so that it can be transitioned. */
+@property --row-glow {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes portal-loading {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* The sign-in scene. */
+@keyframes scene-drive {
+  to {
+    transform: translateX(var(--scene-step));
+  }
+}
+
+@keyframes scene-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes scene-sway {
+  to {
+    transform: translateY(-0.6%);
+  }
+}
+
+@keyframes scene-wind {
+  from {
+    opacity: 0;
+    transform: translateX(22%);
+  }
+
+  40% {
+    opacity: 0.8;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+}
+
+@keyframes scene-pulse {
+  from {
+    opacity: 0;
+    transform: translateX(-50vw);
+  }
+
+  15%,
+  85% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(50vw);
+  }
 }

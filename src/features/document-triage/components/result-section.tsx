@@ -13,12 +13,12 @@ export function ResultSection({
   return (
     <section
       aria-labelledby={titleId}
-      className="border-line bg-surface-raised min-w-0 rounded-lg border p-6 break-words"
+      className="border-line bg-surface-raised shadow-card min-w-0 rounded-lg border p-4 break-words sm:p-6"
     >
       <h3 id={titleId} className="font-display text-ink text-lg font-bold">
         {title}
       </h3>
-      <div className="mt-3">{children}</div>
+      <div className="mt-3 leading-tight">{children}</div>
     </section>
   );
 }
