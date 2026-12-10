@@ -12,6 +12,7 @@ import {
   overdueReceivableSchema,
 } from "../types/customer-lookup";
 import {
+  customerListItemFixture,
   customerRecordFixture,
   customerSummaryFixture,
   overdueReceivableFixture,
@@ -40,15 +41,16 @@ describe("customer search contract", () => {
   it("preserves every received summary field and leading-zero code", () => {
     const summary = { ...customerSummaryFixture(), code: "C0007" };
     expect(customerSummarySchema.parse(summary)).toEqual(summary);
-    expect(customerSearchResultSchema.parse({ customers: [summary] })).toEqual({
-      customers: [summary],
+    const item = { ...summary, hasOverdue: true };
+    expect(customerSearchResultSchema.parse({ customers: [item] })).toEqual({
+      customers: [item],
     });
   });
 
   it.each(Object.keys(customerSummaryFixture()))(
     "requires summary field %s",
     (field) => {
-      const summary: Record<string, unknown> = customerSummaryFixture();
+      const summary: Record<string, unknown> = customerListItemFixture();
       delete summary[field];
       expect(customerSummarySchema.safeParse(summary).success).toBe(false);
       expect(
@@ -80,7 +82,7 @@ describe("customer search contract", () => {
 
   it.each([0, 19, 20])("accepts %i results", (count) => {
     const customers = Array.from({ length: count }, () =>
-      customerSummaryFixture(),
+      customerListItemFixture(),
     );
     expect(customerSearchResultSchema.parse({ customers })).toEqual({
       customers,
@@ -89,7 +91,7 @@ describe("customer search contract", () => {
 
   it("rejects more than 20 results instead of silently truncating the answer", () => {
     const customers = Array.from({ length: 21 }, () =>
-      customerSummaryFixture(),
+      customerListItemFixture(),
     );
     expect(customerSearchResultSchema.safeParse({ customers }).success).toBe(
       false,

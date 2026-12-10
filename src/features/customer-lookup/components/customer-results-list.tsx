@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import { Link } from "react-router-dom";
 
-import type { CustomerSummary } from "../types/customer-lookup";
+import type { CustomerListItem } from "../types/customer-lookup";
 import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import { StatusChip } from "@/shared/ui/status-chip";
@@ -9,18 +9,22 @@ import { StatusChip } from "@/shared/ui/status-chip";
 export function CustomerResultsList({
   customers,
   showSeller,
+  heading: Heading = "h2",
+  emptyMessage = "Nenhum cliente encontrado na sua busca.",
   linkState,
   onOpen,
 }: {
-  customers: CustomerSummary[];
+  customers: CustomerListItem[];
   showSeller: boolean;
+  heading?: "h2" | "h3";
+  emptyMessage?: string;
   /** Navigation state each record link carries, such as the list search. */
   linkState?: unknown;
   /** Called when a record link is activated, before it navigates. */
   onOpen?: (event: MouseEvent<HTMLAnchorElement>, code: string) => void;
 }) {
   if (customers.length === 0) {
-    return <p>Nenhum cliente encontrado na sua busca.</p>;
+    return <p>{emptyMessage}</p>;
   }
   return (
     <div className="customer-grid">
@@ -32,8 +36,8 @@ export function CustomerResultsList({
             aria-label={customer.companyName}
             className="ui-list-item border-line bg-surface-raised shadow-card focus-within:border-azul hover:border-line-forte grid min-w-0 content-start gap-1 rounded-lg border p-4 text-sm sm:p-6"
           >
-            <div className="flex min-w-0 items-start justify-between gap-3">
-              <h2 className="font-display min-w-0 text-base leading-6 font-bold break-words">
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+              <Heading className="font-display min-w-0 grow basis-48 text-base leading-6 font-bold break-words">
                 <Link
                   to={`/clientes/${encodeURIComponent(customer.code)}`}
                   state={linkState}
@@ -44,9 +48,12 @@ export function CustomerResultsList({
                 >
                   {customer.companyName}
                 </Link>
-              </h2>
-              <span className="shrink-0">
+              </Heading>
+              <span className="flex shrink-0 flex-wrap justify-end gap-2">
                 <StatusChip tone={status.tone} label={status.label} />
+                {customer.hasOverdue ? (
+                  <StatusChip tone="bad" label="Títulos vencidos" />
+                ) : null}
               </span>
             </div>
             <p className="text-ink-muted mt-1 break-words">

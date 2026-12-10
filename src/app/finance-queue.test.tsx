@@ -42,6 +42,9 @@ function row(index: number, overrides: Record<string, unknown> = {}) {
     totalCents: 2_680_000,
     availableCents: 2_500_000,
     exceedsCents: 180_000,
+    creditLimitCents: 10_000_000,
+    exceedsBasisPoints: 180,
+    withinApprovalCeiling: true,
     justification: `Justificativa do pedido ${index}`,
     forwardedAt: "2026-12-06T10:00:00.000Z",
     ...overrides,
@@ -170,7 +173,11 @@ describe("T07 the queue rows", () => {
   it("paints the excess as bad only when the order passes the limit", async () => {
     serve({
       orders: [
-        row(1, { totalCents: 2_500_000, exceedsCents: 0 }),
+        row(1, {
+          totalCents: 2_500_000,
+          exceedsCents: 0,
+          exceedsBasisPoints: 0,
+        }),
         row(2, { exceedsCents: 180_000 }),
       ],
     });
@@ -178,7 +185,7 @@ describe("T07 the queue rows", () => {
 
     await screen.findByText("Cliente 1");
     const excess = (card: HTMLElement) =>
-      within(card).getAllByRole("definition")[2];
+      within(card).getAllByRole("definition")[3];
     const [inside, over] = rows();
     expect(excess(inside)).toHaveTextContent("R$ 0,00");
     expect(excess(inside)).not.toHaveClass("text-bad");
@@ -222,15 +229,16 @@ describe("T07 the queue rows", () => {
       within(first)
         .getAllByRole("term")
         .map((term) => term.textContent),
-    ).toEqual(["Total", "Disponível", "Passou", "Justificativa"]);
+    ).toEqual(["Limite", "Total", "Disponível", "Passou", "Justificativa"]);
     expect(
       within(first)
         .getAllByRole("definition")
         .map((definition) => definition.textContent),
     ).toEqual([
+      "R$\u00a0100.000,00",
       "R$\u00a026.800,00",
       "R$\u00a025.000,00",
-      "R$\u00a01.800,00",
+      "R$\u00a01.800,00 · 1,8% do limite",
       "Justificativa do pedido 1",
     ]);
   });
@@ -432,4 +440,100 @@ describe("T15 who reads the queue", () => {
       expect(screen.queryByText("Cliente 1")).not.toBeInTheDocument();
     },
   );
+});
+
+describe("S3-12 finance ceiling in the queue", () => {
+  it("shows the limit, the order total and the excess on each card and in its decisions", async () => {
+    serve({
+      orders: [
+        row(1, {
+          customer: { code: "C001", companyName: "Obras Pitanga" },
+          creditLimitCents: 10_000_000,
+          totalCents: 6_000_000,
+          availableCents: 4_500_000,
+          exceedsCents: 1_500_000,
+          exceedsBasisPoints: 1500,
+        }),
+        row(2, { exceedsBasisPoints: 3200, withinApprovalCeiling: false }),
+      ],
+    });
+    renderQueue();
+
+    const first = within(
+      await screen.findByRole("article", { name: "Obras Pitanga" }),
+    );
+    const second = within(screen.getByRole("article", { name: "Cliente 2" }));
+    expect(first.getByText("Limite", { exact: true })).toBeVisible();
+    expect(first.getByText(/^R\$\s100\.000,00$/)).toBeVisible();
+    expect(first.getByText(/^R\$\s60\.000,00$/)).toBeVisible();
+    expect(
+      first.getByText(/^R\$\s15\.000,00\s*·\s*15% do limite$/),
+    ).toBeVisible();
+    expect(
+      first.getByText(
+        /^Limite R\$\s100\.000,00\s*·\s*Pedido R\$\s60\.000,00\s*·\s*Passa 15% do limite$/,
+      ),
+    ).toBeVisible();
+    expect(
+      first.getByRole("button", { name: "Aprovar pedido de Obras Pitanga" }),
+    ).toBeEnabled();
+    expect(
+      first.getByRole("button", { name: "Recusar pedido de Obras Pitanga" }),
+    ).toBeEnabled();
+    expect(second.getByText(/· 32% do limite$/)).toBeVisible();
+    expect(second.getByRole("note")).toHaveTextContent(
+      "Precisa da diretoria: passa 32% do limite",
+    );
+    expect(
+      second.queryByRole("button", { name: /^Aprovar/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [2000, true, "20% do limite"],
+    [2001, false, "20,01% do limite"],
+    [null, false, "sem limite"],
+  ] as const)(
+    "shows the server's ceiling result for %s basis points",
+    async (basisPoints, withinCeiling, percent) => {
+      serve({
+        orders: [
+          row(1, {
+            creditLimitCents: basisPoints === null ? -1 : 10_000_000,
+            exceedsBasisPoints: basisPoints,
+            withinApprovalCeiling: withinCeiling,
+          }),
+        ],
+      });
+      renderQueue();
+
+      const card = within(
+        await screen.findByRole("article", { name: "Cliente 1" }),
+      );
+      const approve = card.queryByRole("button", { name: /^Aprovar/ });
+      expect(
+        card.getByText((text) => text.endsWith(`· ${percent}`)),
+      ).toBeVisible();
+      expect(card.getByRole("button", { name: /^Recusar/ })).toBeEnabled();
+      if (withinCeiling) expect(approve).toBeEnabled();
+      else {
+        expect(approve).not.toBeInTheDocument();
+        expect(card.getByRole("note")).toHaveTextContent(
+          basisPoints === null
+            ? "Precisa da diretoria: o cliente está sem limite de crédito."
+            : "Precisa da diretoria: passa 20,01% do limite",
+        );
+      }
+    },
+  );
+
+  it("reports invalid queue data when a ceiling field is missing", async () => {
+    serve({ orders: [row(1, { withinApprovalCeiling: undefined })] });
+    renderQueue();
+
+    expect(await screen.findByText(errorText)).toBeVisible();
+    expect(
+      screen.queryByRole("list", { name: queueName }),
+    ).not.toBeInTheDocument();
+  });
 });

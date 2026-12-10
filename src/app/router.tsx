@@ -6,6 +6,7 @@ import { navigation } from "./navigation";
 import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
 import { ContractsPage } from "./routes/contracts-page";
+import { ContractProposalPage } from "./routes/contract-proposal-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
 import { DashboardPage } from "./routes/dashboard-page";
@@ -32,8 +33,15 @@ const pages = {
     <OrdersPage role={user.role} />
   ),
   [navigation.triage.path]: () => <DocumentTriagePage />,
-  [navigation.dashboard.path]: () => <DashboardPage />,
-  [navigation.atRiskCustomers.path]: () => <AtRiskCustomersPage />,
+  [navigation.dashboard.path]: (user: PortalUser) => (
+    <DashboardPage role={user.role} />
+  ),
+  [navigation.atRiskCustomers.path]: (user: PortalUser) => {
+    if (user.role !== "MANAGER" && user.role !== "SELLER") {
+      throw new Error(`Unexpected role for at-risk customers: ${user.role}`);
+    }
+    return <AtRiskCustomersPage role={user.role} userId={user.id} />;
+  },
   [navigation.overdueCustomers.path]: () => <OverdueCustomersPage />,
   [navigation.contracts.path]: () => <ContractsPage />,
   [navigation.financeQueue.path]: (user: PortalUser) => (
@@ -59,7 +67,16 @@ function createProtectedChildren(): RouteObject[] {
       element: (
         <SessionPage
           path={navigation.triage.path}
-          createPage={() => <DocumentTriageDetailPage />}
+          createPage={(user) => <DocumentTriageDetailPage role={user.role} />}
+        />
+      ),
+    },
+    {
+      path: "triagem/:id/contrato",
+      element: (
+        <SessionPage
+          path={navigation.contracts.path}
+          createPage={() => <ContractProposalPage />}
         />
       ),
     },

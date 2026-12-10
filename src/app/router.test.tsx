@@ -1,5 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -9,8 +16,8 @@ import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import { createApiContractsSource } from "@/features/contracts/api/contracts-source";
 import { contractsQueryOptions } from "@/features/contracts/queries/contracts-queries";
 import {
+  customerListItemFixture,
   customerRecordFixture,
-  customerSummaryFixture,
 } from "@/features/customer-lookup/__tests__/customer-fixtures";
 import { createApiHistoryLoadSource } from "@/features/history-load/api/history-load-source";
 import { historyLoadReportQueryOptions } from "@/features/history-load/queries/history-load-queries";
@@ -49,6 +56,9 @@ const historySource = vi.hoisted(() => ({
 const contractsSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
+const churnRiskSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -67,6 +77,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_CONTRACTS_SOURCE() {
         return contractsSource.kind;
       },
+      get VITE_CHURN_RISK_SOURCE() {
+        return churnRiskSource.kind;
+      },
       VITE_ORDERS_SOURCE: "example",
     },
   };
@@ -78,12 +91,15 @@ afterEach(() => {
   customerSource.kind = "example";
   historySource.kind = "example";
   contractsSource.kind = "example";
+  churnRiskSource.kind = "example";
 });
 
 const apiOrigin = "http://localhost:3001";
 const overdueUrl = `${apiOrigin}/api/v1/sales-dashboard/overdue-customers`;
 const contractsUrl = `${apiOrigin}/api/v1/contracts`;
+const churnRiskUrl = `${apiOrigin}/api/v1/churn-risk`;
 const customerRecordUrl = `${apiOrigin}/api/v1/customers/EX-C-9001`;
+const customerRecentUrl = `${apiOrigin}/api/v1/customers/recent`;
 
 const cases = [
   {
@@ -141,12 +157,14 @@ const cases = [
 
 // Destinations with content of their own; every other destination is still
 // a title-only placeholder (portal-navigation, add-sales-dashboard,
-// add-document-triage, erp-sync-status, add-contracts-list).
+// add-document-triage, erp-sync-status, add-contracts-list,
+// add-churn-risk-portal).
 const pagesWithContent = new Set([
   "/pedidos",
   "/painel",
   "/clientes",
   "/clientes-em-atraso",
+  "/clientes-em-risco",
   "/triagem",
   "/carga-do-historico",
   "/sincronizacao",
@@ -402,9 +420,59 @@ describe("application router", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 480, left: 0 });
   });
 
-  it("never shows user A's customer search to user B who signs in after A in the same tab", async () => {
+  it.each(["back link", "browser back"])(
+    "returns to an empty search from a recent customer via %s",
+    async (returnMethod) => {
+      customerSource.kind = "api";
+      server.use(
+        http.get(customerRecentUrl, () =>
+          HttpResponse.json({ customers: [customerListItemFixture()] }),
+        ),
+        http.get(customerRecordUrl, () =>
+          HttpResponse.json(customerRecordFixture()),
+        ),
+      );
+      const router = renderPortal(cases[0], "/clientes");
+      const user = userEvent.setup();
+      const recent = await screen.findByRole("region", { name: "Recentes" });
+      await user.click(
+        await within(recent).findByRole("link", { name: "Obras Pitanga Ltda" }),
+      );
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Obras Pitanga Ltda",
+      });
+      expect(router.state.location.state).toBeNull();
+      if (returnMethod === "back link") {
+        await user.click(
+          screen.getByRole("link", { name: "Voltar para Clientes" }),
+        );
+      } else {
+        await act(() => router.navigate(-1));
+      }
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).toBe("/clientes");
+      expect(router.state.location.state).toBeNull();
+      expect(screen.getByRole("searchbox")).toHaveValue("");
+      expect(
+        await screen.findByRole("region", { name: "Recentes" }),
+      ).toBeVisible();
+      // Only the menu keeps its own preference; nothing of the search.
+      expect(
+        Object.keys(localStorage).filter((key) => key !== "distrilux.menu"),
+      ).toEqual([]);
+      expect(Object.keys(sessionStorage)).toEqual(["distrilux-session-token"]);
+    },
+  );
+
+  it("never shows user A's search or recent customers to user B in the same tab", async () => {
     customerSource.kind = "api";
     const customerRequests: string[] = [];
+    const recentAuthorizations: (string | null)[] = [];
+    const recentA = "Carteira recente de A";
+    const recentB = "Carteira recente de B";
+    const replyToB = Promise.withResolvers<void>();
     const userB = {
       id: "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e",
       email: "fernanda.b@example.test",
@@ -412,9 +480,23 @@ describe("application router", () => {
       role: "MANAGER",
     };
     server.use(
+      http.get(customerRecentUrl, async ({ request }) => {
+        const authorization = request.headers.get("authorization");
+        recentAuthorizations.push(authorization);
+        const isUserB = authorization === "Bearer token-user-b";
+        if (isUserB) await replyToB.promise;
+        return HttpResponse.json({
+          customers: [
+            {
+              ...customerListItemFixture(),
+              companyName: isUserB ? recentB : recentA,
+            },
+          ],
+        });
+      }),
       http.get(`${apiOrigin}/api/v1/customers`, ({ request }) => {
         customerRequests.push(request.url);
-        return HttpResponse.json({ customers: [customerSummaryFixture()] });
+        return HttpResponse.json({ customers: [customerListItemFixture()] });
       }),
       http.get(customerRecordUrl, ({ request }) => {
         customerRequests.push(request.url);
@@ -434,6 +516,7 @@ describe("application router", () => {
     const scrollTo = vi.spyOn(window, "scrollTo");
 
     // User A searches, opens a record and signs out from it.
+    expect(await screen.findByRole("link", { name: recentA })).toBeVisible();
     await user.type(
       await screen.findByRole("searchbox", { name: "Buscar cliente" }),
       "pitanga",
@@ -470,6 +553,18 @@ describe("application router", () => {
     expect(
       await screen.findByRole("searchbox", { name: "Buscar cliente" }),
     ).toHaveValue("");
+    try {
+      await waitFor(() =>
+        expect(recentAuthorizations).toEqual([
+          "Bearer token-seller",
+          "Bearer token-user-b",
+        ]),
+      );
+      expect(screen.queryByText(recentA)).not.toBeInTheDocument();
+    } finally {
+      replyToB.resolve();
+    }
+    expect(await screen.findByRole("link", { name: recentB })).toBeVisible();
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 400));
     });
@@ -558,6 +653,7 @@ describe("application router", () => {
         return new HttpResponse(null, { status: 403 });
       };
       server.use(
+        http.get(customerRecentUrl, rejectCustomerRequest),
         http.get(`${apiOrigin}/api/v1/customers`, rejectCustomerRequest),
         http.get(`${apiOrigin}/api/v1/customers/:code`, rejectCustomerRequest),
       );
@@ -1547,6 +1643,112 @@ describe("history load address with the real API", () => {
       await screen.findByText("A carga ainda não rodou."),
     ).toBeInTheDocument();
     expect(requests).toEqual([`${apiOrigin}/api/v1/history-load/report`]);
+  });
+});
+
+describe("at-risk customers address with the real API", () => {
+  function countChurnRiskRequests() {
+    const requests: (string | null)[] = [];
+    server.use(
+      http.get(churnRiskUrl, ({ request }) => {
+        requests.push(request.headers.get("Authorization"));
+        return HttpResponse.json({
+          asOf: "2026-12-08",
+          source: "model",
+          scoredOn: "2026-12-08",
+          counts: { high: 1, medium: 0 },
+          customers: [
+            {
+              customerCode: "EX-C-9001",
+              companyName: "Obras Pitanga Ltda",
+              seller: "Marina Teixeira",
+              segment: "Construção",
+              band: "high",
+              mainReason: "Sem comprar há 75 dias",
+              lastPurchaseOn: "2026-09-24",
+              revenue12mCents: 24500000,
+              contactedAt: null,
+            },
+          ],
+        });
+      }),
+    );
+    return requests;
+  }
+
+  it.each([cases[0], cases[1]])(
+    "loads the at-risk list for $role with the session token",
+    async (user) => {
+      churnRiskSource.kind = "api";
+      const requests = countChurnRiskRequests();
+      renderPortal(user, "/clientes-em-risco");
+
+      expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+      expect(requests).toEqual([`Bearer ${tokenFor(user)}`]);
+    },
+  );
+
+  it.each([cases[2], cases[3]])(
+    "sends no churn-risk request for $role",
+    async (user) => {
+      churnRiskSource.kind = "api";
+      const requests = countChurnRiskRequests();
+      const queryClient = createQueryClient();
+      renderPortal(user, "/clientes-em-risco", queryClient);
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Você não tem acesso a esta página",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }),
+      ).toEqual([]);
+      expect(requests).toEqual([]);
+    },
+  );
+
+  it("clears cached churn-risk data on sign-out", async () => {
+    churnRiskSource.kind = "api";
+    countChurnRiskRequests();
+    server.use(
+      http.post(
+        `${apiOrigin}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const queryClient = createQueryClient();
+    renderPortal(cases[1], "/clientes-em-risco", queryClient);
+
+    expect(await screen.findByText("Obras Pitanga Ltda")).toBeInTheDocument();
+    expect(
+      queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }).length,
+    ).toBeGreaterThan(0);
+
+    await userEvent.click(await openAccount());
+    expect(
+      await screen.findByRole("heading", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    expect(
+      queryClient.getQueryCache().findAll({ queryKey: ["churn-risk"] }),
+    ).toEqual([]);
+  });
+
+  it("opens a synthetic customer record from the Ver ficha link in example mode", async () => {
+    renderPortal(cases[1], "/clientes-em-risco");
+
+    const link = await screen.findByRole("link", {
+      name: /Ver ficha de Obras Pitanga Ltda/,
+    });
+    await userEvent.click(link);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Obras Pitanga Ltda",
+      }),
+    ).toBeInTheDocument();
   });
 });
 

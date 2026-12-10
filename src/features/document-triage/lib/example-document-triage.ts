@@ -1,9 +1,14 @@
 import { ApiError } from "@/shared/lib/api/errors";
 
 import {
+  sampleContractCustomer,
+  sampleContractTriageId,
+} from "./example-contract-proposals";
+import {
   documentTriageListSchema,
   documentTriageResultSchema,
 } from "../types/document-triage";
+import { orderImportSchema } from "@/shared/lib/order-import";
 
 /** Invented triages in the API's wire shape. No real customer or document. */
 const order = {
@@ -55,6 +60,27 @@ const contract = {
   ],
 };
 
+/** The sample contract the manager can propose (S3-07). */
+const proposableContract = {
+  id: sampleContractTriageId,
+  fileName: "Contrato CF-2026-090 - exemplo.pdf",
+  createdAt: "2026-12-01T12:00:00.000Z",
+  status: "classified",
+  documentType: "contract",
+  reason: "O documento define vigência, aviso prévio e volume mínimo mensal.",
+  customer: {
+    code: sampleContractCustomer,
+    companyName: "Construtora Exemplo Delta",
+  },
+  customerOptions: [],
+  observations: [],
+  steps: [
+    { kind: "read_document", summary: "Li o documento" },
+    { kind: "search_customer", summary: "Busquei o CNPJ no cadastro" },
+    { kind: "conclude", summary: "Concluí que é um contrato" },
+  ],
+};
+
 const other = {
   id: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d003",
   fileName: "Comunicado de recesso - exemplo.pdf",
@@ -97,11 +123,65 @@ const failed = {
   steps: [],
 };
 
-const wireRecords = [order, contract, other, unreadable, failed];
+const wireRecords = [
+  order,
+  contract,
+  proposableContract,
+  other,
+  unreadable,
+  failed,
+];
 
 const records = wireRecords.map((record) =>
   documentTriageResultSchema.parse(record),
 );
+
+const pdfPrices = [4490, 1890, 3200, 2500, 5900, 8700, 1300, 1000, 1200];
+const pdfQuantities = [2, 3, 1, 4, 1, 2, 5, 10, 8];
+const exampleImport = orderImportSchema.parse({
+  orderId: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101",
+  lines: [
+    ...pdfPrices.map((price, index) => ({
+      lineNumber: index + 1,
+      printedText: `Produto de exemplo ${index + 1}`,
+      productCode: `EX-P-0${index + 11}`,
+      quantity: pdfQuantities[index],
+      unit: index >= 7 ? "M" : "UN",
+      erpUnitPriceCents: price,
+      printedUnitPriceCents:
+        index === 0
+          ? 4100
+          : index === 7
+            ? 900
+            : index === 2 || index === 8
+              ? null
+              : price,
+      status: index >= 7 ? "needs_review" : "matched",
+    })),
+    {
+      lineNumber: 10,
+      printedText: "Peça sem correspondência no catálogo",
+      productCode: null,
+      quantity: 1,
+      unit: "UN",
+      erpUnitPriceCents: null,
+      printedUnitPriceCents: 1500,
+      status: "not_found",
+    },
+  ],
+});
+
+export function createExampleOrderDraft(id: string) {
+  const result = getExampleTriage(id);
+  if (result.documentType !== "order" || result.customer === null) {
+    throw new ApiError("Sample document is not an order with a customer.", {
+      status: 409,
+      url: "example",
+      body: undefined,
+    });
+  }
+  return exampleImport;
+}
 
 const SAMPLE_PDF = `%PDF-1.4
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj

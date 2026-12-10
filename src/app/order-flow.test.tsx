@@ -349,11 +349,15 @@ describe("order flow", () => {
     let reads = 0;
     let answerLateRead!: () => void;
     const lateRead = new Promise<void>((resolve) => (answerLateRead = resolve));
+    let lateAnswered = false;
     server.use(
       http.get(`${origin}/api/v1/orders/:id`, async () => {
         reads += 1;
         const snapshot = current;
-        if (reads === 2) await lateRead;
+        if (reads === 2) {
+          await lateRead;
+          lateAnswered = true;
+        }
         return HttpResponse.json(snapshot);
       }),
       http.get(`${origin}/api/v1/products`, () =>
@@ -375,7 +379,7 @@ describe("order flow", () => {
         return HttpResponse.json(current);
       }),
     );
-    renderPortal("SELLER", `/pedidos/${id}`);
+    const { cache } = renderPortal("SELLER", `/pedidos/${id}`);
     await screen.findByRole("heading", { name: "Pedido em montagem" });
     // A reconnection reads the draft again in the background.
     onlineManager.setOnline(false);
@@ -396,7 +400,9 @@ describe("order flow", () => {
     const summary = screen.getByRole("region", { name: "Resumo do pedido" });
     await waitFor(() => expect(summary).toHaveTextContent("R$ 756,00"));
     answerLateRead();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The late read has answered and the client has dealt with it.
+    await waitFor(() => expect(lateAnswered).toBe(true));
+    await waitFor(() => expect(cache.isFetching()).toBe(0));
     expect(summary).toHaveTextContent("R$ 756,00");
     await userEvent.click(
       screen.getByRole("button", { name: "Adicionar Disjuntor de teste" }),

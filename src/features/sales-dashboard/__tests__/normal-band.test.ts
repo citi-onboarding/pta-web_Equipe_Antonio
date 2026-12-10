@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { addDays } from "@/shared/lib/civil-date";
 
-import { bandPosition, normalBand } from "../lib/normal-band";
+import { bandOnChart, bandPosition, normalBand } from "../lib/normal-band";
 import type { WeekSlot } from "../lib/week-series";
 
 /** Thirteen weeks, oldest first, the last one being the newest. */
@@ -73,5 +73,30 @@ describe("bandPosition", () => {
     expect(bandPosition(band, 500_000)).toBe("within");
     expect(bandPosition(band, 925_000)).toBe("within");
     expect(bandPosition(band, 925_001)).toBe("above");
+  });
+});
+
+describe("bandOnChart", () => {
+  it("places the band by its own limits on a chart that starts at zero", () => {
+    expect(bandOnChart({ lowCents: 250, highCents: 750 }, 1_000)).toEqual({
+      bottom: 0.25,
+      height: 0.5,
+    });
+  });
+
+  it("starts a band whose first quartile is negative at zero, up to its third quartile", () => {
+    // A reversal week can pull Q1 under zero; only the part above zero is
+    // drawn, so the strip ends at Q3 instead of covering a whole Q3 - Q1.
+    expect(bandOnChart({ lowCents: -400, highCents: 600 }, 1_000)).toEqual({
+      bottom: 0,
+      height: 0.6,
+    });
+  });
+
+  it("draws nothing for a band entirely below zero", () => {
+    expect(bandOnChart({ lowCents: -500, highCents: -100 }, 1_000)).toEqual({
+      bottom: 0,
+      height: 0,
+    });
   });
 });

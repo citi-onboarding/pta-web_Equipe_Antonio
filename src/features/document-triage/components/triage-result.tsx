@@ -8,8 +8,10 @@ import { AgentSteps } from "./agent-steps";
 import { ResultSection } from "./result-section";
 
 /**
- * Read only (RN-10, RN-19). Everything the server sends is rendered as text:
- * a document can carry instructions or markup, and none of it may act.
+ * Everything the server sends is rendered as text: a document can carry
+ * instructions or markup, and none of it may act. The optional seller or
+ * manager action requests a separate draft or contract proposal; rendering the
+ * triage alone writes neither.
  */
 export function TriageResult({
   result,

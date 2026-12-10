@@ -3,6 +3,7 @@ import type { Locator, Page, TestInfo } from "@playwright/test";
 
 import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
+import { tabTo } from "./keyboard";
 
 // The preview build runs with VITE_SALES_DASHBOARD_SOURCE unset, so these
 // tests see the labelled sample data and send no sales-dashboard request.
@@ -89,7 +90,7 @@ test("a manager reads the weeks and the details with the keyboard", async ({
   ).toHaveAttribute("aria-disabled", "true");
 
   // The bars are one keyboard stop: arrows move, Enter selects.
-  await bars.last().focus();
+  await tabTo(page, bars.last());
   await page.keyboard.press("ArrowLeft");
   await expect(bars.nth(11)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -105,7 +106,7 @@ test("a manager reads the weeks and the details with the keyboard", async ({
 
   const analysisCard = page.getByRole("region", { name: "Análise de vendas" });
   const seeAnalysis = analysisCard.getByRole("button", { name: "Ver tudo" });
-  await seeAnalysis.focus();
+  await tabTo(page, seeAnalysis);
   await page.keyboard.press("Enter");
   const analysis = page.getByRole("dialog", { name: "Análise de vendas" });
   await expect(analysis).toBeVisible();
@@ -120,12 +121,12 @@ test("a manager reads the weeks and the details with the keyboard", async ({
   const seeList = page
     .getByRole("region", { name: "Hoje · em atraso" })
     .getByRole("button", { name: "Ver lista" });
-  await seeList.focus();
+  await tabTo(page, seeList);
   await page.keyboard.press("Enter");
   const overdue = page.getByRole("dialog", { name: "Clientes em atraso" });
   await expect(overdue).toBeVisible();
   const filter = overdue.getByRole("combobox", { name: "Vendedor" });
-  await filter.focus();
+  await tabTo(page, filter);
   await filter.selectOption("Otávio Ramos");
   const names = overdue.locator("tbody tr > td:first-child");
   await expect(names).toHaveText(["Construtora Modelo S.A."]);
@@ -204,7 +205,7 @@ test("a seller opens their overdue list from the menu", async ({ page }) => {
   await expect(page.getByRole("columnheader")).toHaveCount(0);
   await expect(page.getByRole("combobox")).toHaveCount(0);
 
-  await entries.first().focus();
+  await tabTo(page, entries.first());
   await page.keyboard.press("Enter");
   await expect(entries.first()).toHaveAttribute("aria-expanded", "true");
   await expect(
@@ -348,7 +349,7 @@ for (const width of [390, 1280] as const) {
 
       // The newest week starts in view, even where the bars scroll.
       await expect(weekBars(page).last()).toBeInViewport({ ratio: 0.9 });
-      await weekBars(page).last().focus();
+      await tabTo(page, weekBars(page).last());
       await page.keyboard.press("End");
       await expect(weekBars(page).last()).toBeFocused();
       await expect(weekBars(page).last()).toHaveCSS("outline-offset", "-2px");

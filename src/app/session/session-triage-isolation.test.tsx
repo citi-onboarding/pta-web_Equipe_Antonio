@@ -80,7 +80,8 @@ function holdAnswer(
     async releaseAndSettle() {
       release();
       await vi.waitFor(() => expect(state.answered).toBe(true));
-      // Let the client read the body and run whatever would follow.
+      // Let the client read the body and run whatever would follow; the test
+      // then proves nothing crossed, an absence no condition can wait for.
       await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     },
   };

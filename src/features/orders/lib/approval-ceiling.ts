@@ -1,0 +1,25 @@
+const percentage = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+
+export function formatExceededPercent(basisPoints: number): string {
+  return `${percentage.format(basisPoints / 100)}%`;
+}
+
+export function boardNotice(basisPoints: number | null): string {
+  return basisPoints === null
+    ? "Precisa da diretoria: o cliente está sem limite de crédito."
+    : `Precisa da diretoria: passa ${formatExceededPercent(basisPoints)} do limite`;
+}
+
+/** Applies the API's integer ceiling rule to the example source. */
+export function exampleCeiling(creditLimitCents: number, exceedsCents: number) {
+  if (creditLimitCents <= 0)
+    return { exceedsBasisPoints: null, withinApprovalCeiling: false };
+  if (exceedsCents === 0)
+    return { exceedsBasisPoints: 0, withinApprovalCeiling: true };
+  const excess = BigInt(exceedsCents);
+  const limit = BigInt(creditLimitCents);
+  return {
+    exceedsBasisPoints: Number((excess * 10_000n + limit - 1n) / limit),
+    withinApprovalCeiling: excess * 5n <= limit,
+  };
+}

@@ -94,6 +94,10 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
                 return (
                   <FinanceDecisionPanel
                     customer={customer}
+                    creditLimitCents={order.creditLimitCents}
+                    totalCents={order.totalCents}
+                    exceedsBasisPoints={order.exceedsBasisPoints}
+                    withinCeiling={order.withinApprovalCeiling}
                     open={panel?.id === order.id ? panel.kind : null}
                     busy={decisions.busy}
                     onOpen={(kind) => setPanel({ id: order.id, kind })}

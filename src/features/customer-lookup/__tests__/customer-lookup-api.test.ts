@@ -14,7 +14,7 @@ import {
 } from "../types/customer-lookup";
 import {
   customerRecordFixture,
-  customerSummaryFixture,
+  customerListItemFixture,
 } from "./customer-fixtures";
 
 const apiOrigin = "http://localhost:3001";
@@ -44,7 +44,7 @@ function serveCustomers() {
   server.use(
     http.get(searchUrl, ({ request }) => {
       capture(request);
-      return HttpResponse.json({ customers: [customerSummaryFixture()] });
+      return HttpResponse.json({ customers: [customerListItemFixture()] });
     }),
     http.get(recordUrl, ({ request }) => {
       capture(request);
@@ -65,7 +65,7 @@ describe("customer API calls", () => {
 
     await expect(
       searchCustomers(apiClient, "construção 12/3", signal),
-    ).resolves.toEqual({ customers: [customerSummaryFixture()] });
+    ).resolves.toEqual({ customers: [customerListItemFixture()] });
     expect(request).toHaveBeenCalledWith("api/v1/customers", {
       params: { search: "construção 12/3" },
       schema: customerSearchResultSchema,
@@ -204,7 +204,7 @@ describe("API customer source", () => {
 
     expect(source.kind).toBe("api");
     await expect(source.searchCustomers("pitanga", signal)).resolves.toEqual({
-      customers: [customerSummaryFixture()],
+      customers: [customerListItemFixture()],
     });
     await expect(source.getCustomer("EX-C-9001", signal)).resolves.toEqual(
       customerRecordFixture(),

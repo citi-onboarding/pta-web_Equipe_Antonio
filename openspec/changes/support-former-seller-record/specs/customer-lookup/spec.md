@@ -100,7 +100,7 @@ Real customer reads SHALL use the protected portal API with the session Bearer t
 
 ### Requirement: Invented examples are explicit and deterministic
 
-The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and current/former portfolio rules. Every FULL example MUST derive its credit from its own titles as the server does: open cents SHALL equal the sum of unpaid titles due on or after `asOf`, overdue cents SHALL equal the sum of unpaid titles due before `asOf`, the overdue receivables SHALL be exactly those overdue titles, and titles SHALL be ordered by issue date and title number, newest first. Example dates, including the transfer date, SHALL be relative to the Recife day so that these rules hold on any day. Every sample record SHALL carry a data time. Refreshing a permitted sample SHALL succeed without any request, with the current time as both its data time and refresh time; refreshing an unknown code or, for a SELLER, a sample outside the portfolio SHALL fail with 404.
+The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. The recent example lists SHALL follow a fixed order for each role. Example list items SHALL report overdue status from their sample records; a former seller's sample record SHALL report none. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and current/former portfolio rules. Every FULL example MUST derive its credit from its own titles as the server does: open cents SHALL equal the sum of unpaid titles due on or after `asOf`, overdue cents SHALL equal the sum of unpaid titles due before `asOf`, the overdue receivables SHALL be exactly those overdue titles, and titles SHALL be ordered by issue date and title number, newest first. Example dates, including the transfer date, SHALL be relative to the Recife day so that these rules hold on any day. Every sample record SHALL carry a data time. Refreshing a permitted sample SHALL succeed without any request, with the current time as both its data time and refresh time; refreshing an unknown code or, for a SELLER, a sample outside the portfolio SHALL fail with 404.
 
 #### Scenario: Source setting and notices
 
@@ -148,6 +148,12 @@ The default customer source SHALL remain `example` for unrelated customer views;
 
 - **WHEN** an ADMIN searches or opens an example customer
 - **THEN** the example source responds 403 without returning customer details
+
+#### Scenario: Deterministic recent examples
+
+- **WHEN** recent customers are opened in example mode
+- **THEN** SELLER sees `EX-C-9001` through `EX-C-9005` in order, and MANAGER and FINANCE see `EX-C-9999` followed by `EX-C-9001` through `EX-C-9004`
+- **AND** `Obras Pitanga Ltda` has the overdue badge in both recent and search results, the example note is visible, and no customer API request is made
 
 #### Scenario: Refreshing a sample
 

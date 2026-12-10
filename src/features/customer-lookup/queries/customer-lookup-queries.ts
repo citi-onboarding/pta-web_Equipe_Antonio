@@ -34,3 +34,11 @@ export function customerRecordQueryOptions(
     retry: retryCustomerRead,
   });
 }
+
+export function customerRecentQueryOptions(source: CustomerLookupSource) {
+  return queryOptions({
+    queryKey: ["customer-lookup", source.kind, "recent"],
+    queryFn: ({ signal }) => source.getRecentCustomers(signal),
+    retry: retryCustomerRead,
+  });
+}

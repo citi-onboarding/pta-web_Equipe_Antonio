@@ -3,8 +3,14 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 
+import { tabTo } from "./keyboard";
 import AxeBuilder from "./axe";
-import { authPassword, authUsers, installAuthApi } from "./auth-session";
+import {
+  authPassword,
+  authUsers,
+  installAuthApi,
+  startSignedIn,
+} from "./auth-session";
 
 const previewApi = "http://localhost:3001";
 const sampleId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d001";
@@ -103,6 +109,46 @@ test("the sign-in page loads under the published policy", async ({ page }) => {
 
 for (const width of [390, 1280] as const) {
   for (const colorScheme of ["light", "dark"] as const) {
+    test(`a seller reviews a sample PDF draft at ${width} px in ${colorScheme}`, async ({
+      page,
+    }, testInfo) => {
+      await startSignedIn(page, "SELLER");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`/triagem/${sampleId}`);
+
+      const create = page.getByRole("button", {
+        name: "Criar rascunho do pedido",
+      });
+      await expect(create).toBeVisible();
+      await tabTo(page, create);
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(
+        /\/pedidos\/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101$/,
+      );
+      await expect(
+        page.getByText(`Rascunho criado a partir de ${sampleName}`),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "Itens do pedido" })
+          .getByRole("listitem"),
+      ).toHaveCount(9);
+      const review = page.getByRole("region", {
+        name: "Linhas do PDF para revisar",
+      });
+      await expect(review.getByRole("listitem")).toHaveCount(3);
+      await expect(review.getByText("Não encontrada")).toBeVisible();
+      await expect(
+        page.getByText("No PDF: R$ 41,00 · Vale o ERP: R$ 44,90"),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+      await capture(page, testInfo, `pdf-draft-${width}-${colorScheme}.png`);
+    });
+
     test(`a seller triages and downloads a PDF by keyboard at ${width} px in ${colorScheme}`, async ({
       page,
     }, testInfo) => {
@@ -142,12 +188,12 @@ for (const width of [390, 1280] as const) {
       ).toBeVisible();
       await expect(
         page.getByRole("link", { name: /^Ver resultado/ }),
-      ).toHaveCount(5);
+      ).toHaveCount(6);
       await expectAccessible(page);
       await capture(page, testInfo, `triage-${width}-${colorScheme}.png`);
 
       const input = page.getByLabel("Documento em PDF");
-      await input.focus();
+      await tabTo(page, input);
       // The field itself is invisible: the area around it shows the focus.
       await expect(page.locator(".upload-area")).toHaveCSS(
         "outline-style",
@@ -195,8 +241,7 @@ for (const width of [390, 1280] as const) {
       const button = page.getByRole("button", {
         name: `Baixar PDF: ${sampleName}`,
       });
-      await button.focus();
-      await expect(button).toBeFocused();
+      await tabTo(page, button);
       const download = page.waitForEvent("download");
       await page.keyboard.press("Enter");
       expect((await download).suggestedFilename()).toBe(sampleName);

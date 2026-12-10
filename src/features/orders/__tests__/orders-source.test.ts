@@ -11,9 +11,42 @@ import {
   createApiOrderSource,
   createExampleOrderSource,
 } from "../api/order-source";
-import { orderQueryOptions } from "../queries/order-queries";
+import {
+  importLinesQueryOptions,
+  orderQueryKey,
+  orderQueryOptions,
+} from "../queries/order-queries";
 
 describe("order sources", () => {
+  it("reads a nine-item sample PDF draft and its imported lines without HTTP", async () => {
+    const source = createExampleOrderSource(new QueryClient());
+    const id = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+    expect(source).toHaveProperty("getImportLines");
+    const draft = await source.getOrder(id);
+    const imported = await source.getImportLines(id);
+
+    expect(draft).toMatchObject({
+      status: "DRAFT",
+      totalCents: expect.any(Number),
+    });
+    expect(draft.items).toHaveLength(9);
+    expect(imported.orderId).toBe(id);
+    expect(imported.lines).toHaveLength(10);
+    expect(draft.items[0].unitPriceCents).toBe(4490);
+    expect(imported.lines[0].printedUnitPriceCents).toBe(4100);
+  });
+
+  it.each(["FINANCE", "ADMIN"] as const)(
+    "forbids %s from reading sample import lines with 403",
+    async (role) => {
+      const source = createExampleOrderSource(new QueryClient(), role);
+      const id = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+
+      await expect(source.getImportLines(id)).rejects.toMatchObject({
+        status: 403,
+      });
+    },
+  );
   it("uses the protected API without falling back to a sample on failure", async () => {
     const requests: string[] = [];
     server.use(
@@ -297,7 +330,7 @@ describe("order list sources", () => {
     expect(first).toMatchObject({ page: 1, totalPages: 2 });
     expect(next).toMatchObject({ page: 2, totalPages: 2 });
     expect(first.orders).toHaveLength(20);
-    expect(next.orders).toHaveLength(3);
+    expect(next.orders).toHaveLength(4);
     expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
     const timestamps = rows.map((row) => row.createdAt);
     expect(timestamps).toEqual([...timestamps].sort().reverse());
@@ -490,6 +523,57 @@ describe("sending through the order sources", () => {
     expect(requests).toEqual([]);
   });
 
+  it("S3-12 T12 returns a failed sample delivery with the ERP check note", async () => {
+    const { source, requests } = sampleSource();
+    const id = await draftWith(source, [
+      { productCode: "EX-P-003", quantity: 1 },
+    ]);
+    await expect(source.submit(id)).rejects.toMatchObject({ status: 503 });
+    await expect(source.getOrder(id)).resolves.toMatchObject({
+      status: "SEND_ERROR",
+      canReturnToDraft: true,
+    });
+
+    await expect(source.returnToDraft(id)).resolves.toEqual({
+      status: "DRAFT",
+    });
+    const detail = await source.getOrder(id);
+    expect(detail).toMatchObject({ status: "DRAFT", canReturnToDraft: false });
+    expect(detail.history.at(-1)).toMatchObject({
+      fromStatus: "SEND_ERROR",
+      toStatus: "DRAFT",
+      note: "Conferido no ERP: o pedido não está lá.",
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("S3-12 T07 refuses a sample return for other roles and statuses", async () => {
+    const { source, requests } = sampleSource();
+    const sentSeed = "1a3ae241-de8f-4973-8f2d-20e6ecebe001";
+    const draft = await draftWith(source, [
+      { productCode: "EX-P-001", quantity: 1 },
+    ]);
+
+    await expect(source.returnToDraft(sentSeed)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}order-not-returnable` },
+    });
+    await expect(source.returnToDraft(draft)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}order-not-returnable` },
+    });
+    for (const role of ["MANAGER", "FINANCE"] as const) {
+      const other = createExampleOrderSource(new QueryClient(), role);
+      await expect(other.returnToDraft(sentSeed)).rejects.toMatchObject({
+        status: 403,
+      });
+      await expect(other.getOrder(sentSeed)).resolves.toMatchObject({
+        canReturnToDraft: false,
+      });
+    }
+    expect(requests).toEqual([]);
+  });
+
   it("T15 refuses to send or retry a sample order in the wrong status", async () => {
     const { source, requests } = sampleSource();
     const draft = await draftWith(source, [
@@ -509,5 +593,31 @@ describe("sending through the order sources", () => {
       erpOrderNumber: 70001,
     });
     expect(requests).toEqual([]);
+  });
+
+  it("keeps import-lines query key isolated from orderQueryKey invalidation", async () => {
+    const id = "0f104afd-213b-4d73-a857-d24f8c047f7a";
+    let importReads = 0;
+    server.use(
+      http.get(`http://localhost:3001/api/v1/orders/${id}/import-lines`, () => {
+        importReads += 1;
+        return HttpResponse.json({ orderId: id, lines: [] });
+      }),
+    );
+    const cache = new QueryClient();
+    const source = createApiOrderSource(
+      createApiClient({ baseUrl: "http://localhost:3001" }),
+    );
+    const options = importLinesQueryOptions(source, id, true);
+    await cache.fetchQuery(options);
+    expect(importReads).toBe(1);
+
+    await cache.invalidateQueries({
+      queryKey: orderQueryKey(source, id),
+      refetchType: "all",
+    });
+
+    expect(cache.getQueryState(options.queryKey)?.isInvalidated).toBe(false);
+    expect(importReads).toBe(1);
   });
 });

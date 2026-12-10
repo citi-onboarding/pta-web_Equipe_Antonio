@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 
 import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
+import { tabTo } from "./keyboard";
 
 // The preview build runs with VITE_HISTORY_LOAD_SOURCE=example, so these tests
 // see the labelled sample report and send no history load request.
@@ -55,7 +56,7 @@ test("an administrator reads the sample report and filters the lines with the ke
   await expect(page.getByText("Página 1 de 2")).toBeVisible();
 
   const type = page.getByRole("combobox", { name: "Tipo de problema" });
-  await type.focus();
+  await tabTo(page, type);
   await type.selectOption({ label: "Cliente sem correspondência" });
   const rows = page
     .getByRole("table", { name: "Linhas da carga" })

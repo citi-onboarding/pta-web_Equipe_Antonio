@@ -1,6 +1,9 @@
 import { useId, useState } from "react";
 
+import { formatCents } from "@/shared/lib/currency";
 import { Button } from "@/shared/ui/button";
+
+import { boardNotice, formatExceededPercent } from "../lib/approval-ceiling";
 
 import { authorizedByMaxLength, justificationLimits } from "../types/finance";
 
@@ -22,6 +25,10 @@ function reasonError(text: string): string | null {
 /** "Aprovar" and "Recusar" of one queue row; the confirmation opens in place. */
 export function FinanceDecisionPanel({
   customer,
+  creditLimitCents,
+  totalCents,
+  exceedsBasisPoints,
+  withinCeiling,
   open,
   busy,
   onOpen,
@@ -30,6 +37,10 @@ export function FinanceDecisionPanel({
   onReject,
 }: {
   customer: string;
+  creditLimitCents: number;
+  totalCents: number;
+  exceedsBasisPoints: number | null;
+  withinCeiling: boolean;
   open: DecisionKind | null;
   /** Another decision is in flight or waits for a read: nothing is accepted. */
   busy: boolean;
@@ -59,21 +70,37 @@ export function FinanceDecisionPanel({
     if (!invalid) onReject(reason.trim());
   }
 
+  const excessText =
+    exceedsBasisPoints === null
+      ? " · Sem limite de crédito"
+      : exceedsBasisPoints > 0
+        ? ` · Passa ${formatExceededPercent(exceedsBasisPoints)} do limite`
+        : "";
   return (
     <div className="grid min-w-0 gap-3">
+      <p className="text-ink-muted text-sm tabular-nums">
+        {`Limite ${formatCents(creditLimitCents)} · Pedido ${formatCents(totalCents)}${excessText}`}
+      </p>
+      {!withinCeiling ? (
+        <p role="note" className="text-ink text-sm font-semibold">
+          {boardNotice(exceedsBasisPoints)}
+        </p>
+      ) : null}
       <div className="flex flex-wrap justify-end gap-3">
-        <Button
-          size="sm"
-          aria-label={`Aprovar pedido de ${customer}`}
-          aria-expanded={open === "approve"}
-          disabled={busy}
-          onClick={() => {
-            setError(null);
-            onOpen("approve");
-          }}
-        >
-          Aprovar
-        </Button>
+        {withinCeiling ? (
+          <Button
+            size="sm"
+            aria-label={`Aprovar pedido de ${customer}`}
+            aria-expanded={open === "approve"}
+            disabled={busy}
+            onClick={() => {
+              setError(null);
+              onOpen("approve");
+            }}
+          >
+            Aprovar
+          </Button>
+        ) : null}
         <Button
           size="sm"
           variant="secondary"
@@ -88,7 +115,7 @@ export function FinanceDecisionPanel({
           Recusar
         </Button>
       </div>
-      {open === "approve" ? (
+      {withinCeiling && open === "approve" ? (
         <div className="grid min-w-0 gap-3">
           <label className="grid min-w-0 gap-1">
             <span className={labelClass}>Quem autorizou (opcional)</span>

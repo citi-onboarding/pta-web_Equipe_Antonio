@@ -27,8 +27,16 @@ export const customerSummarySchema = z.object({
   status: customerStatusSchema,
 });
 
+const customerListItemSchema = customerSummarySchema.extend({
+  hasOverdue: z.boolean(),
+});
+
 export const customerSearchResultSchema = z.object({
-  customers: z.array(customerSummarySchema).max(20),
+  customers: z.array(customerListItemSchema).max(20),
+});
+
+export const customerRecentResultSchema = z.object({
+  customers: z.array(customerListItemSchema).max(5),
 });
 
 export const overdueReceivableSchema = z.object({
@@ -143,7 +151,9 @@ export const refreshUnavailableProblemSchema = z.object({
 
 export type CustomerStatus = z.infer<typeof customerStatusSchema>;
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
+export type CustomerListItem = z.infer<typeof customerListItemSchema>;
 export type CustomerSearchResult = z.infer<typeof customerSearchResultSchema>;
+export type CustomerRecentResult = z.infer<typeof customerRecentResultSchema>;
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;
 export type NewOrderReason = z.infer<typeof newOrderReasonSchema>;
 export type CustomerTitle = z.infer<typeof customerTitleSchema>;
