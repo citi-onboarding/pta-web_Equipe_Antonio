@@ -28,4 +28,4 @@
 ## 6. Close
 
 - [x] 6.1 Gates and `docs/changes/add-monitoring-metrics.md`.
-- [ ] 6.2 Gate 2 and PR.
+- [x] 6.2 Gate 2 and PR (review fixes from the 09/12 correction plan 08: credit-limit label, own source setting, empty-period sources, dated sync).

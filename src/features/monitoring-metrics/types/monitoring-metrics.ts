@@ -2,9 +2,10 @@ import { z } from "zod";
 
 /**
  * Response schema of `GET /api/v1/monitoring-metrics` (back S3-19, PR #60).
- * Checked against `openapi.json` at back commit 471a77d on branch
- * `feat/s3-19-monitoring-metrics`, on 2026-12-09: same fields, types and
- * required lists. A null block or figure stays null: it means "not measured",
+ * Checked against `monitoring-metrics.schemas.ts` on the back `develop` at
+ * 0057163 (PR #60 merged as c1bf4b6), on 2026-12-09: same fields, types,
+ * nullable fields and `reason` values; only the `blockedOrders` description
+ * changed (credit-limit blocks only). A null block or figure stays null: it means "not measured",
  * never zero.
  */
 const yearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
