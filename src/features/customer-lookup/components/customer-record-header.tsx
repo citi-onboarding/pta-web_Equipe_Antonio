@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { customerStatusPresentation } from "../lib/customer-status-presentation";
 import type { CustomerRecord } from "../types/customer-lookup";
@@ -5,8 +7,11 @@ import { StatusChip } from "@/shared/ui/status-chip";
 
 export function CustomerRecordHeader({
   customer,
+  freshness,
 }: {
   customer: CustomerRecord;
+  /** The age of the data and the action that renews it. */
+  freshness: ReactNode;
 }) {
   const status = customerStatusPresentation[customer.status];
   const facts = [
@@ -44,6 +49,7 @@ export function CustomerRecordHeader({
           </div>
         ))}
       </dl>
+      {freshness}
     </header>
   );
 }

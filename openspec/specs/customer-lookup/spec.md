@@ -80,7 +80,7 @@ The portal SHALL show each search result and recent customer as a card with the 
 
 ### Requirement: Current search and read failures take precedence
 
-The portal SHALL show `Carregando…` while awaiting a requested answer, except while a newer customer search is pending after a successful one: it SHALL then keep the last successful results, mark that list as busy and show the status `Atualizando…` until the new answer arrives. The 20-result notice applies to the results on screen. Text shorter than two characters MUST remove those results, and results removed by a failure MUST NOT come back. An abandoned search's late answer SHALL never be shown. A failure MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 400, 403 and 404 messages. Failures MUST NOT fall back to examples.
+The portal SHALL show `Carregando…` while awaiting a requested answer, except while a newer customer search is pending after a successful one: it SHALL then keep the last successful results, mark that list as busy and show the status `Atualizando…` until the new answer arrives. The 20-result notice applies to the results on screen. Text shorter than two characters MUST remove those results, and results removed by a failure MUST NOT come back. An abandoned search's late answer SHALL never be shown. A failed search or record read MUST hide prior figures/results and show `Não foi possível carregar os dados.` with `Tentar novamente`, except the record's specific 400, 403 and 404 messages. Failures MUST NOT fall back to examples. A failed manual refresh of a shown record is not a read failure: it SHALL keep the record on screen.
 
 #### Scenario: Late abandoned answer
 
@@ -130,9 +130,14 @@ The portal SHALL show `Carregando…` while awaiting a requested answer, except 
 - **WHEN** a 65-character record code receives 400 from the server
 - **THEN** `Cliente não encontrado.` is shown, with no retry action and without a crash
 
+#### Scenario: A failed refresh keeps the figures
+
+- **WHEN** a record is shown and its manual refresh fails with 503, 500 or a network error
+- **THEN** the figures stay visible and the page never changes to the record error state
+
 ### Requirement: Display server credit and civil dates exactly
 
-A loaded record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `Voltar para Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. Above those rows, a decorative bar hidden from assistive technology SHALL divide the limit among the open, overdue and available amounts. A zero or negative amount SHALL take no part of the bar, which MUST stay inside its card whatever the amounts are. The page SHALL show `Cadastro · situação em dd/mm` with the day the record refers to, or the current day in Recife until it is known. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals.
+A loaded record SHALL show the company name as the sole page heading, status outside that heading, `C… · CNPJ …`, and `Segmento`, `Cidade/UF`, `Vendedor` and `Status`. When the record has at least one overdue receivable, a `Títulos vencidos` badge with text and the restriction glyph SHALL appear beside the status badge; it SHALL be absent otherwise. The `Voltar para Clientes` link SHALL point to `/clientes` and bring back the search the user came from through history state, or an empty search when the record was not opened from a search, and MUST be present once while the record is loading, after it fails and when it is shown. While the record is loading or after it fails, the sole page heading SHALL be `Ficha do cliente`. `Limite disponível` SHALL show `Limite de crédito`, `− Em aberto`, `− Vencido`, `= Disponível` in that order, with the available figure most prominent. Above those rows, a decorative bar hidden from assistive technology SHALL divide the limit among the open, overdue and available amounts. A zero or negative amount SHALL take no part of the bar, which MUST stay inside its card whatever the amounts are. The page SHALL show `Cadastro · situação em dd/mm` with the day the record refers to, or the current day in Recife until it is known. The portal MUST display received available cents without recomputing them. Currency SHALL be Brazilian reais, with a typographic minus for negatives. Civil dates SHALL retain the received calendar day. Money, CNPJ, codes and title numbers SHALL use tabular numerals. A loaded full record SHALL offer an `Atualizar` action to every role that can open it; a former seller's record SHALL NOT offer it, because the API refuses that refresh. When a refresh or its `503` answers a former seller's record, the page SHALL show that record. A loaded record, when it carries a data time, SHALL show `Dados de DD/MM às HHhMM` in Recife time; without one it SHALL show no time line.
 
 #### Scenario: Customer credit and overdue title
 
@@ -184,6 +189,16 @@ A loaded record SHALL show the company name as the sole page heading, status out
 - **THEN** it displays as `12.345.678/0001-90`
 - **AND** values with 13 or 15 digits, an empty string, and non-numeric text display unchanged, and code `C0007` retains its leading zeros
 
+#### Scenario: Time of the data
+
+- **WHEN** a record has data time `2026-12-07T13:00:00Z`
+- **THEN** it shows `Dados de 07/12 às 10h00` and an `Atualizar` action
+
+#### Scenario: Unknown data time
+
+- **WHEN** a record has a null data time
+- **THEN** no `Dados de` line is shown and `Atualizar` is still offered
+
 ### Requirement: New orders remain unavailable with every reason
 
 The `+ Novo pedido` action MUST remain keyboard-focusable. When eligibility reasons exist, it MUST be unavailable and activation MUST NOT navigate or send a request. An unavailable action SHALL look unavailable: it MUST NOT keep the filled primary color, SHALL use a muted surface and text with at least 4.5:1 contrast in light and dark color schemes, and SHALL show no hover change. Every reason SHALL appear on its own line, right below the action, in received order: `Novo pedido indisponível: o cliente tem títulos vencidos.`, `Novo pedido indisponível: cliente Bloqueado no ERP.`, `Novo pedido indisponível: cliente Inativo no ERP.`. When a SELLER has an eligible customer, the action SHALL create one draft and open it. Other roles SHALL NOT create a draft from the record.
@@ -216,7 +231,7 @@ The `+ Novo pedido` action MUST remain keyboard-focusable. When eligibility reas
 
 ### Requirement: Real reads preserve the customer contract
 
-Real customer reads SHALL use the protected portal API with the session Bearer token, encoded search parameters and encoded record codes. Responses MUST satisfy the supplied S1-18 contract: a search envelope of at most 20 summaries; statuses ATIVO, BLOQUEADO or INATIVO; integer cents, title numbers and days overdue; civil dates in YYYY-MM-DD; all required identity, credit, title, eligibility and as-of fields. Eligibility reasons MUST be ordered OVERDUE_RECEIVABLES, CUSTOMER_BLOCKED, CUSTOMER_INACTIVE and match the title list/status exactly, with allowed true exactly when reasons are empty. Reads MUST respect cancellation. Automatic retries SHALL be absent for 400, 401, 403, 404 and invalid contracts, and limited to one for other failures.
+Real customer reads SHALL use the protected portal API with the session Bearer token, encoded search parameters and encoded record codes. Responses MUST satisfy the supplied S1-18 contract: a search envelope of at most 20 summaries; statuses ATIVO, BLOQUEADO or INATIVO; integer cents, title numbers and days overdue; civil dates in YYYY-MM-DD; all required identity, credit, title, eligibility and as-of fields; and a required `dataAsOf` that is null or a date-time with `Z` or an offset and at most three fraction digits. Eligibility reasons MUST be ordered OVERDUE_RECEIVABLES, CUSTOMER_BLOCKED, CUSTOMER_INACTIVE and match the title list/status exactly, with allowed true exactly when reasons are empty. Reads MUST respect cancellation. Automatic retries SHALL be absent for 400, 401, 403, 404 and invalid contracts, and limited to one for other failures.
 
 #### Scenario: Parameters are safely encoded
 
@@ -236,9 +251,15 @@ Real customer reads SHALL use the protected portal API with the session Bearer t
 - **THEN** it is not automatically retried
 - **AND** another failure is automatically retried at most once before the error is shown
 
+#### Scenario: Data time in the contract
+
+- **WHEN** a record carries a null `dataAsOf` or a date-time with offset
+- **THEN** it is accepted and its time can be displayed
+- **AND** a record with a missing or date-only `dataAsOf`, or with more than three fraction digits, shows the generic error
+
 ### Requirement: Invented examples are explicit and deterministic
 
-The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. The recent example lists SHALL follow a fixed order for each role. Example list items SHALL report overdue status from their sample records. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and portfolio rules.
+The default customer source SHALL remain `example` for unrelated customer views; only `example` and `api` SHALL be accepted as `VITE_CUSTOMER_LOOKUP_SOURCE` build settings. In the seller's order flow, customer reads MUST use the API whenever `VITE_ORDERS_SOURCE` is `api`, including when the customer setting says `example`. Example customer records SHALL appear only when both settings are `example`. Every example list and record SHALL show `Dados de exemplo · os números reais entram quando o servidor estiver pronto` as a note and SHALL send no customer API request. API mode MUST hide the note and MUST never fall back to sample data. The recent example lists SHALL follow a fixed order for each role. Example list items SHALL report overdue status from their sample records. Examples SHALL satisfy the real contract, contain no customer/seller identities from the supplied client material, and behave like the server's matching and portfolio rules. Every sample record SHALL carry a data time. Refreshing a permitted sample SHALL succeed without any request, with the current time as both its data time and refresh time; refreshing an unknown code or, for a SELLER, a sample outside the portfolio SHALL fail with 404.
 
 #### Scenario: Source setting and notices
 
@@ -275,6 +296,12 @@ The default customer source SHALL remain `example` for unrelated customer views;
 - **WHEN** recent customers are opened in example mode
 - **THEN** SELLER sees `EX-C-9001` through `EX-C-9005` in order, and MANAGER and FINANCE see `EX-C-9999` followed by `EX-C-9001` through `EX-C-9004`
 - **AND** `Obras Pitanga Ltda` has the overdue badge in both recent and search results, the example note is visible, and no customer API request is made
+
+#### Scenario: Refreshing a sample
+
+- **WHEN** a permitted sample record is refreshed
+- **THEN** it answers the sample with the current time and no customer API request is made
+- **AND** an unknown code and, for a SELLER, `EX-C-9999` are both refused with 404
 
 ### Requirement: Customer views remain readable and operable
 
@@ -386,3 +413,80 @@ The portal SHALL search by name, code or CNPJ after 300 ms without another keyst
 - **WHEN** a user opens a recent card and returns by `← Clientes` or browser back
 - **THEN** the address is exactly `/clientes`, the field is empty and the recent list is visible
 - **AND** browser storage has no added search, customer or position data
+
+### Requirement: Refresh a customer on demand
+
+Activating `Atualizar` SHALL send one refresh request, without a body, to the portal API for the shown customer, with the encoded code, wait up to 45 seconds and never retry it automatically. While it is pending the action SHALL be marked busy, further activations SHALL send nothing and one status region SHALL say `Atualizando…`. A successful answer SHALL replace the figures and the data time without another record read and SHALL announce `Atualizado às HHhMM` in Recife time. An older record read that answers later MUST NOT replace the refreshed figures.
+
+A `429` of type `customer-refresh-too-soon` with an integer `retryAfter` from 1 to 120 SHALL announce `Aguarde 1 minuto para atualizar de novo` up to 60 seconds and `Aguarde 2 minutos para atualizar de novo` above it. Every other failure SHALL announce `Não foi possível atualizar agora. Mostrando dados de DD/MM às HHhMM`, with the time of the record on screen, or only `Não foi possível atualizar agora.` when it has none. A `503` of type `customer-refresh-unavailable` SHALL show the stored record it carries. After a `404`, a `403`, a success outside the record contract or a `503` whose record is invalid, the portal MUST NOT show that answer and SHALL read the record again once, letting that read decide the screen. A message SHALL NOT hide the data time, and an outcome MUST NOT appear on, or change, another customer's record.
+
+#### Scenario: Successful refresh
+
+- **WHEN** a record with data time `2026-12-07T13:00:00Z` and available `R$ 34.000,00` is refreshed and the answer reports available `R$ 40.000,00` refreshed at `2026-12-07T13:05:00Z`
+- **THEN** exactly one refresh request is sent to the portal API and no further record read
+- **AND** `R$ 40.000,00`, `Dados de 07/12 às 10h05` and `Atualizado às 10h05` are shown
+
+#### Scenario: Encoded code
+
+- **WHEN** the record code is `C 1/2` and it is refreshed
+- **THEN** the request goes to `api/v1/customers/C%201%2F2/refresh`
+
+#### Scenario: Every record reader can refresh
+
+- **WHEN** a SELLER, MANAGER or FINANCE user opens a record
+- **THEN** each can refresh it
+- **AND** reopening the record afterwards shows the refreshed data time
+
+#### Scenario: ERP unavailable
+
+- **WHEN** the refresh answers 503 with the stored record, answers 500 or fails on the network
+- **THEN** `Não foi possível atualizar agora. Mostrando dados de 07/12 às 10h00` is announced, beside the stored or shown figures
+
+#### Scenario: Refresh asked too soon
+
+- **WHEN** the too-soon answer carries `retryAfter` 1 or 60
+- **THEN** `Aguarde 1 minuto para atualizar de novo` is announced
+- **AND** 61 or 120 announce `Aguarde 2 minutos para atualizar de novo`
+- **AND** a 429 of another type, or with `retryAfter` 0, 121 or 1.5, announces the failure message
+
+#### Scenario: Failure without a data time
+
+- **WHEN** a record with a null data time fails to refresh
+- **THEN** only `Não foi possível atualizar agora.` is announced
+
+#### Scenario: Older read answers late
+
+- **WHEN** a record read still pending answers after a successful refresh
+- **THEN** the refreshed figures remain
+
+#### Scenario: Another customer
+
+- **WHEN** the user opens customer B after a message, or while a refresh, of customer A
+- **THEN** B shows neither A's message nor A's time, and a late answer for A does not change B
+
+#### Scenario: Double activation
+
+- **WHEN** `Atualizar` is activated twice quickly
+- **THEN** one request is sent, the action is marked busy and `Atualizando…` is announced
+
+#### Scenario: Long wait
+
+- **WHEN** the answer arrives after 32 seconds
+- **THEN** the refresh succeeds
+- **AND** with no answer at 45 seconds the failure message is announced and the figures remain
+
+#### Scenario: No longer the seller's customer
+
+- **WHEN** the refresh answers 404 and the following record read answers 403
+- **THEN** `Você não tem acesso a este cliente.` is shown
+
+#### Scenario: Unusable answers
+
+- **WHEN** a success has null credit fields, or a 503 carries an invalid record
+- **THEN** that data is never shown, the failure message is announced and exactly one new record read is sent
+- **AND** when that read succeeds the message stays beside its figures
+
+#### Scenario: Keyboard and narrow screens
+
+- **WHEN** a sample record is refreshed by keyboard at phone and desktop widths
+- **THEN** the success is announced in the status region, no customer API request is made, nothing scrolls horizontally and automated accessibility checks report no violations

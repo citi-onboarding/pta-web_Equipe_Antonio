@@ -445,4 +445,44 @@ describe("example customer source", () => {
       }),
     ).resolves.toBe(true);
   });
+
+  it("gives every invented record a data time", () => {
+    for (const record of getExampleCustomers(now)) {
+      expect(record.dataAsOf).toEqual(expect.any(String));
+    }
+  });
+
+  it.each([
+    ["SELLER", "EX-C-9001"],
+    ["MANAGER", "EX-C-9999"],
+    ["FINANCE", "EX-C-9999"],
+  ] as const)(
+    "refreshes a sample permitted to %s without any HTTP request",
+    async (role, code) => {
+      const requests: string[] = [];
+      const capture = ({ request }: { request: Request }) =>
+        requests.push(request.url);
+      server.events.on("request:start", capture);
+      try {
+        const source = createExampleCustomerLookupSource(role, () => now);
+        await expect(source.refreshCustomer(code)).resolves.toMatchObject({
+          code,
+          dataAsOf: new Date(now).toISOString(),
+          refreshedAt: new Date(now).toISOString(),
+        });
+        expect(requests).toEqual([]);
+      } finally {
+        server.events.removeListener("request:start", capture);
+      }
+    },
+  );
+
+  it.each(["EX-C-9999", "C9888"])(
+    "refuses a seller refresh of %s as not found",
+    async (code) => {
+      const refresh = sellerSource().refreshCustomer(code);
+      await expect(refresh).rejects.toBeInstanceOf(ApiError);
+      await expect(refresh).rejects.toMatchObject({ status: 404 });
+    },
+  );
 });

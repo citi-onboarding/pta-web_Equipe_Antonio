@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
+import { CustomerDataFreshness } from "@/features/customer-lookup/components/customer-data-freshness";
 import {
   CustomerErrorState,
   CustomerLoadingState,
@@ -16,6 +17,7 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OrderBlockBanner } from "@/features/customer-lookup/components/order-block-banner";
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import { useRefreshCustomer } from "@/features/customer-lookup/queries/use-refresh-customer";
 import { formatCivilDayMonth } from "@/shared/lib/civil-date";
 import { useRecifeDate } from "@/shared/lib/use-recife-date";
 import { BackLink } from "@/shared/ui/back-link";
@@ -89,6 +91,7 @@ export function CustomerDetailPage({
     },
   });
   const query = useQuery(customerRecordQueryOptions(source, code ?? ""));
+  const refreshing = useRefreshCustomer(source, code ?? "");
   const specificError = query.error
     ? recordErrorMessage(query.error)
     : undefined;
@@ -109,7 +112,18 @@ export function CustomerDetailPage({
         </BackLink>
         {record ? (
           <>
-            <CustomerRecordHeader customer={record} />
+            <CustomerRecordHeader
+              customer={record}
+              freshness={
+                <CustomerDataFreshness
+                  dataAsOf={record.dataAsOf}
+                  outcome={refreshing.outcome}
+                  onRefresh={
+                    record.access === "FULL" ? refreshing.refresh : undefined
+                  }
+                />
+              }
+            />
             {record.access === "FORMER_SELLER" ? (
               <>
                 <FormerSellerNotice seller={record.seller} />
