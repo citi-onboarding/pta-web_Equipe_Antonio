@@ -19,6 +19,10 @@ export function overdueReceivableFixture() {
   };
 }
 
+export function customerListItemFixture() {
+  return { ...customerSummaryFixture(), hasOverdue: false };
+}
+
 export function customerRecordFixture() {
   return {
     ...customerSummaryFixture(),
@@ -32,5 +36,6 @@ export function customerRecordFixture() {
     overdueReceivables: [overdueReceivableFixture()],
     newOrder: { allowed: false, reasons: ["OVERDUE_RECEIVABLES"] },
     asOf: "2026-11-29",
+    dataAsOf: "2026-11-29T13:00:00.000Z",
   };
 }

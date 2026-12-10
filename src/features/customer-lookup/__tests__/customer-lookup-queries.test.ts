@@ -18,7 +18,7 @@ import {
 } from "../queries/customer-lookup-queries";
 import {
   customerRecordFixture,
-  customerSummaryFixture,
+  customerListItemFixture,
 } from "./customer-fixtures";
 
 const apiOrigin = "http://localhost:3001";
@@ -49,7 +49,7 @@ function serveCustomers() {
   server.use(
     http.get(searchUrl, ({ request }) => {
       requests.push(request.url);
-      return HttpResponse.json({ customers: [customerSummaryFixture()] });
+      return HttpResponse.json({ customers: [customerListItemFixture()] });
     }),
     http.get(recordUrl, ({ request, params }) => {
       requests.push(request.url);
@@ -110,10 +110,10 @@ describe("customer query identity and freshness", () => {
     const source = apiSource();
     await expect(
       client.fetchQuery(customerSearchQueryOptions(source, "  pitanga  ")),
-    ).resolves.toEqual({ customers: [customerSummaryFixture()] });
+    ).resolves.toEqual({ customers: [customerListItemFixture()] });
     await expect(
       client.fetchQuery(customerSearchQueryOptions(source, "pitanga")),
-    ).resolves.toEqual({ customers: [customerSummaryFixture()] });
+    ).resolves.toEqual({ customers: [customerListItemFixture()] });
     expect(requests).toEqual([`${searchUrl}?search=pitanga`]);
   });
 
@@ -142,7 +142,7 @@ describe("customer query identity and freshness", () => {
       http.get(searchUrl, () =>
         HttpResponse.json({
           customers: [
-            { ...customerSummaryFixture(), companyName: "API fixture" },
+            { ...customerListItemFixture(), companyName: "API fixture" },
           ],
         }),
       ),
@@ -197,7 +197,7 @@ describe("customer query identity and freshness", () => {
         return HttpResponse.json({
           customers: [
             {
-              ...customerSummaryFixture(),
+              ...customerListItemFixture(),
               code: text === "ab" ? "EX-C-9001" : "EX-C-9002",
             },
           ],
@@ -291,7 +291,7 @@ describe("customer query retry policy", () => {
           if (count === 1) return HttpResponse.json({}, { status: 500 });
           return HttpResponse.json(
             operation === "search"
-              ? { customers: [customerSummaryFixture()] }
+              ? { customers: [customerListItemFixture()] }
               : customerRecordFixture(),
           );
         }),
@@ -355,7 +355,7 @@ describe("customer query cancellation", () => {
             await answer.promise;
             return HttpResponse.json(
               operation === "search"
-                ? { customers: [customerSummaryFixture()] }
+                ? { customers: [customerListItemFixture()] }
                 : customerRecordFixture(),
             );
           },

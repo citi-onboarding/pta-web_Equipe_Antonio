@@ -194,6 +194,11 @@ async function expectSignedOut(
 beforeEach(() => {
   events.length = 0;
   logoutAuthorizations.length = 0;
+  server.use(
+    http.get(`${apiOrigin}/api/v1/customers/recent`, () =>
+      HttpResponse.json({ customers: [] }),
+    ),
+  );
 });
 
 const openChannels: BroadcastChannel[] = [];

@@ -14,7 +14,7 @@ import {
 } from "../types/customer-lookup";
 import {
   customerRecordFixture,
-  customerSummaryFixture,
+  customerListItemFixture,
 } from "./customer-fixtures";
 
 const apiOrigin = "http://localhost:3001";
@@ -44,7 +44,7 @@ function serveCustomers() {
   server.use(
     http.get(searchUrl, ({ request }) => {
       capture(request);
-      return HttpResponse.json({ customers: [customerSummaryFixture()] });
+      return HttpResponse.json({ customers: [customerListItemFixture()] });
     }),
     http.get(recordUrl, ({ request }) => {
       capture(request);
@@ -65,7 +65,7 @@ describe("customer API calls", () => {
 
     await expect(
       searchCustomers(apiClient, "construção 12/3", signal),
-    ).resolves.toEqual({ customers: [customerSummaryFixture()] });
+    ).resolves.toEqual({ customers: [customerListItemFixture()] });
     expect(request).toHaveBeenCalledWith("api/v1/customers", {
       params: { search: "construção 12/3" },
       schema: customerSearchResultSchema,
@@ -204,7 +204,7 @@ describe("API customer source", () => {
 
     expect(source.kind).toBe("api");
     await expect(source.searchCustomers("pitanga", signal)).resolves.toEqual({
-      customers: [customerSummaryFixture()],
+      customers: [customerListItemFixture()],
     });
     await expect(source.getCustomer("EX-C-9001", signal)).resolves.toEqual(
       customerRecordFixture(),
@@ -229,5 +229,121 @@ describe("API customer source", () => {
     await expect(source.getCustomer("EX-C-9001")).rejects.toBeInstanceOf(
       ApiError,
     );
+  });
+});
+
+describe("customer refresh request", () => {
+  const refreshUrl = `${recordUrl}/refresh`;
+  const refreshed = () => ({
+    ...customerRecordFixture(),
+    refreshedAt: "2026-12-07T13:05:00.000Z",
+  });
+  const refresh = (code: string) =>
+    createApiCustomerLookupSource(client()).refreshCustomer(code);
+
+  /** Holds the answer until the test releases it. */
+  function serveHeldRefresh() {
+    let arrive = () => {};
+    let release = () => {};
+    const arrived = new Promise<void>((resolve) => (arrive = resolve));
+    const released = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.post(refreshUrl, async () => {
+        arrive();
+        await released;
+        return HttpResponse.json(refreshed());
+      }),
+    );
+    return { arrived, release };
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it("posts no body to the encoded portal path with Bearer authentication", async () => {
+    const received: unknown[] = [];
+    server.use(
+      http.post(refreshUrl, async ({ request }) => {
+        received.push({
+          url: request.url,
+          authorization: request.headers.get("Authorization"),
+          body: await request.text(),
+        });
+        return HttpResponse.json(refreshed());
+      }),
+    );
+
+    await expect(refresh("C 1/2")).resolves.toEqual(refreshed());
+    expect(received).toEqual([
+      {
+        url: `${searchUrl}/C%201%2F2/refresh`,
+        authorization: "Bearer customer-session-token",
+        body: "",
+      },
+    ]);
+  });
+
+  it("rejects an answer without credit figures as a contract error", async () => {
+    server.use(
+      http.post(refreshUrl, () =>
+        HttpResponse.json({
+          ...refreshed(),
+          creditLimitCents: null,
+          openCents: null,
+          overdueCents: null,
+          availableCents: null,
+          overdueReceivables: null,
+          newOrder: null,
+        }),
+      ),
+    );
+
+    await expect(refresh("EX-C-9001")).rejects.toBeInstanceOf(ApiContractError);
+  });
+
+  it("keeps the status and body of a refused refresh, sending it once", async () => {
+    let requests = 0;
+    const problem = { type: "about:blank", retryAfter: 60 };
+    server.use(
+      http.post(refreshUrl, () => {
+        requests += 1;
+        return HttpResponse.json(problem, { status: 429 });
+      }),
+    );
+
+    await expect(refresh("EX-C-9001")).rejects.toMatchObject({
+      status: 429,
+      body: problem,
+    });
+    expect(requests).toBe(1);
+  });
+
+  it("still accepts an answer that arrives after 32 seconds", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { arrived, release } = serveHeldRefresh();
+    const outcome = refresh("EX-C-9001").catch((error: unknown) => error);
+
+    await arrived;
+    await vi.advanceTimersByTimeAsync(32_000);
+    release();
+
+    await expect(outcome).resolves.toEqual(refreshed());
+  });
+
+  it("gives up at 45 seconds, not before", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { arrived, release } = serveHeldRefresh();
+    let failure: unknown;
+    const outcome = refresh("EX-C-9001").catch((error: unknown) => {
+      failure = error;
+    });
+
+    await arrived;
+    await vi.advanceTimersByTimeAsync(44_999);
+    expect(failure).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await outcome;
+
+    expect(failure).toMatchObject({ name: "TimeoutError" });
+    release();
   });
 });

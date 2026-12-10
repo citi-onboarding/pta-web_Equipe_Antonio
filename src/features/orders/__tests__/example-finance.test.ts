@@ -9,6 +9,7 @@ import {
   createExampleOrderSource,
   type OrderSource,
 } from "../api/order-source";
+import { createExampleStore } from "../api/example-store";
 import { lastRejectionNote } from "../lib/order-rejection";
 import { problemBase } from "../lib/order-problems";
 import { financeQueueSchema } from "../types/finance";
@@ -118,7 +119,7 @@ describe("example finance source", () => {
       expect(financeQueueSchema.parse(queue)).toEqual(queue);
       const orders = (queue as { orders: Array<Record<string, unknown>> })
         .orders;
-      expect(orders).toHaveLength(2);
+      expect(orders).toHaveLength(3);
       expect(orders[0]).toEqual({
         id: seededWaiting,
         customer: { code: "EX-C-9007", companyName: "Elétrica Zimbro Ltda" },
@@ -126,10 +127,13 @@ describe("example finance source", () => {
         totalCents: 3_380_000,
         availableCents: 3_200_000,
         exceedsCents: 180_000,
+        creditLimitCents: 6_000_000,
+        exceedsBasisPoints: 300,
+        withinApprovalCeiling: true,
         justification: "Análise de crédito solicitada.",
         forwardedAt: "2026-12-01T17:10:00.000Z",
       });
-      expect(orders[1]).toMatchObject({
+      expect(orders.at(-1)).toMatchObject({
         id,
         customer: { code: "EX-C-9005", companyName: "Elétrica Suape" },
         seller: exampleSeller,
@@ -174,7 +178,12 @@ describe("example finance source", () => {
         { fromStatus: "SENDING", toStatus: "SENT" },
       ]);
       const queue = (await finance.financeQueue()) as { orders: unknown[] };
-      expect(queue.orders).toEqual([]);
+      expect(queue.orders).toEqual([
+        expect.objectContaining({
+          exceedsBasisPoints: 3200,
+          withinApprovalCeiling: false,
+        }),
+      ]);
     });
 
     it("keeps no note when nobody authorized it", async () => {
@@ -233,6 +242,85 @@ describe("example finance source", () => {
         status: 409,
         type: `${problemBase}order-not-awaiting-finance`,
       });
+    });
+  });
+});
+
+describe("S3-12 example approval ceiling", () => {
+  it("preserves edits to a rejected sample seed after returning it", async () => {
+    const { seller, finance } = sources();
+    await finance.reject(seededWaiting, "Rever os itens do pedido");
+    expect((await seller.getOrder(seededWaiting)).canReturnToDraft).toBe(true);
+    await expect(seller.returnToDraft(seededWaiting)).resolves.toEqual({
+      status: "DRAFT",
+    });
+    await seller.replaceItems(seededWaiting, [
+      { productCode: "EX-P-001", quantity: 4 },
+    ]);
+
+    const draft = await seller.getOrder(seededWaiting);
+    expect(draft).toMatchObject({
+      status: "DRAFT",
+      totalCents: 4_000,
+      canReturnToDraft: false,
+    });
+    expect(draft.history.at(-1)).toMatchObject({
+      fromStatus: "REJECTED",
+      toStatus: "DRAFT",
+    });
+  });
+
+  it.each([
+    [0, 0, true],
+    [1_200_000, 2000, true],
+    [1_200_001, 2001, false],
+  ])(
+    "reports sample excess of %s as %s basis points",
+    async (exceedsCents, basisPoints, withinCeiling) => {
+      const cache = new QueryClient();
+      const seller = createExampleOrderSource(cache, "SELLER");
+      const finance = createExampleOrderSource(cache, "FINANCE");
+      const seed = await seller.getOrder(seededWaiting);
+      createExampleStore(cache).write({
+        ...seed,
+        credit: {
+          availableCents: seed.totalCents - exceedsCents,
+          exceedsCents,
+        },
+      });
+
+      const queue = financeQueueSchema.parse(await finance.financeQueue());
+      expect(queue.orders.find(({ id }) => id === seededWaiting)).toMatchObject(
+        {
+          creditLimitCents: 6_000_000,
+          exceedsBasisPoints: basisPoints,
+          withinApprovalCeiling: withinCeiling,
+        },
+      );
+    },
+  );
+
+  it("refuses the 32% card and leaves it waiting while an eligible seed can be approved", async () => {
+    const { seller, finance } = sources();
+    const queue = financeQueueSchema.parse(await finance.financeQueue());
+    const over = queue.orders.find(
+      (order) =>
+        (order as { exceedsBasisPoints?: number }).exceedsBasisPoints === 3200,
+    );
+    expect(over).toBeDefined();
+    await expect(finance.approve(over!.id)).rejects.toMatchObject({
+      status: 409,
+      body: {
+        type: `${problemBase}order-over-approval-ceiling`,
+        creditLimitCents: 10_000_000,
+        totalCents: 6_000_000,
+        exceedsCents: 3_200_000,
+        exceedsBasisPoints: 3200,
+      },
+    });
+    expect((await seller.getOrder(over!.id)).status).toBe("AWAITING_FINANCE");
+    await expect(finance.approve(seededWaiting)).resolves.toMatchObject({
+      status: "SENT",
     });
   });
 });

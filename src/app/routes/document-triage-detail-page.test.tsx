@@ -796,6 +796,8 @@ describe("triage result page", () => {
       `Baixar PDF: ${orderResult.fileName}`,
     );
     expect(buttons[0]).toHaveAccessibleName("Criar rascunho do pedido");
+    for (const button of buttons)
+      expect(button.closest("header")).not.toBeNull();
   });
 
   it("sends a PDF, reads the result and finds it in the refreshed list", async () => {

@@ -6,6 +6,7 @@ import { navigation } from "./navigation";
 import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
 import { ContractsPage } from "./routes/contracts-page";
+import { ContractProposalPage } from "./routes/contract-proposal-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
 import { DashboardPage } from "./routes/dashboard-page";
@@ -74,6 +75,15 @@ function createProtectedChildren(): RouteObject[] {
         <SessionPage
           path={navigation.triage.path}
           createPage={(user) => <DocumentTriageDetailPage role={user.role} />}
+        />
+      ),
+    },
+    {
+      path: "triagem/:id/contrato",
+      element: (
+        <SessionPage
+          path={navigation.contracts.path}
+          createPage={() => <ContractProposalPage />}
         />
       ),
     },
