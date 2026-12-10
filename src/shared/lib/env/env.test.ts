@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { env } from "./env";
 import { parseEnvironment } from "./schema";
@@ -22,6 +22,7 @@ describe("environment", () => {
       VITE_TRIAGE_SOURCE: "example",
       VITE_HISTORY_LOAD_SOURCE: "example",
       VITE_CONTRACTS_SOURCE: "example",
+      VITE_USERS_SOURCE: "api",
     });
   });
 
@@ -39,6 +40,7 @@ describe("environment", () => {
         VITE_TRIAGE_SOURCE: "api",
         VITE_HISTORY_LOAD_SOURCE: "api",
         VITE_CONTRACTS_SOURCE: "api",
+        VITE_USERS_SOURCE: "example",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -52,6 +54,7 @@ describe("environment", () => {
       VITE_TRIAGE_SOURCE: "api",
       VITE_HISTORY_LOAD_SOURCE: "api",
       VITE_CONTRACTS_SOURCE: "api",
+      VITE_USERS_SOURCE: "example",
     });
   });
 
@@ -223,5 +226,33 @@ describe("history load source", () => {
     expect(() =>
       parseEnvironment({ VITE_HISTORY_LOAD_SOURCE: "real" }),
     ).toThrow("VITE_HISTORY_LOAD_SOURCE");
+  });
+});
+
+describe("users source", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("defaults to the API", () => {
+    expect(parseEnvironment({})).toHaveProperty("VITE_USERS_SOURCE", "api");
+    expect(env).toHaveProperty("VITE_USERS_SOURCE", "api");
+  });
+
+  // env.ts lists each variable by hand: one it misses always takes the default.
+  it("reads the build setting", async () => {
+    vi.stubEnv("VITE_USERS_SOURCE", "example");
+    vi.resetModules();
+
+    const reloaded = await import("./env");
+
+    expect(reloaded.env).toHaveProperty("VITE_USERS_SOURCE", "example");
+  });
+
+  it.each(["real", "", "API"])("rejects %j, naming the setting", (source) => {
+    expect(() => parseEnvironment({ VITE_USERS_SOURCE: source })).toThrow(
+      "VITE_USERS_SOURCE",
+    );
   });
 });
