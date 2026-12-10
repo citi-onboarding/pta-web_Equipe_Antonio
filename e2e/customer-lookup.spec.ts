@@ -109,7 +109,7 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   // The API answers 404 for a missing code and for another seller's customer.
   await page.goto("/clientes/C0000");
   await expect(
-    page.getByText("Você não tem acesso a este cliente."),
+    page.getByText("Cliente não encontrado na sua carteira."),
   ).toBeVisible();
   expect(customerRequests).toEqual([]);
 });
