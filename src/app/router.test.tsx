@@ -62,6 +62,9 @@ const churnRiskSource = vi.hoisted(() => ({
 const usersSource = vi.hoisted(() => ({
   kind: "example" as "example" | "api",
 }));
+const metricsSource = vi.hoisted(() => ({
+  kind: "example" as "example" | "api",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
@@ -86,6 +89,9 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
       get VITE_USERS_SOURCE() {
         return usersSource.kind;
       },
+      get VITE_MONITORING_METRICS_SOURCE() {
+        return metricsSource.kind;
+      },
       VITE_ORDERS_SOURCE: "example",
     },
   };
@@ -99,6 +105,7 @@ afterEach(() => {
   contractsSource.kind = "example";
   churnRiskSource.kind = "example";
   usersSource.kind = "example";
+  metricsSource.kind = "example";
 });
 
 const apiOrigin = "http://localhost:3001";
@@ -1426,7 +1433,7 @@ describe("application router", () => {
   it.each([cases[0], cases[2], cases[3]])(
     "sends no metrics request for $role at /metricas",
     async (user) => {
-      dashboardSource.kind = "api";
+      metricsSource.kind = "api";
       const requests: string[] = [];
       server.use(
         http.get(`${apiOrigin}/api/v1/monitoring-metrics`, ({ request }) => {
@@ -1447,7 +1454,7 @@ describe("application router", () => {
   );
 
   it("shows the access-denied state when the server refuses a manager the metrics", async () => {
-    dashboardSource.kind = "api";
+    metricsSource.kind = "api";
     server.use(
       http.get(`${apiOrigin}/api/v1/monitoring-metrics`, () =>
         HttpResponse.json({}, { status: 403 }),

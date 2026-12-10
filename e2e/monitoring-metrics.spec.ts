@@ -5,7 +5,7 @@ import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
 import { tabTo } from "./keyboard";
 
-// The preview build runs with VITE_SALES_DASHBOARD_SOURCE=example, so the
+// The preview build runs with VITE_MONITORING_METRICS_SOURCE=example, so the
 // screen shows the labelled sample figures and sends no metrics request.
 const notice =
   "Dados de exemplo · os números reais entram quando o servidor estiver pronto";

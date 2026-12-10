@@ -17,12 +17,12 @@ Give the sales manager a `Métricas` screen that shows, per Recife month, whethe
 ## Change made
 
 - **Feature `src/features/monitoring-metrics/`:**
-  - `types/monitoring-metrics.ts`: the Zod mirror of the back contract (`openapi.json` at back commit `471a77d`, branch `feat/s3-19-monitoring-metrics`). Null blocks and null figures stay null.
+  - `types/monitoring-metrics.ts`: the Zod mirror of the back contract (`monitoring-metrics.schemas.ts` on the back `develop` at `0057163`, PR #60 merged as `c1bf4b6`). Null blocks and null figures stay null.
   - `api/get-monitoring-metrics.ts` and `api/monitoring-metrics-source.ts`: the injected-client call (no query for the default period, `from` and `to` when chosen) and the example or API source.
   - `lib/`: `metric-format.ts` (percent from basis points, reason texts, measured-since text), `month-range.ts`, `period-subtitle.ts` (period and update times in Recife time) and `example-monitoring-metrics.ts` (invented figures, including the 10 of 20 orders example).
   - `queries/monitoring-metrics-queries.ts`: the query options, keyed by source and both months, with no automatic retry.
   - `components/`: `PeriodFilter` (two month selects and `Aplicar`) and the four cards (`PortalShareCard`, `CreditCard`, `TriageCorrectionsCard`, `ChurnContactsCard`).
-- **Composition in `src/app`:** `routes/monitoring-metrics-page.tsx` reuses the dashboard states (`QueryResult`, `SampleDataNotice`) from `sales-dashboard`, because a feature cannot import another feature; `monitoring-metrics-source.ts` follows `VITE_SALES_DASHBOARD_SOURCE`, so no new environment variable exists. `navigation.ts`, `router.tsx` and `layouts/navigation-icon.ts` add `/metricas` for the MANAGER.
+- **Composition in `src/app`:** `routes/monitoring-metrics-page.tsx` reuses the dashboard states (`QueryResult`, `SampleDataNotice`) from `sales-dashboard`, because a feature cannot import another feature; `monitoring-metrics-source.ts` follows one new public build setting, `VITE_MONITORING_METRICS_SOURCE` (default `example`), apart from the dashboard's `VITE_SALES_DASHBOARD_SOURCE`. `navigation.ts`, `router.tsx` and `layouts/navigation-icon.ts` add `/metricas` for the MANAGER.
 - `dashboard-page.tsx` is not edited.
 
 ## Resulting behavior
@@ -39,7 +39,7 @@ Give the sales manager a `Métricas` screen that shows, per Recife month, whethe
 
 ## Impact
 
-- Reads the protected `GET /api/v1/monitoring-metrics` of back PR #60. Until that PR is merged and deployed, `VITE_SALES_DASHBOARD_SOURCE=example` keeps the screen on labelled samples.
+- Reads the protected `GET /api/v1/monitoring-metrics` of back PR #60. Until that PR is deployed, `VITE_MONITORING_METRICS_SOURCE=example` (the default) keeps the screen on labelled samples, even where the dashboard reads the API.
 - No back or mobile change, no new dependency or environment variable, and no change to `dashboard-page.tsx`.
 - The percent is never computed in the browser: it is `shareBasisPoints / 100`, or `Indisponível`.
 
@@ -64,7 +64,7 @@ Give the sales manager a `Métricas` screen that shows, per Recife month, whethe
 
 ## Usage
 
-Sign in as a manager and open `Métricas`. With `VITE_SALES_DASHBOARD_SOURCE=example` the screen shows sample figures with a notice; with `api` it reads the back route after PR #60 is deployed.
+Sign in as a manager and open `Métricas`. With `VITE_MONITORING_METRICS_SOURCE=example` the screen shows sample figures with a notice; with `api` it reads the back route after PR #60 is deployed.
 
 ## Implementation notes
 

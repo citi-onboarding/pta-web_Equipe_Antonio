@@ -5,7 +5,7 @@ The painel components (`QueryResult`, `LoadingState`, `NoDataState`, `ErrorState
 ## Decisions
 
 - **W-G1-1 Reuse in `app`.** The page `src/app/routes/monitoring-metrics-page.tsx` composes the painel states with the cards of `src/features/monitoring-metrics`. Moving them to `shared` is out of scope.
-- **W-G1-2 Source switch.** The data source follows `VITE_SALES_DASHBOARD_SOURCE` (pattern of `src/app/sales-dashboard-source.ts`); no new variable.
+- **W-G1-2 Source switch.** The data source has its own build setting, `VITE_MONITORING_METRICS_SOURCE` (default `example`), like the contracts, triage, churn risk and notices screens, so the screen can stay on samples until back #60 is deployed while the dashboard reads the API, and each rolls back on its own.
 - **W-G1-3** `dashboard-page.tsx` is not edited; the menu entry is the only shared navigation change.
 - **W-A** Route `/metricas`, label `Métricas`, roles `MANAGER`, menu after `dashboard`.
 - **W-B** Period: two selects (`De`, `Até`), default is the server's last closed month (no query on first load), the current month is selectable and marked `Mês em andamento`, at most 12 months, from 01/2025. A 400 shows `Período inválido.`.

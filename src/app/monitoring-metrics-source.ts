@@ -12,11 +12,12 @@ import { PortalClientsContext } from "./session/portal-clients";
 const exampleSource = createExampleMonitoringMetricsSource();
 
 /**
- * The metrics source, chosen at build time by VITE_SALES_DASHBOARD_SOURCE, as
- * the dashboard's is. A failure with the API never falls back to samples.
+ * The metrics source, chosen at build time by VITE_MONITORING_METRICS_SOURCE,
+ * apart from the dashboard's, so the screen can wait for its back route. A
+ * failure with the API never falls back to samples.
  */
 export function useMonitoringMetricsSource(): MonitoringMetricsSource {
-  const kind = env.VITE_SALES_DASHBOARD_SOURCE;
+  const kind = env.VITE_MONITORING_METRICS_SOURCE;
   const clients = useContext(PortalClientsContext);
   return useMemo(() => {
     if (kind === "example") {

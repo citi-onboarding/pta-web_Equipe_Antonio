@@ -11,15 +11,21 @@ import { server } from "@/shared/testing/msw/server";
 import { PortalClientsContext } from "../session/portal-clients";
 import { MonitoringMetricsPage } from "./monitoring-metrics-page";
 
-const mode = vi.hoisted(() => ({ source: "api" as "api" | "example" }));
+const mode = vi.hoisted(() => ({
+  source: "api" as "api" | "example",
+  dashboard: "example" as "api" | "example",
+}));
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
   return {
     env: {
       ...actual.env,
-      get VITE_SALES_DASHBOARD_SOURCE() {
+      get VITE_MONITORING_METRICS_SOURCE() {
         return mode.source;
+      },
+      get VITE_SALES_DASHBOARD_SOURCE() {
+        return mode.dashboard;
       },
     },
   };
@@ -145,6 +151,7 @@ function figure(scope: HTMLElement, label: string) {
 
 beforeEach(() => {
   mode.source = "api";
+  mode.dashboard = "example";
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-09T14:40:00-03:00"));
 });
@@ -558,6 +565,21 @@ describe("the states of the page", () => {
 });
 
 describe("the example source", () => {
+  it("keeps the samples when only the dashboard reads the API", async () => {
+    mode.source = "example";
+    mode.dashboard = "api";
+    let requests = 0;
+    answerWith(() => {
+      requests += 1;
+      return HttpResponse.json(body());
+    });
+    renderPage();
+
+    await monthSection("nov/2026");
+    expect(screen.getByText(notice)).toBeVisible();
+    expect(requests).toBe(0);
+  });
+
   it("shows the sample notice and the example figures without any request", async () => {
     mode.source = "example";
     renderPage();

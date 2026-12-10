@@ -8,7 +8,7 @@ The sales manager needs to know whether the portal reduces retyping and whether 
 - Add a period filter (`De` and `Até`, month and year) that sends no query on the first load and takes the period from the server's answer.
 - Show every figure exactly as the server sends it. The screen never computes a percentage from raw counts, never turns a missing figure into zero, always says why a share is unavailable and since when each source is measured.
 - Show loading, empty, failure with retry, access denied and invalid-response states. No export.
-- Select example or API data through `VITE_SALES_DASHBOARD_SOURCE`, so no new environment variable is added.
+- Select example or API data through one new public build setting, `VITE_MONITORING_METRICS_SOURCE` (default `example`), apart from the dashboard's.
 
 ## Capabilities
 

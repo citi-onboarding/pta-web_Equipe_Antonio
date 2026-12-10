@@ -14,4 +14,6 @@ export const env = parseEnvironment({
   VITE_CONTRACTS_SOURCE: import.meta.env.VITE_CONTRACTS_SOURCE,
   VITE_NOTICES_SOURCE: import.meta.env.VITE_NOTICES_SOURCE,
   VITE_USERS_SOURCE: import.meta.env.VITE_USERS_SOURCE,
+  VITE_MONITORING_METRICS_SOURCE: import.meta.env
+    .VITE_MONITORING_METRICS_SOURCE,
 });

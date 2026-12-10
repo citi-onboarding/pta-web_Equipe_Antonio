@@ -24,6 +24,7 @@ describe("environment", () => {
       VITE_CONTRACTS_SOURCE: "example",
       VITE_NOTICES_SOURCE: "example",
       VITE_USERS_SOURCE: "api",
+      VITE_MONITORING_METRICS_SOURCE: "example",
     });
   });
 
@@ -43,6 +44,7 @@ describe("environment", () => {
         VITE_CONTRACTS_SOURCE: "api",
         VITE_NOTICES_SOURCE: "api",
         VITE_USERS_SOURCE: "example",
+        VITE_MONITORING_METRICS_SOURCE: "api",
       }),
     ).toEqual({
       VITE_APP_NAME: "Operations Console",
@@ -58,6 +60,7 @@ describe("environment", () => {
       VITE_CONTRACTS_SOURCE: "api",
       VITE_NOTICES_SOURCE: "api",
       VITE_USERS_SOURCE: "example",
+      VITE_MONITORING_METRICS_SOURCE: "api",
     });
   });
 
@@ -285,5 +288,39 @@ describe("users source", () => {
     expect(() => parseEnvironment({ VITE_USERS_SOURCE: source })).toThrow(
       "VITE_USERS_SOURCE",
     );
+  });
+});
+
+describe("monitoring metrics source", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("defaults to labelled examples", () => {
+    expect(parseEnvironment({})).toHaveProperty(
+      "VITE_MONITORING_METRICS_SOURCE",
+      "example",
+    );
+    expect(env).toHaveProperty("VITE_MONITORING_METRICS_SOURCE", "example");
+  });
+
+  // env.ts lists each variable by hand: one it misses always takes the default.
+  it("reads the build setting", async () => {
+    vi.stubEnv("VITE_MONITORING_METRICS_SOURCE", "api");
+    vi.resetModules();
+
+    const reloaded = await import("./env");
+
+    expect(reloaded.env).toHaveProperty(
+      "VITE_MONITORING_METRICS_SOURCE",
+      "api",
+    );
+  });
+
+  it.each(["real", "", "API"])("rejects %j, naming the setting", (source) => {
+    expect(() =>
+      parseEnvironment({ VITE_MONITORING_METRICS_SOURCE: source }),
+    ).toThrow("VITE_MONITORING_METRICS_SOURCE");
   });
 });

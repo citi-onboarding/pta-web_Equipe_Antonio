@@ -7,7 +7,7 @@ import type {
 } from "../types/monitoring-metrics";
 import { getMonitoringMetrics } from "./get-monitoring-metrics";
 
-/** Where the metrics come from (VITE_SALES_DASHBOARD_SOURCE). */
+/** Where the metrics come from (VITE_MONITORING_METRICS_SOURCE). */
 export type MonitoringMetricsSourceKind = "example" | "api";
 
 export type MonitoringMetricsSource = {
