@@ -3,9 +3,8 @@ import { ApiContractError } from "@/shared/lib/api/errors";
 
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 
-/** The original PDF. Anything else answered with success is refused. */
-export async function downloadDocument(client: ApiClient, id: string) {
-  const path = `api/v1/document-triage/${encodeURIComponent(id)}/file`;
+/** A PDF from the API. Anything else answered with success is refused. */
+export async function downloadPdf(client: ApiClient, path: string) {
   const blob = await client.requestBlob(path, {
     timeoutMs: DOWNLOAD_TIMEOUT_MS,
     headers: { Accept: "application/pdf, application/problem+json" },
@@ -20,4 +19,12 @@ export async function downloadDocument(client: ApiClient, id: string) {
   }
 
   return blob;
+}
+
+/** The original PDF of a triage. */
+export function downloadDocument(client: ApiClient, id: string) {
+  return downloadPdf(
+    client,
+    `api/v1/document-triage/${encodeURIComponent(id)}/file`,
+  );
 }

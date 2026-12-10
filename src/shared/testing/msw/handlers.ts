@@ -37,4 +37,12 @@ export const handlers: HttpHandler[] = [
     }
     return HttpResponse.json({ orders: [] });
   }),
+  // The administrator lands on the list of users; a test that is about the
+  // list serves its own answer.
+  http.get("http://localhost:3001/api/v1/users", ({ request }) => {
+    if (!request.headers.get("Authorization")?.startsWith("Bearer ")) {
+      return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
+    }
+    return HttpResponse.json({ users: [] });
+  }),
 ];

@@ -24,6 +24,9 @@ const row = {
   totalCents: 2_680_000,
   availableCents: 2_500_000,
   exceedsCents: 180_000,
+  creditLimitCents: 10_000_000,
+  exceedsBasisPoints: 180,
+  withinApprovalCeiling: true,
   justification: "Cliente paga os títulos na sexta",
   forwardedAt: "2026-12-06T10:00:00.000Z",
 };

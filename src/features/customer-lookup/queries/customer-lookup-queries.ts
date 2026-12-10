@@ -11,13 +11,24 @@ function retryCustomerRead(failureCount: number, error: Error) {
   return failureCount < 1;
 }
 
+/**
+ * Prefix keys of the customer lists. A refresh marks them stale, because the
+ * refreshed customer's status and overdue badge may have changed.
+ */
+export function customerListsQueryKeys(source: CustomerLookupSource) {
+  return {
+    search: ["customer-lookup", source.kind, "search"],
+    recent: ["customer-lookup", source.kind, "recent"],
+  } as const;
+}
+
 export function customerSearchQueryOptions(
   source: CustomerLookupSource,
   text: string,
 ) {
   const trimmed = text.trim();
   return queryOptions({
-    queryKey: ["customer-lookup", source.kind, "search", trimmed],
+    queryKey: [...customerListsQueryKeys(source).search, trimmed],
     queryFn: ({ signal }) => source.searchCustomers(trimmed, signal),
     enabled: trimmed.length >= 2,
     retry: retryCustomerRead,
@@ -31,6 +42,14 @@ export function customerRecordQueryOptions(
   return queryOptions({
     queryKey: ["customer-lookup", source.kind, "record", code],
     queryFn: ({ signal }) => source.getCustomer(code, signal),
+    retry: retryCustomerRead,
+  });
+}
+
+export function customerRecentQueryOptions(source: CustomerLookupSource) {
+  return queryOptions({
+    queryKey: customerListsQueryKeys(source).recent,
+    queryFn: ({ signal }) => source.getRecentCustomers(signal),
     retry: retryCustomerRead,
   });
 }

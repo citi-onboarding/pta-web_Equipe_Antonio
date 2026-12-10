@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
@@ -24,8 +24,30 @@ import { PortalClientsContext } from "./portal-clients";
 import { SessionBoundary } from "./session-boundary";
 import { SessionPage } from "./session-route-pages";
 
+const config = vi.hoisted(() => ({
+  noticesSource: "example" as "example" | "api",
+}));
+
+vi.mock("@/shared/lib/env/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
+  return {
+    env: {
+      ...actual.env,
+      get VITE_NOTICES_SOURCE() {
+        return config.noticesSource;
+      },
+    },
+  };
+});
+
 beforeEach(keepPortalMenuOpen);
-afterEach(() => localStorage.clear());
+beforeEach(() => {
+  config.noticesSource = "example";
+});
+afterEach(() => {
+  config.noticesSource = "example";
+  localStorage.clear();
+});
 
 const apiOrigin = "http://localhost:3001";
 const currentUserUrl = apiOrigin + "/api/v1/auth/me";
@@ -40,6 +62,8 @@ const newUser = {
   email: "new.seller@example.test",
   role: "SELLER",
 };
+const firstSeller = { ...oldUser, role: "SELLER" as const };
+const secondSeller = { ...newUser, role: "SELLER" as const };
 
 /**
  * The session loader replaces the whole portal: any status outside the
@@ -130,6 +154,93 @@ function renderSessionApp(
 afterEach(() => sessionStorage.clear());
 
 describe("session cache replacement", () => {
+  it("never shows the first seller's contract notice to the seller who signs in next", async () => {
+    config.noticesSource = "api";
+    const authCheck = holdResponse();
+    const secondNotice = holdResponse();
+    let secondNoticeReceived = false;
+    server.use(
+      http.get(currentUserUrl, async () => {
+        await authCheck.pending;
+        return HttpResponse.json({}, { status: 401 });
+      }),
+      http.post(loginUrl, () =>
+        HttpResponse.json({ token: "second-token", user: secondSeller }),
+      ),
+      http.get(apiOrigin + "/api/v1/notices", async ({ request }) => {
+        if (request.headers.get("authorization") === "Bearer first-token") {
+          return HttpResponse.json({
+            asOf: "2026-12-04",
+            notices: [
+              {
+                kind: "contract_notice",
+                title: "Prazo de aviso de contrato",
+                detail: "Contrato EX-2026-101: aviso da primeira sessão.",
+                referenceDate: "2026-12-16",
+                link: "/clientes/EX-C-1",
+              },
+            ],
+          });
+        }
+        secondNoticeReceived = true;
+        await secondNotice.pending;
+        return HttpResponse.json({
+          asOf: "2026-12-04",
+          notices: [
+            {
+              kind: "contract_notice",
+              title: "Prazo de aviso de contrato",
+              detail: "Contrato EX-2026-102: aviso da segunda sessão.",
+              referenceDate: "2026-12-17",
+              link: "/clientes/EX-C-2",
+            },
+          ],
+        });
+      }),
+    );
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(sessionQueryKey, firstSeller);
+    await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    writeSessionToken("first-token");
+    renderSessionApp(queryClient, "/clientes");
+
+    try {
+      expect(
+        await screen.findByText(
+          "Contrato EX-2026-101: aviso da primeira sessão.",
+        ),
+      ).toBeInTheDocument();
+    } finally {
+      authCheck.release();
+    }
+
+    expect(
+      await screen.findByRole("heading", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(readSessionToken()).toBeNull());
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "E-mail" }),
+      secondSeller.email,
+    );
+    await userEvent.type(screen.getByLabelText("Senha"), "invented-password");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    expect(
+      await screen.findByRole("heading", { name: "Clientes" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(secondNoticeReceived).toBe(true));
+    expect(
+      screen.queryByText("Contrato EX-2026-101: aviso da primeira sessão."),
+    ).not.toBeInTheDocument();
+
+    secondNotice.release();
+    expect(
+      await screen.findByText("Contrato EX-2026-102: aviso da segunda sessão."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Contrato EX-2026-101: aviso da primeira sessão."),
+    ).not.toBeInTheDocument();
+  });
+
   it.each(["/painel", "/entrar"])(
     "keeps the confirmed cached user while re-checking from %s and clears all loaded data after 401",
     async (path) => {
@@ -181,6 +292,9 @@ describe("session cache replacement", () => {
         loginAuthorization.push(request.headers.get("authorization"));
         return HttpResponse.json({ token: "new-token", user: newUser });
       }),
+      http.get(`${apiOrigin}/api/v1/customers/recent`, () =>
+        HttpResponse.json({ customers: [] }),
+      ),
     );
     const queryClient = await seededQueryClient();
     writeSessionToken("old-token");
@@ -211,7 +325,11 @@ describe("session cache replacement", () => {
         .getQueryCache()
         .getAll()
         .map((query) => query.queryKey),
-    ).toEqual([sessionQueryKey, ["erp-sync-status"]]);
+    ).toEqual([
+      sessionQueryKey,
+      ["erp-sync-status"],
+      ["customer-lookup", expect.stringMatching(/^(api|example)$/), "recent"],
+    ]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(portalMenu().getByText(newUser.email)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(oldUser.email);

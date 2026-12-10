@@ -6,12 +6,14 @@ import { navigation } from "./navigation";
 import type { PortalUser } from "./navigation";
 import { AtRiskCustomersPage } from "./routes/at-risk-customers-page";
 import { ContractsPage } from "./routes/contracts-page";
+import { ContractProposalPage } from "./routes/contract-proposal-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
 import { DashboardPage } from "./routes/dashboard-page";
 import { DocumentTriageDetailPage } from "./routes/document-triage-detail-page";
 import { DocumentTriagePage } from "./routes/document-triage-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
+import { ForwardedDocumentsPage } from "./routes/forwarded-documents-page";
 import { HistoryImportPage } from "./routes/history-import-page";
 import { LoginPage } from "./routes/login-page";
 import { MonitoringMetricsPage } from "./routes/monitoring-metrics-page";
@@ -33,6 +35,12 @@ const pages = {
     <OrdersPage role={user.role} />
   ),
   [navigation.triage.path]: () => <DocumentTriagePage />,
+  [navigation.forwardedDocuments.path]: (user: PortalUser) => {
+    if (user.role === "ADMIN") {
+      throw new Error(`Unexpected role for forwarded documents: ${user.role}`);
+    }
+    return <ForwardedDocumentsPage role={user.role} />;
+  },
   [navigation.dashboard.path]: (user: PortalUser) => (
     <DashboardPage role={user.role} />
   ),
@@ -71,6 +79,15 @@ function createProtectedChildren(): RouteObject[] {
         <SessionPage
           path={navigation.triage.path}
           createPage={(user) => <DocumentTriageDetailPage role={user.role} />}
+        />
+      ),
+    },
+    {
+      path: "triagem/:id/contrato",
+      element: (
+        <SessionPage
+          path={navigation.contracts.path}
+          createPage={() => <ContractProposalPage />}
         />
       ),
     },

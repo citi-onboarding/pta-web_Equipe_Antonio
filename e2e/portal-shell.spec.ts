@@ -94,6 +94,12 @@ test.describe("collapsible menu", () => {
     ).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(
+      page.getByRole("link", {
+        name: /Contrato EX-2025-060 de Obras Pitanga Ltda/,
+      }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
       page.getByRole("searchbox", { name: "Buscar cliente" }),
     ).toBeFocused();
   });

@@ -128,7 +128,10 @@ describe("orders API", () => {
         return HttpResponse.json(detail);
       }),
     );
-    await expect(getOrder(client(), orderId)).resolves.toEqual(detail);
+    await expect(getOrder(client(), orderId)).resolves.toEqual({
+      ...detail,
+      canReturnToDraft: false,
+    });
     expect(paths).toEqual([`/api/v1/orders/${orderId}`]);
   });
 
@@ -144,7 +147,10 @@ describe("orders API", () => {
       http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(detail)),
     );
 
-    await expect(getOrder(client(), orderId)).resolves.toEqual(detail);
+    await expect(getOrder(client(), orderId)).resolves.toEqual({
+      ...detail,
+      canReturnToDraft: false,
+    });
   });
 
   it.each([
@@ -278,6 +284,8 @@ describe("order detail submission fields", () => {
     ["a null ERP number", { erpOrderNumber: null }],
     ["no ERP number", {}],
     ["the owner flag on", { isOwner: true }],
+    ["the return flag on", { canReturnToDraft: true }],
+    ["live credit provenance", { credit: { ...order.credit, source: "erp" } }],
     ["the owner flag off", { isOwner: false }],
     ["sending on", { submissionEnabled: true }],
     ["sending off", { submissionEnabled: false }],
@@ -285,6 +293,7 @@ describe("order detail submission fields", () => {
     answer({ ...detail, ...extra });
 
     await expect(getOrder(client(), orderId)).resolves.toStrictEqual({
+      canReturnToDraft: false,
       submissionEnabled: false,
       ...detail,
       ...extra,

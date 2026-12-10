@@ -50,6 +50,11 @@ export const navigation = {
     label: "Clientes em atraso",
     roles: ["SELLER"],
   },
+  forwardedDocuments: {
+    path: "/documentos-encaminhados",
+    label: "Documentos encaminhados",
+    roles: ["SELLER", "MANAGER", "FINANCE"],
+  },
   contracts: {
     path: "/contratos",
     label: "Contratos",
@@ -97,6 +102,7 @@ const menuOrder = {
     "customers",
     "orders",
     "triage",
+    "forwardedDocuments",
     "atRiskCustomers",
     "overdueCustomers",
   ],
@@ -107,10 +113,17 @@ const menuOrder = {
     "customers",
     "atRiskCustomers",
     "triage",
+    "forwardedDocuments",
     "contracts",
     "financeQueue",
   ],
-  FINANCE: ["customers", "orders", "dashboard", "financeQueue"],
+  FINANCE: [
+    "customers",
+    "orders",
+    "dashboard",
+    "financeQueue",
+    "forwardedDocuments",
+  ],
   ADMIN: ["users", "historyImport", "synchronization"],
 } satisfies Record<PortalRole, readonly Destination[]>;
 

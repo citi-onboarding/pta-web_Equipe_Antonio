@@ -22,6 +22,7 @@ test("renders an accessible seller home and follows the desktop menu", async ({
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Documentos encaminhados",
     "Clientes em risco",
     "Clientes em atraso",
   ]);
@@ -58,6 +59,7 @@ test("opens the mobile navigation at 390 px", async ({ page }) => {
     "Clientes",
     "Meus pedidos",
     "Triagem",
+    "Documentos encaminhados",
     "Clientes em risco",
     "Clientes em atraso",
   ]);

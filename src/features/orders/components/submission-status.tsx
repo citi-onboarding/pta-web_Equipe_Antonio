@@ -148,6 +148,7 @@ export function SubmissionStatus({
       return order.credit ? (
         <CreditBlockNotice
           today
+          source={order.credit.source}
           credit={{ ...order.credit, totalCents: order.totalCents }}
         />
       ) : null;

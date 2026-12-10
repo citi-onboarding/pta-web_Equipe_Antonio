@@ -1,6 +1,10 @@
 import { ApiError } from "@/shared/lib/api/errors";
 
 import {
+  sampleContractCustomer,
+  sampleContractTriageId,
+} from "./example-contract-proposals";
+import {
   documentTriageListSchema,
   documentTriageResultSchema,
 } from "../types/document-triage";
@@ -56,6 +60,27 @@ const contract = {
   ],
 };
 
+/** The sample contract the manager can propose (S3-07). */
+const proposableContract = {
+  id: sampleContractTriageId,
+  fileName: "Contrato CF-2026-090 - exemplo.pdf",
+  createdAt: "2026-12-01T12:00:00.000Z",
+  status: "classified",
+  documentType: "contract",
+  reason: "O documento define vigência, aviso prévio e volume mínimo mensal.",
+  customer: {
+    code: sampleContractCustomer,
+    companyName: "Construtora Exemplo Delta",
+  },
+  customerOptions: [],
+  observations: [],
+  steps: [
+    { kind: "read_document", summary: "Li o documento" },
+    { kind: "search_customer", summary: "Busquei o CNPJ no cadastro" },
+    { kind: "conclude", summary: "Concluí que é um contrato" },
+  ],
+};
+
 const other = {
   id: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d003",
   fileName: "Comunicado de recesso - exemplo.pdf",
@@ -70,6 +95,11 @@ const other = {
     { kind: "read_document", summary: "Li o documento" },
     { kind: "conclude", summary: "Concluí que não é pedido nem contrato" },
   ],
+  forwarding: {
+    summary:
+      "Comunicado de recesso de fim de ano do cliente.\nNão pede ação sobre pedidos nem contratos.",
+    suggestedDestination: "FINANCE",
+  },
 };
 
 const unreadable = {
@@ -98,7 +128,14 @@ const failed = {
   steps: [],
 };
 
-const wireRecords = [order, contract, other, unreadable, failed];
+const wireRecords = [
+  order,
+  contract,
+  proposableContract,
+  other,
+  unreadable,
+  failed,
+];
 
 const records = wireRecords.map((record) =>
   documentTriageResultSchema.parse(record),
@@ -188,5 +225,10 @@ export async function uploadExampleDocument(delayMs: number) {
 
 export function getExampleDocument(id: string) {
   getExampleTriage(id);
+  return exampleDocumentBlob();
+}
+
+/** The one invented PDF every sample downloads. */
+export function exampleDocumentBlob() {
   return new Blob([SAMPLE_PDF], { type: "application/pdf" });
 }

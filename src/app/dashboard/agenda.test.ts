@@ -70,7 +70,10 @@ function order(
     seller: "V004",
     totalCents: 338_490,
     availableCents: 182_785,
+    creditLimitCents: 1_000_000,
     exceedsCents: 155_705,
+    exceedsBasisPoints: 1558,
+    withinApprovalCeiling: true,
     justification: "Sample justification.",
     forwardedAt,
   };

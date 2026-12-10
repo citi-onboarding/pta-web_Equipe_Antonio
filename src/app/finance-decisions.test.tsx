@@ -41,6 +41,9 @@ function row(index: number) {
     totalCents: 2_680_000,
     availableCents: 2_500_000,
     exceedsCents: 180_000,
+    creditLimitCents: 10_000_000,
+    exceedsBasisPoints: 180 as number | null,
+    withinApprovalCeiling: true,
     justification: `Justificativa do pedido ${index}`,
     forwardedAt: "2026-12-06T10:00:00.000Z",
   };
@@ -924,5 +927,74 @@ describe("T21 rejection failures", () => {
     }
     const printed = spies.flatMap((spy) => spy.mock.calls);
     expect(JSON.stringify(printed)).not.toMatch(/SERVER-/);
+  });
+});
+
+describe("S3-12 finance decisions at the ceiling", () => {
+  it.each([true, false])(
+    "handles a stale queue with a valid ceiling response of %s",
+    async (valid) => {
+      const api = serve();
+      api.answers.push(
+        refuses(
+          409,
+          "order-over-approval-ceiling",
+          valid
+            ? {
+                creditLimitCents: 10_000_000,
+                totalCents: 6_000_000,
+                exceedsCents: 3_200_000,
+                exceedsBasisPoints: 3200,
+              }
+            : { exceedsBasisPoints: "3200" },
+        ),
+      );
+      renderQueue();
+      const user = userEvent.setup();
+      await openApprove(user);
+      const reads = api.reads;
+      await user.click(await findButton("Confirmar aprovação"));
+
+      expect(
+        await screen.findByText(
+          valid
+            ? "Precisa da diretoria: passa 32% do limite"
+            : "Não foi possível aprovar o pedido.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByText(/aprovado e enviado ao ERP/),
+      ).not.toBeInTheDocument();
+      expect(api.posts).toHaveLength(1);
+      await waitFor(() => expect(api.reads).toBeGreaterThan(reads));
+    },
+  );
+
+  it("still sends a rejection for an order above the ceiling", async () => {
+    const api = serve();
+    api.orders[0] = {
+      ...api.orders[0]!,
+      withinApprovalCeiling: false,
+      exceedsBasisPoints: 3200,
+    };
+    api.answers.push(
+      decided(api, 1, () => HttpResponse.json({ status: "REJECTED" })),
+    );
+    renderQueue();
+    const user = userEvent.setup();
+    await findButton("Recusar pedido de Cliente 1");
+    expect(
+      screen.queryByRole("button", { name: "Aprovar pedido de Cliente 1" }),
+    ).not.toBeInTheDocument();
+
+    const reason = "Excede o limite de aprovação";
+    await openReject(user, 1, reason);
+    await user.click(await findButton("Confirmar recusa"));
+    expect(
+      await screen.findByText("Pedido de Cliente 1 recusado."),
+    ).toBeVisible();
+    expect(api.posts).toEqual([
+      { id: row(1).id, action: "reject", body: JSON.stringify({ reason }) },
+    ]);
   });
 });

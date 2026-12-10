@@ -2,15 +2,18 @@ import type { ReactNode } from "react";
 
 import { formatCnpj } from "@/shared/lib/format-cnpj";
 
+import { summaryLines } from "../lib/summary-lines";
 import { triageHeading } from "../lib/triage-labels";
+import { forwardDestinationLabels } from "../types/document-forward";
 import type { DocumentTriageResult } from "../types/document-triage";
 import { AgentSteps } from "./agent-steps";
 import { ResultSection } from "./result-section";
 
 /**
  * Everything the server sends is rendered as text: a document can carry
- * instructions or markup, and none of it may act. The optional seller action
- * requests a separate draft; rendering the triage alone does not write one.
+ * instructions or markup, and none of it may act. The optional seller or
+ * manager action requests a separate draft or contract proposal; rendering the
+ * triage alone writes neither.
  */
 export function TriageResult({
   result,
@@ -21,6 +24,9 @@ export function TriageResult({
   action?: ReactNode;
 }) {
   const options = result.customer ? [] : result.customerOptions;
+  const isOther =
+    result.status === "classified" && result.documentType === "other";
+  const suggestion = result.forwarding?.suggestedDestination ?? null;
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -35,6 +41,21 @@ export function TriageResult({
         {result.reason ? (
           <ResultSection title="Motivo">
             <p>{result.reason}</p>
+          </ResultSection>
+        ) : null}
+        {isOther ? (
+          <ResultSection title="Resumo">
+            {/* Text only, line breaks kept: the summary comes from the PDF. */}
+            <p className="whitespace-pre-line">
+              {result.forwarding?.summary
+                ? summaryLines(result.forwarding.summary)
+                : "Resumo indisponível."}
+            </p>
+            {suggestion ? (
+              <p className="text-ink-muted mt-3 text-sm">
+                Sugestão da IA: {forwardDestinationLabels[suggestion]}
+              </p>
+            ) : null}
           </ResultSection>
         ) : null}
         {options.length > 0 ? (

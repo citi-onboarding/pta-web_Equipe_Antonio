@@ -1,11 +1,15 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import {
+  customerRecentQueryOptions,
+  customerSearchQueryOptions,
+} from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
+import { ContractNotices } from "@/features/contracts/components/contract-notices";
 import {
   CustomerErrorState,
   CustomerLoadingState,
@@ -38,6 +42,7 @@ import { useCustomerLookupSource } from "../customer-lookup-source";
 import type { CustomerListReturn } from "../customer-search-memory";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
+import { useNoticesSource } from "../notices-source";
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return (
@@ -82,6 +87,18 @@ function restoreListPosition(
   if (scrollY !== null) window.scrollTo({ top: scrollY, left: 0 });
   if (link && (scrollY === null || !isInViewport(link)))
     link.scrollIntoView({ block: "center" });
+}
+
+function SellerContractNotices({
+  customerSourceKind,
+}: {
+  customerSourceKind: CustomerLookupSource["kind"];
+}) {
+  const noticesSource = useNoticesSource("SELLER");
+
+  if (customerSourceKind !== noticesSource.kind) return null;
+
+  return <ContractNotices source={noticesSource} role="SELLER" />;
 }
 
 function CustomerSearch({
@@ -174,6 +191,42 @@ function CustomerSearch({
   );
 }
 
+function RecentCustomers({
+  role,
+  source,
+}: {
+  role: PortalRole;
+  source: CustomerLookupSource;
+}) {
+  const query = useQuery(customerRecentQueryOptions(source));
+  let content;
+  if (query.isPending) {
+    content = <CustomerLoadingState />;
+  } else if (query.isError) {
+    content = <CustomerErrorState onRetry={() => void query.refetch()} />;
+  } else {
+    content = (
+      <CustomerResultsList
+        customers={query.data.customers}
+        showSeller={role !== "SELLER"}
+        heading="h3"
+        emptyMessage="Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ."
+      />
+    );
+  }
+  return (
+    <section aria-labelledby="recent-customers-heading" className="grid gap-4">
+      <h2
+        id="recent-customers-heading"
+        className="font-display text-xl font-semibold"
+      >
+        Recentes
+      </h2>
+      {content}
+    </section>
+  );
+}
+
 export function CustomersPage({
   role,
   userId,
@@ -255,6 +308,9 @@ export function CustomersPage({
         subtitle="Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos."
       />
       {source.kind === "example" ? <CustomerSampleNotice /> : null}
+      {role === "SELLER" ? (
+        <SellerContractNotices customerSourceKind={source.kind} />
+      ) : null}
       <FilterPanel label="Busca de clientes">
         <div className="grid min-w-0 gap-3">
           <FilterField label="Buscar cliente">
@@ -277,7 +333,10 @@ export function CustomersPage({
           ) : null}
         </div>
       </FilterPanel>
-      {trimmedSearch.length < 2 ? null : (
+      {trimmedSearch.length === 0 && (
+        <RecentCustomers role={role} source={source} />
+      )}
+      {trimmedSearch.length >= 2 && (
         <CustomerSearch
           role={role}
           source={source}
