@@ -8,7 +8,7 @@
 - [x] 2.1 Add setting tests for `VITE_NOTICES_SOURCE` default, accepted value, and rejection of unknown values.
 - [x] 2.2 Add schema, source, sample-data, destination allow-list, and query tests for contract-kind selection, server order, and invalid responses.
 - [x] 2.3 Add manager contracts-page and seller customer-page integration tests for notices, source-mode matching, sample labels, zero notices, failure isolation, and session changes.
-- [x] 2.4 Add navigation count tests for role, matching API and sample sources, accessible name, drawer, shared query, and failed refetch behavior.
+- [x] 2.4 Add navigation count tests for role, API-only behavior with matching contract source, accessible name, drawer, shared query, and failed refetch behavior.
 - [x] 2.5 Add Playwright and axe coverage for manager and seller sample strips at phone and desktop widths in light and dark schemes.
 - [x] 2.6 Run each narrow test group and retain failing Red output before production changes.
 

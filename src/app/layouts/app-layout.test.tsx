@@ -325,7 +325,7 @@ describe("menu content", () => {
     ).toBeVisible();
   });
 
-  it("counts the two invented manager notices when contracts are also samples", async () => {
+  it("never counts invented notices, even beside the sample contracts", async () => {
     config.noticesSource = "example";
     config.contractsSource = "example";
     let calls = 0;
@@ -338,11 +338,9 @@ describe("menu content", () => {
 
     renderShell({ role: "MANAGER", withClients: true });
     const menu = within(await screen.findByRole("complementary"));
-    expect(
-      await menu.findByRole("link", {
-        name: "Contratos (2 contratos pedem aviso)",
-      }),
-    ).toBeVisible();
+    // Proves an absence: give a sample query time to fill the count.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(menu.getByRole("link", { name: "Contratos" })).toBeVisible();
     expect(calls).toBe(0);
   });
 
@@ -362,10 +360,12 @@ describe("menu content", () => {
     expect(menu.getByRole("link", { name: "Contratos" })).toBeVisible();
     expect(calls).toBe(0);
   });
+
   it.each(["SELLER", "FINANCE", "ADMIN"] as const)(
     "%s does not request a contract notice count",
     async (role) => {
       config.noticesSource = "api";
+      config.contractsSource = "api";
       let calls = 0;
       server.use(
         http.get(noticesUrl, () => {

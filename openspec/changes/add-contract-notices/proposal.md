@@ -5,7 +5,7 @@ Managers need to see contracts approaching or past their notice deadline, and se
 ## What Changes
 
 - Add a contract notice strip to the manager's contracts page and the seller's customer page, preserving the API order and server-provided text and links.
-- Add a manager-only count to the Contracts navigation entry; sample notices contribute when the contracts page also uses examples.
+- Add a manager-only count to the Contracts navigation entry; sample notices never contribute, and the count needs the contracts page on the API too.
 - Support invented sample notices until the notices API is available, and keep page content usable when the notices request fails.
 - Add a public `VITE_NOTICES_SOURCE` setting and document the API rollout conditions.
 - Out of scope: deadline or urgency calculations, notice sorting, seller contract lists, finance notices, push, and email.
@@ -19,7 +19,7 @@ Managers need to see contracts approaching or past their notice deadline, and se
 ### Modified Capabilities
 
 - `contracts`: show server-provided contract notices on the manager's contracts page and seller's customer page, with sample-mode, failure, and destination-safety behavior.
-- `portal-navigation`: show an accessible manager-only count for contract notices from the matching page source.
+- `portal-navigation`: show an accessible manager-only count for API-backed contract notices.
 
 ## Impact
 
