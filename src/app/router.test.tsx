@@ -975,12 +975,17 @@ describe("application router", () => {
   });
 
   it.each([
-    [403, "Você não tem acesso a este cliente."],
-    [404, "Cliente não encontrado."],
-    [400, "Cliente não encontrado."],
-  ])(
-    "shows the specific customer message for HTTP %i",
-    async (status, copy) => {
+    ["MANAGER", 403, "Você não tem acesso a este cliente."],
+    // The API answers a seller 404 for another seller's customer, as for a
+    // missing one, so the seller's copy holds for both and reveals neither.
+    ["SELLER", 404, "Cliente não encontrado na sua carteira."],
+    // Managers and finance see every portfolio: their 404 is a missing code.
+    ["MANAGER", 404, "Cliente não encontrado."],
+    ["FINANCE", 404, "Cliente não encontrado."],
+    ["MANAGER", 400, "Cliente não encontrado."],
+  ] as const)(
+    "shows the specific customer message to %s for HTTP %i",
+    async (role, status, copy) => {
       customerSource.kind = "api";
       const requests: string[] = [];
       server.use(
@@ -989,7 +994,9 @@ describe("application router", () => {
           return HttpResponse.json({}, { status });
         }),
       );
-      renderPortal(cases[1], "/clientes/EX-C-9001");
+      const user = cases.find((entry) => entry.role === role);
+      if (!user) throw new Error(`No test user for ${role}`);
+      renderPortal(user, "/clientes/EX-C-9001");
 
       expect(await screen.findByText(copy)).toBeVisible();
       expect(screen.queryByText("Limite disponível")).not.toBeInTheDocument();
