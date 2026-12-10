@@ -8,7 +8,7 @@ import { isAiSpendLimit } from "./ai-spend-limit";
  * A 503 is expected only for the AI spend limit; any other 503 means the API
  * or its proxy is down, and someone has to look.
  */
-const expectedStatuses = new Set([400, 401, 403, 404, 410, 413, 415, 429]);
+const expectedStatuses = new Set([400, 401, 403, 404, 409, 410, 413, 415, 429]);
 
 export type TriageOperation =
   | "upload"
