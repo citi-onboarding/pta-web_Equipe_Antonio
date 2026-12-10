@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { formatRecifeDateTime, parseAbsolute } from "@/shared/lib/datetime";
+
 import {
+  refreshedCustomerRecordSchema,
   customerRecordSchema,
   customerSearchResultSchema,
   customerStatusSchema,
@@ -9,6 +12,7 @@ import {
   overdueReceivableSchema,
 } from "../types/customer-lookup";
 import {
+  customerListItemFixture,
   customerRecordFixture,
   customerSummaryFixture,
   overdueReceivableFixture,
@@ -37,15 +41,16 @@ describe("customer search contract", () => {
   it("preserves every received summary field and leading-zero code", () => {
     const summary = { ...customerSummaryFixture(), code: "C0007" };
     expect(customerSummarySchema.parse(summary)).toEqual(summary);
-    expect(customerSearchResultSchema.parse({ customers: [summary] })).toEqual({
-      customers: [summary],
+    const item = { ...summary, hasOverdue: true };
+    expect(customerSearchResultSchema.parse({ customers: [item] })).toEqual({
+      customers: [item],
     });
   });
 
   it.each(Object.keys(customerSummaryFixture()))(
     "requires summary field %s",
     (field) => {
-      const summary: Record<string, unknown> = customerSummaryFixture();
+      const summary: Record<string, unknown> = customerListItemFixture();
       delete summary[field];
       expect(customerSummarySchema.safeParse(summary).success).toBe(false);
       expect(
@@ -77,7 +82,7 @@ describe("customer search contract", () => {
 
   it.each([0, 19, 20])("accepts %i results", (count) => {
     const customers = Array.from({ length: count }, () =>
-      customerSummaryFixture(),
+      customerListItemFixture(),
     );
     expect(customerSearchResultSchema.parse({ customers })).toEqual({
       customers,
@@ -86,7 +91,7 @@ describe("customer search contract", () => {
 
   it("rejects more than 20 results instead of silently truncating the answer", () => {
     const customers = Array.from({ length: 21 }, () =>
-      customerSummaryFixture(),
+      customerListItemFixture(),
     );
     expect(customerSearchResultSchema.safeParse({ customers }).success).toBe(
       false,
@@ -389,6 +394,89 @@ describe("server order eligibility consistency", () => {
         ...customerRecordFixture(),
         status: "BLOQUEADO",
         newOrder: { allowed: false, reasons },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("customer data time contract", () => {
+  it("accepts a record whose data time is unknown", () => {
+    const record = { ...customerRecordFixture(), dataAsOf: null };
+    expect(customerRecordSchema.parse(record)).toEqual(record);
+  });
+
+  it.each([
+    "2026-12-07T13:00:00Z",
+    "2026-12-07T13:00:00.123Z",
+    "2026-12-07T10:00:00-03:00",
+  ])("accepts data time %s and can display it", (dataAsOf) => {
+    const parsed = customerRecordSchema.parse({
+      ...customerRecordFixture(),
+      dataAsOf,
+    });
+    expect(parsed.dataAsOf).toBe(dataAsOf);
+    expect(formatRecifeDateTime(parseAbsolute(dataAsOf))).toBe(
+      "07/12 às 10h00",
+    );
+  });
+
+  it.each([
+    "2026-12-07",
+    "2026-12-07T13:00:00",
+    "2026-12-07T13:00Z",
+    "2026-12-07T13:00:00.1234Z",
+    "",
+    0,
+  ])("rejects data time %j", (dataAsOf) =>
+    expect(
+      customerRecordSchema.safeParse({ ...customerRecordFixture(), dataAsOf })
+        .success,
+    ).toBe(false),
+  );
+});
+
+describe("customer refresh contract", () => {
+  const refreshed = () => ({
+    ...customerRecordFixture(),
+    refreshedAt: "2026-12-07T13:05:00.000Z",
+  });
+
+  it("preserves the refreshed record and its refresh time", () => {
+    expect(refreshedCustomerRecordSchema.parse(refreshed())).toEqual(
+      refreshed(),
+    );
+  });
+
+  it.each([undefined, null, "2026-12-07", "2026-12-07T13:05:00.1234Z"])(
+    "rejects refresh time %j",
+    (refreshedAt) =>
+      expect(
+        refreshedCustomerRecordSchema.safeParse({
+          ...refreshed(),
+          refreshedAt,
+        }).success,
+      ).toBe(false),
+  );
+
+  it("keeps the order eligibility consistency rule", () => {
+    expect(
+      refreshedCustomerRecordSchema.safeParse({
+        ...refreshed(),
+        newOrder: { allowed: true, reasons: [] },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects the former-seller shape without credit figures", () => {
+    expect(
+      refreshedCustomerRecordSchema.safeParse({
+        ...refreshed(),
+        creditLimitCents: null,
+        openCents: null,
+        overdueCents: null,
+        availableCents: null,
+        overdueReceivables: null,
+        newOrder: null,
       }).success,
     ).toBe(false);
   });

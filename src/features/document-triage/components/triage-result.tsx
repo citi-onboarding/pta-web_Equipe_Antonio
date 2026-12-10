@@ -9,8 +9,9 @@ import { ResultSection } from "./result-section";
 
 /**
  * Everything the server sends is rendered as text: a document can carry
- * instructions or markup, and none of it may act. The optional seller action
- * requests a separate draft; rendering the triage alone does not write one.
+ * instructions or markup, and none of it may act. The optional seller or
+ * manager action requests a separate draft or contract proposal; rendering the
+ * triage alone writes neither.
  */
 export function TriageResult({
   result,

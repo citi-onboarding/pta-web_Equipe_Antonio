@@ -2,9 +2,11 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
 import {
   approvalNotEligibleSchema,
+  approvalOverCeilingSchema,
   type ApprovalBlockReason,
 } from "../types/finance";
 import { erpRefusalSchema } from "../types/order-submission";
+import { boardNotice } from "./approval-ceiling";
 import { orderProblem } from "./order-problems";
 
 export type FinanceAction = "forward" | "approve" | "reject";
@@ -18,6 +20,7 @@ export type FinanceProblem =
   | { kind: "refused"; message: string }
   | { kind: "already-decided"; message: string; beingSent: boolean }
   | { kind: "not-eligible"; reasons: ApprovalBlockReason[] }
+  | { kind: "over-ceiling"; message: string }
   | { kind: "erp-refused"; detail: string; productCodes: string[] }
   | { kind: "send-failed" }
   | { kind: "unconfirmed"; message: string }
@@ -76,6 +79,14 @@ function conflict(action: FinanceAction, error: ApiError): FinanceProblem {
     return { kind: "already-decided", message: decided, beingSent: false };
   if (action === "approve" && type === "order-being-sent")
     return { kind: "already-decided", message: decided, beingSent: true };
+  if (action === "approve" && type === "order-over-approval-ceiling") {
+    const position = approvalOverCeilingSchema.safeParse(error.body);
+    if (position.success)
+      return {
+        kind: "over-ceiling",
+        message: boardNotice(position.data.exceedsBasisPoints),
+      };
+  }
   if (action === "approve" && type === "customer-not-eligible") {
     const block = approvalNotEligibleSchema.safeParse(error.body);
     if (block.success)

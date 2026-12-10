@@ -292,6 +292,9 @@ describe("session cache replacement", () => {
         loginAuthorization.push(request.headers.get("authorization"));
         return HttpResponse.json({ token: "new-token", user: newUser });
       }),
+      http.get(`${apiOrigin}/api/v1/customers/recent`, () =>
+        HttpResponse.json({ customers: [] }),
+      ),
     );
     const queryClient = await seededQueryClient();
     writeSessionToken("old-token");
@@ -322,7 +325,11 @@ describe("session cache replacement", () => {
         .getQueryCache()
         .getAll()
         .map((query) => query.queryKey),
-    ).toEqual([sessionQueryKey, ["erp-sync-status"]]);
+    ).toEqual([
+      sessionQueryKey,
+      ["erp-sync-status"],
+      ["customer-lookup", expect.stringMatching(/^(api|example)$/), "recent"],
+    ]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(portalMenu().getByText(newUser.email)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(oldUser.email);

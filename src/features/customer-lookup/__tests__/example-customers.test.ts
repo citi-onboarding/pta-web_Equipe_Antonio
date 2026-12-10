@@ -122,7 +122,14 @@ describe("example customer source", () => {
     for (const record of records) {
       expect(customerRecordSchema.safeParse(record).success).toBe(true);
       expect(
-        customerSearchResultSchema.safeParse({ customers: [record] }).success,
+        customerSearchResultSchema.safeParse({
+          customers: [
+            {
+              ...record,
+              hasOverdue: (record.overdueReceivables?.length ?? 0) > 0,
+            },
+          ],
+        }).success,
       ).toBe(true);
       expect(record.code).toMatch(/^EX-C-9\d{3}$/);
       expect(record.cnpj.replace(/\D/g, "")).toHaveLength(14);
@@ -429,10 +436,53 @@ describe("example customer source", () => {
           expect(summary.cnpj.replace(/\D/g, "")).toHaveLength(14);
           const record = await source.getCustomer(summary.code);
           expect(customerRecordSchema.safeParse(record).success).toBe(true);
-          expect(record).toMatchObject(summary);
+          expect({
+            ...record,
+            hasOverdue: (record.overdueReceivables?.length ?? 0) > 0,
+          }).toMatchObject(summary);
         }
         return true;
       }),
     ).resolves.toBe(true);
   });
+
+  it("gives every invented record a data time", () => {
+    for (const record of getExampleCustomers(now)) {
+      expect(record.dataAsOf).toEqual(expect.any(String));
+    }
+  });
+
+  it.each([
+    ["SELLER", "EX-C-9001"],
+    ["MANAGER", "EX-C-9999"],
+    ["FINANCE", "EX-C-9999"],
+  ] as const)(
+    "refreshes a sample permitted to %s without any HTTP request",
+    async (role, code) => {
+      const requests: string[] = [];
+      const capture = ({ request }: { request: Request }) =>
+        requests.push(request.url);
+      server.events.on("request:start", capture);
+      try {
+        const source = createExampleCustomerLookupSource(role, () => now);
+        await expect(source.refreshCustomer(code)).resolves.toMatchObject({
+          code,
+          dataAsOf: new Date(now).toISOString(),
+          refreshedAt: new Date(now).toISOString(),
+        });
+        expect(requests).toEqual([]);
+      } finally {
+        server.events.removeListener("request:start", capture);
+      }
+    },
+  );
+
+  it.each(["EX-C-9999", "C9888"])(
+    "refuses a seller refresh of %s as not found",
+    async (code) => {
+      const refresh = sellerSource().refreshCustomer(code);
+      await expect(refresh).rejects.toBeInstanceOf(ApiError);
+      await expect(refresh).rejects.toMatchObject({ status: 404 });
+    },
+  );
 });
