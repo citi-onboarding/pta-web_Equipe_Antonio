@@ -8,6 +8,7 @@ export const navigationIcon: Record<NavigationPath, IconName> = {
   "/clientes": "people",
   "/pedidos": "cart",
   "/triagem": "inbox",
+  "/documentos-encaminhados": "send",
   "/painel": "chart",
   "/clientes-em-risco": "pulse",
   "/clientes-em-atraso": "clock",

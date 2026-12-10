@@ -1,5 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -8,7 +15,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionQueryKey } from "@/features/auth/queries/session-query";
 import {
   apiOrigin,
+  forwardedAnswer,
+  forwardsUrl,
   orderResult,
+  otherResult,
+  problemBase,
   triageId,
   triageUrl,
 } from "@/features/document-triage/__tests__/triage-fixtures";
@@ -1055,5 +1066,310 @@ describe("PDF draft review corrections", () => {
     await act(() => router.navigate(`/triagem/${otherId}`));
     expect(await main().findByText("Outro pedido.pdf")).toBeInTheDocument();
     expect(main().queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("forwarding an other document", () => {
+  const otherPath = `/triagem/${otherResult.id}`;
+  const stateUrl = `${forwardsUrl}/${otherResult.id}`;
+  const confirmedFinance = "Encaminhado para Financeiro em 09/12/2026 às 14h32";
+  const answerOther = (change: Record<string, unknown> = {}) =>
+    server.use(
+      http.get(`${triageUrl}/${otherResult.id}`, () =>
+        HttpResponse.json({ ...otherResult, ...change }),
+      ),
+    );
+  let posts: unknown[];
+  let stateReads: number;
+
+  beforeEach(() => {
+    posts = [];
+    stateReads = 0;
+  });
+
+  function answerState(
+    body: Parameters<typeof HttpResponse.json>[0],
+    status = 200,
+  ) {
+    server.use(
+      http.get(stateUrl, () => {
+        stateReads += 1;
+        return HttpResponse.json(body, { status });
+      }),
+    );
+  }
+
+  function answerPost(
+    answer: () => Response | Promise<Response>,
+    wait?: number,
+  ) {
+    server.use(
+      http.post(forwardsUrl, async ({ request }) => {
+        posts.push(await request.json());
+        if (wait) await delay(wait);
+        return answer();
+      }),
+    );
+  }
+
+  const open = { canForward: true, forward: null };
+
+  it("offers the suggestion pre-selected and sends nothing until Encaminhar", async () => {
+    answerOther();
+    answerState(open);
+    answerPost(() => HttpResponse.json(forwardedAnswer, { status: 201 }));
+    renderPortal("SELLER", otherPath);
+
+    const group = await main().findByRole("radiogroup", {
+      name: "Encaminhar documento",
+    });
+
+    expect(
+      within(group).getByRole("radio", { name: "Financeiro" }),
+    ).toBeChecked();
+    expect(
+      within(group).getByRole("radio", { name: "Gerente" }),
+    ).not.toBeChecked();
+    expect(main().getByRole("button", { name: "Encaminhar" })).toBeEnabled();
+    expect(main().getByText("Sugestão da IA: Financeiro")).toBeVisible();
+    expect(posts).toEqual([]);
+  });
+
+  it("sends one request for a double click and shows the confirmed line", async () => {
+    answerOther();
+    answerState(open);
+    answerPost(() => HttpResponse.json(forwardedAnswer, { status: 201 }), 40);
+    renderPortal("SELLER", otherPath);
+    const user = userEvent.setup();
+    const button = await main().findByRole("button", { name: "Encaminhar" });
+
+    await user.click(button);
+    await user.click(button);
+
+    expect(await main().findByText(confirmedFinance)).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(posts).toEqual([
+      { documentId: otherResult.id, destination: "FINANCE" },
+    ]);
+    expect(main().queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(
+      main().queryByRole("button", { name: "Encaminhar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sends the chosen destination, not the suggestion", async () => {
+    answerOther();
+    answerState(open);
+    answerPost(() =>
+      HttpResponse.json(
+        { ...forwardedAnswer, destination: "MANAGER" },
+        { status: 201 },
+      ),
+    );
+    renderPortal("SELLER", otherPath);
+    const user = userEvent.setup();
+
+    await user.click(await main().findByRole("radio", { name: "Gerente" }));
+    await user.click(main().getByRole("button", { name: "Encaminhar" }));
+
+    expect(
+      await main().findByText(
+        "Encaminhado para Gerente em 09/12/2026 às 14h32",
+      ),
+    ).toHaveAttribute("role", "status");
+    expect(posts).toEqual([
+      { documentId: otherResult.id, destination: "MANAGER" },
+    ]);
+  });
+
+  it("shows the same line when the server answers 200 to a repeat", async () => {
+    answerOther();
+    answerState(open);
+    answerPost(() => HttpResponse.json(forwardedAnswer));
+    renderPortal("MANAGER", otherPath);
+    const user = userEvent.setup();
+
+    await user.click(await main().findByRole("button", { name: "Encaminhar" }));
+
+    expect(await main().findByText(confirmedFinance)).toHaveAttribute(
+      "role",
+      "status",
+    );
+  });
+
+  it("shows what was already forwarded after a reload, without controls", async () => {
+    answerOther();
+    answerState({
+      canForward: false,
+      forward: {
+        destination: "FINANCE",
+        forwardedAt: forwardedAnswer.forwardedAt,
+      },
+    });
+    renderPortal("SELLER", otherPath);
+
+    expect(await main().findByText(confirmedFinance)).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(main().queryByRole("radio")).not.toBeInTheDocument();
+    expect(
+      main().queryByRole("button", { name: "Encaminhar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows no control and no message when the reader is not the uploader", async () => {
+    answerOther();
+    answerState({ type: "about:blank" }, 404);
+    renderPortal("MANAGER", otherPath);
+
+    await main().findByRole("heading", { level: 2, name: /Outro/ });
+    await vi.waitFor(() => expect(stateReads).toBe(1));
+
+    expect(main().queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(main().queryByRole("alert")).not.toBeInTheDocument();
+    expect(main().queryByRole("status")).not.toBeInTheDocument();
+    expect(main().getByRole("button", { name: /Baixar PDF/ })).toBeVisible();
+  });
+
+  it("asks nothing and offers nothing for an order, a contract or an unreadable document", async () => {
+    for (const change of [
+      orderResult,
+      { ...otherResult, documentType: "contract", forwarding: undefined },
+      { ...otherResult, status: "unreadable", documentType: null },
+    ]) {
+      answerOther(change);
+      answerState(open);
+      const { queryClient } = renderPortal("SELLER", otherPath);
+
+      await main().findByRole("heading", { level: 2 });
+
+      expect(main().queryByRole("radiogroup")).not.toBeInTheDocument();
+      expect(stateReads).toBe(0);
+      queryClient.clear();
+      cleanup();
+    }
+  });
+
+  it("offers no pre-selection and a disabled button when there is no summary", async () => {
+    answerOther({ forwarding: null });
+    answerState(open);
+    renderPortal("SELLER", otherPath);
+
+    const group = await main().findByRole("radiogroup", {
+      name: "Encaminhar documento",
+    });
+
+    expect(main().getByText("Resumo indisponível.")).toBeVisible();
+    expect(within(group).queryByRole("radio", { checked: true })).toBeNull();
+    expect(main().getByRole("button", { name: "Encaminhar" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(posts).toEqual([]);
+  });
+
+  it("refuses with fixed texts and never retries by itself", async () => {
+    answerOther();
+    answerState(open);
+    answerPost(() =>
+      HttpResponse.json(
+        { type: "about:blank", detail: "SERVER-DETAIL" },
+        { status: 500 },
+      ),
+    );
+    renderPortal("SELLER", otherPath);
+    const user = userEvent.setup();
+
+    await user.click(await main().findByRole("button", { name: "Encaminhar" }));
+
+    expect(await main().findByRole("alert")).toHaveTextContent(
+      "Não foi possível confirmar o encaminhamento. Confira em Documentos encaminhados.",
+    );
+    expect(main().queryByText(/SERVER-DETAIL/)).not.toBeInTheDocument();
+    expect(posts).toHaveLength(1);
+    expect(main().getByRole("button", { name: "Encaminhar" })).toBeEnabled();
+  });
+
+  it("reads the state again when the server says it was forwarded elsewhere", async () => {
+    answerOther();
+    let reads = 0;
+    server.use(
+      http.get(stateUrl, () => {
+        reads += 1;
+        return HttpResponse.json(
+          reads === 1
+            ? open
+            : {
+                canForward: false,
+                forward: {
+                  destination: "MANAGER",
+                  forwardedAt: forwardedAnswer.forwardedAt,
+                },
+              },
+        );
+      }),
+    );
+    answerPost(() =>
+      HttpResponse.json(
+        {
+          type: `${problemBase}document-already-forwarded`,
+          detail: "SERVER-DETAIL",
+        },
+        { status: 409 },
+      ),
+    );
+    renderPortal("SELLER", otherPath);
+    const user = userEvent.setup();
+
+    await user.click(await main().findByRole("button", { name: "Encaminhar" }));
+
+    expect(
+      await main().findByText(
+        "Encaminhado para Gerente em 09/12/2026 às 14h32",
+      ),
+    ).toHaveAttribute("role", "status");
+    expect(reads).toBe(2);
+    // The failed attempt is not silent: the panel says why it changed.
+    expect(
+      main().getByText("Este documento já tinha sido encaminhado antes."),
+    ).toBeVisible();
+  });
+
+  it("says why Encaminhar is disabled when no destination is chosen", async () => {
+    answerOther({
+      forwarding: { summary: "Aviso.", suggestedDestination: null },
+    });
+    answerState(open);
+    renderPortal("SELLER", otherPath);
+
+    const button = await main().findByRole("button", { name: "Encaminhar" });
+
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(
+      main().getByText("Escolha um destino para encaminhar."),
+    ).toBeVisible();
+    await userEvent
+      .setup()
+      .click(main().getByRole("radio", { name: "Gerente" }));
+    expect(
+      main().queryByText("Escolha um destino para encaminhar."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("forwards the sample document in the example source", async () => {
+    mode.source = "example";
+    renderPortal("SELLER", "/triagem/3b7e1c52-9a04-4d6b-8f21-5c0e7a91d003");
+    const user = userEvent.setup();
+
+    await user.click(await main().findByRole("button", { name: "Encaminhar" }));
+
+    expect(
+      await main().findByText(
+        /^Encaminhado para Financeiro em \d{2}\/\d{2}\/\d{4} às \d{2}h\d{2}$/,
+      ),
+    ).toHaveAttribute("role", "status");
   });
 });
