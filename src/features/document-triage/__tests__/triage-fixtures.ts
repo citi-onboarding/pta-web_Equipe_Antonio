@@ -34,3 +34,46 @@ export const triageList = {
   page: 1,
   totalPages: 1,
 };
+
+export const forwardsUrl = `${apiOrigin}/api/v1/document-forwards`;
+export const problemBase = "https://node-boilerplate.dev/problems/";
+
+/** An `other` triage as the server answers it once it carries a summary. */
+export const otherResult = {
+  id: "9c0d6f1e-3a52-4d8b-b1e7-6f4a2c8d3e10",
+  fileName: "Comprovante de pagamento - exemplo.pdf",
+  createdAt: "2026-12-09T13:00:00.000Z",
+  status: "classified",
+  documentType: "other",
+  reason: "O documento é um comprovante de pagamento, sem itens de pedido.",
+  customer: null,
+  customerOptions: [],
+  observations: [],
+  steps: [
+    { kind: "read_document", summary: "Li o documento" },
+    { kind: "conclude", summary: "Concluí que não é pedido nem contrato" },
+  ],
+  forwarding: {
+    summary:
+      "Comprovante de pagamento de boleto.\nValor pago na data do vencimento.",
+    suggestedDestination: "FINANCE",
+  },
+};
+
+export const forwardedAnswer = {
+  documentId: otherResult.id,
+  destination: "FINANCE",
+  summary: otherResult.forwarding.summary,
+  forwardedAt: "2026-12-09T17:32:00.000Z",
+  forwardedBy: { role: "SELLER" },
+};
+
+export const forwardedListItem = {
+  documentId: otherResult.id,
+  fileName: otherResult.fileName,
+  destination: "FINANCE",
+  summary: otherResult.forwarding.summary,
+  forwardedAt: forwardedAnswer.forwardedAt,
+  forwardedBy: { role: "SELLER" },
+  fileAvailable: true,
+};
