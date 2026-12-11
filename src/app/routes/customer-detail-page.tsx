@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRef } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -35,6 +40,17 @@ import { useCustomerLookupSource } from "../customer-lookup-source";
 import { useOrdersSource } from "../orders-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
+
+const draftCreationOffline = new Error("Draft creation was requested offline.");
+
+function draftCreationErrorMessage(error: Error | null): string | null {
+  if (!error) return null;
+  if (error === draftCreationOffline)
+    return "Sem conexão. Tente novamente quando a conexão voltar.";
+  if (isCustomerNotEligible(error))
+    return "Este cliente não pode receber um pedido agora. Confira o motivo na ficha.";
+  return "Não foi possível criar o pedido. Tente novamente.";
+}
 
 function recordErrorMessage(
   error: Error,
@@ -80,11 +96,16 @@ export function CustomerDetailPage({
       code,
       companyName,
       availableCents,
+      offline,
     }: {
       code: string;
       companyName: string;
       availableCents: number;
-    }) => orderSource.createDraft(code, { companyName, availableCents }),
+      offline: boolean;
+    }) => {
+      if (offline) throw draftCreationOffline;
+      return orderSource.createDraft(code, { companyName, availableCents });
+    },
     onSuccess: (order) => {
       cache.setQueryData(orderQueryKey(orderSource, order.id), order);
       void navigate(`/pedidos/${order.id}`);
@@ -159,13 +180,7 @@ export function CustomerDetailPage({
                       : null
                   }
                   creating={createDraft.isPending}
-                  createError={
-                    createDraft.error
-                      ? isCustomerNotEligible(createDraft.error)
-                        ? "Este cliente não pode receber um pedido agora. Confira o motivo na ficha."
-                        : "Não foi possível criar o pedido. Tente novamente."
-                      : null
-                  }
+                  createError={draftCreationErrorMessage(createDraft.error)}
                   onCreate={() => {
                     if (
                       creating.current ||
@@ -178,6 +193,8 @@ export function CustomerDetailPage({
                       code: record.code,
                       companyName: record.companyName,
                       availableCents: record.availableCents,
+                      offline:
+                        orderSource.kind === "api" && !onlineManager.isOnline(),
                     });
                   }}
                 />

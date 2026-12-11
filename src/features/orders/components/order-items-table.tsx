@@ -12,6 +12,11 @@ import type { OrderItem } from "../types/order";
 /** How long a typed quantity waits before it is saved on its own. */
 export const QUANTITY_SAVE_DELAY_MS = 600;
 
+export type OrderQuantityChangeHandler = (
+  code: string,
+  quantity: number,
+) => "restore-quantity" | void;
+
 function OrderItemRow({
   item,
   wanted,
@@ -27,7 +32,7 @@ function OrderItemRow({
   item: OrderItem;
   /** The quantity the page still has to save for this line, if any. */
   wanted: number | undefined;
-  onQuantity: (code: string, quantity: number) => void;
+  onQuantity: OrderQuantityChangeHandler;
   onRemove: (code: string) => void;
   /** A save is in progress: removal waits without looking unavailable. */
   busy: boolean;
@@ -71,10 +76,17 @@ function OrderItemRow({
     clearTimeout(timer.current);
     timer.current = undefined;
     if (locked) return;
-    const quantity = parseQuantity(input.current?.value ?? "");
+    const field = input.current;
+    if (!field) return;
+    const quantity = parseQuantity(field.value);
     // An invalid entry stays for correction with its message on this line.
     setInvalid(quantity === null);
-    if (quantity !== null) onQuantity(item.productCode, quantity);
+    if (quantity === null) return;
+    if (onQuantity(item.productCode, quantity) !== "restore-quantity") return;
+
+    const previous = wanted ?? item.quantity;
+    field.value = String(previous);
+    onUnsaved(item.productCode, previous !== item.quantity);
   }
   // A delayed save must use the draft confirmed by then, not the one shown
   // when the seller typed: the timer calls the latest commit.
@@ -206,7 +218,7 @@ export function OrderItemsTable({
   items: OrderItem[];
   /** Quantities typed and not confirmed yet, by product code. */
   wantedQuantities: ReadonlyMap<string, number>;
-  onQuantity: (code: string, quantity: number) => void;
+  onQuantity: OrderQuantityChangeHandler;
   onRemove: (code: string) => void;
   busy: boolean;
   locked: boolean;

@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useBlocker, useLocation, useParams } from "react-router-dom";
 
@@ -347,6 +352,7 @@ function OrderDraft({
     )
       return;
     if (saving.current) {
+      if (!onlineManager.isOnline()) return "restore-quantity" as const;
       // Saved after the pending replacement, from the draft it confirms.
       queuedQuantities.current.set(code, quantity);
       rememberWanted(code, quantity);

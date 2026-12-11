@@ -1005,40 +1005,53 @@ describe("S3-12 finance decisions at the ceiling", () => {
 });
 
 describe("S3-41 inconsistent approval ceiling", () => {
-  it("S3-41-A5 hides approval when a true flag exceeds 2,000 basis points", async () => {
+  it("S3-41-A5 hides approval for contradictory rows and keeps other rows usable", async () => {
     const api = serve();
     api.orders = [
       { ...row(1), exceedsBasisPoints: 2001, withinApprovalCeiling: true },
       { ...row(2), exceedsBasisPoints: null, withinApprovalCeiling: true },
+      row(3),
     ];
     renderQueue();
     await screen.findByText("Cliente 1");
-    expect(
-      screen.queryByRole("button", { name: "Aprovar pedido de Cliente 1" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Recusar pedido de Cliente 1" }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole("note").length).toBeGreaterThan(0);
+    for (const index of [1, 2]) {
+      expect(
+        screen.queryByRole("button", { name: approveRow(index) }),
+      ).toBeNull();
+      expect(
+        screen.getByRole("button", { name: rejectRow(index) }),
+      ).toBeEnabled();
+    }
+    expect(screen.getAllByRole("note")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: approveRow(3) })).toBeEnabled();
     expect(api.posts).toHaveLength(0);
   });
 });
 
 describe("S3-41 queue read recovery", () => {
-  it("unlocks decisions when Tentar de novo succeeds after a failed queue read", async () => {
+  it("S3-41 unlocks decisions with Atualizar after a failed reread without repeating the POST", async () => {
     const api = serve();
     api.answers.push(decided(api, 1, sent));
     renderQueue();
     await screen.findByText("Cliente 1");
-    // The queue query retries once; both automatic attempts fail before manual recovery.
     api.failQueueReads = 2;
+    const readsBeforeDecision = api.reads;
     const user = userEvent.setup();
     await openApprove(user, 1, "Diretoria");
     await user.click(await findButton("Confirmar aprovação"));
-    await findButton("Tentar de novo");
-    await user.click(await findButton("Tentar de novo"));
+    await screen.findByText("Não foi possível carregar a fila.");
+    expect(api.reads).toBe(readsBeforeDecision + 2);
+    const decision = {
+      id: row(1).id,
+      action: "approve",
+      body: JSON.stringify({ authorizedBy: "Diretoria" }),
+    };
+    expect(api.posts).toEqual([decision]);
+
+    await user.click(screen.getByRole("button", { name: "Atualizar" }));
     expect(await findButton(approveRow(2))).toBeEnabled();
-    expect(api.posts).toHaveLength(1);
+    expect(api.reads).toBe(readsBeforeDecision + 3);
+    expect(api.posts).toEqual([decision]);
   });
 });
 

@@ -1,5 +1,5 @@
 ---
-title: ADR-0011
+title: ADR-0014
 status: accepted
 date: 2026-12-11
 owners: [Bruno Rodrigues]
@@ -8,7 +8,7 @@ supersedes: null
 superseded_by: null
 ---
 
-# 0011: Build Playwright previews sequentially
+# 0014: Build Playwright previews sequentially
 
 ## Context
 

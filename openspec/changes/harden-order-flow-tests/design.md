@@ -13,9 +13,9 @@ The existing Playwright server builds with example sources, so route interceptio
 - Add a dedicated Playwright project and preview server on port 4174, built into `node_modules/.cache/dist-e2e-api`; keep the existing example build for other specs.
 - Reuse the signed-in session helper, route handlers, and existing MSW helpers. Install an API catch-all before authentication so unexpected API calls fail locally.
 - Hold submit and approval responses until both clicks occur, then assert one request for each action.
-- Use expected-failure markers only after confirming each test fails for the intended defect. Keep every correction isolated in its own branch and change.
+- Use expected-failure markers only after confirming each test fails for the intended defect. Keep the fixes and their evidence in the consolidated S3-41 pull request.
 - Validate finance approval eligibility in the UI decision logic without rejecting an entire queue response, preserving other rows and refusal actions.
-- Configure one automatic retry for finance queue reads; preserve the error screen after two failed attempts so its explicit retry remains the recovery control.
+- Retry finance queue reads once. After a decision, the error screen offers `Atualizar`, which only reruns the read. A failed initial load keeps `Tentar de novo`.
 
 ## Risks / Trade-offs
 

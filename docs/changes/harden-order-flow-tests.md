@@ -4,7 +4,7 @@ date: 2026-12-11
 status: in-progress
 owners: [Bruno Rodrigues]
 tags: [testing, orders, S3-41]
-related_adrs: [ADR-0011]
+related_adrs: [ADR-0014]
 openspec_change: openspec/changes/harden-order-flow-tests/
 ---
 
@@ -20,10 +20,12 @@ Added Vitest cases for offline order mutations, finance queue responses and reco
 
 ## Resulting behavior
 
-- The test suite asserts one submit, forward, and approval request across two role sessions.
-- Offline order creation, contact recording, and item replacement fail promptly and are not replayed after reconnect.
+- The two-role browser test asserts one draft creation, submit, forward, and approval request using the API contract fake. It checks the seller's offline alert with axe at phone and desktop widths.
+- Creating an API draft offline shows `Sem conexão. Tente novamente quando a conexão voltar.` and sends no request. Reconnecting requires a fresh click.
+- Offline contact recording and item replacement fail promptly and are not replayed after reconnect. A quantity confirmed offline during another save is discarded while the earlier save may complete.
 - Every Playwright web server has all source settings; the order-flow server selects API mode for orders and customer lookup.
 - Finance approval visibility follows both the API flag and the 2,000 basis-point ceiling.
+- If a queue reread after a decision fails twice, `Atualizar` retries the read and unlocks decisions after success without repeating the approval or rejection request.
 
 ## Impact
 
@@ -31,18 +33,17 @@ No API or backend contract changes. The E2E job performs two sequential builds a
 
 ## Validations executed
 
-- `VITEST_MAX_WORKERS=2 pnpm exec vitest run src/app/order-flow.test.tsx src/app/routes/at-risk-customers-page.test.tsx src/app/finance-decisions.test.tsx src/app/finance-queue.test.tsx tests/delivery/playwright-env.test.ts`: passed (146 tests).
-- `pnpm exec playwright test e2e/order-two-roles.spec.ts --workers=1`: passed (1 test).
-- `VITE_CUSTOMER_LOOKUP_SOURCE=example VITE_TRIAGE_SOURCE=example VITEST_MAX_WORKERS=2 pnpm verify`: passed (172 files, 2,875 tests; strict OpenSpec validation and skill checks passed).
-- `pnpm format:check`: passed.
-- `pnpm exec openspec validate harden-order-flow-tests --strict`: passed; full strict validation passed (22 items).
+- `pnpm exec vitest run src/app/order-flow.test.tsx src/app/finance-decisions.test.tsx tests/delivery/playwright-env.test.ts -t 'S3-41'`: 8 passed in 3 files.
+- `VITE_CUSTOMER_LOOKUP_SOURCE=example VITE_TRIAGE_SOURCE=example VITEST_MAX_WORKERS=3 OPENSPEC_TELEMETRY=0 pnpm verify`: TypeScript and ESLint completed, 2,876 tests passed in 172 files, 22 OpenSpec items validated, and skills checks passed.
+- `pnpm format:check`: all matched files use Prettier code style.
+- `pnpm exec playwright test e2e/order-two-roles.spec.ts --list`: one test in the `order-api` project. [PR #84](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/84) records the Chromium result for the reviewed commit.
 
 ## Related artifacts
 
 - Proposal: `openspec/changes/harden-order-flow-tests/proposal.md`
 - Design: `openspec/changes/harden-order-flow-tests/design.md`
 - Tasks: `openspec/changes/harden-order-flow-tests/tasks.md`
-- ADR: `docs/adr/0011-sequential-playwright-preview-builds.md`
+- ADR: `docs/adr/0014-sequential-playwright-preview-builds.md`
 - Delta specs: `openspec/changes/harden-order-flow-tests/specs/orders/spec.md`, `specs/churn-risk/spec.md`, and `specs/portal-delivery/spec.md`.
 
 ## Usage
@@ -51,4 +52,4 @@ CI runs the API-mode scenario through the `order-api` Playwright project. Locall
 
 ## Implementation notes
 
-A1, A2, A3, A4, and A5 are covered and fixed in the single consolidated pull request. A3 was confirmed by the offline replacement test before applying `networkMode: always` and `retry: false`. The finance queue query retries a failed read once before showing the recovery action.
+A1 through A5 are covered in the consolidated pull request. ADR-0014 records the existing two-preview build design. The review fixes reuse established mutation and queue-read behavior without adding a dependency or introducing another architectural decision.

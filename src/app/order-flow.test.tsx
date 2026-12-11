@@ -1726,6 +1726,46 @@ describe("order editor after the manual test", () => {
     expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
   });
 
+  it("S3-41-A3 discards an offline quantity confirmed during another save", async () => {
+    const { writes, releases } = serveDraft([item(3)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const user = userEvent.setup();
+
+    try {
+      await user.clear(quantity);
+      await user.type(quantity, "5{Enter}");
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]).toEqual({
+        items: [{ productCode: product.code, quantity: 5 }],
+      });
+
+      onlineManager.setOnline(false);
+      await user.clear(quantity);
+      await user.type(quantity, "7{Enter}");
+      expect(writes).toHaveLength(1);
+
+      onlineManager.setOnline(true);
+      releases.shift()?.();
+      await screen.findAllByText("R$ 94,50");
+
+      await user.clear(quantity);
+      await user.type(quantity, "8{Enter}");
+      await waitFor(() =>
+        expect(writes[1]).toEqual({
+          items: [{ productCode: product.code, quantity: 8 }],
+        }),
+      );
+      releases.shift()?.();
+      await screen.findAllByText("R$ 151,20");
+      expect(writes).toHaveLength(2);
+    } finally {
+      for (const release of releases) release();
+    }
+  });
+
   it("keeps an invalid quantity's message on its line while another line saves", async () => {
     const { writes } = serveDraft([item(40), item(2, other)]);
     renderPortal("SELLER", `/pedidos/${id}`);
@@ -1760,7 +1800,7 @@ describe("order editor after the manual test", () => {
 });
 
 describe("S3-41 offline draft creation", () => {
-  it("fails offline, does not replay after reconnect, and allows one deliberate retry", async () => {
+  it("S3-41-A1 explains the offline draft refusal and requires an explicit online retry", async () => {
     let posts = 0;
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
@@ -1768,9 +1808,7 @@ describe("S3-41 offline draft creation", () => {
       ),
       http.post(`${origin}/api/v1/orders`, () => {
         posts += 1;
-        return posts === 1
-          ? HttpResponse.error()
-          : HttpResponse.json(order(), { status: 201 });
+        return HttpResponse.json(order(), { status: 201 });
       }),
       http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
     );
@@ -1779,17 +1817,17 @@ describe("S3-41 offline draft creation", () => {
     onlineManager.setOnline(false);
     await userEvent.click(create);
     await screen.findByText(
-      "Não foi possível criar o pedido. Tente novamente.",
+      "Sem conexão. Tente novamente quando a conexão voltar.",
     );
-    expect(posts).toBe(1);
+    expect(posts).toBe(0);
     onlineManager.setOnline(true);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(posts).toBe(1);
+    expect(posts).toBe(0);
     await userEvent.click(
       screen.getByRole("button", { name: "+ Novo pedido" }),
     );
     await screen.findByRole("heading", { name: "Pedido em montagem" });
-    expect(posts).toBe(2);
+    expect(posts).toBe(1);
   });
 
   it("does not replay clicks after leaving and returning to the customer", async () => {
@@ -1809,14 +1847,19 @@ describe("S3-41 offline draft creation", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "+ Novo pedido" }),
     );
+    await screen.findByText(
+      "Sem conexão. Tente novamente quando a conexão voltar.",
+    );
     await router.navigate("/inicio");
     await router.navigate("/clientes/C0007");
     await userEvent.click(
       await screen.findByRole("button", { name: "+ Novo pedido" }),
     );
-    await waitFor(() => expect(posts).toBe(2));
+    await screen.findByText(
+      "Sem conexão. Tente novamente quando a conexão voltar.",
+    );
     onlineManager.setOnline(true);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(posts).toBe(2);
+    expect(posts).toBe(0);
   });
 });
