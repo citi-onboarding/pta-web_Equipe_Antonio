@@ -195,11 +195,46 @@ describe("ContractsPage with the API", () => {
 
     expect(await screen.findByText("Delta Lighting Ltd")).toBeVisible();
     expect(screen.getByRole("table")).toBeVisible();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /não foi possível carregar os avisos/i,
+    );
+    expect(screen.getByRole("table")).toBeVisible();
+    expect(requested).toContain(noticesUrl);
+  });
+
+  it("S3-45-A2 shows a notices-specific error and retries without losing the contracts", async () => {
+    mode.noticesSource = "api";
+    let noticeRequests = 0;
+    server.use(
+      http.get(contractsUrl, () => HttpResponse.json(contractList)),
+      http.get(noticesUrl, () => {
+        noticeRequests += 1;
+        return noticeRequests === 1
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json(contractNotices);
+      }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole("table")).toBeVisible();
+    expect(
+      await screen.findByText(/não foi possível carregar os avisos/i),
+    ).toBeVisible();
+    expect(noticeRequests).toBe(1);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    );
+
+    expect(
+      await screen.findByRole("region", { name: "2 contratos pedem aviso" }),
+    ).toBeVisible();
+    expect(noticeRequests).toBe(2);
     expect(
       screen.queryByText(/não foi possível carregar os avisos/i),
     ).toBeNull();
-    expect(requested).toContain(noticesUrl);
+    expect(screen.getByRole("table")).toBeVisible();
   });
 
   it.fails(

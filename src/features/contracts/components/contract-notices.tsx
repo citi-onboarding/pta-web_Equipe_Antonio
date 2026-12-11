@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
+import { Button } from "@/shared/ui/button";
 import { SampleNotice } from "@/shared/ui/sample-notice";
 import { StatusChip } from "@/shared/ui/status-chip";
 
@@ -24,7 +25,23 @@ export function ContractNotices({
 }) {
   const query = useQuery(noticesQueryOptions(source));
 
-  if (query.isError || !query.data || query.data.notices.length === 0) {
+  if (query.isError) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <p role="alert">Não foi possível carregar os avisos</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
+
+  if (!query.data || query.data.notices.length === 0) {
     return null;
   }
 
