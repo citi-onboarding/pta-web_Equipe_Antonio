@@ -10,12 +10,12 @@ The existing Playwright server builds with example sources, so route interceptio
 
 ## Decisions
 
-- Add a dedicated Playwright project and preview server on port 4174, built into `node_modules/.cache/dist-e2e-api`; keep the existing example build for other specs.
+- Add a dedicated Playwright project and preview server on port 4174, built into `node_modules/.cache/dist-e2e-api`; keep the existing example build for other specs. Web server commands use only `pnpm` commands chained with `&&`, which run in cmd.exe and POSIX shells.
 - Reuse the signed-in session helper, route handlers, and existing MSW helpers. Install an API catch-all before authentication so unexpected API calls fail locally.
 - Hold submit and approval responses until both clicks occur, then assert one request for each action.
 - Use expected-failure markers only after confirming each test fails for the intended defect. Keep the fixes and their evidence in the consolidated S3-41 pull request.
 - Validate finance approval eligibility in the UI decision logic without rejecting an entire queue response, preserving other rows and refusal actions.
-- Retry finance queue reads once. After a decision, the error screen offers `Atualizar`, which only reruns the read. A failed initial load keeps `Tentar de novo`.
+- Keep finance queue reads without automatic retry (S2-25). A failed read shows the error at once; `Tentar de novo` only reruns the read.
 
 ## Risks / Trade-offs
 

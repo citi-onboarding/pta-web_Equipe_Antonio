@@ -16,7 +16,7 @@ None.
 
 ### Modified Capabilities
 
-- `orders`: offline order mutations are not replayed after reconnection; finance approval follows a consistent ceiling response; queue reads retry once.
+- `orders`: offline order mutations are not replayed after reconnection; finance approval follows a consistent ceiling response; a failed queue read recovers through `Tentar de novo` without repeating a decision.
 - `churn-risk`: offline contact actions are not replayed after reconnection.
 - `portal-delivery`: each browser test server receives the complete public source configuration, with the order-flow server using API mode.
 

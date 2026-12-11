@@ -1029,18 +1029,19 @@ describe("S3-41 inconsistent approval ceiling", () => {
 });
 
 describe("S3-41 queue read recovery", () => {
-  it("S3-41 unlocks decisions with Atualizar after a failed reread without repeating the POST", async () => {
+  it("S3-41 unlocks decisions with Tentar de novo after a failed reread without repeating the POST", async () => {
     const api = serve();
     api.answers.push(decided(api, 1, sent));
     renderQueue();
     await screen.findByText("Cliente 1");
-    api.failQueueReads = 2;
+    // The queue query does not retry: one failed reread shows the error at once.
+    api.failQueueReads = 1;
     const readsBeforeDecision = api.reads;
     const user = userEvent.setup();
     await openApprove(user, 1, "Diretoria");
     await user.click(await findButton("Confirmar aprovação"));
     await screen.findByText("Não foi possível carregar a fila.");
-    expect(api.reads).toBe(readsBeforeDecision + 2);
+    expect(api.reads).toBe(readsBeforeDecision + 1);
     const decision = {
       id: row(1).id,
       action: "approve",
@@ -1048,9 +1049,9 @@ describe("S3-41 queue read recovery", () => {
     };
     expect(api.posts).toEqual([decision]);
 
-    await user.click(screen.getByRole("button", { name: "Atualizar" }));
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await findButton(approveRow(2))).toBeEnabled();
-    expect(api.reads).toBe(readsBeforeDecision + 3);
+    expect(api.reads).toBe(readsBeforeDecision + 2);
     expect(api.posts).toEqual([decision]);
   });
 });

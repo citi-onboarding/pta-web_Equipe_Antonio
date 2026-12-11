@@ -27,9 +27,6 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
   const result = useRef<HTMLDivElement>(null);
   const { outcome } = decisions;
   const orders = queue.data?.orders;
-  const recoveringDecision =
-    orders !== undefined && (outcome !== null || decisions.busy);
-  const refreshQueue = () => void queue.refetch();
 
   // The row of a decision leaves the page: its result takes the focus.
   useEffect(() => {
@@ -58,12 +55,8 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
       {queue.isError ? (
         <div role="alert" className="grid justify-items-start gap-3">
           <p>Não foi possível carregar a fila.</p>
-          <Button
-            variant="secondary"
-            busy={queue.isFetching}
-            onClick={refreshQueue}
-          >
-            {recoveringDecision ? "Atualizar" : "Tentar de novo"}
+          <Button variant="secondary" onClick={() => void queue.refetch()}>
+            Tentar de novo
           </Button>
         </div>
       ) : orders === undefined ? (
@@ -84,7 +77,7 @@ export function FinanceQueuePage({ role }: { role: PortalRole }) {
               variant="secondary"
               className="ms-auto"
               busy={queue.isFetching}
-              onClick={refreshQueue}
+              onClick={() => void queue.refetch()}
             >
               Atualizar
             </Button>
