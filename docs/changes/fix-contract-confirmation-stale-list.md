@@ -12,7 +12,7 @@ openspec_change: openspec/changes/fix-contract-confirmation-stale-list/
 
 ## Objective
 
-A review of the S3-39 commit found that confirming a contract proposal did not mark the cached contract lists stale when the manager had already left the page. The server creates the contract, but the list could omit it until its data went stale on its own. The goal is for the contract list to refresh after a confirmation whether or not the page is still open.
+Finding `S3-39-A3`: confirming a contract proposal did not mark the cached contract lists stale when the manager had already left the page. The server creates the contract, but the list could omit it until its data went stale on its own. The goal is for the contract list to refresh after a confirmation whether or not the page is still open.
 
 ## Change made
 
@@ -56,7 +56,8 @@ Not applicable: the manager uses the page as before.
 
 ## Implementation notes
 
-- Found by a read-only bug review of commits `e9bfdf8` and `b98cf26` (finding 1, low severity).
+- Found by a read-only bug review of commits `e9bfdf8` and `b98cf26` (`S3-39-A3`, low severity).
+- The test seeds the real cache keys of the contract list and of the contract notices (`contractsQueryOptions` and `noticesQueryOptions`), so it fails if either one leaves the `contracts` family the hook invalidates.
 - The pause between Red and Green was confirmed by the person running the task.
 - No refactor was needed after Green.
 - The unrelated flaky test above is not touched here; it deserves its own task.

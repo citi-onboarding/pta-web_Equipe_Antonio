@@ -1,6 +1,6 @@
 ## Why
 
-Review of the S3-39 commit found that confirming a contract proposal leaves the cached contract lists stale when the manager has already left the page. The server creates the contract, but the hook returns before invalidating the `contracts` queries, so the list can omit the new contract until its data goes stale on its own. The behaviour is already specified by `confirm-contract-proposal` (the contract appears in the list after a confirmation); the portal does not deliver it in this case.
+Finding `S3-39-A3`: confirming a contract proposal leaves the cached contract lists stale when the manager has already left the page. The server creates the contract, but the hook returns before invalidating the `contracts` queries, so the list can omit the new contract until its data goes stale on its own. The behaviour is already specified by `confirm-contract-proposal` (the contract appears in the list after a confirmation); the portal does not deliver it in this case.
 
 ## What Changes
 

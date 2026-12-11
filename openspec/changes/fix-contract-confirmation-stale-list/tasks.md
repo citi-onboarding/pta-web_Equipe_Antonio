@@ -4,7 +4,7 @@
 
 ## 2. Red
 
-- [x] 2.1 Add a test: a confirmation that answers after the manager left marks the cached `contracts` queries stale.
+- [x] 2.1 Add a test: a confirmation that answers after the manager left marks the cached contract list and contract notices stale, using their real query keys.
 - [x] 2.2 Run it against the current hook and record the failure.
 
 ## 3. Green
