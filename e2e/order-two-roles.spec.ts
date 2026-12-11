@@ -314,7 +314,7 @@ test("seller and finance decide one blocked order across two windows", async ({
     const finance = await createRolePage();
     await startSignedIn(finance, "FINANCE");
     await finance.goto("/fila-do-financeiro");
-    await expect(finance.getByText(company)).toBeVisible();
+    await expect(finance.getByRole("heading", { name: company })).toBeVisible();
     await finance
       .getByRole("button", { name: `Aprovar pedido de ${company}` })
       .dblclick();
