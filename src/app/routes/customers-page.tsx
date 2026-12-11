@@ -9,6 +9,10 @@ import {
 } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
+import {
+  mergeRecentCustomers,
+  useRecentHistory,
+} from "@/features/customer-lookup/lib/recent-customers-history";
 import { ContractNotices } from "@/features/contracts/components/contract-notices";
 import {
   CustomerErrorState,
@@ -190,20 +194,28 @@ function CustomerSearch({
 function RecentCustomers({
   role,
   source,
+  userId,
 }: {
   role: PortalRole;
   source: CustomerLookupSource;
+  userId: string;
 }) {
+  // The customers opened in this browser come first; the server's recent
+  // customers fill the remaining boxes.
+  const history = useRecentHistory(userId);
   const query = useQuery(customerRecentQueryOptions(source));
   let content;
-  if (query.isPending) {
+  if (history.length === 0 && query.isPending) {
     content = <CustomerLoadingState />;
-  } else if (query.isError) {
+  } else if (history.length === 0 && query.isError) {
     content = <CustomerErrorState onRetry={() => void query.refetch()} />;
   } else {
     content = (
       <CustomerResultsList
-        customers={query.data.customers}
+        customers={mergeRecentCustomers(
+          history,
+          query.isSuccess ? query.data.customers : [],
+        )}
         showSeller={role !== "SELLER"}
         heading="h3"
         emptyMessage="Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ."
@@ -341,7 +353,7 @@ export function CustomersPage({
         </div>
       </form>
       {trimmedSearch.length === 0 && (
-        <RecentCustomers role={role} source={source} />
+        <RecentCustomers role={role} source={source} userId={userId} />
       )}
       {trimmedSearch.length >= 2 && (
         <CustomerSearch

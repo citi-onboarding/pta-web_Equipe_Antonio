@@ -328,8 +328,17 @@ describe("session cache replacement", () => {
     ).toEqual([
       sessionQueryKey,
       ["erp-sync-status"],
+      // The new user's own, empty history of opened customers.
+      ["customer-lookup", "opened-history", newUser.id],
       ["customer-lookup", expect.stringMatching(/^(api|example)$/), "recent"],
     ]);
+    expect(
+      queryClient.getQueryData([
+        "customer-lookup",
+        "opened-history",
+        newUser.id,
+      ]),
+    ).toEqual([]);
     expect(currentUserRequests).toBe(requestsBeforeLogin);
     expect(portalMenu().getByText(newUser.email)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(oldUser.email);

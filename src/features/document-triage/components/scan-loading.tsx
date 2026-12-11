@@ -146,7 +146,7 @@ export function ScanLoading({ fileName }: { fileName?: string }) {
 
   return (
     <div
-      className="scan-loading mt-3 w-full"
+      className="scan-loading w-full"
       data-phase={waiting ? "waiting" : "scanning"}
       style={{ "--scan-duration": `${SCAN_DURATION_MS}ms` } as CSSProperties}
     >

@@ -142,16 +142,23 @@ describe("document upload form", () => {
     expect(form.input()).toHaveAccessibleName("Documento em PDF");
   });
 
-  it("asks for a file when sent without one", async () => {
+  it("keeps Enviar disabled until an accepted file is chosen", async () => {
     answerUpload(() => HttpResponse.json(orderResult, { status: 201 }));
     const form = renderForm();
 
+    expect(form.button()).toHaveAttribute("aria-disabled", "true");
     await form.user.click(form.button());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(posts).toHaveLength(0);
 
+    await form.user.upload(form.input(), fileOf("nota.txt", "text/plain", 10));
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Escolha um arquivo PDF.",
     );
-    expect(posts).toHaveLength(0);
+    expect(form.button()).toHaveAttribute("aria-disabled", "true");
+
+    await form.user.upload(form.input(), orderPdf());
+    expect(form.button()).not.toHaveAttribute("aria-disabled");
   });
 
   it("sends an accepted file, keeps the result and reports its id", async () => {
@@ -197,7 +204,11 @@ describe("document upload form", () => {
     await form.send();
 
     expect(await screen.findByRole("status")).toHaveTextContent(waiting);
-    expect(form.input()).toBeDisabled();
+    // The animation takes the place of the file field while it runs.
+    expect(
+      screen.getByRole("progressbar", { name: "Analisando o documento" }),
+    ).toBeVisible();
+    expect(screen.queryByLabelText("Documento em PDF")).not.toBeInTheDocument();
     expect(form.button()).toHaveAttribute("aria-disabled", "true");
     await form.user.click(form.button());
     form.button().focus();
@@ -216,7 +227,7 @@ describe("document upload form", () => {
     const second = renderForm(first.queryClient);
 
     expect(screen.getByRole("status")).toHaveTextContent(waiting);
-    expect(second.input()).toBeDisabled();
+    expect(screen.queryByLabelText("Documento em PDF")).not.toBeInTheDocument();
     fireEvent.submit(second.button().closest("form") as HTMLFormElement);
     expect(posts).toHaveLength(1);
   });

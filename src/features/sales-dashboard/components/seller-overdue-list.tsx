@@ -1,109 +1,256 @@
 import { useId, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { formatCivilDate } from "@/shared/lib/civil-date";
 import { formatCents } from "@/shared/lib/currency";
+import { Button } from "@/shared/ui/button";
+import { DataTable } from "@/shared/ui/data-table";
+import type { DataTableColumn } from "@/shared/ui/data-table";
+import { FilterField, filterControl } from "@/shared/ui/filter-panel";
+import { Icon } from "@/shared/ui/icon";
 import { StatusChip } from "@/shared/ui/status-chip";
 
-import type {
-  OverdueCustomer,
-  OverdueCustomers,
-} from "../types/sales-dashboard";
+import {
+  SERIOUS_DELAY_DAYS,
+  daysLabel,
+  delayTone,
+  filterOverdue,
+  oldestDueOn,
+  overdueSortLabels,
+  receivablesLabel,
+  sortOverdue,
+} from "../lib/overdue-summary";
+import type { OverdueSort } from "../lib/overdue-summary";
+import type { OverdueCustomer } from "../types/sales-dashboard";
 
-function ago(days: number) {
-  return days === 1 ? "há 1 dia" : `há ${days} dias`;
-}
+/** Customers per page of the list. */
+export const OVERDUE_PAGE_SIZE = 10;
+/** From this many customers on, the list offers a search. */
+export const OVERDUE_SEARCH_FROM = 6;
 
-function titles(count: number) {
-  return count === 1 ? "1 título" : `${count} títulos`;
-}
-
-function OverdueEntry({ customer }: { customer: OverdueCustomer }) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const summaryId = `${id}-summary`;
-  const titlesId = `${id}-titles`;
-
-  return (
-    <li className="ui-list-item border-line bg-surface-raised shadow-card rounded-lg border">
-      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg p-4 sm:p-6">
-        {/* The button is named after the customer alone; its target covers
-            the whole row, figures included. */}
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={open ? titlesId : undefined}
-          aria-describedby={summaryId}
-          onClick={() => setOpen((current) => !current)}
-          className="ui-stretched font-display text-ink text-menu min-w-0 text-left font-bold break-words"
+const columns: DataTableColumn<OverdueCustomer>[] = [
+  {
+    header: "Cliente",
+    cell: (customer) => (
+      <div className="flex min-w-0 flex-col items-start gap-0.5">
+        <Link
+          to={`/clientes/${encodeURIComponent(customer.customerCode)}`}
+          className="text-ink hover:text-azul decoration-line-forte hover:decoration-azul underline decoration-1 underline-offset-4"
         >
           {customer.companyName}
-        </button>
-        <span
-          id={summaryId}
-          className="flex flex-wrap items-center gap-3 tabular-nums"
-        >
-          <span className="text-ink-muted text-caption">
-            {titles(customer.receivables.length)}
-          </span>{" "}
-          <StatusChip
-            tone="bad"
-            icon="clock"
-            label={ago(customer.maxDaysOverdue)}
-          />{" "}
-          <span className="font-display text-ink text-menu font-bold">
-            {formatCents(customer.overdueCents)}
-          </span>
+        </Link>
+        <span className="text-ink-muted text-caption font-sans font-normal">
+          {customer.customerCode}
         </span>
       </div>
-      {open ? (
-        <div id={titlesId} className="border-line border-t px-4 py-3 sm:px-6">
-          <ul
-            aria-label={`Títulos vencidos de ${customer.companyName}`}
-            className="flex flex-col gap-2"
-          >
-            {customer.receivables.map((receivable) => (
-              <li
-                key={receivable.number}
-                className="text-ink-muted flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums"
-              >
-                <span>
-                  Título {receivable.number} · venceu em{" "}
-                  {formatCivilDate(receivable.dueOn)} (
-                  {ago(receivable.daysOverdue)})
-                </span>
-                <span className="text-ink font-medium">
-                  {formatCents(receivable.amountCents)}
-                </span>
-              </li>
-            ))}
-          </ul>
+    ),
+  },
+  {
+    header: "Maior atraso",
+    cell: (customer) => {
+      const since = oldestDueOn(customer);
+      return (
+        <div className="flex flex-col items-start gap-1 @3xl:items-center">
+          <StatusChip
+            tone={delayTone(customer.maxDaysOverdue)}
+            icon="clock"
+            label={daysLabel(customer.maxDaysOverdue)}
+          />
+          {since ? (
+            <span className="text-ink-muted text-caption">
+              desde {formatCivilDate(since)}
+            </span>
+          ) : null}
         </div>
-      ) : null}
-    </li>
+      );
+    },
+  },
+  {
+    header: "Vencido",
+    cell: (customer) => (
+      <div className="flex flex-col items-start gap-0.5 @3xl:items-center">
+        <strong className="font-display text-ink text-menu font-bold">
+          {formatCents(customer.overdueCents)}
+        </strong>
+        <span className="text-ink-muted text-caption">
+          {receivablesLabel(customer.receivables.length)}
+        </span>
+      </div>
+    ),
+  },
+];
+
+function NoMatch({ search, onClear }: { search: string; onClear: () => void }) {
+  return (
+    <div className="border-line bg-surface-raised flex flex-col items-start gap-3 rounded-lg border p-4 sm:p-6">
+      <p>Nenhum cliente em atraso encontrado para “{search.trim()}”.</p>
+      <Button variant="secondary" size="sm" onClick={onClear}>
+        Limpar busca
+      </Button>
+    </div>
+  );
+}
+
+/** The positive answer when nothing in the portfolio is overdue. */
+export function NoOverdueCustomers() {
+  return (
+    <div className="ui-list-item border-line bg-surface-raised shadow-card flex items-start gap-4 rounded-lg border p-4 sm:p-6">
+      <span
+        aria-hidden="true"
+        className="bg-ok-bg text-ok grid size-10 shrink-0 place-items-center rounded-full"
+      >
+        <Icon name="check" size={20} />
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="font-display text-ink text-menu font-bold">
+          Nenhum cliente em atraso.
+        </p>
+        <p className="text-ink-muted">
+          Nenhum título vencido na sua carteira nesta data.
+        </p>
+      </div>
+    </div>
   );
 }
 
 /**
- * The seller's overdue customers in the order the API returns them (longest
- * delay first), each one opening its titles. The manager's list on the
- * dashboard is another component, with the seller column and filter.
+ * The seller's overdue customers: most critical first by default, with a sort,
+ * a search over name and code for longer lists, and pages of
+ * {@link OVERDUE_PAGE_SIZE}. Everything happens on the one list the API sent.
  */
-export function SellerOverdueList({ overdue }: { overdue: OverdueCustomers }) {
-  if (overdue.customers.length === 0) {
-    return (
-      <p className="border-line bg-surface-raised shadow-card rounded-lg border p-4 sm:p-6">
-        Nenhum cliente em atraso.
-      </p>
-    );
-  }
+export function SellerOverdueList({
+  customers,
+}: {
+  customers: readonly OverdueCustomer[];
+}) {
+  const id = useId();
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<OverdueSort>("days");
+  const [page, setPage] = useState(1);
+
+  if (customers.length === 0) return <NoOverdueCustomers />;
+
+  const searchable = customers.length >= OVERDUE_SEARCH_FROM;
+  const term = searchable ? search : "";
+  const matching = sortOverdue(filterOverdue(customers, term), sort);
+  const pageCount = Math.max(1, Math.ceil(matching.length / OVERDUE_PAGE_SIZE));
+  // A refresh that shortens the list never leaves an empty page on screen.
+  const current = Math.min(page, pageCount);
+  const first = (current - 1) * OVERDUE_PAGE_SIZE;
+  const rows = matching.slice(first, first + OVERDUE_PAGE_SIZE);
+  const filtered = term.trim() !== "";
+  const countText = filtered
+    ? `${matching.length} de ${customers.length} clientes`
+    : customers.length === 1
+      ? "1 cliente"
+      : `${customers.length} clientes`;
+
   return (
-    <ul
-      aria-label="Clientes em atraso"
-      className="flex flex-col gap-4 sm:gap-6"
-    >
-      {overdue.customers.map((customer) => (
-        <OverdueEntry key={customer.customerCode} customer={customer} />
-      ))}
-    </ul>
+    <section aria-labelledby={`${id}-title`} className="grid min-w-0 gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2
+            id={`${id}-title`}
+            className="font-display text-ink text-xl font-bold"
+          >
+            Clientes
+          </h2>
+          <p aria-live="polite" className="text-ink-muted text-sm tabular-nums">
+            {countText}
+            {sort === "days" && !filtered
+              ? " · atraso mais antigo primeiro"
+              : null}
+          </p>
+        </div>
+        {customers.length > 1 ? (
+          <form
+            role="search"
+            aria-label="Filtrar clientes em atraso"
+            onSubmit={(event) => event.preventDefault()}
+            className={`grid w-full min-w-0 gap-3 sm:w-auto ${
+              searchable ? "sm:grid-cols-[minmax(16rem,1fr)_auto]" : ""
+            }`}
+          >
+            {searchable ? (
+              <FilterField label="Buscar cliente">
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.currentTarget.value);
+                    setPage(1);
+                  }}
+                  placeholder="Nome ou código"
+                  className={filterControl}
+                />
+              </FilterField>
+            ) : null}
+            <FilterField label="Ordenar por">
+              <select
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.currentTarget.value as OverdueSort);
+                  setPage(1);
+                }}
+                className={filterControl}
+              >
+                {(Object.keys(overdueSortLabels) as OverdueSort[]).map(
+                  (key) => (
+                    <option key={key} value={key}>
+                      {overdueSortLabels[key]}
+                    </option>
+                  ),
+                )}
+              </select>
+            </FilterField>
+          </form>
+        ) : null}
+      </div>
+      {rows.length === 0 ? (
+        <NoMatch
+          search={search}
+          onClear={() => {
+            setSearch("");
+            setPage(1);
+          }}
+        />
+      ) : (
+        <DataTable
+          label="Clientes em atraso"
+          columns={columns}
+          rows={rows}
+          rowKey={(customer) => customer.customerCode}
+          needsAttention={(customer) =>
+            customer.maxDaysOverdue > SERIOUS_DELAY_DAYS
+          }
+        />
+      )}
+      {pageCount > 1 ? (
+        <nav
+          aria-label="Páginas dos clientes em atraso"
+          className="flex flex-wrap items-center justify-center gap-3"
+        >
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={current <= 1}
+            onClick={() => setPage(current - 1)}
+          >
+            Anterior
+          </Button>
+          <span className="text-ink-muted text-sm tabular-nums">
+            Página {current} de {pageCount}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={current >= pageCount}
+            onClick={() => setPage(current + 1)}
+          >
+            Próxima
+          </Button>
+        </nav>
+      ) : null}
+    </section>
   );
 }

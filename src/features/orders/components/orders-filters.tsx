@@ -12,7 +12,6 @@ import type { OrderListFilters } from "../lib/order-list-filters";
 import { orderStatusPresentation } from "../lib/order-status";
 import { orderStatusSchema } from "../types/order";
 
-type CustomerChoice = { code: string; companyName: string };
 type OrdersFiltersProps = {
   filters: OrderListFilters;
   appliedSearch: string;
@@ -20,9 +19,11 @@ type OrdersFiltersProps = {
   customerName?: string;
   canFilterSeller: boolean;
   sellers: readonly string[];
+  /** Text typed to find customers; their orders show in the table below. */
   customerSearch: string;
   onSearch: (text: string) => void;
-  onCustomer: (customer?: CustomerChoice) => void;
+  /** Removes the customer filter. */
+  onRemoveCustomer: () => void;
   /**
    * Applies a change to the filters the page holds now, not to the ones of
    * the last render, so changes made in the same instant build on each other.
@@ -43,7 +44,7 @@ export function OrdersFilters({
   sellers,
   customerSearch,
   onSearch,
-  onCustomer,
+  onRemoveCustomer,
   onApply,
   onClear,
 }: OrdersFiltersProps) {
@@ -111,7 +112,7 @@ export function OrdersFilters({
             <input
               type="search"
               maxLength={100}
-              placeholder="Digite parte do nome do cliente"
+              placeholder="Nome, código ou CNPJ do cliente"
               className={filterControl}
               value={customerSearch}
               onChange={(event) => onSearch(event.target.value)}
@@ -122,11 +123,7 @@ export function OrdersFilters({
               <span className="break-all tabular-nums">
                 Cliente: {customerName ?? filters.customer}
               </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onCustomer()}
-              >
+              <Button size="sm" variant="secondary" onClick={onRemoveCustomer}>
                 Remover cliente
               </Button>
             </div>

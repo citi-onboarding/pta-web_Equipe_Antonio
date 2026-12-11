@@ -352,6 +352,7 @@ body {
     }
 
     .portal-sidebar {
+      --portal-sidebar-open: 232px;
       display: block;
       position: sticky;
       z-index: 10;
@@ -362,8 +363,22 @@ body {
       block-size: calc(100dvh - var(--portal-header));
     }
 
-    .portal-sidebar[data-open="true"] {
-      inline-size: 232px;
+    /* Pinned, the open menu stands beside the content and moves it. */
+    .portal-sidebar[data-pinned="true"] {
+      inline-size: var(--portal-sidebar-open);
+    }
+
+    .portal-sidebar-panel {
+      position: relative;
+    }
+
+    /* Unpinned, it opens over the content and moves nothing. */
+    .portal-sidebar[data-pinned="false"] .portal-sidebar-panel {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: var(--portal-sidebar-open);
+      box-shadow: var(--shadow-card);
     }
 
     /* Centered on the border of the open menu; whole when it is collapsed. */
@@ -375,7 +390,7 @@ body {
     }
 
     .portal-sidebar[data-open="true"] .portal-sidebar-toggle {
-      inset-inline-start: calc(100% - 16px);
+      inset-inline-start: calc(var(--portal-sidebar-open) - 16px);
     }
   }
 
@@ -1394,6 +1409,32 @@ body {
       animation: portal-enter var(--dur-ui) ease-out;
     }
 
+    /* The unpinned menu slides in from its edge and back out. */
+    .portal-sidebar[data-pinned="false"] .portal-sidebar-panel {
+      transition:
+        translate var(--dur-ui) ease-out,
+        display var(--dur-ui) allow-discrete;
+    }
+
+    .portal-sidebar[data-pinned="false"] .portal-sidebar-panel[hidden] {
+      translate: -100% 0;
+    }
+
+    @starting-style {
+      .portal-sidebar[data-pinned="false"] .portal-sidebar-panel {
+        translate: -100% 0;
+      }
+    }
+
+    .portal-sidebar-toggle {
+      transition: inset-inline-start var(--dur-ui) ease-out;
+    }
+
+    /* The delivery route behind the menu flows along its dashes. */
+    .menu-route {
+      animation: menu-route-flow 1.2s linear infinite;
+    }
+
     .ui-drawer[open],
     .ui-drawer[open]::backdrop {
       animation: portal-enter var(--dur-ui) ease-out;
@@ -1453,6 +1494,13 @@ body {
     .scene[data-paused="true"] * {
       animation-play-state: paused;
     }
+  }
+}
+
+/* One dash and one gap of the menu route (stroke-dasharray 4 4). */
+@keyframes menu-route-flow {
+  to {
+    stroke-dashoffset: -8;
   }
 }
 
