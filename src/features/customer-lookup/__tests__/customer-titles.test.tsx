@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CustomerTitles } from "../components/customer-titles";
 import { customerRecordSchema } from "../types/customer-lookup";
@@ -51,6 +51,55 @@ describe("customer titles", () => {
     expect(within(region).getByText("Vencido")).toBeInTheDocument();
     expect(within(region).getAllByText("Em aberto")).toHaveLength(2);
   });
+
+  it("keeps an unpaid title open on its due date", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-08T12:00:00-03:00"));
+      render(<CustomerTitles customer={customer} />);
+
+      const today = screen.getByText("08/12/2026").closest("li")!;
+      expect(within(today).getByText("Em aberto")).toBeVisible();
+      expect(within(today).queryByText("Vencido")).not.toBeInTheDocument();
+      expect(
+        within(screen.getByText("07/12/2026").closest("li")!).getByText(
+          "Vencido",
+        ),
+      ).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.fails(
+    "S3-40-A4 renders every installment sharing a number without duplicate keys",
+    () => {
+      const warning = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      try {
+        render(
+          <CustomerTitles
+            customer={{
+              ...customer,
+              titles: customer.titles
+                .slice(1)
+                .map((title) => ({ ...title, number: 42 })),
+            }}
+          />,
+        );
+        const region = within(screen.getByRole("region", { name: "Títulos" }));
+        expect(region.getAllByText("42")).toHaveLength(3);
+        for (const amount of ["R$ 1,00", "R$ 0,50", "R$ 0,75"])
+          expect(region.getByText(amount)).toBeVisible();
+        expect(warning.mock.calls.flat().join(" ")).not.toMatch(
+          /same key|duplicate key/i,
+        );
+      } finally {
+        warning.mockRestore();
+      }
+    },
+  );
 
   it("announces an empty title list", () => {
     render(<CustomerTitles customer={{ ...customer, titles: [] }} />);

@@ -8,8 +8,10 @@ import {
   fireEvent,
   render,
   screen,
+  within,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,14 +19,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { customerRecordFixture } from "@/features/customer-lookup/__tests__/customer-fixtures";
 import { createApiCustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
 import {
+  customerRecordQueryOptions,
   customerRecentQueryOptions,
   customerSearchQueryOptions,
 } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { createApiClient } from "@/shared/lib/api/create-client";
+import { readSessionToken } from "@/shared/lib/session-token";
+import { keepPortalMenuOpen, openAccount } from "@/shared/testing/portal-shell";
 import { server } from "@/shared/testing/msw/server";
 
 import type { PortalRole } from "../navigation";
 import { PortalClientsContext } from "../session/portal-clients";
+import { main, renderPortal } from "../testing/portal-harness";
 import { CustomerDetailPage } from "./customer-detail-page";
 
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
@@ -161,9 +167,158 @@ const settle = () => act(() => delay(50));
 afterEach(() => {
   vi.useRealTimers();
   onlineManager.setOnline(true);
+  sessionStorage.clear();
+  localStorage.clear();
 });
 
 describe("manual customer refresh", () => {
+  it.fails(
+    "S3-40-A1 ends the session on a refresh 401 without announcing a generic failure",
+    async () => {
+      serveReads();
+      const refreshes = serveRefresh(() =>
+        HttpResponse.json({}, { status: 401 }),
+      );
+      renderPortal("SELLER", "/clientes/A");
+      await screen.findByRole("heading", { name: "Comercial Surubim" });
+      const announcements: string[] = [];
+      const observer = new MutationObserver((entries) => {
+        for (const { addedNodes } of entries) {
+          for (const node of addedNodes)
+            announcements.push(node.textContent ?? "");
+        }
+      });
+      observer.observe(screen.getByRole("main"), {
+        childList: true,
+        subtree: true,
+      });
+      try {
+        fireEvent.click(main().getByRole("button", { name: "Atualizar" }));
+        expect(
+          await screen.findByRole("heading", { name: "Entrar" }),
+        ).toBeVisible();
+        expect(readSessionToken()).toBeNull();
+        expect(refreshes).toEqual(["A"]);
+        expect(announcements.join(" ")).not.toContain(
+          "Não foi possível atualizar",
+        );
+        expect(
+          screen.queryByText(/Não foi possível atualizar/),
+        ).not.toBeInTheDocument();
+      } finally {
+        observer.disconnect();
+      }
+    },
+  );
+
+  it("keeps the stored record when an unexpected refresh conflict arrives", async () => {
+    const reads = serveReads();
+    serveRefresh(() =>
+      HttpResponse.json({ status: "already_running" }, { status: 409 }),
+    );
+    await openRecord();
+
+    fireEvent.click(refreshButton());
+
+    await announced(failed);
+    expect(screen.getByText(oldTime)).toBeVisible();
+    expect(reads).toEqual(["A"]);
+  });
+
+  it.fails(
+    "S3-40-A1 keeps a late refresh out of the next seller's customer record",
+    async () => {
+      keepPortalMenuOpen();
+      const pending = hold();
+      const received = hold();
+      const secondSeller = {
+        id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+        email: "second@example.test",
+        role: "SELLER",
+      };
+      const reads: (string | null)[] = [];
+      const secondRecord = record({ companyName: "Ficha da segunda sessão" });
+      const firstRefresh = refreshed({
+        companyName: "Atualização da primeira sessão",
+      });
+      server.use(
+        http.get(recordUrl, ({ request }) => {
+          const authorization = request.headers.get("authorization");
+          if (request.url.endsWith("/customers/A")) reads.push(authorization);
+          if (authorization === "Bearer second-token")
+            return HttpResponse.json(secondRecord);
+          if (authorization === "Bearer token")
+            return HttpResponse.json(record());
+          return HttpResponse.json({}, { status: 401 });
+        }),
+        http.post(refreshUrl, async ({ request }) => {
+          if (request.headers.get("authorization") !== "Bearer token")
+            return HttpResponse.json({}, { status: 401 });
+          received.release();
+          await pending.released;
+          return HttpResponse.json(firstRefresh);
+        }),
+        http.get(`${origin}/api/v1/customers/recent`, () =>
+          HttpResponse.json({ customers: [] }),
+        ),
+        http.post(
+          `${origin}/api/v1/auth/logout`,
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+        http.post(`${origin}/api/v1/auth/login`, () =>
+          HttpResponse.json({ token: "second-token", user: secondSeller }),
+        ),
+      );
+      const user = userEvent.setup();
+      const { queryClient, router } = renderPortal("SELLER", "/clientes/A");
+      const source = createApiCustomerLookupSource(
+        createApiClient({ baseUrl: origin }),
+      );
+      const { queryKey } = customerRecordQueryOptions(source, "A");
+      try {
+        await user.click(
+          await screen.findByRole("button", { name: "Atualizar" }),
+        );
+        await received.released;
+        const [mutation] = queryClient.getMutationCache().getAll();
+        expect(mutation.state.status).toBe("pending");
+
+        await user.click(await openAccount());
+        await screen.findByRole("heading", { name: "Entrar" });
+        await user.type(
+          screen.getByRole("textbox", { name: "E-mail" }),
+          secondSeller.email,
+        );
+        await user.type(screen.getByLabelText("Senha"), "synthetic-password");
+        await user.click(screen.getByRole("button", { name: "Entrar" }));
+        await screen.findByRole("heading", { name: "Clientes" });
+        await act(() => router.navigate("/clientes/A"));
+        expect(
+          await main().findByRole("heading", {
+            name: secondRecord.companyName,
+          }),
+        ).toBeVisible();
+        expect(reads).toEqual(["Bearer token", "Bearer second-token"]);
+
+        pending.release();
+        await waitFor(() => expect(mutation.state.status).toBe("success"));
+        expect(queryClient.getQueryData(queryKey)).toMatchObject({
+          companyName: secondRecord.companyName,
+          availableCents: secondRecord.availableCents,
+          dataAsOf: secondRecord.dataAsOf,
+        });
+        expect(
+          main().getByRole("heading", { name: secondRecord.companyName }),
+        ).toBeVisible();
+        expect(
+          main().queryByText(firstRefresh.companyName),
+        ).not.toBeInTheDocument();
+      } finally {
+        pending.release();
+      }
+    },
+  );
+
   it("shows the data time, then the refreshed figures without reading again", async () => {
     const reads = serveReads();
     const refreshes = serveRefresh(() => HttpResponse.json(refreshed()));
@@ -555,7 +710,20 @@ describe("manual customer refresh", () => {
     const refreshes = serveRefresh(() =>
       HttpResponse.json({}, { status: 404 }),
     );
-    serveReads([], formerRecord());
+    serveReads(
+      [],
+      formerRecord({
+        titles: [
+          {
+            number: 42,
+            amountCents: 600_000,
+            issuedOn: "2026-11-01",
+            dueOn: "2026-11-20",
+            paidOn: null,
+          },
+        ],
+      }),
+    );
     await openRecord();
 
     expect(
@@ -565,6 +733,10 @@ describe("manual customer refresh", () => {
     expect(
       screen.queryByRole("button", { name: "Atualizar" }),
     ).not.toBeInTheDocument();
+    const titles = within(screen.getByRole("region", { name: "Títulos" }));
+    expect(titles.getByText("01/11/2026")).toBeVisible();
+    expect(titles.getByText("20/11/2026")).toBeVisible();
+    expect(titles.getByText("Vencido")).toBeVisible();
     expect(refreshes).toEqual([]);
   });
 
