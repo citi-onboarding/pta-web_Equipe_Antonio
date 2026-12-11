@@ -52,10 +52,10 @@ describe("customer titles", () => {
     expect(within(region).getAllByText("Em aberto")).toHaveLength(2);
   });
 
-  it("keeps an unpaid title open on its due date", () => {
+  it("keeps an unpaid title open on its due date by the server asOf, not the browser clock", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      vi.setSystemTime(new Date("2026-12-08T12:00:00-03:00"));
+      vi.setSystemTime(new Date("2026-12-09T01:00:00-03:00"));
       render(<CustomerTitles customer={customer} />);
 
       const today = screen.getByText("08/12/2026").closest("li")!;
