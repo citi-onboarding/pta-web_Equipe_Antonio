@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
@@ -122,6 +122,18 @@ export function CustomerDetailPage({
                     record.access === "FULL" ? refreshing.refresh : undefined
                   }
                 />
+              }
+              historyLink={
+                <p>
+                  <Link
+                    to={`${navigation.customers.path}/${encodeURIComponent(record.code)}/historico`}
+                    state={{ from: "customer" }}
+                    className="text-azul hover:text-azul-hover text-sm font-semibold underline underline-offset-4"
+                  >
+                    Ver histórico do cliente
+                    <span aria-hidden="true"> →</span>
+                  </Link>
+                </p>
               }
             />
             {record.access === "FORMER_SELLER" ? (

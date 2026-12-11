@@ -139,15 +139,17 @@ function renderPage() {
   );
 }
 
-const monthSection = (name: string) => screen.findByRole("region", { name });
-const card = (section: HTMLElement, name: string) =>
-  within(section).getByRole("region", { name });
-/** The figure whose label is `label` inside a card: its label and value share a row. */
-function figure(scope: HTMLElement, label: string) {
-  const row = within(scope).getByText(label).closest("div");
-  if (!row) throw new Error(`No row for ${label}`);
-  return row;
-}
+const ready = () =>
+  screen.findByRole("region", { name: "Participação do portal" });
+const region = (name: string) => screen.getByRole("region", { name });
+const customPeriod = () => {
+  const form = screen.getByRole("form", { name: "Período personalizado" });
+  return {
+    from: within(form).getByLabelText("De"),
+    to: within(form).getByLabelText("Até"),
+    apply: within(form).getByRole("button", { name: "Aplicar" }),
+  };
+};
 
 beforeEach(() => {
   mode.source = "api";
@@ -160,41 +162,63 @@ afterEach(() => {
 });
 
 describe("the monitoring metrics page", () => {
-  it("shows 50% for 10 of 20 orders, with the period and times in Recife", async () => {
+  it("shows 50% for 10 of 20 orders as the one hero figure, with the period footnote in Recife time", async () => {
     const received = answerWith(() => HttpResponse.json(body()));
     renderPage();
 
-    const section = await monthSection("nov/2026");
+    const hero = await ready();
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Métricas de acompanhamento",
-      }),
+      screen.getByRole("heading", { level: 1, name: "Métricas" }),
+    ).toBeVisible();
+    expect(within(hero).getByText("50%")).toBeVisible();
+    expect(
+      within(hero).getByText(
+        "O portal respondeu por 50% dos pedidos do ERP em nov/2026.",
+      ),
     ).toBeVisible();
     expect(
       screen.getByText(
         "Período: nov/2026 · Consulta às 14:32 de 09/12/2026 · ERP contado até 09/12/2026 13:05 · Última sincronização 09/12/2026 13:05",
       ),
     ).toBeVisible();
-    const share = card(section, "Pedidos pelo portal");
-    expect(within(share).getByText("50%")).toBeVisible();
-    expect(within(share).getByText("10 de 20 pedidos do ERP")).toBeVisible();
-    expect(
-      screen.getByText("Pedidos aguardando o financeiro agora: 3"),
-    ).toBeVisible();
     expect(received).toEqual([metricsUrl]);
   });
 
-  it("dates a last sync from an earlier day", async () => {
+  it("shows three supporting numbers under the hero", async () => {
+    answerWith(() => HttpResponse.json(body()));
+    renderPage();
+
+    const hero = await ready();
+    const row = (label: string) => {
+      const item = within(hero).getByText(label).closest("div");
+      if (!item) throw new Error(label);
+      return item;
+    };
+    expect(row("Pedidos pelo portal")).toHaveTextContent(/10no período/);
+    expect(row("Barrados pelo crédito")).toHaveTextContent(/44 decididos/);
+    expect(row("Aguardando o financeiro")).toHaveTextContent(/3pedidos, agora/);
+  });
+
+  it("compares the share with the month before", async () => {
     answerWith(() =>
-      HttpResponse.json(body({ lastErpSyncAt: "2026-12-08T16:05:00.000Z" })),
+      HttpResponse.json(
+        body({
+          from: "2026-10",
+          to: "2026-11",
+          months: [
+            month({
+              month: "2026-10",
+              portalShare: { ...portalShare, shareBasisPoints: 4200 },
+            }),
+            month(),
+          ],
+        }),
+      ),
     );
     renderPage();
 
-    await monthSection("nov/2026");
-    expect(
-      screen.getByText(/· Última sincronização 08\/12\/2026 13:05$/),
-    ).toBeVisible();
+    const hero = await ready();
+    expect(within(hero).getByText("+8 pp vs. mês anterior")).toBeVisible();
   });
 
   it("omits the update times the server did not give", async () => {
@@ -203,13 +227,13 @@ describe("the monitoring metrics page", () => {
     );
     renderPage();
 
-    await monthSection("nov/2026");
+    await ready();
     expect(
       screen.getByText("Período: nov/2026 · Consulta às 14:32 de 09/12/2026"),
     ).toBeVisible();
   });
 
-  it("shows the portal order count and the reason when the share is unavailable", async () => {
+  it("shows — and the reason when the share is unavailable, never a made-up percentage", async () => {
     answerWith(() =>
       HttpResponse.json(
         body({
@@ -230,57 +254,25 @@ describe("the monitoring metrics page", () => {
     );
     renderPage();
 
-    const share = card(await monthSection("nov/2026"), "Pedidos pelo portal");
-    expect(within(share).getByText("Indisponível")).toBeVisible();
+    const hero = await ready();
+    expect(within(hero).getByText("Indisponível")).toBeVisible();
     expect(
-      within(share).getByText(
+      within(hero).getByText(
         "O total de pedidos do ERP começou a ser contado em 01/12/2026.",
       ),
     ).toBeVisible();
-    expect(within(share).getByText("10 pedidos do portal")).toBeVisible();
-    expect(within(share).queryByText(/%/)).toBeNull();
+    expect(within(hero).queryByText(/%/)).toBeNull();
   });
 
-  it("says how many confirmed contracts are left out of the contract figures", async () => {
+  it("shows — for a source that was not measured and a zero as 0", async () => {
     answerWith(() =>
       HttpResponse.json(
         body({
           months: [
             month({
-              triageCorrections: {
-                ...triageCorrections,
-                contractsNotMeasured: 2,
-              },
-            }),
-          ],
-        }),
-      ),
-    );
-    renderPage();
-
-    const triage = card(await monthSection("nov/2026"), "Correções na triagem");
-    expect(
-      within(triage).getByText(
-        "2 contratos confirmados antes da medição não entram nos números de contrato.",
-      ),
-    ).toBeVisible();
-  });
-
-  it("says nothing about left-out contracts when none were", async () => {
-    answerWith(() => HttpResponse.json(body()));
-    renderPage();
-
-    const triage = card(await monthSection("nov/2026"), "Correções na triagem");
-    expect(within(triage).queryByText(/antes da medição/)).toBeNull();
-  });
-
-  it("shows a null block as not measured, with since when, and a zero as 0", async () => {
-    answerWith(() =>
-      HttpResponse.json(
-        body({
-          months: [
-            month({
+              portalShare: null,
               triageCorrections: null,
+              churnContacts: null,
               credit: {
                 ...credit,
                 blockedOrders: 0,
@@ -292,67 +284,47 @@ describe("the monitoring metrics page", () => {
                   rejectedByManager: 0,
                 },
               },
-              churnContacts: null,
             }),
           ],
-          measuredSince: {
-            orders: "2026-10-01",
-            erpOrderCount: null,
-            orderImports: null,
-            contractCorrections: "2026-11-20",
-            churnContacts: null,
-          },
         }),
       ),
     );
     renderPage();
 
-    const section = await monthSection("nov/2026");
-    const triage = card(section, "Correções na triagem");
-    expect(within(triage).getByText("Sem medição neste mês")).toBeVisible();
-    expect(within(triage).getByText("Medido desde 20/11/2026")).toBeVisible();
-    const contacts = card(section, "Contatos de clientes em risco");
-    expect(within(contacts).getByText("Sem medição neste mês")).toBeVisible();
-    expect(within(contacts).getByText("Ainda sem medição")).toBeVisible();
-    const credits = card(section, "Crédito");
+    const hero = await ready();
     expect(
-      figure(credits, "Barrados pelo limite de crédito"),
-    ).toHaveTextContent(/^Barrados pelo limite de crédito0$/);
+      within(hero).getByText("Pedidos pelo portal").closest("div"),
+    ).toHaveTextContent(/—sem medição/);
     expect(
-      within(credits).getByText(
-        /Não conta pedidos recusados por título vencido/,
-      ),
+      within(hero).getByText("Barrados pelo crédito").closest("div"),
+    ).toHaveTextContent(/00 decididos/);
+    const quality = region("Qualidade e crédito");
+    expect(
+      within(quality).getByText("Nenhuma decisão registrada ainda."),
     ).toBeVisible();
-    expect(within(credits).queryByText("Sem medição neste mês")).toBeNull();
+    expect(within(quality).getByText(/Sem campos extraídos/)).toBeVisible();
   });
 
-  it("shows the contacts as an association, never as a cause", async () => {
+  it("draws credit decisions and PDF triage as one bar each", async () => {
     answerWith(() => HttpResponse.json(body()));
     renderPage();
+    await ready();
 
-    const contacts = card(
-      await monthSection("nov/2026"),
-      "Contatos de clientes em risco",
-    );
-    expect(figure(contacts, "Clientes contatados")).toHaveTextContent(
-      /^Clientes contatados5$/,
-    );
-    expect(figure(contacts, "Compraram depois do contato")).toHaveTextContent(
-      /^Compraram depois do contato2$/,
-    );
-    expect(figure(contacts, "Ainda em observação")).toHaveTextContent(
-      /^Ainda em observação1$/,
-    );
-    expect(within(contacts).getByText(/ainda em observação/i)).toBeVisible();
+    const quality = region("Qualidade e crédito");
     expect(
-      within(contacts).getByText(
-        "Clientes que compraram depois do contato (até 90 dias). Isso não mostra que o contato causou a compra.",
-      ),
+      within(quality).getByRole("img", {
+        name: "3 aprovados e 1 recusados",
+      }),
     ).toBeVisible();
-    expect(screen.getAllByText(/causou/)).toHaveLength(1);
+    expect(
+      within(quality).getByRole("img", {
+        name: "18 de 21 campos sem correção",
+      }),
+    ).toBeVisible();
+    expect(within(quality).getByText("75% aprovados")).toBeVisible();
   });
 
-  it("lists the months newest first and marks the current one as in progress", async () => {
+  it("keeps the month detail closed and lists the months newest first", async () => {
     answerWith(() =>
       HttpResponse.json(
         body({
@@ -363,37 +335,24 @@ describe("the monitoring metrics page", () => {
       ),
     );
     renderPage();
+    await ready();
 
-    const current = await monthSection("dez/2026");
-    expect(within(current).getByText("Mês em andamento")).toBeVisible();
-    const headings = screen
-      .getAllByRole("heading", { level: 2, name: /^(nov|dez)\/2026$/ })
-      .map((heading) => heading.textContent);
-    expect(headings).toEqual(["dez/2026", "nov/2026"]);
-    expect(
-      within(await monthSection("nov/2026")).queryByText("Mês em andamento"),
-    ).toBeNull();
-  });
-});
-
-describe("the coverage of every source", () => {
-  it("shows a null share as not measured, never as no orders", async () => {
-    answerWith(() =>
-      HttpResponse.json(body({ months: [month({ portalShare: null })] })),
-    );
-    renderPage();
-
-    const share = card(await monthSection("nov/2026"), "Pedidos pelo portal");
-    expect(within(share).getByText("Sem medição neste mês")).toBeVisible();
-    expect(within(share).getByText("Medido desde 01/10/2026")).toBeVisible();
-    expect(screen.queryByText("Sem pedidos neste mês.")).toBeNull();
+    const details = screen.getByText("Detalhe por mês").closest("details");
+    expect(details).not.toHaveAttribute("open");
+    const rows = within(
+      screen.getByRole("table", { name: "Resumo mês a mês" }),
+    ).getAllByRole("rowheader");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "dez/2026 em andamento",
+      "nov/2026",
+    ]);
   });
 
-  it("tells since when each source is measured, even when no block is null", async () => {
+  it("tells since when each source is measured", async () => {
     answerWith(() => HttpResponse.json(body()));
     renderPage();
 
-    await monthSection("nov/2026");
+    await ready();
     expect(
       screen.getByText(
         "Fontes medidas desde: pedidos 01/10/2026 · total do ERP 01/12/2026 · importações de PDF ainda sem medição · correções de contrato 20/11/2026 · contatos 10/11/2026",
@@ -402,17 +361,31 @@ describe("the coverage of every source", () => {
   });
 });
 
-describe("the period filter", () => {
-  it("sends no query first, then asks once for the chosen months", async () => {
+describe("the period control", () => {
+  it("applies a preset at once, ending at the current month", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const received = answerWith(() => HttpResponse.json(body()));
+    renderPage();
+    await ready();
+
+    await user.click(screen.getByRole("button", { name: "3 meses" }));
+
+    await waitFor(() => expect(received).toHaveLength(2));
+    expect(received[1]).toBe(`${metricsUrl}?from=2026-10&to=2026-12`);
+  });
+
+  it("sends no query first, then asks once for the custom months", async () => {
     const received = answerWith(() => HttpResponse.json(body()));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderPage();
-    await monthSection("nov/2026");
+    await ready();
 
-    await user.selectOptions(screen.getByLabelText("De"), "2026-10");
-    await user.selectOptions(screen.getByLabelText("Até"), "2026-12");
+    await user.click(screen.getByText("Personalizar"));
+    const { from, to, apply } = customPeriod();
+    await user.selectOptions(from, "2026-10");
+    await user.selectOptions(to, "2026-12");
     expect(received).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+    await user.click(apply);
 
     await waitFor(() => expect(received).toHaveLength(2));
     expect(received).toEqual([
@@ -421,22 +394,22 @@ describe("the period filter", () => {
     ]);
   });
 
-  it("starts at the period the server answered", async () => {
+  it("starts the custom range at the period the server answered", async () => {
     answerWith(() => HttpResponse.json(body()));
     renderPage();
-    await monthSection("nov/2026");
+    await ready();
 
-    expect(screen.getByLabelText("De")).toHaveValue("2026-11");
-    expect(screen.getByLabelText("Até")).toHaveValue("2026-11");
+    const { from, to } = customPeriod();
+    expect(from).toHaveValue("2026-11");
+    expect(to).toHaveValue("2026-11");
   });
 
   it("does not offer an end before the start or a span over 12 months", async () => {
     answerWith(() => HttpResponse.json(body()));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderPage();
-    await monthSection("nov/2026");
-    const from = screen.getByLabelText("De");
-    const to = screen.getByLabelText("Até");
+    await ready();
+    const { from, to } = customPeriod();
 
     await user.selectOptions(from, "2026-10");
     expect(within(to).getByRole("option", { name: "set/2026" })).toBeDisabled();
@@ -445,12 +418,6 @@ describe("the period filter", () => {
     await user.selectOptions(from, "2025-01");
     expect(within(to).getByRole("option", { name: "dez/2025" })).toBeEnabled();
     expect(within(to).getByRole("option", { name: "jan/2026" })).toBeDisabled();
-    expect(
-      within(from).getByRole("option", { name: "jan/2025" }),
-    ).toBeVisible();
-    expect(
-      within(from).getByRole("option", { name: "dez/2026" }),
-    ).toBeVisible();
     expect(within(from).queryByRole("option", { name: "dez/2024" })).toBeNull();
     expect(within(from).queryByRole("option", { name: "jan/2027" })).toBeNull();
   });
@@ -464,12 +431,46 @@ describe("the period filter", () => {
     );
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderPage();
-    await monthSection("nov/2026");
+    await ready();
 
-    await user.selectOptions(screen.getByLabelText("De"), "2026-10");
-    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+    await user.click(screen.getByText("Personalizar"));
+    await user.selectOptions(customPeriod().from, "2026-10");
+    await user.click(customPeriod().apply);
 
     expect(await screen.findByText("Período inválido.")).toBeVisible();
+  });
+});
+
+describe("the adoption chart", () => {
+  it("draws the share per month with a table for screen readers", async () => {
+    answerWith(() => HttpResponse.json(body()));
+    renderPage();
+    await ready();
+
+    const table = screen.getByRole("table", {
+      name: "Pedidos do portal e do ERP por mês",
+    });
+    expect(
+      within(table).getByRole("row", { name: /nov\/2026 10 20 50%/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a month without a measured share as a quiet placeholder, not as zero", async () => {
+    answerWith(() =>
+      HttpResponse.json(body({ months: [month({ portalShare: null })] })),
+    );
+    renderPage();
+    await ready();
+
+    const chart = region("Adoção do portal por mês");
+    expect(
+      within(chart).getByText(
+        "Nenhum pedido do portal foi medido neste período.",
+      ),
+    ).toBeVisible();
+    expect(
+      within(chart).getByRole("row", { name: /nov\/2026 sem medição/ }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -496,7 +497,7 @@ describe("the states of the page", () => {
     );
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
-    await monthSection("nov/2026");
+    await ready();
     expect(received).toHaveLength(2);
   });
 
@@ -519,9 +520,6 @@ describe("the states of the page", () => {
 
     expect(await screen.findByText("Nenhum dado neste período.")).toBeVisible();
     expect(screen.getByText(/^Fontes medidas desde:/)).toBeVisible();
-    expect(
-      screen.getByText(/^Pedidos aguardando o financeiro agora: \d+$/),
-    ).toBeVisible();
   });
 
   it("shows the error state for a body that fails validation", async () => {
@@ -553,7 +551,7 @@ describe("the states of the page", () => {
   it("offers no export", async () => {
     answerWith(() => HttpResponse.json(body()));
     renderPage();
-    await monthSection("nov/2026");
+    await ready();
 
     expect(
       screen.queryByRole("button", { name: /exportar|baixar|pdf|planilha/i }),
@@ -575,7 +573,7 @@ describe("the example source", () => {
     });
     renderPage();
 
-    await monthSection("nov/2026");
+    await ready();
     expect(screen.getByText(notice)).toBeVisible();
     expect(requests).toBe(0);
   });
@@ -584,10 +582,8 @@ describe("the example source", () => {
     mode.source = "example";
     renderPage();
 
-    const section = await monthSection("nov/2026");
+    const hero = await ready();
     expect(screen.getByText(notice)).toBeVisible();
-    expect(
-      within(card(section, "Pedidos pelo portal")).getByText("50%"),
-    ).toBeVisible();
+    expect(within(hero).getByText("50%")).toBeVisible();
   });
 });

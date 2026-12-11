@@ -9,6 +9,7 @@ import { ContractsPage } from "./routes/contracts-page";
 import { ContractProposalPage } from "./routes/contract-proposal-page";
 import { CustomersPage } from "./routes/customers-page";
 import { CustomerDetailPage } from "./routes/customer-detail-page";
+import { CustomerHistoryPage } from "./routes/customer-history-page";
 import { DashboardPage } from "./routes/dashboard-page";
 import { DocumentTriageDetailPage } from "./routes/document-triage-detail-page";
 import { DocumentTriagePage } from "./routes/document-triage-page";
@@ -98,6 +99,17 @@ function createProtectedChildren(): RouteObject[] {
           path={navigation.customers.path}
           createPage={(user) => (
             <CustomerDetailPage role={user.role} userId={user.id} />
+          )}
+        />
+      ),
+    },
+    {
+      path: "clientes/:code/historico",
+      element: (
+        <SessionPage
+          path={navigation.customers.path}
+          createPage={(user) => (
+            <CustomerHistoryPage role={user.role} userId={user.id} />
           )}
         />
       ),

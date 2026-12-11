@@ -25,6 +25,9 @@ import {
 } from "./triage-fixtures";
 import { fileOf, orderPdf } from "./upload-files";
 
+// The minimum scan time is covered in upload-form-hold.test.tsx.
+vi.mock("../lib/scan-duration", () => ({ SCAN_DURATION_MS: 0 }));
+
 const unconfirmed =
   "Não foi possível confirmar o envio. Confira a lista antes de enviar de novo.";
 const waiting = "Analisando o documento…";

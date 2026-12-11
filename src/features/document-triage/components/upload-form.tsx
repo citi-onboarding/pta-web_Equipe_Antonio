@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 
 import type { DocumentTriageSource } from "../api/document-triage-source";
+import { ScanLoading } from "./scan-loading";
 import { uploadFailureMessage } from "../lib/upload-failure";
 import { validateUpload } from "../lib/validate-upload";
 import { useUploadDocument } from "../queries/use-upload-document";
@@ -84,11 +85,7 @@ export function UploadForm({
       >
         Enviar
       </Button>
-      <p role="status" className="text-ink-muted">
-        {upload.isBusy ? (
-          <span className="mt-3 block">Analisando o documento…</span>
-        ) : null}
-      </p>
+      {upload.isBusy ? <ScanLoading fileName={file?.name} /> : null}
     </form>
   );
 }

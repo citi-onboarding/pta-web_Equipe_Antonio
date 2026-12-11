@@ -20,10 +20,7 @@ type OrdersFiltersProps = {
   customerName?: string;
   canFilterSeller: boolean;
   sellers: readonly string[];
-  customers: readonly CustomerChoice[];
   customerSearch: string;
-  customerSearchPending: boolean;
-  customerSearchError: boolean;
   onSearch: (text: string) => void;
   onCustomer: (customer?: CustomerChoice) => void;
   /**
@@ -44,10 +41,7 @@ export function OrdersFilters({
   customerName,
   canFilterSeller,
   sellers,
-  customers,
   customerSearch,
-  customerSearchPending,
-  customerSearchError,
   onSearch,
   onCustomer,
   onApply,
@@ -117,34 +111,12 @@ export function OrdersFilters({
             <input
               type="search"
               maxLength={100}
-              placeholder="Nome ou código do cliente"
+              placeholder="Digite parte do nome do cliente"
               className={filterControl}
               value={customerSearch}
               onChange={(event) => onSearch(event.target.value)}
             />
           </FilterField>
-          {customerSearchPending ? (
-            <p role="status">Buscando clientes…</p>
-          ) : null}
-          {customerSearchError ? (
-            <p role="alert">Não foi possível buscar clientes.</p>
-          ) : null}
-          {customers.length > 0 ? (
-            <ul className="grid gap-1">
-              {customers.map((customer) => (
-                <li key={customer.code}>
-                  <button
-                    type="button"
-                    className="text-azul min-h-9 text-left break-words underline underline-offset-4"
-                    onClick={() => onCustomer(customer)}
-                  >
-                    {customer.companyName} ·{" "}
-                    <span className="tabular-nums">{customer.code}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
           {filters.customer ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="break-all tabular-nums">

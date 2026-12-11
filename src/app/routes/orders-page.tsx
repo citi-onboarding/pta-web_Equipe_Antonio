@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { OrdersFilters } from "@/features/orders/components/orders-filters";
 import { OrdersTable } from "@/features/orders/components/orders-table";
 import {
@@ -11,7 +10,10 @@ import {
   type OrderListFilters,
 } from "@/features/orders/lib/order-list-filters";
 import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
-import { ordersListQueryOptions } from "@/features/orders/queries/order-queries";
+import {
+  allOrdersQueryOptions,
+  ordersListQueryOptions,
+} from "@/features/orders/queries/order-queries";
 import type { OrderSummary } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
 import { formatCivilDayMonth } from "@/shared/lib/civil-date";
@@ -21,7 +23,6 @@ import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 import { SampleNotice } from "@/shared/ui/sample-notice";
 
-import { useCustomerLookupSource } from "../customer-lookup-source";
 import { navigation, navigationLabel, type PortalRole } from "../navigation";
 import { useOrdersSource } from "../orders-source";
 
@@ -29,9 +30,15 @@ import { useOrdersSource } from "../orders-source";
 const stateClass =
   "border-line bg-surface-raised shadow-card rounded-lg border p-4 sm:p-6";
 
+function foldText(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export function OrdersPage({ role }: { role: PortalRole }) {
   const source = useOrdersSource(role);
-  const customerSource = useCustomerLookupSource(role, source.kind);
   const location = useLocation();
   const today = useRecifeDate();
   const [params, setParams] = useSearchParams();
@@ -57,11 +64,44 @@ export function OrdersPage({ role }: { role: PortalRole }) {
     useState<OrderSummary["customer"]>();
   const [customerSearch, setCustomerSearch] = useState("");
   const settledSearch = useDebouncedValue(customerSearch, 300).trim();
-  const searchReady =
-    customerSearch.trim() === settledSearch && settledSearch.length >= 2;
-  const search = useQuery(
-    customerSearchQueryOptions(customerSource, settledSearch),
+  const searchText =
+    customerSearch.trim() === settledSearch && settledSearch.length >= 2
+      ? foldText(settledSearch)
+      : "";
+  const allQuery = useQuery(
+    allOrdersQueryOptions(
+      source,
+      {
+        ...(filters.customer ? { customer: filters.customer } : {}),
+        ...(filters.status ? { status: filters.status } : {}),
+        ...(filters.seller ? { seller: filters.seller } : {}),
+      },
+      searchText !== "",
+    ),
   );
+  const all = searchText && !allQuery.isError ? allQuery.data : undefined;
+  const [searchPage, setSearchPage] = useState(1);
+  const [searchPageFor, setSearchPageFor] = useState(searchText);
+  if (searchPageFor !== searchText) {
+    setSearchPageFor(searchText);
+    setSearchPage(1);
+  }
+  const matches = all
+    ? all.orders.filter((order) =>
+        foldText(
+          `${order.customer.companyName} ${order.customer.code}`,
+        ).includes(searchText),
+      )
+    : [];
+  const searchPageSize = Math.max(all?.pageSize ?? 1, 1);
+  const searchTotalPages = Math.ceil(matches.length / searchPageSize);
+  const currentSearchPage = Math.min(searchPage, Math.max(searchTotalPages, 1));
+  const visibleOrders = searchText
+    ? matches.slice(
+        (currentSearchPage - 1) * searchPageSize,
+        currentSearchPage * searchPageSize,
+      )
+    : (list?.orders ?? []);
   const customerName =
     customerChoice?.code === filters.customer
       ? customerChoice?.companyName
@@ -116,8 +156,16 @@ export function OrdersPage({ role }: { role: PortalRole }) {
     apply((current) => ({ ...current, page }));
   }
 
-  const forbidden =
-    query.error instanceof ApiError && query.error.status === 403;
+  const shownPage = searchText ? currentSearchPage : (list?.page ?? 1);
+  const shownTotal = searchText ? searchTotalPages : (list?.totalPages ?? 1);
+  function changePage(page: number) {
+    if (!searchText) return goToPage(page);
+    resultsRef.current?.focus();
+    setSearchPage(page);
+  }
+  const failed = searchText ? allQuery.isError : query.isError;
+  const failure = searchText ? allQuery.error : query.error;
+  const forbidden = failure instanceof ApiError && failure.status === 403;
   const hasFilters = Boolean(
     filters.customer || filters.status || filters.seller,
   );
@@ -150,16 +198,11 @@ export function OrdersPage({ role }: { role: PortalRole }) {
           customerName={customerName}
           canFilterSeller={canFilterSeller}
           sellers={sellers}
-          customers={
-            searchReady && !search.isError ? (search.data?.customers ?? []) : []
-          }
           customerSearch={customerSearch}
-          customerSearchPending={
-            customerSearch.trim().length >= 2 &&
-            (!searchReady || search.isPending)
-          }
-          customerSearchError={searchReady && search.isError}
-          onSearch={setCustomerSearch}
+          onSearch={(text) => {
+            setCustomerSearch(text);
+            apply((current) => ({ ...current, page: 1 }));
+          }}
           onCustomer={selectCustomer}
           onApply={apply}
           onClear={clear}
@@ -171,7 +214,7 @@ export function OrdersPage({ role }: { role: PortalRole }) {
           ref={resultsRef}
           className="grid min-w-0 gap-2"
         >
-          {query.isError ? (
+          {failed ? (
             <div
               role="alert"
               className={`grid justify-items-start gap-3 ${stateClass}`}
@@ -184,23 +227,45 @@ export function OrdersPage({ role }: { role: PortalRole }) {
               {forbidden ? null : (
                 <Button
                   variant="secondary"
-                  onClick={() => void query.refetch()}
+                  onClick={() =>
+                    void (searchText ? allQuery.refetch() : query.refetch())
+                  }
                 >
                   Tentar de novo
                 </Button>
               )}
             </div>
-          ) : !list ? (
+          ) : searchText && !all ? (
+            <p
+              role="status"
+              className={`ui-loading-status text-ink-muted ${stateClass}`}
+            >
+              Buscando em todos os pedidos…
+            </p>
+          ) : !searchText && !list ? (
             <p
               role="status"
               className={`ui-loading-status text-ink-muted ${stateClass}`}
             >
               Carregando pedidos…
             </p>
-          ) : list.orders.length > 0 ? (
+          ) : searchText && matches.length === 0 ? (
+            <div className={`grid justify-items-start gap-3 ${stateClass}`}>
+              <p>Nenhum pedido de cliente com esse nome.</p>
+              <Button variant="secondary" onClick={clear}>
+                Limpar filtros
+              </Button>
+            </div>
+          ) : searchText || (list && list.orders.length > 0) ? (
             <>
+              {all?.capped ? (
+                <p role="note" className="text-ink-muted text-sm">
+                  A busca olhou só os primeiras 100 páginas de pedidos. Use os
+                  filtros para refinar.
+                </p>
+              ) : null}
               <OrdersTable
-                orders={list.orders}
+                orders={visibleOrders}
                 listSearch={location.search}
                 onCustomer={selectCustomer}
                 showSeller={canFilterSeller}
@@ -212,25 +277,25 @@ export function OrdersPage({ role }: { role: PortalRole }) {
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={list.page <= 1}
-                  onClick={() => goToPage(list.page - 1)}
+                  disabled={shownPage <= 1}
+                  onClick={() => changePage(shownPage - 1)}
                 >
                   Anterior
                 </Button>
                 <p className="text-ink-muted text-sm tabular-nums">
-                  Página {list.page} de {list.totalPages}
+                  Página {shownPage} de {shownTotal}
                 </p>
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={list.page >= list.totalPages || list.page >= 100000}
-                  onClick={() => goToPage(list.page + 1)}
+                  disabled={shownPage >= shownTotal || shownPage >= 100000}
+                  onClick={() => changePage(shownPage + 1)}
                 >
                   Próxima
                 </Button>
               </nav>
             </>
-          ) : list.totalPages > 0 ? (
+          ) : list && list.totalPages > 0 ? (
             <div className={`grid justify-items-start gap-3 ${stateClass}`}>
               <p>Nenhum pedido nesta página.</p>
               <Button variant="secondary" onClick={() => goToPage(1)}>

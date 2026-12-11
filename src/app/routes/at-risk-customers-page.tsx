@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { ChurnRiskFilters } from "@/features/churn-risk/components/churn-risk-filters";
 import type { RiskBandFilter } from "@/features/churn-risk/components/churn-risk-filters";
 import { ChurnRiskTable } from "@/features/churn-risk/components/churn-risk-table";
 import { RevenueAtStakeCard } from "@/features/churn-risk/components/revenue-at-stake-card";
+import { sortRiskCustomers } from "@/features/churn-risk/lib/risk-sort";
+import type { RiskSort } from "@/features/churn-risk/lib/risk-sort";
+import { useContactOverrides } from "@/features/churn-risk/lib/contact-overrides";
 import { churnRiskQueryOptions } from "@/features/churn-risk/queries/churn-risk-queries";
 import type {
   ChurnContact,
@@ -44,18 +47,40 @@ export function AtRiskCustomersPage({
   const list = useQuery(options);
   const [seller, setSeller] = useState("");
   const [band, setBand] = useState<RiskBandFilter>("all");
+  const [sort, setSort] = useState<RiskSort>("risk");
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const { overrides, unmark, clear } = useContactOverrides();
 
   const dismissToast = useCallback(() => {
     setToastMessage(null);
   }, []);
 
-  const contact = useMutation<ChurnContact, Error, ContactMutationVariables>({
+  const contact = useMutation<
+    ChurnContact,
+    Error,
+    ContactMutationVariables,
+    { previous: ChurnRiskList | undefined }
+  >({
     mutationFn: ({ code }) => source.markContact(code),
-    onMutate: async ({ queryKey }) => {
+    onMutate: async ({ code, queryKey }) => {
       await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<ChurnRiskList>(queryKey);
+      const optimisticAt = new Date().toISOString();
+      queryClient.setQueryData<ChurnRiskList>(queryKey, (current) =>
+        current
+          ? {
+              ...current,
+              customers: current.customers.map((customer) =>
+                customer.customerCode === code
+                  ? { ...customer, contactedAt: optimisticAt }
+                  : customer,
+              ),
+            }
+          : current,
+      );
+      return { previous };
     },
     onSuccess: async (mark, { code, companyName, queryKey }) => {
       await queryClient.cancelQueries({ queryKey });
@@ -74,13 +99,29 @@ export function AtRiskCustomersPage({
       setErrorCode(null);
       setToastMessage(`Contato registrado: ${companyName}.`);
     },
-    onError: (_error, { code }) => setErrorCode(code),
+    onError: (_error, { code, queryKey }, context) => {
+      if (context?.previous)
+        queryClient.setQueryData(queryKey, context.previous);
+      setErrorCode(code);
+    },
     onSettled: () => {
       inFlight.current = false;
     },
   });
 
   const handleContact = (customer: ChurnRiskCustomer) => {
+    // Unchecking is a local override: the portal has no endpoint to remove a contact.
+    if (customer.contactedAt !== null) {
+      unmark(customer.customerCode);
+      return;
+    }
+    const serverContacted = list.data?.customers.some(
+      (item) =>
+        item.customerCode === customer.customerCode &&
+        item.contactedAt !== null,
+    );
+    clear(customer.customerCode);
+    if (serverContacted) return;
     if (inFlight.current) return;
     inFlight.current = true;
     setErrorCode(null);
@@ -91,7 +132,12 @@ export function AtRiskCustomersPage({
     });
   };
 
-  const customers = list.data?.customers ?? [];
+  const customers = (list.data?.customers ?? []).map((customer) =>
+    overrides[customer.customerCode]?.contacted === false &&
+    customer.contactedAt !== null
+      ? { ...customer, contactedAt: null }
+      : customer,
+  );
   const sellers = new Set(
     customers
       .map((customer) => customer.seller)
@@ -113,10 +159,14 @@ export function AtRiskCustomersPage({
   const contactedCount = portfolio.filter(
     (customer) => customer.contactedAt !== null,
   ).length;
-  const visible =
+  const banded =
     band === "all"
       ? portfolio
       : portfolio.filter((customer) => customer.band === band);
+  const visible = useMemo(
+    () => sortRiskCustomers(banded, sort),
+    [banded, sort],
+  );
 
   const scoredOn = list.isError ? undefined : list.data?.scoredOn;
   const eyebrow = scoredOn
@@ -146,17 +196,19 @@ export function AtRiskCustomersPage({
                 Nota provisória: dias sem comprar
               </p>
             ) : null}
-            <RevenueAtStakeCard customers={portfolio} />
+            <RevenueAtStakeCard customers={visible} />
             <ChurnRiskFilters
               customers={customers}
               role={role}
               seller={activeSeller}
               band={band}
+              sort={sort}
               counts={counts}
               portfolioCount={portfolio.length}
               contactedCount={contactedCount}
               onSellerChange={setSeller}
               onBandChange={setBand}
+              onSortChange={setSort}
             />
             {customers.length === 0 ? (
               <p className="text-ink-muted">
@@ -175,8 +227,15 @@ export function AtRiskCustomersPage({
                 }
                 errorCode={errorCode}
                 onContact={handleContact}
+                asOf={data.asOf}
               />
             )}
+            {visible.length > 0 ? (
+              <p className="text-ink-muted text-caption">
+                Desmarcar vale só nesta tela (o portal ainda não registra a
+                remoção).
+              </p>
+            ) : null}
           </>
         )}
       </QueryResult>

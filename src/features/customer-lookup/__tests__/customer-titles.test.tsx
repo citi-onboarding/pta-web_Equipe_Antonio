@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { CustomerTitles } from "../components/customer-titles";
@@ -50,6 +51,40 @@ describe("customer titles", () => {
     expect(within(region).getByText("Pago em 27/11/2026")).toBeInTheDocument();
     expect(within(region).getByText("Vencido")).toBeInTheDocument();
     expect(within(region).getAllByText("Em aberto")).toHaveLength(2);
+  });
+
+  it("shows a summary, relative due hints and overdue titles first", () => {
+    render(<CustomerTitles customer={customer} />);
+    const region = screen.getByRole("region", { name: "Títulos" });
+    expect(region).toHaveTextContent(
+      "4 títulos · R$ 2,25 em aberto · R$ 1,00 vencidos",
+    );
+    expect(within(region).getByText("há 1 dia")).toBeInTheDocument();
+    expect(within(region).getByText("hoje")).toBeInTheDocument();
+    const rows = within(
+      screen.getByRole("table", { name: "Títulos do cliente" }),
+    ).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("Vencido");
+  });
+
+  it("collapses long lists behind a toggle", async () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      number: 100 + index,
+      amountCents: 1000 + index,
+      issuedOn: "2026-12-01",
+      dueOn: "2026-12-20",
+      paidOn: null,
+    }));
+    render(<CustomerTitles customer={{ ...customer, titles: many }} />);
+    const table = screen.getByRole("table", { name: "Títulos do cliente" });
+    expect(within(table).getAllByRole("row")).toHaveLength(9);
+    const toggle = screen.getByRole("button", { name: /Mostrar todos/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(within(table).getAllByRole("row")).toHaveLength(11);
+    expect(
+      screen.getByRole("button", { name: "Mostrar menos" }),
+    ).toHaveAttribute("aria-expanded", "true");
   });
 
   it("announces an empty title list", () => {

@@ -107,7 +107,7 @@ export function OrdersTable({
   return (
     <>
       <p className="text-ink-muted text-caption">
-        Escolha o nome de um cliente para ver só os pedidos dele.
+        Digite parte do nome do cliente para buscar em todos os pedidos.
       </p>
       <DataTable
         label="Pedidos"

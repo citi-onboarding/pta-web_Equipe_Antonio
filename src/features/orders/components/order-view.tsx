@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { formatCents } from "@/shared/lib/currency";
+import { moneyGlow } from "@/shared/lib/money-glow";
 import { Card } from "@/shared/ui/card";
 import { PageHeading } from "@/shared/ui/page-heading";
 import { SampleNotice } from "@/shared/ui/sample-notice";
@@ -27,6 +28,12 @@ export function OrderView({
   actions?: ReactNode;
 }) {
   const { customer, status, items, totalCents, credit, history } = order;
+  const reference = Math.max(
+    totalCents,
+    credit?.availableCents ?? 0,
+    ...items.map((item) => item.subtotalCents),
+    1,
+  );
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -48,60 +55,106 @@ export function OrderView({
         {items.length === 0 ? (
           <p>Nenhum item no pedido.</p>
         ) : (
-          <ul className="divide-line divide-y">
-            {items.map((item) => (
-              <li
-                key={item.productCode}
-                className="grid min-w-0 gap-2 py-3 break-words"
-              >
-                <p className="font-semibold">{item.description}</p>
-                <p className="tabular-nums">
-                  <span>{item.productCode}</span> · {item.unit}
-                </p>
-                <dl className="flex flex-wrap gap-4 tabular-nums">
-                  <div>
-                    <dt>Quantidade</dt>
-                    <dd>{item.quantity}</dd>
-                  </div>
-                  <div>
-                    <dt>Preço unitário</dt>
-                    <dd>{formatCents(item.unitPriceCents)}</dd>
-                  </div>
-                  <div>
-                    <dt>Subtotal</dt>
-                    <dd>{formatCents(item.subtotalCents)}</dd>
-                  </div>
-                </dl>
-                {item.needsReview ? (
-                  <p className="text-warn">Para revisão</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[34rem] border-collapse text-left">
+              <thead>
+                <tr className="text-ink-muted text-xs tracking-wider uppercase">
+                  <th scope="col" className="pb-2 font-semibold">
+                    Produto
+                  </th>
+                  <th scope="col" className="pb-2 font-semibold">
+                    Quantidade
+                  </th>
+                  <th scope="col" className="pb-2 text-right font-semibold">
+                    Preço unitário
+                  </th>
+                  <th scope="col" className="pb-2 text-right font-semibold">
+                    Subtotal
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-line divide-y">
+                {items.map((item) => (
+                  <tr key={item.productCode} className="align-top">
+                    <td className="min-w-0 py-3 pr-3 break-words">
+                      <p className="font-semibold">{item.description}</p>
+                      <p className="text-ink-muted text-sm tabular-nums">
+                        {item.productCode}
+                      </p>
+                      {item.needsReview ? (
+                        <p className="text-warn text-sm">Para revisão</p>
+                      ) : null}
+                    </td>
+                    <td className="py-3 pr-3 whitespace-nowrap tabular-nums">
+                      {item.quantity} {item.unit}
+                    </td>
+                    <td className="py-3 pr-3 text-right whitespace-nowrap tabular-nums">
+                      {formatCents(item.unitPriceCents)}
+                    </td>
+                    <td
+                      className="text-azul-claro py-3 text-right font-semibold whitespace-nowrap tabular-nums"
+                      style={moneyGlow(item.subtotalCents / reference, 0.6)}
+                    >
+                      {formatCents(item.subtotalCents)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-        <p className="mt-3 font-semibold tabular-nums">
-          Total: {formatCents(totalCents)}
-        </p>
+        <div className="border-line mt-3 flex flex-wrap items-baseline justify-between gap-3 border-t pt-4">
+          <span className="font-display text-ink-muted font-semibold">
+            Total
+          </span>
+          <span
+            className="text-azul font-display text-3xl font-bold tabular-nums"
+            style={moneyGlow(1, 1)}
+          >
+            {formatCents(totalCents)}
+          </span>
+        </div>
       </Card>
-      {credit && statusesWithCredit.has(status) ? (
-        <Card title="Crédito do cliente hoje">
-          <p className="tabular-nums">
-            Disponível: {formatCents(credit.availableCents)}
-          </p>
-          {credit.exceedsCents > 0 ? (
-            <p className="text-bad tabular-nums">
-              O pedido excede o disponível em {formatCents(credit.exceedsCents)}
-              .
-            </p>
-          ) : null}
-          {status === "CREDIT_BLOCKED" ? (
-            <p className="text-ink-muted">
-              O bloqueio usou o crédito do momento do envio.
-            </p>
-          ) : null}
-        </Card>
-      ) : null}
-      <OrderHistory history={history} />
+      <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
+        {credit && statusesWithCredit.has(status) ? (
+          <Card title="Crédito do cliente hoje">
+            <dl className="grid gap-2 tabular-nums">
+              <div className="flex justify-between gap-3">
+                <dt>Total do pedido</dt>
+                <dd
+                  className="text-azul font-semibold"
+                  style={moneyGlow(1, 0.8)}
+                >
+                  {formatCents(totalCents)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt>Limite disponível</dt>
+                <dd
+                  className="text-ink font-bold"
+                  style={moneyGlow(credit.availableCents / reference, 0.5)}
+                >
+                  {formatCents(credit.availableCents)}
+                </dd>
+              </div>
+              {credit.exceedsCents > 0 ? (
+                <div className="text-warn flex justify-between gap-3">
+                  <dt>Passa do limite em</dt>
+                  <dd className="font-semibold">
+                    {formatCents(credit.exceedsCents)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            {status === "CREDIT_BLOCKED" ? (
+              <p className="text-ink-muted mt-3">
+                O bloqueio usou o crédito do momento do envio.
+              </p>
+            ) : null}
+          </Card>
+        ) : null}
+        <OrderHistory history={history} />
+      </div>
     </div>
   );
 }
