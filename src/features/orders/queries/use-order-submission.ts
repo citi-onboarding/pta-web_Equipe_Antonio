@@ -31,7 +31,8 @@ import type { OrderDetail } from "../types/order";
 import { orderQueryKey } from "./order-queries";
 
 export type SendRequest =
-  { action: "submit"; quote?: string } | { action: "retry" };
+  | { action: "submit"; quote?: string; reviewConfirmed?: boolean }
+  | { action: "retry" };
 
 /** A request, with when its activation was remembered in the tab. */
 type Activation = { request: SendRequest; since: number };
@@ -123,7 +124,10 @@ export function useOrderSubmission(
     mutationFn: ({ request }: Activation) =>
       request.action === "retry"
         ? source.retry(id)
-        : source.submit(id, request.quote),
+        : source.submit(id, {
+            priceQuote: request.quote,
+            reviewConfirmed: request.reviewConfirmed,
+          }),
     onSuccess: async ({ erpOrderNumber, valuesChanged }, { since }) => {
       forgetRememberedSend(id, since);
       await cache.cancelQueries({ queryKey: orderKey });

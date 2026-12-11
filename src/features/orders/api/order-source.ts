@@ -27,7 +27,7 @@ import type { OrderListFilters } from "../lib/order-list-filters";
 import { retryOrder } from "./retry-order";
 import { returnToDraft } from "./return-to-draft";
 import { searchProducts } from "./search-products";
-import { submitOrder } from "./submit-order";
+import { submitOrder, type SubmitOptions } from "./submit-order";
 import { updateOrderItems } from "./update-order-items";
 import {
   orderDetailSchema,
@@ -70,7 +70,7 @@ export type OrderSource = {
   ): Promise<OrderList>;
   replaceItems(id: string, items: OrderItemInput[]): Promise<Order>;
   searchProducts(search: string): Promise<ProductSearch>;
-  submit(id: string, priceQuote?: string): Promise<OrderSent>;
+  submit(id: string, options?: SubmitOptions): Promise<OrderSent>;
   retry(id: string): Promise<OrderSent>;
   returnToDraft(id: string): Promise<OrderReturned>;
   forward(id: string, justification: string): Promise<OrderAwaitingFinance>;
@@ -88,7 +88,7 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     listOrders: (filters, signal) => listOrders(client, filters, signal),
     replaceItems: (id, items) => updateOrderItems(client, id, items),
     searchProducts: (search) => searchProducts(client, search),
-    submit: (id, priceQuote) => submitOrder(client, id, priceQuote),
+    submit: (id, options) => submitOrder(client, id, options),
     retry: (id) => retryOrder(client, id),
     returnToDraft: (id) => returnToDraft(client, id),
     forward: (id, justification) => forwardOrder(client, id, justification),
@@ -323,8 +323,14 @@ export function createExampleOrderSource(
       store.write(next);
       return next;
     },
-    async submit(id, priceQuote) {
-      return submitExample(read(id), priceQuote, store.write, store.nextNumber);
+    async submit(id, options) {
+      const lines = id === examplePdfOrderId ? examplePdfImport.lines : [];
+      return submitExample(
+        read(id),
+        { ...options, lines },
+        store.write,
+        store.nextNumber,
+      );
     },
     async retry(id) {
       return retryExample(read(id), store.write, store.nextNumber);

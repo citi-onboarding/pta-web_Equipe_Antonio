@@ -17,6 +17,8 @@ import {
   orderQueryOptions,
 } from "../queries/order-queries";
 
+const reviewed = { reviewConfirmed: true };
+
 describe("order sources", () => {
   it("reads a nine-item sample PDF draft and its imported lines without HTTP", async () => {
     const source = createExampleOrderSource(new QueryClient());
@@ -406,12 +408,12 @@ describe("sending through the order sources", () => {
       { productCode: "EX-P-001", quantity: 3 },
     ]);
 
-    await expect(source.submit(first)).resolves.toEqual({
+    await expect(source.submit(first, reviewed)).resolves.toEqual({
       status: "SENT",
       erpOrderNumber: 70002,
       valuesChanged: false,
     });
-    await expect(source.submit(second)).resolves.toMatchObject({
+    await expect(source.submit(second, reviewed)).resolves.toMatchObject({
       erpOrderNumber: 70003,
     });
     const detail = await source.getOrder(first);
@@ -423,6 +425,25 @@ describe("sending through the order sources", () => {
     await expect(row(source, first)).resolves.toMatchObject({
       status: "SENT",
       erpOrderNumber: 70002,
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("T10 refuses a sample metre item until the review is confirmed", async () => {
+    const { source, requests } = sampleSource();
+    const id = await draftWith(source, [
+      { productCode: "EX-P-001", quantity: 2 },
+    ]);
+
+    await expect(source.submit(id)).rejects.toMatchObject({
+      status: 422,
+      body: { type: `${base}order-review-required` },
+    });
+    await expect(source.getOrder(id)).resolves.toMatchObject({
+      status: "DRAFT",
+    });
+    await expect(source.submit(id, reviewed)).resolves.toMatchObject({
+      status: "SENT",
     });
     expect(requests).toEqual([]);
   });
@@ -459,7 +480,9 @@ describe("sending through the order sources", () => {
       totalCents: 18_900,
     });
 
-    await expect(source.submit(id, "example-quote")).resolves.toMatchObject({
+    await expect(
+      source.submit(id, { priceQuote: "example-quote" }),
+    ).resolves.toMatchObject({
       status: "SENT",
     });
     await expect(source.getOrder(id)).resolves.toMatchObject({
@@ -476,7 +499,7 @@ describe("sending through the order sources", () => {
       { productCode: "EX-P-001", quantity: 4000 },
     ]);
 
-    await expect(source.submit(id)).rejects.toMatchObject({
+    await expect(source.submit(id, reviewed)).rejects.toMatchObject({
       status: 409,
       body: {
         type: `${base}order-submit-blocked`,
