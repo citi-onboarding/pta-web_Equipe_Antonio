@@ -1800,7 +1800,7 @@ describe("order editor after the manual test", () => {
 });
 
 describe("S3-41 offline draft creation", () => {
-  it("S3-41-A1 explains the offline draft refusal and requires an explicit online retry", async () => {
+  it("S3-41-A1 shows the generic create error offline and requires an explicit online retry", async () => {
     let posts = 0;
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
@@ -1817,10 +1817,11 @@ describe("S3-41 offline draft creation", () => {
     onlineManager.setOnline(false);
     await userEvent.click(create);
     await screen.findByText(
-      "Sem conexão. Tente novamente quando a conexão voltar.",
+      "Não foi possível criar o pedido. Tente novamente.",
     );
     expect(posts).toBe(0);
     onlineManager.setOnline(true);
+    // Proves nothing is sent again after the connection returns.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(posts).toBe(0);
     await userEvent.click(
@@ -1848,7 +1849,7 @@ describe("S3-41 offline draft creation", () => {
       screen.getByRole("button", { name: "+ Novo pedido" }),
     );
     await screen.findByText(
-      "Sem conexão. Tente novamente quando a conexão voltar.",
+      "Não foi possível criar o pedido. Tente novamente.",
     );
     await router.navigate("/inicio");
     await router.navigate("/clientes/C0007");
@@ -1856,9 +1857,10 @@ describe("S3-41 offline draft creation", () => {
       await screen.findByRole("button", { name: "+ Novo pedido" }),
     );
     await screen.findByText(
-      "Sem conexão. Tente novamente quando a conexão voltar.",
+      "Não foi possível criar o pedido. Tente novamente.",
     );
     onlineManager.setOnline(true);
+    // Proves nothing is sent again after the connection returns.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(posts).toBe(0);
   });

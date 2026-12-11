@@ -259,8 +259,7 @@ test("seller and finance decide one blocked order across two windows", async ({
     await expect(newOrder).toBeEnabled();
     await seller.context().setOffline(true);
     await newOrder.click();
-    const offlineMessage =
-      "Sem conexão. Tente novamente quando a conexão voltar.";
+    const offlineMessage = "Não foi possível criar o pedido. Tente novamente.";
     const offlineAlert = seller
       .getByRole("alert")
       .filter({ hasText: offlineMessage });

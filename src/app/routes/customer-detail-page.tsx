@@ -41,12 +41,11 @@ import { useOrdersSource } from "../orders-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
 
+// Offline, no request is sent; the seller sees the generic create error (D2).
 const draftCreationOffline = new Error("Draft creation was requested offline.");
 
 function draftCreationErrorMessage(error: Error | null): string | null {
   if (!error) return null;
-  if (error === draftCreationOffline)
-    return "Sem conexão. Tente novamente quando a conexão voltar.";
   if (isCustomerNotEligible(error))
     return "Este cliente não pode receber um pedido agora. Confira o motivo na ficha.";
   return "Não foi possível criar o pedido. Tente novamente.";

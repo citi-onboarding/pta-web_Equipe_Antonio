@@ -9,7 +9,7 @@ A quantity change confirmed while offline during an earlier save SHALL NOT be se
 #### Scenario: Offline draft creation
 
 - **WHEN** a seller clicks `+ Novo pedido` while offline in API mode
-- **THEN** `Sem conexão. Tente novamente quando a conexão voltar.` appears, no create request is sent before or after reconnection, and one later explicit click may create a draft
+- **THEN** the generic create error `Não foi possível criar o pedido. Tente novamente.` appears, no create request is sent before or after reconnection, and one later explicit click may create a draft
 
 #### Scenario: Offline item replacement
 
@@ -37,9 +37,9 @@ The finance queue SHALL show `Aprovar` and its confirmation only when `withinApp
 
 ### Requirement: Finance queue reads recover after transient failures
 
-The finance queue query SHALL retry a failed read once. After both attempts fail following a decision, the error state SHALL offer `Atualizar` to reread the queue and release the decision lock after a successful response. An initial load failure SHALL still offer `Tentar de novo`.
+The finance queue query SHALL NOT retry a failed read automatically. When the reread after a decision fails, the error state SHALL appear at once and its `Tentar de novo` action SHALL reread the queue and release the decision lock after a successful response.
 
-#### Scenario: Retry after both read attempts fail
+#### Scenario: Tentar de novo after a failed reread
 
-- **WHEN** both the initial queue reread and its one automatic retry fail after a decision, then `Atualizar` succeeds
+- **WHEN** the queue reread fails after a decision, then `Tentar de novo` succeeds
 - **THEN** the queue returns, decision controls unlock, and no second decision request is sent
