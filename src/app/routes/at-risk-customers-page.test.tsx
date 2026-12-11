@@ -614,6 +614,7 @@ it("shows the offline contact error and only retries after an explicit online cl
   expect(contactButtons.length).toBeGreaterThan(1);
   for (const button of contactButtons) expect(button).toBeEnabled();
   onlineManager.setOnline(true);
+  // Proves nothing is sent again after the connection returns.
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(posts).toBe(1);
   await userEvent.click(

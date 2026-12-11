@@ -24,6 +24,9 @@ export function exampleCeiling(creditLimitCents: number, exceedsCents: number) {
   };
 }
 
+/** The finance ceiling: an excess of at most 20% of the credit limit. */
+const approvalCeilingBasisPoints = 2_000;
+
 /** Trust approval only when the API flag agrees with the domain ceiling. */
 export function canApproveWithinCeiling(
   withinApprovalCeiling: boolean,
@@ -32,6 +35,6 @@ export function canApproveWithinCeiling(
   return (
     withinApprovalCeiling &&
     exceedsBasisPoints !== null &&
-    exceedsBasisPoints <= 2_000
+    exceedsBasisPoints <= approvalCeilingBasisPoints
   );
 }
