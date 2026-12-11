@@ -309,6 +309,27 @@ it("stays where the manager went when the confirmation answers later", async () 
   expect(posts()).toHaveLength(1);
 });
 
+it("marks the cached contracts stale when the confirmation answers after the manager left", async () => {
+  serveProposal();
+  const held = holdAnswer("post", confirmUrl, confirmed);
+  const { router, queryClient } = await open();
+  queryClient.setQueryData(["contracts", "api", "probe"], { contracts: [] });
+  await confirm();
+  await vi.waitFor(() => expect(held.state.received).toBe(true));
+  await userEvent
+    .setup()
+    .click(main().getByRole("link", { name: /Resultado da triagem$/ }));
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(triagePath),
+  );
+
+  await held.releaseAndSettle();
+
+  expect(
+    queryClient.getQueryState(["contracts", "api", "probe"])?.isInvalidated,
+  ).toBe(true);
+});
+
 it("stays on sign-in when the confirmation answers after sign-out under strict mode", async () => {
   serveProposal();
   server.use(
