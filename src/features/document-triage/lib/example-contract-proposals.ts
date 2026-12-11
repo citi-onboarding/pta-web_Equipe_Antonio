@@ -62,6 +62,10 @@ const flaggedProposal: ContractProposal = {
   triageDocumentId: sampleFlaggedContractTriageId,
   number: "CF-2026-091",
   maliciousInstruction: true,
+  evidence: {
+    ...sampleProposal.evidence,
+    number: "CONTRATO DE FORNECIMENTO Nº CF-2026-091",
+  },
 };
 
 const samples = [sampleProposal, flaggedProposal];

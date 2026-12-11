@@ -105,5 +105,9 @@ it("warns on the second sample contract, which carries instructions", async () =
   expect(main().getByLabelText("Número do contrato")).toHaveValue(
     "CF-2026-091",
   );
+  // Its excerpt is its own, not the first sample's.
+  expect(
+    main().getByLabelText("Número do contrato"),
+  ).toHaveAccessibleDescription(expect.stringContaining("CF-2026-091"));
   expect(router.state.location.search).toContain("proposta=");
 });

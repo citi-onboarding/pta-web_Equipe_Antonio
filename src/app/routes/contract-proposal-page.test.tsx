@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import {
+  confirmUrl,
   contractTriageId,
   proposal,
   proposalId,
@@ -111,14 +112,22 @@ const instructionWarning =
 it.each([true, false])(
   "warns about instructions in the PDF only when there were some (%s)",
   async (maliciousInstruction) => {
+    const confirmed = vi.fn();
     server.use(
       http.get(url, () =>
         HttpResponse.json({
           proposal: { ...proposal, maliciousInstruction },
         }),
       ),
+      http.post(confirmUrl, () => {
+        confirmed();
+        return HttpResponse.json(
+          { contract: { number: "CF-2026-090", customerCode: "C0090" } },
+          { status: 201 },
+        );
+      }),
     );
-    renderPortal("MANAGER", path);
+    const { router } = renderPortal("MANAGER", path);
     const number = await main().findByLabelText("Número do contrato");
     const warning = main().queryByText(instructionWarning);
     if (!maliciousInstruction) {
@@ -131,6 +140,14 @@ it.each([true, false])(
       number.compareDocumentPosition(warning as HTMLElement) &
         Node.DOCUMENT_POSITION_PRECEDING,
     ).toBeTruthy();
+    // The warning does not stop the manager from confirming.
+    await userEvent
+      .setup()
+      .click(main().getByRole("button", { name: "Confirmar e salvar" }));
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/contratos"),
+    );
+    expect(confirmed).toHaveBeenCalledOnce();
   },
 );
 
