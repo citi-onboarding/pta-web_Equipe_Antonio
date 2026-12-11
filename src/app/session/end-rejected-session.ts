@@ -10,11 +10,19 @@ import {
 export function endRejectedSession({
   queryClient,
   navigate,
+  requestAuthorization,
 }: {
   queryClient: QueryClient;
   navigate: NavigateFunction;
+  requestAuthorization?: string | null;
 }) {
-  if (readSessionToken() === null) return;
+  const token = readSessionToken();
+  if (token === null) return;
+  if (
+    requestAuthorization !== undefined &&
+    requestAuthorization !== `Bearer ${token}`
+  )
+    return;
   clearSessionToken();
   forgetRememberedSends();
   queryClient.clear();

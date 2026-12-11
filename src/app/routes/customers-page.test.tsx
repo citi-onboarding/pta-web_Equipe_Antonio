@@ -442,6 +442,63 @@ describe("customer search page", () => {
     expect(within(region).queryByRole("link")).toBeNull();
   });
 
+  it("S3-45-A2 tells the seller the notices failed, keeps search usable and retries", async () => {
+    mode.noticesSource = "api";
+    const detail =
+      "Contrato EX-2026-031 da Obras Pitanga: avisar até 31/01/2027.";
+    let noticeRequests = 0;
+    let recovered = false;
+    server.use(
+      http.get(noticesUrl, () => {
+        noticeRequests += 1;
+        return recovered
+          ? HttpResponse.json({
+              asOf: "2026-12-04",
+              notices: [
+                {
+                  kind: "contract_notice",
+                  title: "Prazo de aviso de contrato",
+                  detail,
+                  referenceDate: "2027-01-31",
+                  link: "/clientes/C-1",
+                },
+              ],
+            })
+          : HttpResponse.json({}, { status: 500 });
+      }),
+      http.get(url, () => HttpResponse.json({ customers: [first] })),
+    );
+
+    const { queryClient } = renderPage("SELLER");
+
+    expect(
+      await screen.findByText("Não foi possível carregar os avisos"),
+    ).toBeVisible();
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText(placeholder), "pitanga");
+    expect(
+      await screen.findByRole("link", { name: first.companyName }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Não foi possível carregar os avisos"),
+    ).toBeVisible();
+
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    recovered = true;
+    const requestsBeforeRetry = noticeRequests;
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    const region = await screen.findByRole("region", {
+      name: "1 contrato pede aviso",
+    });
+    expect(within(region).getByText(detail)).toBeVisible();
+    expect(noticeRequests).toBe(requestsBeforeRetry + 1);
+    expect(
+      screen.queryByText("Não foi possível carregar os avisos"),
+    ).toBeNull();
+    expect(screen.getByRole("link", { name: first.companyName })).toBeVisible();
+  });
+
   it.each([
     ["API customers with sample notices", "api", "example"],
     ["sample customers with API notices", "example", "api"],
