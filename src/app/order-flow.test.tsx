@@ -1696,7 +1696,9 @@ describe("order editor after the manual test", () => {
     server.use(
       http.put(`${origin}/api/v1/orders/:id/items`, () => {
         writes += 1;
-        return HttpResponse.error();
+        return writes === 1
+          ? HttpResponse.error()
+          : HttpResponse.json(order([]));
       }),
     );
     renderPortal("SELLER", `/pedidos/${id}`);
@@ -1717,9 +1719,11 @@ describe("order editor after the manual test", () => {
     expect(
       screen.getByRole("spinbutton", { name: "Quantidade de P00012" }),
     ).toHaveValue(2);
-    expect(
+    await userEvent.click(
       screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
-    ).toBeEnabled();
+    );
+    await waitFor(() => expect(writes).toBe(2));
+    expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
   });
 
   it("keeps an invalid quantity's message on its line while another line saves", async () => {
@@ -1756,7 +1760,7 @@ describe("order editor after the manual test", () => {
 });
 
 describe("S3-41 offline draft creation", () => {
-  it("fails immediately and does not replay the create request after reconnect", async () => {
+  it("fails offline, does not replay after reconnect, and allows one deliberate retry", async () => {
     let posts = 0;
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
@@ -1764,15 +1768,16 @@ describe("S3-41 offline draft creation", () => {
       ),
       http.post(`${origin}/api/v1/orders`, () => {
         posts += 1;
-        return HttpResponse.error();
+        return posts === 1
+          ? HttpResponse.error()
+          : HttpResponse.json(order(), { status: 201 });
       }),
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
     );
     renderPortal("SELLER", "/clientes/C0007");
-    await screen.findByRole("button", { name: "+ Novo pedido" });
+    const create = await screen.findByRole("button", { name: "+ Novo pedido" });
     onlineManager.setOnline(false);
-    await userEvent.click(
-      screen.getByRole("button", { name: "+ Novo pedido" }),
-    );
+    await userEvent.click(create);
     await screen.findByText(
       "Não foi possível criar o pedido. Tente novamente.",
     );
@@ -1780,7 +1785,11 @@ describe("S3-41 offline draft creation", () => {
     onlineManager.setOnline(true);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(posts).toBe(1);
-    expect(screen.getByRole("button", { name: "+ Novo pedido" })).toBeEnabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "+ Novo pedido" }),
+    );
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    expect(posts).toBe(2);
   });
 
   it("does not replay clicks after leaving and returning to the customer", async () => {

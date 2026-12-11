@@ -392,11 +392,12 @@ describe("T08 the queue states", () => {
     const api = serve({ orders: [row(1)] });
     let answers = 0;
     server.use(
-      http.get(queueEndpoint, () =>
-        answers++ === 0
+      http.get(queueEndpoint, () => {
+        answers += 1;
+        return answers <= 2
           ? HttpResponse.json({}, { status: 500 })
-          : HttpResponse.json({ orders: [row(1)] }),
-      ),
+          : HttpResponse.json({ orders: [row(1)] });
+      }),
     );
     renderQueue();
     const user = userEvent.setup();
@@ -406,7 +407,7 @@ describe("T08 the queue states", () => {
     );
 
     expect(await screen.findByText("Cliente 1")).toBeVisible();
-    expect(answers).toBe(2);
+    expect(answers).toBe(3);
     expect(api.decisions).toBe(0);
   });
 

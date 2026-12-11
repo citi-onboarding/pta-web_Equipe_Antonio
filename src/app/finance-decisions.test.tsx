@@ -1030,8 +1030,8 @@ describe("S3-41 queue read recovery", () => {
     api.answers.push(decided(api, 1, sent));
     renderQueue();
     await screen.findByText("Cliente 1");
-    // The queue query has retry:false; its decision-triggered reread fails once.
-    api.failQueueReads = 1;
+    // The queue query retries once; both automatic attempts fail before manual recovery.
+    api.failQueueReads = 2;
     const user = userEvent.setup();
     await openApprove(user, 1, "Diretoria");
     await user.click(await findButton("Confirmar aprovação"));

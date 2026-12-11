@@ -11,6 +11,6 @@ export function financeQueueQueryOptions(source: OrderSource) {
     queryKey: financeQueueQueryKey(source),
     queryFn: ({ signal }) => source.financeQueue(signal),
     staleTime: 0,
-    retry: false,
+    retry: 1,
   });
 }

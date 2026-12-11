@@ -1,12 +1,12 @@
 ## Why
 
-Order flow tests do not yet prove that seller and finance actions remain idempotent across sessions, nor that offline clicks are discarded. Finance queue edge cases and Playwright API-mode configuration also need executable coverage before S3-41 fixes are separated into reviewable pull requests.
+Order flow tests do not yet prove that seller and finance actions remain idempotent across sessions, nor that offline clicks are discarded. Finance queue edge cases and Playwright API-mode configuration also need executable coverage before the S3-41 changes are handed off.
 
 ## What Changes
 
-- Add a two-context Playwright scenario with an in-memory API contract fake and request counts for submit, forward, and approval.
-- Add unit coverage for offline order actions, finance ceiling inconsistencies, queue refresh recovery, and Playwright environment configuration.
-- Record confirmed defects as expected failures on the test branch; address each confirmed finding in a separate fix change.
+- Add a two-context Playwright scenario with a local API contract fake, held mutation responses and request counts for submit, forward and approval.
+- Add unit coverage for offline order and contact actions, finance ceiling inconsistencies, queue refresh recovery and Playwright environment configuration.
+- Fix confirmed findings in the same consolidated pull request as the regression tests.
 
 ## Capabilities
 
@@ -16,10 +16,11 @@ None.
 
 ### Modified Capabilities
 
-None. This is test hardening and tooling; runtime behavior requirements do not change. `skip_specs: true` is set in `.openspec.yaml`.
+- `orders`: offline order mutations are not replayed after reconnection; finance approval follows a consistent ceiling response; queue reads retry once.
+- `churn-risk`: offline contact actions are not replayed after reconnection.
 
 ## Impact
 
-Business impact is limited to stronger evidence for order submission and finance decisions. Security boundaries and API contract remain unchanged; browser tests use only a local fake API. A second Playwright build in API mode increases CI duration and build memory. No dependencies are added.
+The change prevents accidental replay of offline mutations and hides finance approval for contradictory ceiling data. Security boundaries and the API contract remain unchanged; browser tests use only local route fakes. The second Playwright build increases CI duration. No dependencies are added.
 
-In scope: portal tests, Playwright test configuration, and isolated follow-up fixes for S3-41-A1 through A5. Out of scope: backend, real API, ERP, AI, and homologation.
+In scope: portal tests, Playwright configuration, and fixes for S3-41-A1 through A5 in one PR. Out of scope: backend, real API, ERP, AI and homologation.

@@ -52,6 +52,13 @@ function customerRecord() {
 test("seller and finance decide one blocked order across two windows", async ({
   browser,
 }) => {
+  function deferred() {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => (release = resolve));
+    return { promise, release };
+  }
+  const submitGate = deferred();
+  const approvalGate = deferred();
   const state = {
     status: "DRAFT",
     items: [] as {
@@ -141,6 +148,7 @@ test("seller and finance decide one blocked order across two windows", async ({
       request.method() === "POST"
     ) {
       state.submitPosts += 1;
+      await submitGate.promise;
       state.status = "CREDIT_BLOCKED";
       await reply(409, {
         type: "https://node-boilerplate.dev/problems/order-submit-blocked",
@@ -187,6 +195,7 @@ test("seller and finance decide one blocked order across two windows", async ({
       request.method() === "POST"
     ) {
       state.approvePosts += 1;
+      await approvalGate.promise;
       state.status = "SENT";
       await reply(200, {
         status: "SENT",
@@ -236,6 +245,8 @@ test("seller and finance decide one blocked order across two windows", async ({
     const submit = seller.getByRole("button", { name: "Enviar ao ERP" });
     await expect(submit).toBeVisible();
     await submit.dblclick();
+    await expect.poll(() => state.submitPosts).toBe(1);
+    submitGate.release();
     await expect(seller.getByText(/^Bloqueado por crédito/)).toBeVisible();
     expect(state.submitPosts).toBe(1);
 
@@ -261,6 +272,7 @@ test("seller and finance decide one blocked order across two windows", async ({
       .getByRole("button", { name: "Confirmar aprovação" })
       .dblclick();
     await expect.poll(() => state.approvePosts).toBe(1);
+    approvalGate.release();
 
     await seller.reload();
     await expect(seller.getByText(/Enviado ao ERP.*70041/)).toBeVisible();

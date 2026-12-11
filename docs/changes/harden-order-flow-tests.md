@@ -30,7 +30,7 @@ No API or backend contract changes. The E2E job performs two sequential builds a
 
 ## Validations executed
 
-- `VITEST_MAX_WORKERS=2 pnpm exec vitest run src/app/order-flow.test.tsx src/app/routes/at-risk-customers-page.test.tsx src/app/finance-decisions.test.tsx tests/delivery/playwright-env.test.ts`: 146 passed.
+- `VITEST_MAX_WORKERS=2 pnpm exec vitest run src/app/order-flow.test.tsx src/app/routes/at-risk-customers-page.test.tsx src/app/finance-decisions.test.tsx src/app/finance-queue.test.tsx tests/delivery/playwright-env.test.ts`: passed (146 tests).
 - `pnpm exec playwright test e2e/order-two-roles.spec.ts --workers=1`: passed (1 test).
 - `VITE_CUSTOMER_LOOKUP_SOURCE=example VITE_TRIAGE_SOURCE=example VITEST_MAX_WORKERS=2 pnpm verify`: passed (172 files, 2,875 tests; strict OpenSpec validation and skill checks passed).
 - `pnpm format:check`: passed.
@@ -42,7 +42,7 @@ No API or backend contract changes. The E2E job performs two sequential builds a
 - Design: `openspec/changes/harden-order-flow-tests/design.md`
 - Tasks: `openspec/changes/harden-order-flow-tests/tasks.md`
 - ADR: `docs/adr/0011-sequential-playwright-preview-builds.md`
-- Specs: Not applicable (`skip_specs: true`, tests and tooling only).
+- Delta specs: `openspec/changes/harden-order-flow-tests/specs/orders/spec.md` and `specs/churn-risk/spec.md`.
 
 ## Usage
 
@@ -50,4 +50,4 @@ CI runs the API-mode scenario through the `order-api` Playwright project. Locall
 
 ## Implementation notes
 
-A1, A2, A3, A4, and A5 are covered and fixed in the single consolidated pull request. A3 was confirmed by the offline replacement test before applying `networkMode: always` and `retry: false`.
+A1, A2, A3, A4, and A5 are covered and fixed in the single consolidated pull request. A3 was confirmed by the offline replacement test before applying `networkMode: always` and `retry: false`. The finance queue query retries a failed read once before showing the recovery action.

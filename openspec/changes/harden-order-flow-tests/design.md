@@ -15,6 +15,7 @@ The existing Playwright server builds with example sources, so route interceptio
 - Hold submit and approval responses until both clicks occur, then assert one request for each action.
 - Use expected-failure markers only after confirming each test fails for the intended defect. Keep every correction isolated in its own branch and change.
 - Validate finance approval eligibility in the UI decision logic without rejecting an entire queue response, preserving other rows and refusal actions.
+- Configure one automatic retry for finance queue reads; preserve the error screen after two failed attempts so its explicit retry remains the recovery control.
 
 ## Risks / Trade-offs
 
