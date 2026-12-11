@@ -4,6 +4,10 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import {
+  contractsQueryOptions,
+  noticesQueryOptions,
+} from "@/features/contracts/queries/contracts-queries";
+import {
   confirmedContract,
   confirmUrl,
   contractTriage,
@@ -313,7 +317,18 @@ it("marks the cached contracts stale when the confirmation answers after the man
   serveProposal();
   const held = holdAnswer("post", confirmUrl, confirmed);
   const { router, queryClient } = await open();
-  queryClient.setQueryData(["contracts", "api", "probe"], { contracts: [] });
+  // The real keys of the contract list and of the contract notices, so the
+  // test fails if either one leaves the family the hook invalidates.
+  const listKey = contractsQueryOptions({
+    kind: "api",
+    getContracts: vi.fn(),
+  }).queryKey;
+  const noticesKey = noticesQueryOptions({
+    kind: "api",
+    getNotices: vi.fn(),
+  }).queryKey;
+  queryClient.setQueryData(listKey, { asOf: "2026-12-08", contracts: [] });
+  queryClient.setQueryData(noticesKey, { asOf: "2026-12-08", notices: [] });
   await confirm();
   await vi.waitFor(() => expect(held.state.received).toBe(true));
   await userEvent
@@ -325,9 +340,8 @@ it("marks the cached contracts stale when the confirmation answers after the man
 
   await held.releaseAndSettle();
 
-  expect(
-    queryClient.getQueryState(["contracts", "api", "probe"])?.isInvalidated,
-  ).toBe(true);
+  expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(noticesKey)?.isInvalidated).toBe(true);
 });
 
 it("stays on sign-in when the confirmation answers after sign-out under strict mode", async () => {
