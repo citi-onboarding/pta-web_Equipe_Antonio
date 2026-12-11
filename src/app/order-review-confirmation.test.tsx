@@ -38,6 +38,8 @@ const notFoundLine = {
   erpUnitPriceCents: null,
   printedUnitPriceCents: 1500,
   status: "not_found",
+  decision: null,
+  decidedProductCode: null,
 };
 
 function detail(item: typeof metre) {
@@ -65,7 +67,7 @@ function serve(item = metre, lines: (typeof notFoundLine)[] = []) {
   server.use(
     http.get(endpoint, () => HttpResponse.json(api.order)),
     http.get(`${endpoint}/import-lines`, () =>
-      HttpResponse.json({ orderId: id, lines }),
+      HttpResponse.json({ orderId: id, lines, review: null }),
     ),
     http.put(`${endpoint}/items`, async ({ request }) => {
       const { items } = (await request.json()) as {

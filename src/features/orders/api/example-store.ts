@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { Order, OrderDetail } from "../types/order";
+import type { StoredReview } from "./example-import-review";
 import { exampleOrders } from "./example-orders";
 
 const draftIdsKey = ["orders", "example", "tab", "drafts"] as const;
@@ -16,6 +17,7 @@ export function createExampleStore(cache: QueryClient) {
   const draftKey = (id: string) => ["orders", "example", id];
   // A seed that was sent again keeps its new state beside the untouched seed.
   const changedSeedKey = (id: string) => ["orders", "example", "tab", id];
+  const reviewKey = (id: string) => ["orders", "example", "tab", "review", id];
   // Draft records and the draft index belong to the same tab cache.
   cache.setQueryDefaults(["orders", "example"], { gcTime: Infinity });
 
@@ -42,6 +44,9 @@ export function createExampleStore(cache: QueryClient) {
         order,
       );
     },
+    readReview: (id: string) => cache.getQueryData<StoredReview>(reviewKey(id)),
+    writeReview: (id: string, review: StoredReview) =>
+      cache.setQueryData<StoredReview>(reviewKey(id), review),
     nextNumber() {
       const next =
         (cache.getQueryData<number>(lastNumberKey) ?? seededNumber) + 1;

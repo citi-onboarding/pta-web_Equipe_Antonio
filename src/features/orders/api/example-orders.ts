@@ -61,8 +61,10 @@ export const examplePdfOrder: OrderDetail = {
   submissionEnabled: true,
   canReturnToDraft: false,
 };
+const undecided = { decision: null, decidedProductCode: null };
 export const examplePdfImport = orderImportSchema.parse({
   orderId: examplePdfOrderId,
+  review: null,
   lines: [
     ...examplePdfProducts.map((product, index) => ({
       lineNumber: index + 1,
@@ -80,6 +82,7 @@ export const examplePdfImport = orderImportSchema.parse({
               ? null
               : product.listPriceCents,
       status: index >= 7 ? "needs_review" : "matched",
+      ...undecided,
     })),
     {
       lineNumber: 10,
@@ -90,6 +93,7 @@ export const examplePdfImport = orderImportSchema.parse({
       erpUnitPriceCents: null,
       printedUnitPriceCents: 1500,
       status: "not_found",
+      ...undecided,
     },
   ],
 });

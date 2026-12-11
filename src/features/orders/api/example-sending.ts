@@ -64,13 +64,19 @@ export function submitExample(
   {
     priceQuote: quote,
     reviewConfirmed,
-    lines,
-  }: SubmitOptions & { lines: OrderImport["lines"] },
+    imported,
+  }: SubmitOptions & { imported?: OrderImport },
   write: Write,
   nextNumber: () => number,
 ): OrderSent {
   if (order.status !== "DRAFT") throw failure(409, "order-not-draft");
-  if (!reviewConfirmed && needsReview(order.items, lines))
+  // A PDF order needs its stored review; a manual one, the confirmation.
+  if (imported) {
+    if (!imported.review?.current)
+      throw failure(409, "import-review-required", {
+        reason: imported.review ? "stale" : "missing",
+      });
+  } else if (!reviewConfirmed && needsReview(order.items, []))
     throw failure(422, "order-review-required");
 
   let checked = order;

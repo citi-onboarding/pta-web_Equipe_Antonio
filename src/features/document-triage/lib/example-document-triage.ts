@@ -145,6 +145,7 @@ const pdfPrices = [4490, 1890, 3200, 2500, 5900, 8700, 1300, 1000, 1200];
 const pdfQuantities = [2, 3, 1, 4, 1, 2, 5, 10, 8];
 const exampleImport = orderImportSchema.parse({
   orderId: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101",
+  review: null,
   lines: [
     ...pdfPrices.map((price, index) => ({
       lineNumber: index + 1,
@@ -162,6 +163,8 @@ const exampleImport = orderImportSchema.parse({
               ? null
               : price,
       status: index >= 7 ? "needs_review" : "matched",
+      decision: null,
+      decidedProductCode: null,
     })),
     {
       lineNumber: 10,
@@ -172,6 +175,8 @@ const exampleImport = orderImportSchema.parse({
       erpUnitPriceCents: null,
       printedUnitPriceCents: 1500,
       status: "not_found",
+      decision: null,
+      decidedProductCode: null,
     },
   ],
 });

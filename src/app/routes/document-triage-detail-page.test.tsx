@@ -71,6 +71,7 @@ const sampleHeading = "Pedido · Construtora Maracatu (EX-C-9100)";
 const draftId = "0f104afd-213b-4d73-a857-d24f8c047f7a";
 const importAnswer = {
   orderId: draftId,
+  review: null,
   lines: [
     {
       lineNumber: 1,
@@ -81,6 +82,8 @@ const importAnswer = {
       erpUnitPriceCents: 4490,
       printedUnitPriceCents: 4100,
       status: "matched",
+      decision: null,
+      decidedProductCode: null,
     },
     {
       lineNumber: 2,
@@ -91,6 +94,8 @@ const importAnswer = {
       erpUnitPriceCents: 1000,
       printedUnitPriceCents: 900,
       status: "needs_review",
+      decision: null,
+      decidedProductCode: null,
     },
     {
       lineNumber: 3,
@@ -101,6 +106,8 @@ const importAnswer = {
       erpUnitPriceCents: null,
       printedUnitPriceCents: null,
       status: "not_found",
+      decision: null,
+      decidedProductCode: null,
     },
   ],
 };
@@ -335,6 +342,7 @@ describe("triage result page", () => {
             ? importAnswer
             : {
                 orderId: draftId,
+                review: null,
                 lines: [{ ...importAnswer.lines[0], status: "untrusted" }],
               },
         ),
@@ -363,7 +371,7 @@ describe("triage result page", () => {
         HttpResponse.json(draftAnswer),
       ),
       http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
-        HttpResponse.json({ orderId: draftId, lines: [] }),
+        HttpResponse.json({ orderId: draftId, lines: [], review: null }),
       ),
     );
     renderPortal("SELLER", `/pedidos/${draftId}`);
@@ -384,6 +392,7 @@ describe("triage result page", () => {
       http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
         HttpResponse.json({
           orderId: draftId,
+          review: null,
           lines: importAnswer.lines.map((line) => ({
             ...line,
             printedUnitPriceCents: line.productCode === "P00011" ? 4490 : null,
@@ -586,7 +595,7 @@ describe("triage result page", () => {
       http.post(`${detailUrl}/order-draft`, () => {
         requests += 1;
         return HttpResponse.json(
-          { orderId: "bad", lines: [] },
+          { orderId: "bad", lines: [], review: null },
           { status: 201 },
         );
       }),
@@ -854,6 +863,7 @@ describe("PDF draft review corrections", () => {
       http.get(`${apiOrigin}/api/v1/orders/${draftId}/import-lines`, () =>
         HttpResponse.json({
           orderId: draftId,
+          review: null,
           lines: importAnswer.lines.map((line) => ({
             ...line,
             printedText: null,
@@ -980,7 +990,7 @@ describe("PDF draft review corrections", () => {
       ),
       http.get(`${apiOrigin}/api/v1/orders/${sentId}/import-lines`, () => {
         importRequests += 1;
-        return HttpResponse.json({ orderId: sentId, lines: [] });
+        return HttpResponse.json({ orderId: sentId, lines: [], review: null });
       }),
       http.get(`${apiOrigin}/api/v1/orders/${draftId}`, () =>
         HttpResponse.json(draftAnswer),
