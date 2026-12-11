@@ -124,6 +124,8 @@ export function createExampleContractProposals(delayMs: number) {
       body: ConfirmContractBody,
     ): Promise<ConfirmedContract> {
       const proposal = pending(id);
+      if (proposal.noticeDays !== null && body.noticeDays === undefined)
+        throw refusal(422, "Confirm the notice days read from the PDF.");
       const noticeDays =
         body.noticeDays ?? proposal.noticeDays ?? DEFAULT_NOTICE_DAYS;
       let term: number;
