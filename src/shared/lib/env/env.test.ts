@@ -70,26 +70,6 @@ describe("environment", () => {
     );
   });
 
-  it.each([
-    "http://localhost:3001",
-    "http://127.0.0.1:3001",
-    "https://api.example.test",
-  ])("accepts the API address %s", (url) => {
-    expect(parseEnvironment({ VITE_API_URL: url }).VITE_API_URL).toBe(url);
-  });
-
-  it.each([
-    "http://api.example.test",
-    "http://192.168.0.10:3001",
-    "http://localhost.example.test",
-    "ftp://localhost",
-    "localhost:3001",
-  ])("rejects the API address %s, saying what to use", (url) => {
-    expect(() => parseEnvironment({ VITE_API_URL: url })).toThrow(
-      "Use an https:// address",
-    );
-  });
-
   it("rejects an unknown churn risk source", () => {
     expect(() =>
       parseEnvironment({ VITE_CHURN_RISK_SOURCE: "unmarked" }),

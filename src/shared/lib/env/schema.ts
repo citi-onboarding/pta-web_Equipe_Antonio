@@ -19,30 +19,10 @@ const syncIntervalMinutes = z
   )
   .default(60);
 
-const localHosts = new Set(["localhost", "127.0.0.1"]);
-
-function isEncryptedOrLocal(value: string): boolean {
-  if (!URL.canParse(value)) return false;
-
-  const { protocol, hostname } = new URL(value);
-  return (
-    protocol === "https:" || (protocol === "http:" && localHosts.has(hostname))
-  );
-}
-
-// The session token travels in every API request.
-const apiUrl = z
-  .string()
-  .refine(
-    isEncryptedOrLocal,
-    "Use an https:// address; http:// is accepted only for localhost and 127.0.0.1.",
-  )
-  .default("http://localhost:3001");
-
 export const envSchema = z.object({
   VITE_APP_NAME: z.string().trim().min(1).default("DistriLux"),
   VITE_APP_URL: z.url().default("http://localhost:5173"),
-  VITE_API_URL: apiUrl,
+  VITE_API_URL: z.url().default("http://localhost:3001"),
   VITE_ERP_SYNC_INTERVAL_MINUTES: syncIntervalMinutes,
   VITE_SALES_DASHBOARD_SOURCE: z.enum(["example", "api"]).default("example"),
   VITE_CHURN_RISK_SOURCE: z.enum(["example", "api"]).default("example"),

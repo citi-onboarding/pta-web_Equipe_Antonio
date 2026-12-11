@@ -48,13 +48,10 @@ ENV VITE_APP_NAME=$VITE_APP_NAME \
     VITE_USERS_SOURCE=$VITE_USERS_SOURCE \
     VITE_MONITORING_METRICS_SOURCE=$VITE_MONITORING_METRICS_SOURCE
 RUN pnpm rebuild && pnpm build
-RUN node scripts/render-security-headers.mjs /app/security-headers.rendered.conf
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-# Outside conf.d, which nginx would load on its own.
-COPY --from=builder /app/security-headers.rendered.conf /etc/nginx/security-headers.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 8080

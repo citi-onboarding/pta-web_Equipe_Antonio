@@ -64,7 +64,7 @@ All frontend environment values are public and embedded during `vite build`:
 | -------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `VITE_APP_NAME`                  | `DistriLux Portal`      | Browser title and display name                                                                             |
 | `VITE_APP_URL`                   | `http://localhost:5173` | Public application URL                                                                                     |
-| `VITE_API_URL`                   | `http://localhost:3001` | pta-api base URL (no path); `https://`, or `http://` on `localhost`/`127.0.0.1`                            |
+| `VITE_API_URL`                   | `http://localhost:3001` | pta-api base URL (no path)                                                                                 |
 | `VITE_ERP_SYNC_INTERVAL_MINUTES` | `60`                    | Minutes between ERP sync rounds, 1-1440                                                                    |
 | `VITE_SALES_DASHBOARD_SOURCE`    | `example`               | Sales dashboard data: `example` shows labelled sample data, `api` calls the pta-api routes                 |
 | `VITE_CHURN_RISK_SOURCE`         | `example`               | Churn risk list: `example` shows labelled samples, `api` calls the protected S3-01 routes                  |
@@ -157,8 +157,6 @@ Vite embeds the `VITE_*` values in the bundle at build time, so the image receiv
 ```bash
 docker build --build-arg VITE_API_URL=https://api.example.com -t vite-boilerplate .
 ```
-
-The image sends the security headers of `security-headers.conf` on every response. The build writes the origin of `VITE_API_URL` into the policy's `connect-src`, so the two cannot differ. Keep the file in step with `vercel.json`. A remote `http://` address stops the build.
 
 Hosting providers that build this Dockerfile, such as Railway, pass a service variable to the build when it has the same name as the `ARG`. Changing a value requires a new build. A new public variable goes into the environment schema, `.env.example`, and the Dockerfile; `tests/delivery/dockerfile.test.ts` fails when the Dockerfile lacks one.
 
