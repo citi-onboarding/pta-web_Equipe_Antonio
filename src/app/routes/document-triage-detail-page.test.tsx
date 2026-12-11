@@ -560,7 +560,7 @@ describe("triage result page", () => {
     const review = within(
       main().getByRole("region", { name: "Linhas do PDF para revisar" }),
     );
-    expect(review.getAllByRole("listitem")).toHaveLength(3);
+    expect(review.getAllByRole("listitem")).toHaveLength(10);
     expect(review.getByText("Não encontrada")).toBeInTheDocument();
   });
 
@@ -878,7 +878,7 @@ describe("PDF draft review corrections", () => {
     });
     expect(
       within(region).getAllByText("Texto do PDF não está mais disponível."),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(
       main().getByText("No PDF: R$ 41,00 · Vale o ERP: R$ 44,90"),
     ).toBeInTheDocument();

@@ -76,7 +76,7 @@ export function submitExample(
       throw failure(409, "import-review-required", {
         reason: imported.review ? "stale" : "missing",
       });
-  } else if (!reviewConfirmed && needsReview(order.items, []))
+  } else if (!reviewConfirmed && needsReview(order.items))
     throw failure(422, "order-review-required");
 
   let checked = order;

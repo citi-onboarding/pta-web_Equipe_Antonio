@@ -43,6 +43,18 @@ const unavailable =
 const changed = "O pedido mudou. Confira o status atual.";
 
 describe("submission problems", () => {
+  it.each([
+    ["missing", "Revise as linhas do PDF antes de enviar."],
+    ["stale", "Os itens mudaram depois da revisão. Revise de novo."],
+  ])("explains a PDF review that is %s", (reason, message) => {
+    const error = failure(409, "import-review-required", { reason });
+
+    expect(submissionProblem(error)).toStrictEqual({
+      kind: "import-review-required",
+      message,
+    });
+  });
+
   it("reads a block for credit only as a credit block", () => {
     const error = failure(409, "order-submit-blocked", {
       reasons: ["CREDIT_LIMIT"],

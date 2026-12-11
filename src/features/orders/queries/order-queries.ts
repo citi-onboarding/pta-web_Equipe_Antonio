@@ -16,13 +16,17 @@ export function orderQueryOptions(source: OrderSource, id: string) {
   });
 }
 
+export function importLinesQueryKey(source: OrderSource, id: string) {
+  return ["orders", source.kind, "import-lines", id] as const;
+}
+
 export function importLinesQueryOptions(
   source: OrderSource,
   id: string,
   enabled: boolean,
 ) {
   return queryOptions({
-    queryKey: ["orders", source.kind, "import-lines", id],
+    queryKey: importLinesQueryKey(source, id),
     queryFn: ({ signal }) => source.getImportLines(id, signal),
     enabled,
     retry: false,
