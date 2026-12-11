@@ -309,7 +309,7 @@ export function MonthlyRevenueChart({
             role="note"
             className="bg-warn-bg border-warn flex items-start gap-2 rounded-md border-l-4 px-3 py-2 text-sm"
           >
-            <span className="text-warn mt-0.5">
+            <span className="text-warn mt-1">
               <Icon name="warning" />
             </span>
             <span>
@@ -353,7 +353,7 @@ export function MonthlyRevenueChart({
         <div className="flex items-start gap-2">
           <div
             aria-hidden="true"
-            className="text-ink-muted relative w-16 shrink-0 text-[11px] tabular-nums opacity-80"
+            className="text-ink-muted text-escala relative w-16 shrink-0 tabular-nums opacity-80"
             style={{ height: PLOT_HEIGHT }}
           >
             {ticks.map((cents) => (
@@ -547,7 +547,7 @@ export function MonthlyRevenueChart({
                 <div
                   aria-hidden="true"
                   data-tooltip=""
-                  className="border-line-forte bg-surface-raised shadow-card pointer-events-none absolute z-10 flex min-w-36 flex-col gap-0.5 rounded-md border px-3 py-2 text-xs tabular-nums"
+                  className="border-line-forte bg-surface-raised shadow-card pointer-events-none absolute z-10 flex min-w-36 flex-col gap-1 rounded-md border px-3 py-2 text-xs tabular-nums"
                   style={{
                     top: 4,
                     left: `${hoverPercent}%`,
@@ -591,7 +591,7 @@ export function MonthlyRevenueChart({
                         data-gap-label=""
                         className="flex items-start justify-center px-1 pt-1"
                       >
-                        <span className="border-line-forte text-ink-muted rounded-full border border-dashed px-2 py-1 text-center text-[10px] leading-tight font-semibold">
+                        <span className="border-line-forte text-ink-muted text-etiqueta rounded-full border border-dashed px-2 py-1 text-center leading-tight font-semibold">
                           {gapLabel(
                             labelledMonths[segment.from].label,
                             labelledMonths[segment.to].label,
@@ -625,7 +625,7 @@ export function MonthlyRevenueChart({
                       onMouseEnter={() => setHovered(month)}
                       onKeyDown={(event) => moveFocus(event, index)}
                       onClick={() => selectMonth(index)}
-                      className={`flex min-h-12 min-w-0 cursor-pointer flex-col items-center rounded-md py-1 text-[11px] tracking-wide focus-visible:-outline-offset-2! ${
+                      className={`text-escala flex min-h-12 min-w-0 cursor-pointer flex-col items-center rounded-md py-1 tracking-wide focus-visible:-outline-offset-2! ${
                         month === selectedMonth
                           ? "bg-surface-alt text-ink font-bold"
                           : "text-ink-muted hover:text-ink"
@@ -638,7 +638,7 @@ export function MonthlyRevenueChart({
                           : null}
                       </span>{" "}
                       {partial ? (
-                        <span className="border-line-forte rounded-full border px-1.5 text-[10px] leading-4">
+                        <span className="border-line-forte text-etiqueta rounded-full border px-2 leading-4">
                           parcial
                         </span>
                       ) : null}{" "}

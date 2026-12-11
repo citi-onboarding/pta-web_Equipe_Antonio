@@ -138,7 +138,7 @@ export function CustomerTitles({ customer }: { customer: CustomerRecord }) {
               type="button"
               aria-expanded={expanded}
               onClick={() => setExpanded((value) => !value)}
-              className="text-azul font-display focus-visible:outline-azul justify-self-start rounded-md px-2 py-1 text-sm font-semibold hover:underline focus-visible:outline-2"
+              className="text-azul font-display justify-self-start rounded-md px-2 py-1 text-sm font-semibold hover:underline"
             >
               {expanded ? "Mostrar menos" : `Mostrar todos (${sorted.length})`}
             </button>

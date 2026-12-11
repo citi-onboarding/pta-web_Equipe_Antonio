@@ -32,7 +32,7 @@ const columns: DataTableColumn<OverdueCustomer>[] = [
   {
     header: "Cliente",
     cell: (customer) => (
-      <div className="flex min-w-0 flex-col items-start gap-0.5">
+      <div className="flex min-w-0 flex-col items-start gap-1">
         <Link
           to={`/clientes/${encodeURIComponent(customer.customerCode)}`}
           className="text-ink hover:text-azul decoration-line-forte hover:decoration-azul underline decoration-1 underline-offset-4"
@@ -68,7 +68,7 @@ const columns: DataTableColumn<OverdueCustomer>[] = [
   {
     header: "Vencido",
     cell: (customer) => (
-      <div className="flex flex-col items-start gap-0.5 @3xl:items-center">
+      <div className="flex flex-col items-start gap-1 @3xl:items-center">
         <strong className="font-display text-ink text-menu font-bold">
           {formatCents(customer.overdueCents)}
         </strong>
@@ -148,7 +148,7 @@ export function SellerOverdueList({
   return (
     <section aria-labelledby={`${id}-title`} className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <h2
             id={`${id}-title`}
             className="font-display text-ink text-xl font-bold"
@@ -168,7 +168,7 @@ export function SellerOverdueList({
             aria-label="Filtrar clientes em atraso"
             onSubmit={(event) => event.preventDefault()}
             className={`grid w-full min-w-0 gap-3 sm:w-auto ${
-              searchable ? "sm:grid-cols-[minmax(16rem,1fr)_auto]" : ""
+              searchable ? "overdue-search-columns" : ""
             }`}
           >
             {searchable ? (

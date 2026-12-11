@@ -108,7 +108,7 @@ function ReceivablesList({ customer }: { customer: OverdueCustomer }) {
           key={receivable.number}
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums"
         >
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-1">
             <span className="font-semibold">Título {receivable.number}</span>
             <span className="text-ink-muted">
               Venceu em {formatCivilDate(receivable.dueOn)}

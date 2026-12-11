@@ -349,7 +349,7 @@ export function SalesAnalysisDetails({
           <button
             type="button"
             onClick={() => setChosen({ seller: ALL, state: ALL })}
-            className="ui-interactive border-line-forte text-ink min-h-10 rounded-md border px-3.5 text-sm font-semibold"
+            className="ui-interactive border-line-forte text-ink min-h-10 rounded-md border px-4 text-sm font-semibold"
           >
             Limpar filtro
           </button>

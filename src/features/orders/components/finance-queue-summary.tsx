@@ -83,10 +83,7 @@ export function FinanceQueueSummary({
         <p className={figure}>
           <span className="sr-only">Aprovados </span>
           <span className="text-ok">{decided.approved}</span>
-          <span
-            className="text-ink-muted mx-1.5 font-medium"
-            aria-hidden="true"
-          >
+          <span className="text-ink-muted mx-2 font-medium" aria-hidden="true">
             /
           </span>
           <span className="sr-only">recusados </span>

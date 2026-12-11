@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
 
+// Theme tokens (globals.css), the same in both themes.
 const tones = {
-  blue: "76 141 255",
-  red: "255 107 107",
+  blue: "var(--brilho-dinheiro)",
+  red: "var(--brilho-dinheiro-atraso)",
 } as const;
 
 /**
@@ -17,6 +18,8 @@ export function moneyGlow(
   const share = Math.min(1, Math.max(0, ratio)) * strength;
   if (share <= 0) return {};
   const blur = Math.round(4 + share * 12);
-  const opacity = (0.15 + share * 0.6).toFixed(2);
-  return { textShadow: `0 0 ${blur}px rgb(${tones[tone]} / ${opacity})` };
+  const percent = Math.round(15 + share * 60);
+  return {
+    textShadow: `0 0 ${blur}px color-mix(in srgb, ${tones[tone]} ${percent}%, transparent)`,
+  };
 }

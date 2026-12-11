@@ -159,7 +159,7 @@ export function HistoryCreditCard({
           de {formatCents(customer.creditLimitCents)} de limite
         </p>
       </div>
-      <dl className="mt-4 grid gap-1.5">
+      <dl className="mt-4 grid gap-2">
         {parts.map(({ key, label, cents, dot }) => (
           <div key={key} className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-2">
@@ -250,7 +250,7 @@ export function HistorySellerCard({
         />
       </Modal>
       {contactedAt !== undefined ? (
-        <div className="mt-4 grid gap-1.5">
+        <div className="mt-4 grid gap-2">
           <label className="flex items-center gap-2">
             <input
               type="checkbox"

@@ -34,7 +34,7 @@ export function CustomerResultsList({
           <section
             key={customer.code}
             aria-label={customer.companyName}
-            className="ui-list-item border-line bg-surface-raised shadow-card hover:border-azul focus-within:border-azul focus-within:ring-azul/40 hover:shadow-azul/20 relative grid min-w-0 cursor-pointer content-start gap-1 rounded-xl border p-4 text-sm transition-[border-color,box-shadow] duration-150 focus-within:ring-2 hover:shadow-md sm:p-6"
+            className="ui-list-item border-line bg-surface-raised shadow-card hover:border-azul focus-within:border-azul focus-within:ring-azul/40 hover:shadow-azul/20 relative grid min-w-0 cursor-pointer content-start gap-1 rounded-xl border p-4 text-sm duration-150 focus-within:ring-2 hover:shadow-md motion-safe:transition sm:p-6"
           >
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
               <Heading className="font-display min-w-0 grow basis-48 text-base leading-6 font-bold break-words">
@@ -44,7 +44,7 @@ export function CustomerResultsList({
                   onClick={
                     onOpen ? (event) => onOpen(event, customer.code) : undefined
                   }
-                  className="text-azul underline underline-offset-4 outline-none after:absolute after:inset-0 after:content-['']"
+                  className="text-azul ui-stretched underline underline-offset-4"
                 >
                   {customer.companyName}
                 </Link>

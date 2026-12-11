@@ -79,7 +79,7 @@ export function HistoryPoints({
           <li key={key} className="flex items-start gap-3">
             <span
               aria-hidden="true"
-              className={`${dot} mt-2.5 size-2.5 shrink-0 rounded-full`}
+              className={`${dot} mt-2 size-2.5 shrink-0 rounded-full`}
             />
             <p>
               <strong className="font-semibold">{label}</strong> {body}

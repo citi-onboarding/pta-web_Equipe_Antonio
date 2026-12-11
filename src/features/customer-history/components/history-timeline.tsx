@@ -161,7 +161,7 @@ export function HistoryTimeline({ history }: { history: CustomerHistory }) {
                     <button
                       type="button"
                       {...bind(text, `Compra em ${text}`)}
-                      className="bg-azul focus-visible:outline-ink absolute -translate-x-1/2 cursor-default rounded-full shadow-[0_0_0_2px_var(--surface-raised),0_0_14px_color-mix(in_srgb,var(--azul)_45%,transparent)] outline-offset-2 transition-[transform,box-shadow] duration-150 ease-out hover:scale-125 hover:shadow-[0_0_0_2px_var(--surface-raised),0_0_22px_color-mix(in_srgb,var(--azul)_70%,transparent)] focus-visible:outline-2"
+                      className="bg-azul absolute -translate-x-1/2 cursor-default rounded-full shadow-[0_0_0_2px_var(--surface-raised),0_0_14px_color-mix(in_srgb,var(--azul)_45%,transparent)] outline-offset-2 transition-[transform,box-shadow] duration-150 ease-out hover:scale-125 hover:shadow-[0_0_0_2px_var(--surface-raised),0_0_22px_color-mix(in_srgb,var(--azul)_70%,transparent)]"
                       style={{
                         backgroundImage:
                           "radial-gradient(circle at 35% 30%, color-mix(in srgb, white 35%, transparent), transparent 60%)",
@@ -192,8 +192,8 @@ export function HistoryTimeline({ history }: { history: CustomerHistory }) {
                   }}
                 >
                   <div
-                    className="flex flex-col-reverse gap-px"
-                    style={{ width: "min(70%, 26px)" }}
+                    className="flex flex-col-reverse"
+                    style={{ width: "min(70%, 26px)", rowGap: 1 }}
                   >
                     {columns[index].map((boleto) => {
                       const date = formatCivilDate(boleto.dueOn);
@@ -205,7 +205,7 @@ export function HistoryTimeline({ history }: { history: CustomerHistory }) {
                             date,
                             `Boleto ${boleto.number}, vencimento ${date}: ${formatCents(boleto.cents)}, ${boletoLabel[boleto.state]}`,
                           )}
-                          className={`${boletoClass[boleto.state]} focus-visible:outline-ink w-full cursor-default rounded-[3px] border-2 outline-offset-1 transition-[filter,transform] duration-150 ease-out last:rounded-t-[6px] hover:brightness-125 focus-visible:outline-2`}
+                          className={`${boletoClass[boleto.state]} w-full cursor-default rounded-[3px] border-2 outline-offset-1 transition-[filter,transform] duration-150 ease-out last:rounded-t-[6px] hover:brightness-125`}
                           style={{ height: blockH - 1 }}
                         />
                       );
@@ -241,7 +241,7 @@ export function HistoryTimeline({ history }: { history: CustomerHistory }) {
             />
             <span
               aria-hidden="true"
-              className="bg-ink text-surface pointer-events-none absolute right-0 translate-x-1/2 rounded-full px-2.5 py-0.5 text-sm leading-5 font-bold"
+              className="bg-ink text-surface pointer-events-none absolute right-0 translate-x-1/2 rounded-full px-3 py-0 text-sm leading-5 font-bold"
               style={{ top: -2 }}
             >
               hoje
@@ -280,7 +280,7 @@ export function HistoryTimeline({ history }: { history: CustomerHistory }) {
           {tip ? (
             <div
               role="status"
-              className="border-line bg-surface-raised shadow-card pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border px-3 py-1.5 text-sm font-semibold whitespace-nowrap"
+              className="border-line bg-surface-raised shadow-card pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border px-3 py-2 text-sm font-semibold whitespace-nowrap"
               style={{ left: tip.x, top: tip.y }}
             >
               {tip.text}
@@ -288,7 +288,7 @@ export function HistoryTimeline({ history }: { history: CustomerHistory }) {
           ) : null}
         </div>
       </div>
-      <ul className="text-ink border-line mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-4 text-sm">
+      <ul className="text-ink border-line mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t pt-4 text-sm">
         <Legend
           swatch="bg-azul size-3.5 rounded-full"
           label="Compra (tamanho = valor)"

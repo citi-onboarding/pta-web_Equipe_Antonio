@@ -76,9 +76,9 @@ export function Logo({
                     y1="0"
                     y2="0"
                   >
-                    <stop offset="0" stopColor="#fff" stopOpacity="0" />
-                    <stop offset="0.5" stopColor="#fff" stopOpacity="0.85" />
-                    <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                    <stop offset="0" stopColor="white" stopOpacity="0" />
+                    <stop offset="0.5" stopColor="white" stopOpacity="0.85" />
+                    <stop offset="1" stopColor="white" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 <g clipPath="url(#logo-word-clip)">

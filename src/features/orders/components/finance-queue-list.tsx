@@ -181,7 +181,7 @@ export function FinanceQueueList({
   return (
     <ul
       aria-label="Pedidos aguardando o financeiro"
-      className="grid gap-4 sm:gap-5"
+      className="grid gap-4 sm:gap-6"
     >
       {orders.map((order) => {
         const leaving = leavingIds?.has(order.id) ?? false;

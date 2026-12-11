@@ -53,7 +53,7 @@ export function OverdueSummaryCards({
         <li
           key={label}
           aria-label={label}
-          className="ui-list-item border-line bg-surface-raised shadow-card flex min-w-0 flex-col gap-1 rounded-lg border p-4 sm:p-5"
+          className="ui-list-item border-line bg-surface-raised shadow-card flex min-w-0 flex-col gap-1 rounded-lg border p-4 sm:p-6"
         >
           <span className="font-display text-ink-muted text-caption flex items-center gap-2 font-semibold tracking-wider uppercase">
             <Icon name={icon} size={16} />
