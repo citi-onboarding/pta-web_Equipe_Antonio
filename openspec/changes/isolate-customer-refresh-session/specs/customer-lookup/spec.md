@@ -14,3 +14,9 @@ The portal SHALL apply a refresh result only to the session that started it. An 
 
 - **WHEN** a manual refresh answers 401 in the current session
 - **THEN** the portal opens sign-in without announcing the generic refresh failure
+
+#### Scenario: An expired previous session answers late
+
+- **GIVEN** a second seller has signed in and opened the record while a refresh from the first seller is pending
+- **WHEN** the first seller's refresh answers 401
+- **THEN** the portal keeps the second seller signed in and continues showing the second seller's record
