@@ -2,11 +2,11 @@ Archive `confirm-contract-proposal` first.
 
 ## 1. Contract and warning
 
-- [ ] 1.1 Flag in the schema, warning on the page, second sample
+- [x] 1.1 Flag in the schema, warning on the page, second sample
 
 ## 2. Messages
 
-- [ ] 2.1 In progress, hourly limit and budget
+- [x] 2.1 In progress, hourly limit and budget
 
 ## 3. Close
 
