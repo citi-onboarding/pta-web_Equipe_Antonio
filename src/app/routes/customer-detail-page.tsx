@@ -36,12 +36,21 @@ import { useOrdersSource } from "../orders-source";
 import { navigation } from "../navigation";
 import type { PortalRole } from "../navigation";
 
-function recordErrorMessage(error: Error): string | undefined {
+function recordErrorMessage(
+  error: Error,
+  role: PortalRole,
+): string | undefined {
   if (!(error instanceof ApiError)) return undefined;
   if (error.status === 403) return "Você não tem acesso a este cliente.";
+  // A seller gets 404 for a missing code and for another seller's customer
+  // (RN-08), so the copy is true for both and never says which codes exist.
+  // Managers and finance see every portfolio: their 404 is a missing code.
+  if (error.status === 404)
+    return role === "SELLER"
+      ? "Cliente não encontrado na sua carteira."
+      : "Cliente não encontrado.";
   // 400 means the server rejects the code itself, so retrying cannot work.
-  if (error.status === 400 || error.status === 404)
-    return "Cliente não encontrado.";
+  if (error.status === 400) return "Cliente não encontrado.";
   return undefined;
 }
 
@@ -93,7 +102,7 @@ export function CustomerDetailPage({
   const query = useQuery(customerRecordQueryOptions(source, code ?? ""));
   const refreshing = useRefreshCustomer(source, code ?? "");
   const specificError = query.error
-    ? recordErrorMessage(query.error)
+    ? recordErrorMessage(query.error, role)
     : undefined;
   const record = query.isError ? undefined : query.data;
 
