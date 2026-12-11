@@ -441,6 +441,10 @@ function OrderDraft({
           unsaved={quantities.unsaved || wantedQuantities.size > 0}
           importLines={importLines}
           importReview={importReview}
+          importError={
+            imported.isError ||
+            (imported.data !== undefined && imported.data.orderId !== id)
+          }
           followUp={followUp.send}
         />
       ) : null}

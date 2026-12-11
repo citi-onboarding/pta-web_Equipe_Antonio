@@ -446,6 +446,28 @@ describe("sending a PDF draft", () => {
     expect(api.posts).toEqual([""]);
   });
 
+  it("keeps sending locked when the PDF lines cannot be loaded", async () => {
+    const api = serve();
+    server.use(
+      http.get(`${endpoint}/import-lines`, () =>
+        HttpResponse.json({ title: "Unavailable" }, { status: 503 }),
+      ),
+    );
+    const user = open();
+
+    expect(
+      await screen.findByText("Não foi possível carregar as linhas do PDF."),
+    ).toBeInTheDocument();
+    const button = await send();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(
+      "Não foi possível conferir as linhas do PDF. Tente carregar as linhas novamente antes de enviar.",
+    );
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await user.click(button);
+    expect(api.posts).toEqual([]);
+  });
+
   it("asks for a new review once a quantity changes", async () => {
     const api = serve();
     api.review = { reviewedAt, current: true };
