@@ -1,7 +1,7 @@
 ---
 change_id: review-pdf-order-lines
 date: 2026-12-11
-status: in-progress
+status: done
 owners: [Kaio Barros]
 tags: [orders, document-triage, ai, rn-10]
 related_adrs: []
