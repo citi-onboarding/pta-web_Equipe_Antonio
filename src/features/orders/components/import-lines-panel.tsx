@@ -61,6 +61,7 @@ export function ImportLinesPanel({
   const fieldId = useId();
   if (lines.length === 0) return null;
 
+  const itemByCode = new Map(items.map((item) => [item.productCode, item]));
   const names = new Map(
     items.map((item) => [
       item.productCode,
@@ -72,12 +73,32 @@ export function ImportLinesPanel({
     const value = choices[line.lineNumber] ?? initialChoice(line);
     return value === excluded || names.has(value) ? value : undecided;
   };
+  const includedCodes = new Set<string>();
+  const includedQuantity = new Map<string, number>();
+  for (const line of lines) {
+    const value = choiceOf(line);
+    if (value === undecided || value === excluded) continue;
+    includedCodes.add(value);
+    includedQuantity.set(
+      value,
+      (includedQuantity.get(value) ?? 0) + (line.quantity ?? 0),
+    );
+  }
+  const excludedConflict = lines.find(
+    (line) =>
+      choiceOf(line) === excluded &&
+      line.productCode !== null &&
+      itemByCode.has(line.productCode) &&
+      !includedCodes.has(line.productCode),
+  );
   const pending = lines.some((line) => choiceOf(line) === undecided);
   const blockedReason = unsaved
     ? "Aguarde salvar ou corrija as quantidades antes de concluir a revisão."
     : pending
       ? "Decida todas as linhas para concluir a revisão."
-      : null;
+      : excludedConflict
+        ? `O produto ${excludedConflict.productCode} da linha ${excludedConflict.lineNumber} continua no pedido. Retire-o ou inclua a linha.`
+        : null;
   const reasonId = `${fieldId}-reason`;
 
   function conclude() {
@@ -101,8 +122,30 @@ export function ImportLinesPanel({
       <ol className="grid gap-3">
         {lines.map((line) => {
           const id = `${fieldId}-${line.lineNumber}`;
+          const textId = `${id}-text`;
+          const suggestionId = `${id}-suggestion`;
           const choice = choiceOf(line);
           const suggestion = line.productCode;
+          const describedBy = [textId, suggestion ? suggestionId : null]
+            .filter(Boolean)
+            .join(" ");
+          const inOrderItem =
+            suggestion !== null ? itemByCode.get(suggestion) : undefined;
+          const excludedStillInOrder =
+            editable &&
+            choice === excluded &&
+            suggestion !== null &&
+            inOrderItem !== undefined &&
+            !includedCodes.has(suggestion);
+          const quantityMismatchWarning =
+            editable &&
+            choice === excluded &&
+            suggestion !== null &&
+            inOrderItem !== undefined &&
+            includedCodes.has(suggestion) &&
+            inOrderItem.quantity > (includedQuantity.get(suggestion) ?? 0)
+              ? `${suggestion} continua no pedido com ${inOrderItem.quantity}; confira a quantidade.`
+              : null;
           return (
             <li
               key={line.lineNumber}
@@ -114,11 +157,14 @@ export function ImportLinesPanel({
                 </span>
                 <StatusChip {...statuses[line.status]} />
               </div>
-              <p className="break-words">
+              <p id={textId} className="break-words">
                 {line.printedText ?? "Texto do PDF não está mais disponível."}
               </p>
               {suggestion ? (
-                <p className="text-ink-muted text-sm break-words">
+                <p
+                  id={suggestionId}
+                  className="text-ink-muted text-sm break-words"
+                >
                   Produto sugerido: {names.get(suggestion) ?? suggestion}
                 </p>
               ) : null}
@@ -128,6 +174,17 @@ export function ImportLinesPanel({
                   Acrescente-o antes de incluir a linha.
                 </p>
               ) : null}
+              {excludedStillInOrder ? (
+                <p className="text-ink-muted text-sm break-words">
+                  O produto {suggestion} da linha {line.lineNumber} continua no
+                  pedido. Retire-o ou inclua a linha.
+                </p>
+              ) : null}
+              {quantityMismatchWarning ? (
+                <p className="text-ink-muted text-sm break-words">
+                  {quantityMismatchWarning}
+                </p>
+              ) : null}
               {editable ? (
                 <div className="grid min-w-0 gap-1">
                   <label htmlFor={id} className="text-sm font-semibold">
@@ -135,6 +192,7 @@ export function ImportLinesPanel({
                   </label>
                   <select
                     id={id}
+                    aria-describedby={describedBy}
                     className="border-line-forte bg-surface text-ink min-h-12 w-full min-w-0 rounded-md border px-3"
                     value={choice}
                     onChange={(event) =>
@@ -168,7 +226,7 @@ export function ImportLinesPanel({
       </ol>
       <div className="mt-3 grid justify-items-start gap-2">
         {review ? (
-          <p className="text-sm font-semibold">
+          <p role="status" className="text-sm font-semibold">
             {review.current
               ? `Revisão feita em ${formatRecifeDateTime(parseAbsolute(review.reviewedAt))}`
               : "A revisão está desatualizada: os itens mudaram."}

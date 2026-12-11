@@ -44,12 +44,13 @@ function line(
   status: "matched" | "needs_review" | "not_found",
   productCode: string | null,
   printedText: string,
+  quantity: number | null = 1,
 ) {
   return {
     lineNumber,
     printedText,
     productCode,
-    quantity: 1,
+    quantity,
     unit: "UN",
     erpUnitPriceCents: productCode ? 1000 : null,
     printedUnitPriceCents: null,
@@ -74,8 +75,10 @@ function serve() {
     review: null as Review,
     reviews: [] as unknown[],
     posts: [] as string[],
+    itemSaves: 0,
     reads: { order: 0, lines: 0 },
-    reviewAnswers: [] as Array<() => Response>,
+    lineAnswers: [] as Array<() => Response>,
+    reviewAnswers: [] as Array<() => Response | Promise<Response>>,
     submitAnswers: [] as Array<() => Response>,
   };
   const imported = () => ({
@@ -90,9 +93,12 @@ function serve() {
     }),
     http.get(`${endpoint}/import-lines`, () => {
       api.reads.lines += 1;
+      const answer = api.lineAnswers.shift();
+      if (answer) return answer();
       return HttpResponse.json(imported());
     }),
     http.put(`${endpoint}/items`, async ({ request }) => {
+      api.itemSaves += 1;
       const { items } = (await request.json()) as {
         items: { productCode: string; quantity: number }[];
       };
@@ -256,6 +262,7 @@ describe("review of the imported PDF lines", () => {
   it("shows the stored decisions when the order is opened again", async () => {
     const api = serve();
     api.lines[0] = { ...api.lines[0]!, decision: "excluded" };
+    api.lines[1] = { ...api.lines[1]!, decision: "excluded" };
     api.lines[2] = {
       ...api.lines[2]!,
       decision: "included",
@@ -266,6 +273,49 @@ describe("review of the imported PDF lines", () => {
 
     expect(await choice(1)).toHaveDisplayValue("Não incluir no pedido");
     expect(await choice(3)).toHaveValue("P00013");
+    expect(await conclude()).toHaveAttribute("aria-disabled", "true");
+    expect(await conclude()).toHaveAccessibleDescription(
+      "O produto P00012 da linha 1 continua no pedido. Retire-o ou inclua a linha.",
+    );
+  });
+
+  it("describes each decision with the line text and announces the saved review", async () => {
+    serve();
+    const user = open();
+
+    const first = await choice(1);
+    expect(first).toHaveAccessibleDescription(/40 m <b>cabo de teste<\/b>/);
+    expect(first).toHaveAccessibleDescription(
+      /Produto sugerido: P00012 · Cabo de teste/,
+    );
+
+    await decideAll(user);
+    await user.click(await usable(conclude()));
+
+    expect(await within(await panel()).findByRole("status")).toHaveTextContent(
+      /^Revisão feita em 11\/12 às 10h30/,
+    );
+  });
+
+  it("warns without blocking when a product appears in two lines and one is excluded", async () => {
+    const api = serve();
+    api.order = detail([{ ...cable, quantity: 15, subtotalCents: 28_350 }]);
+    api.lines = [
+      line(1, "needs_review", "P00012", "10 m cabo de teste", 10),
+      line(2, "needs_review", "P00012", "5 m cabo de teste", 5),
+    ];
+    const user = open();
+
+    await user.selectOptions(await choice(1), "P00012");
+    await user.selectOptions(await choice(2), "Não incluir no pedido");
+
+    expect(
+      await screen.findByText(
+        "P00012 continua no pedido com 15; confira a quantidade.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(await usable(conclude()));
+    expect(api.reviews).toHaveLength(1);
   });
 
   it.each([
@@ -344,6 +394,69 @@ describe("concluding is unavailable", () => {
     expect(await conclude()).toHaveAttribute("aria-disabled", "true");
     expect(await conclude()).toHaveAccessibleDescription(
       "Aguarde salvar ou corrija as quantidades antes de concluir a revisão.",
+    );
+  });
+
+  it("when an excluded line still has its product in the order", async () => {
+    const api = serve();
+    const user = open();
+
+    await user.selectOptions(await choice(1), "Não incluir no pedido");
+    await decideAll(user);
+
+    const reason =
+      "O produto P00012 da linha 1 continua no pedido. Retire-o ou inclua a linha.";
+    expect(await conclude()).toHaveAttribute("aria-disabled", "true");
+    expect(await conclude()).toHaveAccessibleDescription(reason);
+    expect(within(await panel()).getAllByText(reason).length).toBeGreaterThan(
+      0,
+    );
+    await user.click(await conclude());
+    expect(api.reviews).toEqual([]);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /Remover.*Cabo|Remover P00012/,
+      }),
+    );
+
+    await usable(conclude());
+  });
+
+  it("locks item editing while the review is being saved", async () => {
+    const api = serve();
+    let resolveReview: ((response: Response) => void) | undefined;
+    api.reviewAnswers.push(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveReview = resolve;
+        }),
+    );
+    const user = open();
+    await decideAll(user);
+
+    await user.click(await usable(conclude()));
+
+    const removeButton = screen.getByRole("button", {
+      name: /Remover.*Eletroduto|Remover P00013/,
+    });
+    await waitFor(() =>
+      expect(removeButton).toHaveAttribute("aria-disabled", "true"),
+    );
+    await user.click(removeButton);
+    expect(api.itemSaves).toBe(0);
+
+    api.review = { reviewedAt, current: true };
+    resolveReview?.(
+      HttpResponse.json({
+        orderId: id,
+        lines: api.lines,
+        review: api.review,
+      }),
+    );
+    await screen.findByText(/^Revisão feita em 11\/12 às 10h30/);
+    await waitFor(() =>
+      expect(removeButton).not.toHaveAttribute("aria-disabled", "true"),
     );
   });
 
@@ -487,6 +600,55 @@ describe("sending a PDF draft", () => {
     );
     expect(await send()).toHaveAttribute("aria-disabled", "true");
     expect(api.posts).toEqual([]);
+  });
+
+  it("locks sending when re-reading import lines fails after a quantity change", async () => {
+    const api = serve();
+    api.review = { reviewedAt, current: true };
+    const user = open();
+    await panel();
+    await usable(send());
+
+    api.lineAnswers.push(() =>
+      HttpResponse.json({ title: "Internal error" }, { status: 500 }),
+    );
+    const quantity = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await user.clear(quantity);
+    await user.type(quantity, "5");
+    await user.tab();
+
+    await waitFor(async () =>
+      expect(await send()).toHaveAccessibleDescription(
+        "Não foi possível conferir as linhas do PDF. Tente carregar as linhas novamente antes de enviar.",
+      ),
+    );
+    expect(await send()).toHaveAttribute("aria-disabled", "true");
+    await user.click(await send());
+    expect(api.posts).toEqual([]);
+  });
+
+  it("reads the imported lines again when another order read changes items", async () => {
+    const api = serve();
+    api.review = { reviewedAt, current: true };
+    const { queryClient } = renderPortal("SELLER", `/pedidos/${id}`);
+    await panel();
+    await usable(send());
+    expect(api.reads.lines).toBe(1);
+
+    api.order = detail([
+      { ...cable, quantity: 5, subtotalCents: 9450 },
+      conduit,
+    ]);
+    api.review = { reviewedAt, current: false };
+    await queryClient.invalidateQueries({ queryKey: ["orders", "api", id] });
+
+    await waitFor(() => expect(api.reads.lines).toBe(2));
+    await waitFor(async () =>
+      expect(await send()).toHaveAccessibleDescription(staleReason),
+    );
+    expect(await send()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("explains the server refusal, reads the lines again and does not resend", async () => {

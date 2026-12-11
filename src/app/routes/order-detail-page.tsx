@@ -274,8 +274,32 @@ function OrderDraft({
     importLinesQueryOptions(source, id, canEdit && !leftBySending),
   );
   const importLines = imported.data?.orderId === id ? imported.data.lines : [];
-  const importReview = imported.data?.review ?? null;
+  const importReview =
+    imported.data?.orderId === id ? imported.data.review : null;
+  const importError =
+    imported.isError ||
+    (imported.data !== undefined && imported.data.orderId !== id);
   const reviewing = useImportReview(source, id, submission.clear);
+  const editLocked = sendBusy || reviewing.saving;
+  const itemsDigest = order
+    ? [...order.items]
+        .sort((a, b) => a.productCode.localeCompare(b.productCode))
+        .map((item) => `${item.productCode}:${item.quantity}`)
+        .join("|")
+    : null;
+  const previousItemsDigest = useRef<string | null>(null);
+  useEffect(() => {
+    if (itemsDigest === null) return;
+    if (
+      previousItemsDigest.current !== null &&
+      previousItemsDigest.current !== itemsDigest
+    ) {
+      void cache.invalidateQueries({
+        queryKey: importLinesQueryKey(source, id),
+      });
+    }
+    previousItemsDigest.current = itemsDigest;
+  }, [cache, id, itemsDigest, source]);
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
@@ -284,7 +308,7 @@ function OrderDraft({
       !canEdit ||
       saving.current ||
       recovering ||
-      sendBusy ||
+      editLocked ||
       !order ||
       order.status !== "DRAFT"
     )
@@ -349,7 +373,7 @@ function OrderDraft({
     if (
       !canEdit ||
       recovering ||
-      sendBusy ||
+      editLocked ||
       !order ||
       order.status !== "DRAFT"
     )
@@ -441,10 +465,7 @@ function OrderDraft({
           unsaved={quantities.unsaved || wantedQuantities.size > 0}
           importLines={importLines}
           importReview={importReview}
-          importError={
-            imported.isError ||
-            (imported.data !== undefined && imported.data.orderId !== id)
-          }
+          importError={importError}
           followUp={followUp.send}
         />
       ) : null}
@@ -519,7 +540,7 @@ function OrderDraft({
         onRemove={(code) => save(removeLine(currentItems(), code))}
         saving={mutation.isPending}
         recovering={recovering}
-        sendLocked={sendBusy}
+        sendLocked={editLocked}
         notSentNotice={!submissionOn}
         refusedCodes={refusal?.productCodes}
         onUnsaved={quantities.mark}
@@ -540,10 +561,7 @@ function OrderDraft({
           />
         }
         importLoading={imported.isLoading}
-        importError={
-          imported.isError ||
-          (imported.data !== undefined && imported.data.orderId !== id)
-        }
+        importError={importError}
         onRetryImport={() => void imported.refetch()}
         error={
           inputError ??
