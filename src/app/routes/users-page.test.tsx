@@ -133,6 +133,17 @@ describe("users page", () => {
     expect(main().queryByText(/@example\.test/)).not.toBeInTheDocument();
   });
 
+  it("shows an error instead of the empty state for HTTP 429", async () => {
+    server.use(
+      http.get(usersUrl, () => HttpResponse.json({}, { status: 429 })),
+    );
+    renderPortal("ADMIN", "/usuarios");
+
+    expect(await main().findByRole("alert")).toHaveTextContent(failure);
+    expect(main().queryByText("Nenhum usuário cadastrado.")).toBeNull();
+    expect(queryTable()).not.toBeInTheDocument();
+  });
+
   it.each([
     ["answers 500", () => HttpResponse.json({}, { status: 500 })],
     ["cannot be reached", () => HttpResponse.error()],

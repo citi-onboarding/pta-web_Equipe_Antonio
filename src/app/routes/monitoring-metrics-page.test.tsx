@@ -421,6 +421,48 @@ describe("the period filter", () => {
     ]);
   });
 
+  it("keeps the applied period visible after a successful response without data", async () => {
+    server.use(
+      http.get(metricsUrl, ({ request }) => {
+        const period = new URL(request.url).searchParams;
+        if (
+          period.get("from") !== "2026-10" ||
+          period.get("to") !== "2026-10"
+        ) {
+          return HttpResponse.json(body());
+        }
+        return HttpResponse.json(
+          body({
+            from: "2026-10",
+            to: "2026-10",
+            months: [
+              month({
+                month: "2026-10",
+                portalShare: null,
+                credit: null,
+                triageCorrections: null,
+                churnContacts: null,
+              }),
+            ],
+          }),
+        );
+      }),
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderPage();
+    await monthSection("nov/2026");
+
+    await user.selectOptions(screen.getByLabelText("De"), "2026-10");
+    await user.selectOptions(screen.getByLabelText("Até"), "2026-10");
+    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+
+    expect(await screen.findByText("Nenhum dado neste período.")).toBeVisible();
+    expect(screen.getByLabelText("De")).toHaveValue("2026-10");
+    expect(screen.getByLabelText("Até")).toHaveValue("2026-10");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Carregando…")).toBeNull();
+  });
+
   it("starts at the period the server answered", async () => {
     answerWith(() => HttpResponse.json(body()));
     renderPage();

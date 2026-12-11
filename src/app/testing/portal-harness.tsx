@@ -47,8 +47,12 @@ export function renderPortal(
     protectedClient: createApiClient({
       baseUrl: apiOrigin,
       getAuthHeaders: sessionAuthHeaders,
-      onUnauthorized: () =>
-        endRejectedSession({ queryClient, navigate: router.navigate }),
+      onUnauthorized: (_response, requestAuthorization) =>
+        endRejectedSession({
+          queryClient,
+          navigate: router.navigate,
+          requestAuthorization,
+        }),
     }),
   };
   render(

@@ -11,7 +11,10 @@ export type ApiClientConfig = {
   timeoutMs?: number;
   credentials?: RequestCredentials;
   getAuthHeaders?: () => HeadersInit | Promise<HeadersInit>;
-  onUnauthorized?: (response: Response) => void | Promise<void>;
+  onUnauthorized?: (
+    response: Response,
+    requestAuthorization: string | null,
+  ) => void | Promise<void>;
   fetch?: typeof globalThis.fetch;
 };
 
@@ -220,6 +223,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       return {
         url,
         response,
+        authorization: headers.get("Authorization"),
         signal: requestSignal.signal,
         cleanup: requestSignal.cleanup,
       };
@@ -235,7 +239,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
    */
   async function readAnswer(
     response: Response,
-    request?: { signal: AbortSignal; cleanup: () => void },
+    request: {
+      authorization: string | null;
+      signal: AbortSignal;
+      cleanup: () => void;
+    },
   ) {
     const unauthorizedResponse =
       response.status === 401 ? response.clone() : null;
@@ -244,23 +252,24 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     const runUnauthorizedHook = async () => {
       if (!unauthorizedResponse || !config.onUnauthorized) return;
       try {
-        await config.onUnauthorized(unauthorizedResponse);
+        await config.onUnauthorized(
+          unauthorizedResponse,
+          request.authorization,
+        );
       } catch (error) {
         unauthorizedCause = error;
       }
     };
 
     try {
-      body = await (request
-        ? untilAborted(readResponseBody(response), request.signal)
-        : readResponseBody(response));
+      body = await untilAborted(readResponseBody(response), request.signal);
     } catch (error) {
       // A 401 ends the session even when its body never arrives.
-      request?.cleanup();
+      request.cleanup();
       await runUnauthorizedHook();
       throw error;
     } finally {
-      request?.cleanup();
+      request.cleanup();
     }
 
     await runUnauthorizedHook();
@@ -274,13 +283,17 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       options: RequestOptions<TSchema>,
     ): Promise<z.output<TSchema>> {
       const { schema, ...sendOptions } = options;
-      const { url, response, signal, cleanup } = await send(
+      const { url, response, authorization, signal, cleanup } = await send(
         path,
         sendOptions,
         "application/json",
       );
       // The timer stays armed until the body arrives: an answer can stall.
-      const answer = await readAnswer(response, { signal, cleanup });
+      const answer = await readAnswer(response, {
+        authorization,
+        signal,
+        cleanup,
+      });
 
       if (!response.ok) {
         throw apiError(url, response, answer);
@@ -303,7 +316,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       path: string,
       options: BlobRequestOptions = {},
     ): Promise<Blob> {
-      const { url, response, signal, cleanup } = await send(
+      const { url, response, authorization, signal, cleanup } = await send(
         path,
         options,
         "*/*",
@@ -316,7 +329,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         throw apiError(
           url,
           response,
-          await readAnswer(response, { signal, cleanup }),
+          await readAnswer(response, { authorization, signal, cleanup }),
         );
       }
 

@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CustomerTitles } from "../components/customer-titles";
 import { customerRecordSchema } from "../types/customer-lookup";
@@ -50,6 +50,25 @@ describe("customer titles", () => {
     expect(within(region).getByText("Pago em 27/11/2026")).toBeInTheDocument();
     expect(within(region).getByText("Vencido")).toBeInTheDocument();
     expect(within(region).getAllByText("Em aberto")).toHaveLength(2);
+  });
+
+  it("keeps an unpaid title open on its due date by the server asOf, not the browser clock", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-09T01:00:00-03:00"));
+      render(<CustomerTitles customer={customer} />);
+
+      const today = screen.getByText("08/12/2026").closest("li")!;
+      expect(within(today).getByText("Em aberto")).toBeVisible();
+      expect(within(today).queryByText("Vencido")).not.toBeInTheDocument();
+      expect(
+        within(screen.getByText("07/12/2026").closest("li")!).getByText(
+          "Vencido",
+        ),
+      ).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("announces an empty title list", () => {
