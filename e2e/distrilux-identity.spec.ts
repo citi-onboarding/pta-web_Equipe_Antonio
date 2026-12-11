@@ -314,6 +314,9 @@ async function signInBoxes(page: Page, width: number, height: number) {
   await installAuthApi(page);
   await page.setViewportSize({ width, height });
   await page.goto("/entrar");
+  // The opening moves the logo to the middle; measure the settled layout.
+  await page.getByRole("button", { name: "Pular abertura" }).click();
+  await expect(page.getByRole("main")).toHaveAttribute("data-intro", "done");
   const boxOf = async (name: string, locator: Locator) => {
     const box = await locator.boundingBox();
     expect(box, name).not.toBeNull();

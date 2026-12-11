@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import {
+  confirmUrl,
   contractTriageId,
   proposal,
   proposalId,
@@ -104,6 +105,51 @@ it("shows the proposed fields and their excerpts to the manager", async () => {
     ).getByRole("link", { name: "Triagem" }),
   ).toHaveAttribute("aria-current", "page");
 });
+
+const instructionWarning =
+  "Este PDF tinha instruções para o sistema. Confira cada campo com o trecho do PDF antes de confirmar.";
+
+it.each([true, false])(
+  "warns about instructions in the PDF only when there were some (%s)",
+  async (maliciousInstruction) => {
+    const confirmed = vi.fn();
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({
+          proposal: { ...proposal, maliciousInstruction },
+        }),
+      ),
+      http.post(confirmUrl, () => {
+        confirmed();
+        return HttpResponse.json(
+          { contract: { number: "CF-2026-090", customerCode: "C0090" } },
+          { status: 201 },
+        );
+      }),
+    );
+    const { router } = renderPortal("MANAGER", path);
+    const number = await main().findByLabelText("Número do contrato");
+    const warning = main().queryByText(instructionWarning);
+    if (!maliciousInstruction) {
+      expect(warning).not.toBeInTheDocument();
+      return;
+    }
+    expect(warning).toHaveAttribute("role", "note");
+    // Read before the fields it is about.
+    expect(
+      number.compareDocumentPosition(warning as HTMLElement) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    // The warning does not stop the manager from confirming.
+    await userEvent
+      .setup()
+      .click(main().getByRole("button", { name: "Confirmar e salvar" }));
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/contratos"),
+    );
+    expect(confirmed).toHaveBeenCalledOnce();
+  },
+);
 
 it.each([
   `/triagem/${contractTriageId}/contrato`,

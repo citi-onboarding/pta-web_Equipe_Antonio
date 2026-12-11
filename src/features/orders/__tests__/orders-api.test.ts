@@ -71,8 +71,11 @@ describe("orders API", () => {
           erpUnitPriceCents: null,
           printedUnitPriceCents: 4100,
           status: "not_found",
+          decision: null,
+          decidedProductCode: null,
         },
       ],
+      review: null,
     };
     server.use(
       http.get(`${origin}/api/v1/orders/${orderId}/import-lines`, () =>
@@ -91,6 +94,7 @@ describe("orders API", () => {
         HttpResponse.json({
           orderId: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101",
           lines: [],
+          review: null,
         }),
       ),
     );
@@ -99,6 +103,53 @@ describe("orders API", () => {
       createApiOrderSource(client()).getImportLines(orderId),
     ).rejects.toBeInstanceOf(ApiContractError);
   });
+  it("stores the line review of an order and reads the answer", async () => {
+    const review = {
+      items: [{ productCode: "P00012", quantity: 40 }],
+      lines: [
+        { lineNumber: 1, decision: "included", productCode: "P00012" },
+        { lineNumber: 2, decision: "excluded" },
+      ],
+    } as const;
+    const answer = {
+      orderId,
+      lines: [],
+      review: { reviewedAt: "2026-12-11T09:00:00.000Z", current: true },
+    };
+    const bodies: unknown[] = [];
+    server.use(
+      http.put(
+        `${origin}/api/v1/orders/${orderId}/import-review`,
+        async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json(answer);
+        },
+      ),
+    );
+    const source = createApiOrderSource(client());
+
+    expect(source).toHaveProperty("saveImportReview");
+    await expect(
+      source.saveImportReview(orderId, {
+        items: [...review.items],
+        lines: [...review.lines],
+      }),
+    ).resolves.toEqual(answer);
+    expect(bodies).toEqual([review]);
+  });
+
+  it("refuses imported lines without the review state", async () => {
+    server.use(
+      http.get(`${origin}/api/v1/orders/${orderId}/import-lines`, () =>
+        HttpResponse.json({ orderId, lines: [] }),
+      ),
+    );
+
+    await expect(
+      createApiOrderSource(client()).getImportLines(orderId),
+    ).rejects.toBeInstanceOf(ApiContractError);
+  });
+
   it("creates one draft using only the customer code and validates its response", async () => {
     const requests: unknown[] = [];
     server.use(

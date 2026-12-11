@@ -38,6 +38,8 @@ const notFoundLine = {
   erpUnitPriceCents: null,
   printedUnitPriceCents: 1500,
   status: "not_found",
+  decision: null,
+  decidedProductCode: null,
 };
 
 function detail(item: typeof metre) {
@@ -65,7 +67,7 @@ function serve(item = metre, lines: (typeof notFoundLine)[] = []) {
   server.use(
     http.get(endpoint, () => HttpResponse.json(api.order)),
     http.get(`${endpoint}/import-lines`, () =>
-      HttpResponse.json({ orderId: id, lines }),
+      HttpResponse.json({ orderId: id, lines, review: null }),
     ),
     http.put(`${endpoint}/items`, async ({ request }) => {
       const { items } = (await request.json()) as {
@@ -152,15 +154,13 @@ describe("review confirmation before sending", () => {
     expect(JSON.parse(api.posts[0].body)).toEqual({ reviewConfirmed: true });
   });
 
-  it("T06 asks for the box when the only odd line was not found", async () => {
-    const api = serve(unit, [notFoundLine]);
-    const user = open();
+  it("shows no box for a draft read from a PDF", async () => {
+    serve(metre, [notFoundLine]);
+    open();
 
-    await user.click(await box());
-    await user.click(await usable(send()));
-
-    expect(await sent()).toBeInTheDocument();
-    expect(JSON.parse(api.posts[0].body)).toEqual({ reviewConfirmed: true });
+    await screen.findByRole("region", { name: "Linhas do PDF para revisar" });
+    expect(await send()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
   it("T06 shows no box and sends no body with nothing to review", async () => {

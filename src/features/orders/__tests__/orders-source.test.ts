@@ -339,6 +339,139 @@ describe("order list sources", () => {
   });
 });
 
+describe("the review of the sample PDF order", () => {
+  const id = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d101";
+  const base = "https://node-boilerplate.dev/problems/";
+
+  async function sample() {
+    const source = createExampleOrderSource(new QueryClient());
+    const order = await source.getOrder(id);
+    const items = order.items.map(({ productCode, quantity }) => ({
+      productCode,
+      quantity,
+    }));
+    const { lines } = await source.getImportLines(id);
+    const decisions = lines.map((line) =>
+      line.productCode
+        ? {
+            lineNumber: line.lineNumber,
+            decision: "included" as const,
+            productCode: line.productCode,
+          }
+        : { lineNumber: line.lineNumber, decision: "excluded" as const },
+    );
+    return { source, items, decisions };
+  }
+
+  it("starts without a review and refuses to send, confirmed or not", async () => {
+    const { source } = await sample();
+
+    await expect(source.getImportLines(id)).resolves.toMatchObject({
+      review: null,
+      lines: expect.arrayContaining([
+        expect.objectContaining({ decision: null, decidedProductCode: null }),
+      ]),
+    });
+    await expect(source.submit(id, reviewed)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}import-review-required`, reason: "missing" },
+    });
+  });
+
+  it("stores the decisions and sends the reviewed order", async () => {
+    const { source, items, decisions } = await sample();
+
+    expect(source).toHaveProperty("saveImportReview");
+    const saved = await source.saveImportReview(id, {
+      items,
+      lines: decisions,
+    });
+
+    expect(saved.review).toMatchObject({ current: true });
+    expect(saved.lines[0]).toMatchObject({
+      decision: "included",
+      decidedProductCode: decisions[0] && "EX-P-011",
+    });
+    expect(saved.lines.at(-1)).toMatchObject({
+      decision: "excluded",
+      decidedProductCode: null,
+    });
+    await expect(source.submit(id)).resolves.toMatchObject({ status: "SENT" });
+  });
+
+  it("makes the review stale when the items change", async () => {
+    const { source, items, decisions } = await sample();
+    expect(source).toHaveProperty("saveImportReview");
+    await source.saveImportReview(id, { items, lines: decisions });
+    const changed = items.map((item, index) =>
+      index === 0 ? { ...item, quantity: item.quantity + 1 } : item,
+    );
+    await source.replaceItems(id, changed);
+
+    await expect(source.getImportLines(id)).resolves.toMatchObject({
+      review: { current: false },
+    });
+    await expect(source.submit(id)).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}import-review-required`, reason: "stale" },
+    });
+    await expect(
+      source.saveImportReview(id, { items, lines: decisions }),
+    ).rejects.toMatchObject({
+      status: 409,
+      body: { type: `${base}import-review-stale-items` },
+    });
+  });
+
+  it.each(["missing", "repeated", "outside the order"])(
+    "refuses a review with a %s line",
+    async (kind) => {
+      const { source, items, decisions } = await sample();
+      const [first, ...rest] = decisions;
+      const lines =
+        kind === "missing"
+          ? rest
+          : kind === "repeated"
+            ? [first, first, ...rest.slice(1)]
+            : [{ ...first, productCode: "EX-P-001" }, ...rest];
+
+      expect(source).toHaveProperty("saveImportReview");
+      await expect(
+        source.saveImportReview(id, {
+          items,
+          lines: lines as typeof decisions,
+        }),
+      ).rejects.toMatchObject({
+        status: 422,
+        body: { type: `${base}import-review-invalid` },
+      });
+      await expect(source.getImportLines(id)).resolves.toMatchObject({
+        review: null,
+      });
+    },
+  );
+
+  it("refuses a review of a manual order and of another role", async () => {
+    const source = createExampleOrderSource(new QueryClient());
+    const { id: manual } = await source.createDraft("EX-C-9005");
+    const review = {
+      items: [],
+      lines: [{ lineNumber: 1, decision: "excluded" as const }],
+    };
+
+    expect(source).toHaveProperty("saveImportReview");
+    await expect(source.saveImportReview(manual, review)).rejects.toMatchObject(
+      { status: 404 },
+    );
+    await expect(
+      createExampleOrderSource(new QueryClient(), "MANAGER").saveImportReview(
+        id,
+        review,
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+});
+
 describe("sending through the order sources", () => {
   const base = "https://node-boilerplate.dev/problems/";
 
@@ -624,7 +757,7 @@ describe("sending through the order sources", () => {
     server.use(
       http.get(`http://localhost:3001/api/v1/orders/${id}/import-lines`, () => {
         importReads += 1;
-        return HttpResponse.json({ orderId: id, lines: [] });
+        return HttpResponse.json({ orderId: id, lines: [], review: null });
       }),
     );
     const cache = new QueryClient();

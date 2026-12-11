@@ -56,6 +56,7 @@ export const proposal = {
   paymentTermsDays: 28,
   minimumMonthlyCents: 3000000,
   hasAmendment: false,
+  maliciousInstruction: false,
   evidence,
   status: "pending",
   createdByUserId: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70",

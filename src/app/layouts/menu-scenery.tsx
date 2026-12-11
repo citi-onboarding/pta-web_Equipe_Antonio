@@ -51,7 +51,7 @@ export function MenuScenery() {
           <ContourLines d={ridge} />
         </g>
         <path
-          className="stroke-azul fill-none"
+          className="menu-route stroke-azul fill-none"
           strokeWidth="1.5"
           strokeDasharray="4 4"
           d="M46 43C46 78 62 86 100 96 138 107 160 122 164 149 167 178 148 186 130 199 100 214 60 224 48 254"

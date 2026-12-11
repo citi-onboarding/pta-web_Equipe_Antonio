@@ -34,6 +34,7 @@ describe("document triage API calls", () => {
     const requests: Request[] = [];
     const importAnswer = {
       orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+      review: null,
       lines: [
         {
           lineNumber: 1,
@@ -44,6 +45,8 @@ describe("document triage API calls", () => {
           erpUnitPriceCents: 4490,
           printedUnitPriceCents: 4100,
           status: "matched",
+          decision: null,
+          decidedProductCode: null,
         },
       ],
     };
@@ -70,6 +73,7 @@ describe("document triage API calls", () => {
         HttpResponse.json(
           {
             orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+            review: null,
             lines: [
               {
                 lineNumber: 1,
@@ -80,6 +84,8 @@ describe("document triage API calls", () => {
                 erpUnitPriceCents: 4490,
                 printedUnitPriceCents: -1,
                 status: "matched",
+                decision: null,
+                decidedProductCode: null,
               },
             ],
           },
@@ -100,6 +106,7 @@ describe("document triage API calls", () => {
 
     const slowAnswer = {
       orderId: "0f104afd-213b-4d73-a857-d24f8c047f7a",
+      review: null,
       lines: [
         {
           lineNumber: 1,
@@ -110,6 +117,8 @@ describe("document triage API calls", () => {
           erpUnitPriceCents: 4490,
           printedUnitPriceCents: 4100,
           status: "matched",
+          decision: null,
+          decidedProductCode: null,
         },
       ],
     };

@@ -162,18 +162,24 @@ function Bars({
               tabIndex={slot.start === tabStop ? 0 : -1}
               onClick={() => onSelect(slot.start)}
               onKeyDown={(event) => moveFocus(event, index)}
-              className="hover:bg-surface-alt flex cursor-pointer flex-col items-center rounded-sm focus-visible:-outline-offset-2!"
+              className="group flex cursor-pointer flex-col items-center rounded-sm focus-visible:-outline-offset-2!"
             >
               <span className="ui-week-plot block w-full">
                 {band ? <BandSlice band={band} scale={scale} /> : null}
                 <span
-                  className={`absolute inset-x-1 bottom-0 flex justify-center rounded-t-md ${color}`}
+                  className={`absolute inset-x-1 bottom-0 flex items-center justify-center rounded-t-md ${color}`}
                   style={{ height: percentOf(totalCents, scale) }}
                 >
                   {selected ? (
-                    <span className="text-barra-raio pt-1">
-                      <Icon name="bolt" size={14} />
-                    </span>
+                    <svg
+                      aria-hidden="true"
+                      width="11"
+                      height="20"
+                      viewBox="31 13 21 38"
+                      className="fill-barra-raio"
+                    >
+                      <path d="M44 13L31 34H39L34 51L52 28H43L49 13Z" />
+                    </svg>
                   ) : null}
                 </span>
                 {selected ? (

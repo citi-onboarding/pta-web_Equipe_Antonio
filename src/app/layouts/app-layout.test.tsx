@@ -1,5 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -20,6 +27,12 @@ import {
 
 import type { PortalRole } from "../navigation";
 import { AppLayout } from "./app-layout";
+import {
+  PEEK_LEAVE_DELAY,
+  PEEK_POINTER,
+  PEEK_REACH,
+  PEEK_WIDTH,
+} from "./use-sidebar-peek";
 
 const config = vi.hoisted(() => ({
   noticesSource: "example" as "example" | "api",
@@ -157,7 +170,34 @@ function renderShell({
 }
 
 function menuControl() {
-  return screen.getByRole("button", { name: "Menu lateral" });
+  return screen.getByRole("button", { name: /menu lateral$/ });
+}
+
+function menuContent() {
+  return document.getElementById(
+    menuControl().getAttribute("aria-controls") ?? "",
+  );
+}
+
+/** A desktop mouse: the only pointer that opens the menu by coming near. */
+function useFinePointer() {
+  const real = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+    ...real(query),
+    matches: query === PEEK_POINTER,
+  }));
+}
+
+/** The collapsed menu, 20 px wide, below an 80 px header of a 900 px window. */
+function placeMenu() {
+  vi.spyOn(
+    screen.getByRole("complementary"),
+    "getBoundingClientRect",
+  ).mockReturnValue(new DOMRect(0, 80, 20, 820));
+}
+
+function movePointer(clientX: number, clientY = 400) {
+  fireEvent.pointerMove(document, { clientX, clientY, pointerType: "mouse" });
 }
 
 function reachable(role: "button" | "link") {
@@ -183,6 +223,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   config.noticesSource = "example";
   config.contractsSource = "example";
   localStorage.clear();
@@ -202,14 +244,14 @@ describe("collapsible menu", () => {
     expect(localStorage).toHaveLength(0);
   });
 
-  it("opens and collapses from the same control", async () => {
+  it("pins and unpins from the same control", async () => {
     renderShell();
-    const content = document.getElementById(
-      menuControl().getAttribute("aria-controls") ?? "",
-    );
+    const content = menuContent();
     expect(content).toHaveAttribute("hidden");
+    expect(menuControl()).toHaveAccessibleName("Fixar menu lateral");
 
     await userEvent.click(menuControl());
+    expect(menuControl()).toHaveAccessibleName("Soltar menu lateral");
     expect(menuControl()).toHaveAttribute("aria-expanded", "true");
     expect(menuControl()).toHaveFocus();
     expect(content).not.toHaveAttribute("hidden");
@@ -218,6 +260,7 @@ describe("collapsible menu", () => {
     ).toBeVisible();
 
     await userEvent.keyboard("{Enter}");
+    expect(menuControl()).toHaveAccessibleName("Fixar menu lateral");
     expect(menuControl()).toHaveAttribute("aria-expanded", "false");
     expect(menuControl()).toHaveFocus();
     expect(content).toHaveAttribute("hidden");
@@ -258,6 +301,155 @@ describe("collapsible menu", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("menu that opens by coming near", () => {
+  it("slides open when the pointer comes near its edge, over the content", () => {
+    useFinePointer();
+    renderShell();
+    placeMenu();
+
+    movePointer(PEEK_REACH + 1);
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+
+    movePointer(PEEK_REACH);
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+    expect(menuContent()).not.toHaveAttribute("hidden");
+    expect(screen.getByRole("complementary")).toHaveAttribute(
+      "data-pinned",
+      "false",
+    );
+    expect(menuControl()).toHaveAccessibleName("Fixar menu lateral");
+  });
+
+  it("ignores the pointer above the menu, in the header", () => {
+    useFinePointer();
+    renderShell();
+    placeMenu();
+
+    movePointer(4, 40);
+
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("stays open over the menu and closes a moment after the pointer leaves", () => {
+    vi.useFakeTimers();
+    useFinePointer();
+    renderShell();
+    placeMenu();
+
+    movePointer(10);
+    movePointer(PEEK_WIDTH - 10);
+    act(() => vi.advanceTimersByTime(PEEK_LEAVE_DELAY * 2));
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+
+    movePointer(PEEK_WIDTH + 40);
+    act(() => vi.advanceTimersByTime(PEEK_LEAVE_DELAY - 1));
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+
+    // Coming back in time keeps it open.
+    movePointer(PEEK_WIDTH - 10);
+    act(() => vi.advanceTimersByTime(PEEK_LEAVE_DELAY * 2));
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+
+    movePointer(PEEK_WIDTH + 40);
+    act(() => vi.advanceTimersByTime(PEEK_LEAVE_DELAY));
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+    expect(menuContent()).toHaveAttribute("hidden");
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it("does not open by coming near on a touch screen", () => {
+    renderShell();
+    placeMenu();
+
+    movePointer(4);
+
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("stays open wherever the pointer goes once pinned, and only the preference is stored", async () => {
+    useFinePointer();
+    renderShell();
+    placeMenu();
+    const user = userEvent.setup();
+
+    movePointer(4);
+    await user.click(menuControl());
+    expect(menuControl()).toHaveAccessibleName("Soltar menu lateral");
+    expect(screen.getByRole("complementary")).toHaveAttribute(
+      "data-pinned",
+      "true",
+    );
+
+    movePointer(900);
+    // Proves an absence: wait past the delay that closes the unpinned menu.
+    await act(
+      () => new Promise((resolve) => setTimeout(resolve, PEEK_LEAVE_DELAY * 2)),
+    );
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+    expect(Object.keys(localStorage)).toEqual(["distrilux.menu"]);
+    expect(localStorage.getItem("distrilux.menu")).toBe("open");
+
+    await user.click(menuControl());
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+    expect(Object.keys(localStorage)).toEqual(["distrilux.menu"]);
+    expect(localStorage.getItem("distrilux.menu")).toBe("closed");
+
+    // Unpinned, it opens again by coming near.
+    movePointer(900);
+    movePointer(4);
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("closes on Escape and waits for the pointer to come back", async () => {
+    useFinePointer();
+    renderShell();
+    placeMenu();
+
+    movePointer(4);
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+
+    movePointer(6);
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+    movePointer(600);
+    movePointer(6);
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("opens when the keyboard reaches it and gives the focus back on Escape", async () => {
+    renderShell();
+
+    // jsdom shows the narrow screens' drawer button too; start past it.
+    act(() => menuControl().focus());
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+    expect(menuContent()).not.toHaveAttribute("hidden");
+
+    await userEvent.tab();
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "Menu principal" }),
+      ).getAllByRole("link")[0],
+    ).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+    expect(menuControl()).toHaveFocus();
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
+    expect(menuContent()).toHaveAttribute("hidden");
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it("closes when the keyboard leaves it", async () => {
+    renderShell();
+
+    act(() => menuControl().focus());
+    expect(menuControl()).toHaveAttribute("aria-expanded", "true");
+    act(() => menuControl().blur());
+
+    expect(menuControl()).toHaveAttribute("aria-expanded", "false");
   });
 });
 
