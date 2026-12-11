@@ -172,44 +172,41 @@ afterEach(() => {
 });
 
 describe("manual customer refresh", () => {
-  it.fails(
-    "S3-40-A1 ends the session on a refresh 401 without announcing a generic failure",
-    async () => {
-      serveReads();
-      const refreshes = serveRefresh(() =>
-        HttpResponse.json({}, { status: 401 }),
-      );
-      renderPortal("SELLER", "/clientes/A");
-      await screen.findByRole("heading", { name: "Comercial Surubim" });
-      const announcements: string[] = [];
-      const observer = new MutationObserver((entries) => {
-        for (const { addedNodes } of entries) {
-          for (const node of addedNodes)
-            announcements.push(node.textContent ?? "");
-        }
-      });
-      observer.observe(screen.getByRole("main"), {
-        childList: true,
-        subtree: true,
-      });
-      try {
-        fireEvent.click(main().getByRole("button", { name: "Atualizar" }));
-        expect(
-          await screen.findByRole("heading", { name: "Entrar" }),
-        ).toBeVisible();
-        expect(readSessionToken()).toBeNull();
-        expect(refreshes).toEqual(["A"]);
-        expect(announcements.join(" ")).not.toContain(
-          "Não foi possível atualizar",
-        );
-        expect(
-          screen.queryByText(/Não foi possível atualizar/),
-        ).not.toBeInTheDocument();
-      } finally {
-        observer.disconnect();
+  it("S3-40-A1 ends the session on a refresh 401 without announcing a generic failure", async () => {
+    serveReads();
+    const refreshes = serveRefresh(() =>
+      HttpResponse.json({}, { status: 401 }),
+    );
+    renderPortal("SELLER", "/clientes/A");
+    await screen.findByRole("heading", { name: "Comercial Surubim" });
+    const announcements: string[] = [];
+    const observer = new MutationObserver((entries) => {
+      for (const { addedNodes } of entries) {
+        for (const node of addedNodes)
+          announcements.push(node.textContent ?? "");
       }
-    },
-  );
+    });
+    observer.observe(screen.getByRole("main"), {
+      childList: true,
+      subtree: true,
+    });
+    try {
+      fireEvent.click(main().getByRole("button", { name: "Atualizar" }));
+      expect(
+        await screen.findByRole("heading", { name: "Entrar" }),
+      ).toBeVisible();
+      expect(readSessionToken()).toBeNull();
+      expect(refreshes).toEqual(["A"]);
+      expect(announcements.join(" ")).not.toContain(
+        "Não foi possível atualizar",
+      );
+      expect(
+        screen.queryByText(/Não foi possível atualizar/),
+      ).not.toBeInTheDocument();
+    } finally {
+      observer.disconnect();
+    }
+  });
 
   it("keeps the stored record when an unexpected refresh conflict arrives", async () => {
     const reads = serveReads();
@@ -225,9 +222,9 @@ describe("manual customer refresh", () => {
     expect(reads).toEqual(["A"]);
   });
 
-  it.fails(
-    "S3-40-A1 keeps a late refresh out of the next seller's customer record",
-    async () => {
+  it.each([200, 401, 503])(
+    "S3-40-A1 keeps a late refresh %i out of the next seller's session",
+    async (status) => {
       keepPortalMenuOpen();
       const pending = hold();
       const received = hold();
@@ -256,6 +253,15 @@ describe("manual customer refresh", () => {
             return HttpResponse.json({}, { status: 401 });
           received.release();
           await pending.released;
+          if (status === 401) return HttpResponse.json({}, { status });
+          if (status === 503)
+            return HttpResponse.json(
+              {
+                type: `${problems}/customer-refresh-unavailable`,
+                record: firstRefresh,
+              },
+              { status },
+            );
           return HttpResponse.json(firstRefresh);
         }),
         http.get(`${origin}/api/v1/customers/recent`, () =>
@@ -301,7 +307,12 @@ describe("manual customer refresh", () => {
         expect(reads).toEqual(["Bearer token", "Bearer second-token"]);
 
         pending.release();
-        await waitFor(() => expect(mutation.state.status).toBe("success"));
+        await waitFor(() =>
+          expect(mutation.state.status).toBe(
+            status === 200 ? "success" : "error",
+          ),
+        );
+        expect(readSessionToken()).toBe("second-token");
         expect(queryClient.getQueryData(queryKey)).toMatchObject({
           companyName: secondRecord.companyName,
           availableCents: secondRecord.availableCents,
@@ -318,6 +329,133 @@ describe("manual customer refresh", () => {
       }
     },
   );
+
+  /** The first session's refresh of A is held until `pending.release()`. */
+  function serveHeldRefreshAcrossSessions() {
+    const pending = hold();
+    const received = hold();
+    const firstRefresh = refreshed({
+      companyName: "Atualização da primeira sessão",
+      titles: [
+        {
+          number: 917,
+          amountCents: 123_400,
+          issuedOn: "2026-11-02",
+          dueOn: "2026-12-02",
+          paidOn: null,
+        },
+      ],
+    });
+    server.use(
+      http.get(recordUrl, ({ request }) => {
+        const authorization = request.headers.get("authorization");
+        if (authorization === "Bearer token")
+          return HttpResponse.json(record());
+        if (authorization === "Bearer second-token")
+          return HttpResponse.json({}, { status: 404 });
+        return HttpResponse.json({}, { status: 401 });
+      }),
+      http.post(refreshUrl, async ({ request }) => {
+        if (request.headers.get("authorization") !== "Bearer token")
+          return HttpResponse.json({}, { status: 401 });
+        received.release();
+        await pending.released;
+        return HttpResponse.json(firstRefresh);
+      }),
+      http.get(`${origin}/api/v1/customers/recent`, () =>
+        HttpResponse.json({ customers: [] }),
+      ),
+      http.post(
+        `${origin}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    return { pending, received, firstRefresh };
+  }
+
+  it("S3-40-A1 keeps a late refresh out of the cache when the next seller has no access to the customer", async () => {
+    keepPortalMenuOpen();
+    const { pending, received, firstRefresh } =
+      serveHeldRefreshAcrossSessions();
+    const secondSeller = {
+      id: "7a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      email: "other-portfolio@example.test",
+      role: "SELLER",
+    };
+    server.use(
+      http.post(`${origin}/api/v1/auth/login`, () =>
+        HttpResponse.json({ token: "second-token", user: secondSeller }),
+      ),
+    );
+    const user = userEvent.setup();
+    const { queryClient, router } = renderPortal("SELLER", "/clientes/A");
+    const source = createApiCustomerLookupSource(
+      createApiClient({ baseUrl: origin }),
+    );
+    const { queryKey } = customerRecordQueryOptions(source, "A");
+    try {
+      await user.click(
+        await screen.findByRole("button", { name: "Atualizar" }),
+      );
+      await received.released;
+      const [mutation] = queryClient.getMutationCache().getAll();
+
+      await user.click(await openAccount());
+      await screen.findByRole("heading", { name: "Entrar" });
+      await user.type(
+        screen.getByRole("textbox", { name: "E-mail" }),
+        secondSeller.email,
+      );
+      await user.type(screen.getByLabelText("Senha"), "synthetic-password");
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+      await screen.findByRole("heading", { name: "Clientes" });
+      await act(() => router.navigate("/clientes/A"));
+      expect(
+        await main().findByText("Cliente não encontrado na sua carteira."),
+      ).toBeVisible();
+
+      pending.release();
+      await waitFor(() => expect(mutation.state.status).toBe("success"));
+      await settle();
+      expect(queryClient.getQueryData(queryKey)).toBeUndefined();
+      expect(
+        main().getByText("Cliente não encontrado na sua carteira."),
+      ).toBeVisible();
+      for (const text of [firstRefresh.companyName, "R$ 1.234,00", "917"])
+        expect(main().queryByText(text)).not.toBeInTheDocument();
+    } finally {
+      pending.release();
+    }
+  });
+
+  it("S3-40-A1 keeps a late refresh out of the cache after signing out", async () => {
+    keepPortalMenuOpen();
+    const { pending, received } = serveHeldRefreshAcrossSessions();
+    const user = userEvent.setup();
+    const { queryClient } = renderPortal("SELLER", "/clientes/A");
+    const source = createApiCustomerLookupSource(
+      createApiClient({ baseUrl: origin }),
+    );
+    const { queryKey } = customerRecordQueryOptions(source, "A");
+    try {
+      await user.click(
+        await screen.findByRole("button", { name: "Atualizar" }),
+      );
+      await received.released;
+      const [mutation] = queryClient.getMutationCache().getAll();
+
+      await user.click(await openAccount());
+      await screen.findByRole("heading", { name: "Entrar" });
+      expect(readSessionToken()).toBeNull();
+
+      pending.release();
+      await waitFor(() => expect(mutation.state.status).toBe("success"));
+      await settle();
+      expect(queryClient.getQueryData(queryKey)).toBeUndefined();
+    } finally {
+      pending.release();
+    }
+  });
 
   it("shows the data time, then the refreshed figures without reading again", async () => {
     const reads = serveReads();
