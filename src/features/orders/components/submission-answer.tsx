@@ -42,7 +42,6 @@ export function SubmissionAnswer({
       return status === "SENT" ? null : (
         <OrderAlert>{problem.message}</OrderAlert>
       );
-    case "review-required":
     case "refused":
     case "unexpected":
       return <OrderAlert>{problem.message}</OrderAlert>;

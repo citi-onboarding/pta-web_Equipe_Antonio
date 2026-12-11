@@ -63,20 +63,11 @@ describe("order submission API", () => {
   it("confirms changed prices with the quote of the conflict", async () => {
     const requests = answer("submit");
 
-    await submitOrder(client(), id, { priceQuote: "quote-1" });
+    await submitOrder(client(), id, "quote-1");
 
     expect(requests).toHaveLength(1);
     expect(requests[0].quote).toBe("quote-1");
     expect(JSON.parse(requests[0].body)).toEqual({ confirmPrices: true });
-  });
-
-  it("sends the review confirmation without a price quote", async () => {
-    const requests = answer("submit");
-
-    await submitOrder(client(), id, { reviewConfirmed: true });
-
-    expect(requests[0].quote).toBeNull();
-    expect(JSON.parse(requests[0].body)).toEqual({ reviewConfirmed: true });
   });
 
   it("retries an order with no body and no price quote", async () => {

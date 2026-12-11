@@ -27,7 +27,6 @@ export type SubmissionProblem =
       quote: string;
     }
   | { kind: "being-sent" }
-  | { kind: "review-required"; message: string }
   | { kind: "erp-refused"; detail: string; productCodes: string[] }
   | { kind: "refused"; message: string; reread: boolean }
   | { kind: "send-failed" }
@@ -40,8 +39,6 @@ const uncertainMessage =
 // the order stays a draft either way.
 const unavailableMessage =
   "O envio pelo portal está indisponível agora e nada foi enviado. Tente mais tarde ou envie o pedido pelo canal de sempre.";
-const reviewMessage =
-  "Confira as linhas marcadas para revisão antes de enviar.";
 const orderChangedMessage = "O pedido mudou. Confira o status atual.";
 const uncertainStatuses = new Set([408, 500, 502, 504]);
 
@@ -94,8 +91,6 @@ function conflict(error: ApiError): SubmissionProblem {
 
 function broken(error: ApiError): SubmissionProblem {
   const problem = orderProblem(error);
-  if (problem?.type === "order-review-required")
-    return { kind: "review-required", message: reviewMessage };
   if (problem?.type === "order-refused-by-erp") {
     const refusal = erpRefusalSchema.safeParse(error.body);
     return refusal.success

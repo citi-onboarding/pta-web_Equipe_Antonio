@@ -1,13 +1,10 @@
 import { ApiError } from "@/shared/lib/api/errors";
-import type { OrderImport } from "@/shared/lib/order-import";
 
 import { problemBase } from "../lib/order-problems";
 import type { OrderDetail, OrderStatus } from "../types/order";
 import type { OrderSent } from "../types/order-submission";
-import { needsReview } from "../lib/order-review";
 import { moveOrder } from "./example-history";
 import { exampleSeller } from "./example-orders";
-import type { SubmitOptions } from "./submit-order";
 
 // Sample answers in the shape of the API contract. These products choose the
 // outcome: one changes its price, the other fails the first delivery.
@@ -61,17 +58,11 @@ function deliver(order: OrderDetail, write: Write, number: number): OrderSent {
 
 export function submitExample(
   order: OrderDetail,
-  {
-    priceQuote: quote,
-    reviewConfirmed,
-    lines,
-  }: SubmitOptions & { lines: OrderImport["lines"] },
+  quote: string | undefined,
   write: Write,
   nextNumber: () => number,
 ): OrderSent {
   if (order.status !== "DRAFT") throw failure(409, "order-not-draft");
-  if (!reviewConfirmed && needsReview(order.items, lines))
-    throw failure(422, "order-review-required");
 
   let checked = order;
   const repriced = order.items.find(

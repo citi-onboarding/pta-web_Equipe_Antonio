@@ -37,14 +37,12 @@ export function useContractProposalDecision({
   const queryClient = useQueryClient();
   const pending = useRef(false);
   const alive = useRef(true);
-  // Strict mode runs the cleanup and the setup again on the same mount: only
-  // setting the flag in the setup keeps a mounted page alive.
-  useEffect(() => {
-    alive.current = true;
-    return () => {
+  useEffect(
+    () => () => {
       alive.current = false;
-    };
-  }, []);
+    },
+    [],
+  );
   const confirm = useMutation({
     mutationFn: (body: Parameters<typeof source.confirmContractProposal>[1]) =>
       source.confirmContractProposal(proposal.id, body),
@@ -92,10 +90,8 @@ export function useContractProposalDecision({
       await confirm.mutateAsync(checked.body);
       recordDecision("confirmed");
       if (!alive.current) return;
-      // Not awaited: while it runs, the recorded status replaces the form,
-      // which would end this page before it opens the list.
-      void queryClient.invalidateQueries({ queryKey: ["contracts"] });
-      onConfirmed();
+      await queryClient.invalidateQueries({ queryKey: ["contracts"] });
+      if (alive.current) onConfirmed();
     } catch (error) {
       if (!alive.current) return;
       const refusal = confirmRefusal(error);

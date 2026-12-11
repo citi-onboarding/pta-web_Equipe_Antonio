@@ -1,15 +1,11 @@
 import { useEffect, useId, useRef } from "react";
 
-import type { OrderImport } from "@/shared/lib/order-import";
-
 import { lastRefusalNote } from "../lib/order-refusals";
-import { useReviewConfirmation } from "../queries/use-review-confirmation";
 import type { SendFollowUp } from "../queries/use-followed-order";
 import type { OrderSubmission } from "../queries/use-order-submission";
 import type { OrderDetail } from "../types/order";
 import { OrderAlert } from "./order-notice";
 import { PriceChangeReview } from "./price-change-review";
-import { ReviewConfirmation } from "./review-confirmation";
 import { SubmissionAnswer } from "./submission-answer";
 import { SubmissionStatus } from "./submission-status";
 
@@ -18,7 +14,6 @@ export function SubmitPanel({
   submission,
   itemsBusy = false,
   unsaved = false,
-  importLines = [],
   followUp: { following, tooLong, awaitingRead },
 }: {
   order: OrderDetail;
@@ -27,8 +22,6 @@ export function SubmitPanel({
   itemsBusy?: boolean;
   /** A quantity typed on the page is not confirmed by the server yet. */
   unsaved?: boolean;
-  /** The lines of the PDF the draft came from, when it came from one. */
-  importLines?: OrderImport["lines"];
   followUp: SendFollowUp;
 }) {
   const { outcome, sending, locked, send, focusPending, focusSettled } =
@@ -37,24 +30,7 @@ export function SubmitPanel({
   const problem = outcome?.kind === "failed" ? outcome.problem : null;
   const unsavedId = useId();
   const draft = order.status === "DRAFT";
-  const confirmation = useReviewConfirmation(
-    order.items,
-    importLines,
-    problem?.kind === "review-required",
-  );
-  const unreviewed = draft && confirmation.needed && !confirmation.confirmed;
-  const disabled = locked || awaitingRead || (draft && unsaved) || unreviewed;
-  const reviewId = useId();
-  const lockReasons =
-    [draft && unsaved && unsavedId, unreviewed && reviewId]
-      .filter(Boolean)
-      .join(" ") || undefined;
-  const submit = (quote?: string) =>
-    send({
-      action: "submit",
-      quote,
-      reviewConfirmed: confirmation.needed && confirmation.confirmed,
-    });
+  const disabled = locked || awaitingRead || (draft && unsaved);
   const inProgress =
     sending || following || (order.status === "SENDING" && !tooLong);
 
@@ -94,22 +70,15 @@ export function SubmitPanel({
       {refusal ? (
         <OrderAlert>{`Última recusa do ERP: ${refusal}`}</OrderAlert>
       ) : null}
-      {draft && confirmation.needed && !inProgress && (showStatus || review) ? (
-        <ReviewConfirmation
-          id={reviewId}
-          confirmed={confirmation.confirmed}
-          onChange={confirmation.confirm}
-        />
-      ) : null}
       {!inProgress && showStatus ? (
         <SubmissionStatus
           order={order}
           disabled={disabled}
           waiting={itemsBusy}
-          describedBy={lockReasons}
+          describedBy={draft && unsaved ? unsavedId : undefined}
           sentNumber={order.erpOrderNumber ?? submission.sentNumber}
           valuesChanged={outcome?.kind === "sent" && outcome.valuesChanged}
-          onSend={() => submit()}
+          onSend={() => send({ action: "submit" })}
           onRetry={() => send({ action: "retry" })}
         />
       ) : null}
@@ -120,8 +89,8 @@ export function SubmitPanel({
           newTotalCents={review.newTotalCents}
           disabled={disabled}
           waiting={itemsBusy}
-          describedBy={lockReasons}
-          onConfirm={() => submit(review.quote)}
+          describedBy={unsaved ? unsavedId : undefined}
+          onConfirm={() => send({ action: "submit", quote: review.quote })}
         />
       ) : null}
       {draft && unsaved && !inProgress ? (

@@ -22,13 +22,8 @@ export const signedInUserId = "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f70";
 /**
  * Mounts the production route tree in a memory router, signed in with `role`
  * (or signed out with `null`), with the real API clients pointed at MSW.
- * `reactStrictMode` mounts effects twice, as the development server does.
  */
-export function renderPortal(
-  role: PortalRole | null,
-  path: string,
-  { reactStrictMode = false }: { reactStrictMode?: boolean } = {},
-) {
+export function renderPortal(role: PortalRole | null, path: string) {
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({
     queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
@@ -57,7 +52,6 @@ export function renderPortal(
         <RouterProvider router={router} />
       </PortalClientsContext.Provider>
     </QueryClientProvider>,
-    { reactStrictMode },
   );
   return { router, queryClient };
 }

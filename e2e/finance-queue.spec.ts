@@ -71,11 +71,6 @@ async function blockedDraft(page: Page) {
   await expect(
     page.getByText("Cabo de demonstração adicionado ao pedido."),
   ).toBeVisible();
-  await page
-    .getByRole("checkbox", {
-      name: "Revisei as linhas marcadas para revisão",
-    })
-    .check();
   await press(page, "Enviar ao ERP");
   await expect(
     page.getByText(/^Bloqueado por crédito: disponível/),
