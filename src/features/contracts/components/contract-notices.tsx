@@ -30,7 +30,23 @@ export function ContractNotices({
   const query = useQuery(noticesQueryOptions(source));
   const [expanded, setExpanded] = useState(false);
 
-  if (query.isError || !query.data || query.data.notices.length === 0) {
+  if (query.isError) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <p role="alert">Não foi possível carregar os avisos</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
+
+  if (!query.data || query.data.notices.length === 0) {
     return null;
   }
 

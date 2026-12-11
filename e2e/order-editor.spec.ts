@@ -37,7 +37,7 @@ test("a seller assembles a sample order with the keyboard", async ({
   await expect(
     page.getByRole("region", { name: "Resumo do pedido" }),
   ).toContainText("R$ 20,00");
-  await expect(page.getByText("Para revisão")).toBeVisible();
+  await expect(page.getByText("Para revisão", { exact: true })).toBeVisible();
 });
 
 for (const width of [390, 1280]) {
@@ -68,7 +68,9 @@ for (const width of [390, 1280]) {
       await page.keyboard.press("Tab");
       await expect(add).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(page.getByText("Para revisão")).toBeVisible();
+      await expect(
+        page.getByText("Para revisão", { exact: true }),
+      ).toBeVisible();
       const addMore = page.getByRole("button", {
         name: "Adicionado: Cabo de demonstração. Adicionar mais",
       });
