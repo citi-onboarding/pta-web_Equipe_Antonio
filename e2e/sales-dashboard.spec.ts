@@ -139,13 +139,18 @@ test("a manager reads the weeks and the details with the keyboard", async ({
   });
   await expect(receivables).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(receivables).toHaveAttribute("aria-expanded", "true");
+  // Open, the polished button reads "Fechar" and is named for closing.
+  await expect(
+    overdue.getByRole("button", {
+      name: "Fechar títulos de Elétrica Exemplo Ltda",
+    }),
+  ).toHaveAttribute("aria-expanded", "true");
   await expect(
     overdue.getByRole("list", {
       name: "Títulos vencidos de Elétrica Exemplo Ltda",
     }),
-  ).toContainText("37 dias de atraso");
-  await overdue.getByRole("button", { name: "Fechar" }).click();
+  ).toContainText("há 37 dias");
+  await overdue.getByRole("button", { name: "Fechar", exact: true }).click();
   await expect(overdue).toBeHidden();
   await expect(seeList).toBeFocused();
   expect(requests).toEqual([]);
@@ -330,7 +335,10 @@ for (const width of [390, 1280] as const) {
       await analysis
         .getByRole("combobox", { name: "Vendedor" })
         .selectOption("Lívia Prado");
-      await expect(analysis.getByText("em destaque")).toBeVisible();
+      // The polished window filters by the seller instead of marking a row.
+      await expect(
+        analysis.getByRole("button", { name: "Limpar filtro" }),
+      ).toBeVisible();
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);
       await capture(

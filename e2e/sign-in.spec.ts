@@ -206,7 +206,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         if (choice) localStorage.setItem("distrilux.theme", choice);
       }, theme);
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.emulateMedia({ colorScheme });
+      // The opening moves the logo to the middle; measure the settled layout.
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto("/entrar");
 
       const main = page.getByRole("main");

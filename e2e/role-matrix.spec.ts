@@ -23,7 +23,6 @@ const deniedHeading = "Você não tem acesso a esta página";
 const headingOverrides: Record<string, HeadingName> = {
   // Greets by the hour in Recife.
   dashboard: /^(Bom dia|Boa tarde|Boa noite)$/,
-  metrics: "Métricas de acompanhamento",
 };
 
 type SubRoute = {
@@ -50,6 +49,17 @@ const subRoutes: SubRoute[] = [
     heading: "Obras Pitanga Ltda",
     address: "/clientes/EX-C-9001",
     open: (page) => page.goto("/clientes/EX-C-9001"),
+  },
+  {
+    route: "clientes/:code/historico",
+    destination: "customers",
+    heading: "Obras Pitanga Ltda",
+    address: "/clientes/EX-C-9001/historico",
+    open: (page) => page.goto("/clientes/EX-C-9001/historico"),
+    loaded: (page) =>
+      expect(
+        page.getByRole("navigation", { name: "Navegação estrutural" }),
+      ).toBeVisible(),
   },
   {
     route: "pedidos/:id",

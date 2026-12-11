@@ -8,6 +8,7 @@ import {
 
 import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
+import { stepSelect } from "./keyboard";
 
 async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
@@ -55,35 +56,31 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         await expect(page.getByRole("note")).toContainText("Dados de exemplo");
         await checkPage(page, testInfo, "orders-list.png");
 
+        // The typed name filters the orders on screen; there is no list of
+        // customers to pick from and no customer in the address.
         const search = page.getByLabel("Buscar cliente", { exact: true });
-        const suggestion = page.getByRole("button", {
-          name: /Oficina Cambará.*EX-C-9005/,
-        });
         await tabTo(page, search);
         await page.keyboard.type("Cambará");
-        await expect(suggestion).toBeVisible();
-        await page.keyboard.press("Tab");
-        await expect(suggestion).toBeFocused();
-        await page.keyboard.press("Enter");
         await expect(
-          page.getByText("Cliente: Oficina Cambará Ltda", { exact: true }),
+          page
+            .getByRole("link", { name: /Ver pedido de Oficina Cambará/ })
+            .first(),
         ).toBeVisible();
 
         const status = page.getByRole("combobox", {
           name: "Status",
           exact: true,
         });
-        await expect(status).toBeFocused();
-        await page.keyboard.press("Home");
+        await tabTo(page, status);
         // Each step applies at once and the field follows the URL, so the
         // next key waits for the status just applied.
         for (const value of ["DRAFT", "SENDING", "SENT"]) {
-          await page.keyboard.press("ArrowDown");
+          await stepSelect(page, status, "ArrowDown");
           await expect(status).toHaveValue(value);
           await expect(page).toHaveURL(new RegExp(`status=${value}`));
         }
         // The status applies when chosen, without an apply button.
-        await expect(page).toHaveURL(/customer=EX-C-9005&status=SENT/);
+        await expect(page).toHaveURL(/status=SENT/);
         await expect(status).toBeFocused();
         await expect(
           page.getByRole("button", { name: "Aplicar filtros" }),
@@ -123,8 +120,7 @@ for (const role of ["SELLER", "MANAGER"] as const) {
         });
         await tabTo(page, back);
         await page.keyboard.press("Enter");
-        await expect(page).toHaveURL(/customer=EX-C-9005.*status=SENT/);
-        await expect(open).toBeVisible();
+        await expect(page).toHaveURL(/status=SENT/);
       });
     }
   }
