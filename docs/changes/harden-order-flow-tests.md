@@ -22,6 +22,7 @@ Added Vitest cases for offline order mutations, finance queue responses and reco
 
 - The test suite asserts one submit, forward, and approval request across two role sessions.
 - Offline order creation, contact recording, and item replacement fail promptly and are not replayed after reconnect.
+- Every Playwright web server has all source settings; the order-flow server selects API mode for orders and customer lookup.
 - Finance approval visibility follows both the API flag and the 2,000 basis-point ceiling.
 
 ## Impact
@@ -34,7 +35,7 @@ No API or backend contract changes. The E2E job performs two sequential builds a
 - `pnpm exec playwright test e2e/order-two-roles.spec.ts --workers=1`: passed (1 test).
 - `VITE_CUSTOMER_LOOKUP_SOURCE=example VITE_TRIAGE_SOURCE=example VITEST_MAX_WORKERS=2 pnpm verify`: passed (172 files, 2,875 tests; strict OpenSpec validation and skill checks passed).
 - `pnpm format:check`: passed.
-- `pnpm exec openspec validate harden-order-flow-tests --strict`: passed.
+- `pnpm exec openspec validate harden-order-flow-tests --strict`: passed; full strict validation passed (22 items).
 
 ## Related artifacts
 
@@ -42,7 +43,7 @@ No API or backend contract changes. The E2E job performs two sequential builds a
 - Design: `openspec/changes/harden-order-flow-tests/design.md`
 - Tasks: `openspec/changes/harden-order-flow-tests/tasks.md`
 - ADR: `docs/adr/0011-sequential-playwright-preview-builds.md`
-- Delta specs: `openspec/changes/harden-order-flow-tests/specs/orders/spec.md` and `specs/churn-risk/spec.md`.
+- Delta specs: `openspec/changes/harden-order-flow-tests/specs/orders/spec.md`, `specs/churn-risk/spec.md`, and `specs/portal-delivery/spec.md`.
 
 ## Usage
 

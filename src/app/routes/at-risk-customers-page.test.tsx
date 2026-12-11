@@ -608,6 +608,11 @@ it("shows the offline contact error and only retries after an explicit online cl
     ),
   ).toBeVisible();
   expect(posts).toBe(1);
+  const contactButtons = screen.getAllByRole("button", {
+    name: "Vendedor já falou",
+  });
+  expect(contactButtons.length).toBeGreaterThan(1);
+  for (const button of contactButtons) expect(button).toBeEnabled();
   onlineManager.setOnline(true);
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(posts).toBe(1);

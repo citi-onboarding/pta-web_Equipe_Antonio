@@ -2,7 +2,7 @@
 
 - [x] 1.1 Confirm API shapes against OpenAPI and frontend schemas.
 - [x] 1.2 Validate the change and its test plan.
-- [x] 1.3 Add orders and churn-risk delta requirements for the production behavior changes.
+- [x] 1.3 Add orders, churn-risk, and portal-delivery delta requirements for behavior and test-server configuration.
 
 ## 2. Red
 

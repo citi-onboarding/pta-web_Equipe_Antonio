@@ -18,6 +18,7 @@ None.
 
 - `orders`: offline order mutations are not replayed after reconnection; finance approval follows a consistent ceiling response; queue reads retry once.
 - `churn-risk`: offline contact actions are not replayed after reconnection.
+- `portal-delivery`: each browser test server receives the complete public source configuration, with the order-flow server using API mode.
 
 ## Impact
 
