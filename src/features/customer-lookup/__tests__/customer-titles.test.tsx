@@ -71,35 +71,32 @@ describe("customer titles", () => {
     }
   });
 
-  it.fails(
-    "S3-40-A4 renders every installment sharing a number without duplicate keys",
-    () => {
-      const warning = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => undefined);
-      try {
-        render(
-          <CustomerTitles
-            customer={{
-              ...customer,
-              titles: customer.titles
-                .slice(1)
-                .map((title) => ({ ...title, number: 42 })),
-            }}
-          />,
-        );
-        const region = within(screen.getByRole("region", { name: "Títulos" }));
-        expect(region.getAllByText("42")).toHaveLength(3);
-        for (const amount of ["R$ 1,00", "R$ 0,50", "R$ 0,75"])
-          expect(region.getByText(amount)).toBeVisible();
-        expect(warning.mock.calls.flat().join(" ")).not.toMatch(
-          /same key|duplicate key/i,
-        );
-      } finally {
-        warning.mockRestore();
-      }
-    },
-  );
+  it("S3-40-A4 renders every installment sharing a number without duplicate keys", () => {
+    const warning = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      render(
+        <CustomerTitles
+          customer={{
+            ...customer,
+            titles: customer.titles
+              .slice(1)
+              .map((title) => ({ ...title, number: 42 })),
+          }}
+        />,
+      );
+      const region = within(screen.getByRole("region", { name: "Títulos" }));
+      expect(region.getAllByText("42")).toHaveLength(3);
+      for (const amount of ["R$ 1,00", "R$ 0,50", "R$ 0,75"])
+        expect(region.getByText(amount)).toBeVisible();
+      expect(warning.mock.calls.flat().join(" ")).not.toMatch(
+        /same key|duplicate key/i,
+      );
+    } finally {
+      warning.mockRestore();
+    }
+  });
 
   it("announces an empty title list", () => {
     render(<CustomerTitles customer={{ ...customer, titles: [] }} />);
