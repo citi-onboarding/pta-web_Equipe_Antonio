@@ -38,6 +38,17 @@ export const weeklyRevenueSchema = z.object({
       previousTotalCents: centsSchema,
     }),
   ),
+  /** Revenue crossed by seller and state; older servers leave it out. */
+  bySellerAndState: z
+    .array(
+      z.object({
+        seller: z.string(),
+        state: z.string(),
+        totalCents: centsSchema,
+        previousTotalCents: centsSchema,
+      }),
+    )
+    .optional(),
 });
 
 export const overdueCustomersSchema = z.object({

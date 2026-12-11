@@ -28,7 +28,7 @@ export function MeasuredSources({
     return `${label} ${since === null ? "ainda sem medição" : dayText(since)}`;
   });
   return (
-    <p className="text-ink-muted text-sm">
+    <p className="mt-foot-line">
       {`Fontes medidas desde: ${parts.join(" · ")}`}
     </p>
   );

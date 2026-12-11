@@ -1214,7 +1214,12 @@ describe("T19 prices applied by the ERP", () => {
       await user.click(await findButton("Enviar ao ERP"));
 
       await screen.findByText(sentText);
-      await screen.findByText(/Total: R\$ 776,00/);
+      // The order card shows the total as a label and a figure (S3-45 polish).
+      await waitFor(() =>
+        expect(
+          screen.getByText("Total", { selector: "span" }).parentElement,
+        ).toHaveTextContent("TotalR$ 776,00"),
+      );
       expect(screen.queryByText(changedValuesText) !== null).toBe(
         valuesChanged,
       );

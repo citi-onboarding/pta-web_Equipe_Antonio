@@ -8,8 +8,11 @@ import { StatusChip } from "@/shared/ui/status-chip";
 export function CustomerRecordHeader({
   customer,
   freshness,
+  historyLink,
 }: {
   customer: CustomerRecord;
+  /** Link to the customer history, shown inside the card. */
+  historyLink?: ReactNode;
   /** The age of the data and the action that renews it. */
   freshness: ReactNode;
 }) {
@@ -50,6 +53,7 @@ export function CustomerRecordHeader({
         ))}
       </dl>
       {freshness}
+      {historyLink}
     </header>
   );
 }

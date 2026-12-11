@@ -45,6 +45,11 @@ const mode = vi.hoisted(() => ({
   orders: "api" as "api" | "example",
 }));
 
+// The minimum scan time is covered in upload-form-hold.test.tsx.
+vi.mock("@/features/document-triage/lib/scan-duration", () => ({
+  SCAN_DURATION_MS: 0,
+}));
+
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
   return {
@@ -769,9 +774,10 @@ describe("triage result page", () => {
     await user.click(main().getByRole("link", { name: "Voltar para Triagem" }));
 
     expect(main().getByText("Analisando o documento…")).toBeInTheDocument();
-    const input = screen.getByLabelText("Documento em PDF");
-    expect(input).toBeDisabled();
-    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(screen.queryByLabelText("Documento em PDF")).not.toBeInTheDocument();
+    const send = screen.getByRole("button", { name: "Enviar" });
+    expect(send).toHaveAttribute("aria-disabled", "true");
+    fireEvent.submit(send.closest("form") as HTMLFormElement);
     expect(posts).toHaveLength(1);
   });
 

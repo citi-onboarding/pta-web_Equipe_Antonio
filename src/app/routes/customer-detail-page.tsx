@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "@/shared/lib/api/errors";
 import { CreditLimitBox } from "@/features/customer-lookup/components/credit-limit-box";
@@ -17,6 +17,8 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OrderBlockBanner } from "@/features/customer-lookup/components/order-block-banner";
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import { showsAccountStanding } from "@/features/customer-lookup/lib/customer-record-access";
+import { recordRecentCustomer } from "@/features/customer-lookup/lib/recent-customers-history";
 import { useRefreshCustomer } from "@/features/customer-lookup/queries/use-refresh-customer";
 import { formatCivilDayMonth } from "@/shared/lib/civil-date";
 import { useRecifeDate } from "@/shared/lib/use-recife-date";
@@ -105,6 +107,10 @@ export function CustomerDetailPage({
     ? recordErrorMessage(query.error, role)
     : undefined;
   const record = query.isError ? undefined : query.data;
+  // Opening a record puts the customer first under "Recentes".
+  useEffect(() => {
+    if (record) recordRecentCustomer(cache, userId, record);
+  }, [cache, record, userId]);
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -128,12 +134,26 @@ export function CustomerDetailPage({
                   dataAsOf={record.dataAsOf}
                   outcome={refreshing.outcome}
                   onRefresh={
-                    record.access === "FULL" ? refreshing.refresh : undefined
+                    showsAccountStanding(record)
+                      ? refreshing.refresh
+                      : undefined
                   }
                 />
               }
+              historyLink={
+                <p>
+                  <Link
+                    to={`${navigation.customers.path}/${encodeURIComponent(record.code)}/historico`}
+                    state={{ from: "customer" }}
+                    className="text-azul hover:text-azul-hover text-sm font-semibold underline underline-offset-4"
+                  >
+                    Ver histórico do cliente
+                    <span aria-hidden="true"> →</span>
+                  </Link>
+                </p>
+              }
             />
-            {record.access === "FORMER_SELLER" ? (
+            {!showsAccountStanding(record) ? (
               <>
                 <FormerSellerNotice seller={record.seller} />
                 <CustomerTitles customer={record} />
