@@ -11,6 +11,8 @@ import type {
 /** The sample contract triage and its only customer. Invented data. */
 export const sampleContractTriageId = "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d006";
 export const sampleContractCustomer = "EX-C-9106";
+export const sampleFlaggedContractTriageId =
+  "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d007";
 
 /** The notice the API applies when neither the PDF nor the manager gives one. */
 const DEFAULT_NOTICE_DAYS = 30;
@@ -33,6 +35,7 @@ const sampleProposal = contractProposalSchema.parse({
   paymentTermsDays: 28,
   minimumMonthlyCents: 3000000,
   hasAmendment: false,
+  maliciousInstruction: false,
   evidence: {
     customer: "CONTRATANTE: Construtora Exemplo Delta Ltda.",
     number: "CONTRATO DE FORNECIMENTO Nº CF-2026-090",
@@ -51,6 +54,17 @@ const sampleProposal = contractProposalSchema.parse({
   },
   status: "pending",
 });
+
+/** A second contract whose PDF tried to give instructions. */
+const flaggedProposal: ContractProposal = {
+  ...sampleProposal,
+  id: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d107",
+  triageDocumentId: sampleFlaggedContractTriageId,
+  number: "CF-2026-091",
+  maliciousInstruction: true,
+};
+
+const samples = [sampleProposal, flaggedProposal];
 
 function refusal(status: number, detail: string) {
   return new ApiError("Sample contract proposal refused.", {
@@ -85,11 +99,14 @@ export function createExampleContractProposals(delayMs: number) {
   return {
     async propose(triageId: string): Promise<ContractProposal> {
       await wait(delayMs);
-      if (triageId !== sampleContractTriageId) throw notFound();
-      const existing = proposals.get(sampleProposal.id);
+      const sample = samples.find(
+        ({ triageDocumentId }) => triageDocumentId === triageId,
+      );
+      if (!sample) throw notFound();
+      const existing = proposals.get(sample.id);
       if (existing && existing.status !== "pending") throw decided();
-      proposals.set(sampleProposal.id, existing ?? sampleProposal);
-      return existing ?? sampleProposal;
+      proposals.set(sample.id, existing ?? sample);
+      return existing ?? sample;
     },
 
     async get(id: string): Promise<ContractProposal> {

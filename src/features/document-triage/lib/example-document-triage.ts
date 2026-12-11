@@ -3,6 +3,7 @@ import { ApiError } from "@/shared/lib/api/errors";
 import {
   sampleContractCustomer,
   sampleContractTriageId,
+  sampleFlaggedContractTriageId,
 } from "./example-contract-proposals";
 import {
   documentTriageListSchema,
@@ -81,6 +82,14 @@ const proposableContract = {
   ],
 };
 
+/** A second contract, whose proposal carries the instruction warning. */
+const flaggedContract = {
+  ...proposableContract,
+  id: sampleFlaggedContractTriageId,
+  fileName: "Contrato CF-2026-091 - exemplo.pdf",
+  createdAt: "2026-11-28T12:00:00.000Z",
+};
+
 const other = {
   id: "3b7e1c52-9a04-4d6b-8f21-5c0e7a91d003",
   fileName: "Comunicado de recesso - exemplo.pdf",
@@ -135,6 +144,7 @@ const wireRecords = [
   other,
   unreadable,
   failed,
+  flaggedContract,
 ];
 
 const records = wireRecords.map((record) =>

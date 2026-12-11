@@ -39,6 +39,8 @@ export const contractProposalSchema = z.object({
   paymentTermsDays: wholeCount.nullable(),
   minimumMonthlyCents: wholeCount.nullable(),
   hasAmendment: z.boolean().nullable(),
+  /** The PDF carried instructions for the reader; they were ignored. */
+  maliciousInstruction: z.boolean(),
   evidence: proposalEvidenceSchema,
   status: z.enum(["pending", "confirmed", "discarded"]),
 });

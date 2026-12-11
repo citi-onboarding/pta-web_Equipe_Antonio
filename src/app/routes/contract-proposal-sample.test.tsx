@@ -2,7 +2,10 @@ import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { sampleContractTriageId } from "@/features/document-triage/lib/example-contract-proposals";
+import {
+  sampleContractTriageId,
+  sampleFlaggedContractTriageId,
+} from "@/features/document-triage/lib/example-contract-proposals";
 import { server } from "@/shared/testing/msw/server";
 
 import { main, recordRequests, renderPortal } from "../testing/portal-harness";
@@ -86,4 +89,21 @@ it("confirms the sample without HTTP and leaves the sample contract list unchang
   } finally {
     recorder.stop();
   }
+});
+
+it("warns on the second sample contract, which carries instructions", async () => {
+  const { router } = renderPortal(
+    "MANAGER",
+    `/triagem/${sampleFlaggedContractTriageId}`,
+  );
+  await userEvent
+    .setup()
+    .click(await main().findByRole("button", { name: "Propor cadastro" }));
+  expect(
+    await main().findByText(/tinha instruções para o sistema/),
+  ).toBeInTheDocument();
+  expect(main().getByLabelText("Número do contrato")).toHaveValue(
+    "CF-2026-091",
+  );
+  expect(router.state.location.search).toContain("proposta=");
 });

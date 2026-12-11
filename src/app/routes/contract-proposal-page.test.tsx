@@ -105,6 +105,35 @@ it("shows the proposed fields and their excerpts to the manager", async () => {
   ).toHaveAttribute("aria-current", "page");
 });
 
+const instructionWarning =
+  "Este PDF tinha instruções para o sistema. Elas foram ignoradas: confira cada campo antes de confirmar.";
+
+it.each([true, false])(
+  "warns about instructions in the PDF only when there were some (%s)",
+  async (maliciousInstruction) => {
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({
+          proposal: { ...proposal, maliciousInstruction },
+        }),
+      ),
+    );
+    renderPortal("MANAGER", path);
+    const number = await main().findByLabelText("Número do contrato");
+    const warning = main().queryByText(instructionWarning);
+    if (!maliciousInstruction) {
+      expect(warning).not.toBeInTheDocument();
+      return;
+    }
+    expect(warning).toHaveAttribute("role", "note");
+    // Read before the fields it is about.
+    expect(
+      number.compareDocumentPosition(warning as HTMLElement) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+  },
+);
+
 it.each([
   `/triagem/${contractTriageId}/contrato`,
   `/triagem/${contractTriageId}/contrato?proposta=abc`,
