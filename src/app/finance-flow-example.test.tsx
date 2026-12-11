@@ -62,7 +62,9 @@ async function blockedDraft(cache: QueryClient) {
   await seller.replaceItems(draft.id, [
     { productCode: "EX-P-001", quantity: 2 },
   ]);
-  await expect(seller.submit(draft.id)).rejects.toMatchObject({ status: 409 });
+  await expect(
+    seller.submit(draft.id, { reviewConfirmed: true }),
+  ).rejects.toMatchObject({ status: 409 });
   return draft.id;
 }
 
