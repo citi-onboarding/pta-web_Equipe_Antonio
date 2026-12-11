@@ -1778,38 +1778,33 @@ describe("S3-41 offline draft creation", () => {
         "Não foi possível criar o pedido. Tente novamente.",
       ),
     ).toBeVisible();
-    it.fails(
-      "S3-41-A1 does not create duplicate drafts after leaving and returning offline",
-      async () => {
-        let posts = 0;
-        server.use(
-          http.get(`${origin}/api/v1/customers/C0007`, () =>
-            HttpResponse.json(customer),
-          ),
-          http.post(`${origin}/api/v1/orders`, () => {
-            posts += 1;
-            return HttpResponse.json(order(), { status: 201 });
-          }),
-          http.get(`${origin}/api/v1/orders/:id`, () =>
-            HttpResponse.json(order()),
-          ),
-        );
-        const { router } = renderPortal("SELLER", "/clientes/C0007");
-        await screen.findByRole("button", { name: "+ Novo pedido" });
-        onlineManager.setOnline(false);
-        await userEvent.click(
-          screen.getByRole("button", { name: "+ Novo pedido" }),
-        );
-        await router.navigate("/inicio");
-        await router.navigate("/clientes/C0007");
-        await screen.findByRole("button", { name: "+ Novo pedido" });
-        await userEvent.click(
-          screen.getByRole("button", { name: "+ Novo pedido" }),
-        );
-        onlineManager.setOnline(true);
-        await waitFor(() => expect(posts).toBeGreaterThan(0));
-        expect(posts).toBeLessThanOrEqual(1);
-      },
+  });
+
+  it("S3-41-A1 does not create duplicate drafts after leaving and returning offline", async () => {
+    let posts = 0;
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () =>
+        HttpResponse.json(customer),
+      ),
+      http.post(`${origin}/api/v1/orders`, () => {
+        posts += 1;
+        return HttpResponse.json(order(), { status: 201 });
+      }),
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
     );
+    const { router } = renderPortal("SELLER", "/clientes/C0007");
+    await screen.findByRole("button", { name: "+ Novo pedido" });
+    onlineManager.setOnline(false);
+    await userEvent.click(
+      screen.getByRole("button", { name: "+ Novo pedido" }),
+    );
+    await router.navigate("/inicio");
+    await router.navigate("/clientes/C0007");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "+ Novo pedido" }),
+    );
+    onlineManager.setOnline(true);
+    await waitFor(() => expect(posts).toBeGreaterThan(0));
+    expect(posts).toBeLessThanOrEqual(1);
   });
 });

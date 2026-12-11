@@ -40,14 +40,14 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm build && pnpm exec vite preview --host 127.0.0.1 --port ${previewPort}`,
+      command: `pnpm build && VITE_ORDERS_SOURCE=api VITE_CUSTOMER_LOOKUP_SOURCE=api pnpm exec vite build --outDir node_modules/.cache/dist-e2e-api && pnpm exec vite preview --host 127.0.0.1 --port ${previewPort}`,
       env: browserEnv,
       url: `${previewURL}/health.json`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },
     {
-      command: `pnpm exec vite build --outDir node_modules/.cache/dist-e2e-api && pnpm exec vite preview --host 127.0.0.1 --port ${apiPreviewPort} --outDir node_modules/.cache/dist-e2e-api`,
+      command: `while [ ! -f node_modules/.cache/dist-e2e-api/index.html ]; do sleep 1; done; pnpm exec vite preview --host 127.0.0.1 --port ${apiPreviewPort} --outDir node_modules/.cache/dist-e2e-api`,
       env: {
         ...browserEnv,
         VITE_ORDERS_SOURCE: "api",

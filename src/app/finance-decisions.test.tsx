@@ -1044,3 +1044,19 @@ describe("S3-41 queue read recovery", () => {
     expect(api.posts).toHaveLength(1);
   });
 });
+
+describe("S3-41 approval ceiling boundary", () => {
+  it("allows exactly 2,000 basis points and follows a false server flag", async () => {
+    const api = serve();
+    api.orders = [
+      { ...row(1), exceedsBasisPoints: 2000, withinApprovalCeiling: true },
+      { ...row(2), exceedsBasisPoints: 180, withinApprovalCeiling: false },
+    ];
+    renderQueue();
+    await screen.findByText("Cliente 1");
+    expect(screen.getByRole("button", { name: approveRow(1) })).toBeVisible();
+    expect(screen.queryByRole("button", { name: approveRow(2) })).toBeNull();
+    expect(screen.getByRole("button", { name: rejectRow(2) })).toBeVisible();
+    expect(api.posts).toHaveLength(0);
+  });
+});
