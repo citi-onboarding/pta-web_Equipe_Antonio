@@ -40,7 +40,8 @@ See the pull request: format, `pnpm verify`, coverage, build, `pnpm test:e2e` an
 ## Related artifacts
 
 `openspec/changes/show-contract-proposal-safeguards/`. The decision record is
-ADR-0039 in the back-end repository.
+ADR-0043 in the back-end repository
+(`0043-reserve-the-contract-proposal-and-confirm-the-notice.md`).
 
 ## Usage
 

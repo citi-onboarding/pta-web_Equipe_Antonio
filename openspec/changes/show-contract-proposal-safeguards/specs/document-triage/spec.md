@@ -2,7 +2,7 @@
 
 ### Requirement: The manager requests a contract proposal from an eligible triage
 
-The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, the triage is `classified` as a contract with an identified customer, and the triage and contract sources are both API or both example. Activating it SHALL request a proposal for that triage once, keep the request busy for that document even across leaving and returning to `/triagem/{id}`, announce `Lendo o contrato…` while waiting up to 130 seconds (longer than the 120 seconds the API gives the model), and then open `/triagem/{id}/contrato?proposta={proposalId}` without confirming anything. A failure SHALL keep the triage result visible, SHALL NOT be retried automatically, and SHALL be announced as `Limite de uso da IA atingido. Avise o administrador.` for the `503` of the AI spending limit, `A leitura do PDF está indisponível agora` for any other `503`, `A leitura deste contrato já está em andamento. Espere um pouco e clique de novo.` for the `409` of type `contract-proposal-in-progress`, `Você atingiu o limite de envios por hora. Tente novamente mais tarde.` for `429`, `Este PDF já teve uma proposta confirmada ou descartada.` for any other `409`, `Você não tem acesso para propor este cadastro.` for `403`, `A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.` when no answer arrives within 130 seconds, and `Não foi possível criar a proposta. Tente de novo.` otherwise, including an answer outside the contract.
+The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, the triage is `classified` as a contract with an identified customer, and the triage and contract sources are both API or both example. Activating it SHALL request a proposal for that triage once, keep the request busy for that document even across leaving and returning to `/triagem/{id}`, announce `Lendo o contrato…` while waiting up to 130 seconds (longer than the 120 seconds the API gives the model), and then open `/triagem/{id}/contrato?proposta={proposalId}` without confirming anything. A failure SHALL keep the triage result visible, SHALL NOT be retried automatically, and SHALL be announced as `Limite de uso da IA atingido. Avise o administrador.` for the `503` of the AI spending limit, `A leitura do PDF está indisponível agora` for any other `503`, `A leitura deste contrato já está em andamento. Espere um pouco e clique de novo.` for the `409` of type `contract-proposal-in-progress`, `Você atingiu o limite de leituras de PDF por hora. Tente novamente mais tarde.` for `429`, `Este PDF já teve uma proposta confirmada ou descartada.` for any other `409`, `Você não tem acesso para propor este cadastro.` for `403`, `A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.` when no answer arrives within 130 seconds, and `Não foi possível criar a proposta. Tente de novo.` otherwise, including an answer outside the contract.
 
 #### Scenario: Eligible contract
 
@@ -44,8 +44,8 @@ The result page SHALL offer `Propor cadastro` only when the user is a MANAGER, t
 ### Requirement: The proposal page warns about instructions in the document
 
 When the proposal has `maliciousInstruction`, the page SHALL show, before the
-form, `Este PDF tinha instruções para o sistema. Elas foram ignoradas: confira
-cada campo antes de confirmar.` The warning MUST NOT block confirming or
+form, `Este PDF tinha instruções para o sistema. Confira cada campo com o trecho
+do PDF antes de confirmar.` The warning MUST NOT block confirming or
 discarding. In `example` mode a second sample contract SHALL show it.
 
 #### Scenario: Flagged proposal

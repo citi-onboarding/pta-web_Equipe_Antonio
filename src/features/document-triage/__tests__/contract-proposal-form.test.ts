@@ -258,6 +258,12 @@ describe("confirmRefusal", () => {
       "number",
       "Já existe um contrato com este número.",
     ],
+    [
+      422,
+      "Confirm the notice days read from the PDF.",
+      "noticeDays",
+      "Informe o aviso prévio.",
+    ],
   ])("puts %i %j beside its field", (status, detail, field, message) => {
     expect(confirmRefusal(apiError(status, detail))).toEqual({
       kind: "field",
@@ -317,7 +323,7 @@ describe("other proposal failures", () => {
     ],
     [
       apiError(429),
-      "Você atingiu o limite de envios por hora. Tente novamente mais tarde.",
+      "Você atingiu o limite de leituras de PDF por hora. Tente novamente mais tarde.",
     ],
     [apiError(403), "Você não tem acesso para propor este cadastro."],
     [apiError(500), "Não foi possível criar a proposta. Tente de novo."],

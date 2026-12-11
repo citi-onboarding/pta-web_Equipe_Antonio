@@ -94,8 +94,8 @@ function PendingProposal({
           role="note"
           className="bg-warn-bg text-warn rounded-md px-3 py-2 font-semibold"
         >
-          Este PDF tinha instruções para o sistema. Elas foram ignoradas:
-          confira cada campo antes de confirmar.
+          Este PDF tinha instruções para o sistema. Confira cada campo com o
+          trecho do PDF antes de confirmar.
         </p>
       )}
       {decision.alert && (

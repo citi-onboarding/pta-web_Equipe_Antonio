@@ -245,6 +245,12 @@ const fieldRefusals: readonly {
   },
   {
     status: 422,
+    detail: "Confirm the notice days read from the PDF.",
+    field: "noticeDays",
+    message: messages.noticeErased,
+  },
+  {
+    status: 422,
     detail: "The customer does not exist.",
     field: "customerCode",
     message: "Cliente não encontrado no cadastro.",
@@ -313,7 +319,7 @@ export function proposalRequestFailure(error: unknown): string {
     return "A leitura deste contrato já está em andamento. Espere um pouco e clique de novo.";
   switch (statusOf(error)) {
     case 429:
-      return "Você atingiu o limite de envios por hora. Tente novamente mais tarde.";
+      return "Você atingiu o limite de leituras de PDF por hora. Tente novamente mais tarde.";
     case 503:
       return "A leitura do PDF está indisponível agora";
     case 409:

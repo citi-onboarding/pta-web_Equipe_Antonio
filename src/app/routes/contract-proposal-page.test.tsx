@@ -107,7 +107,7 @@ it("shows the proposed fields and their excerpts to the manager", async () => {
 });
 
 const instructionWarning =
-  "Este PDF tinha instruções para o sistema. Elas foram ignoradas: confira cada campo antes de confirmar.";
+  "Este PDF tinha instruções para o sistema. Confira cada campo com o trecho do PDF antes de confirmar.";
 
 it.each([true, false])(
   "warns about instructions in the PDF only when there were some (%s)",
