@@ -1,7 +1,5 @@
 import { useState } from "react";
 
-import type { OrderImport } from "@/shared/lib/order-import";
-
 import { needsReview } from "../lib/order-review";
 import type { OrderItem } from "../types/order";
 
@@ -12,7 +10,6 @@ import type { OrderItem } from "../types/order";
  */
 export function useReviewConfirmation(
   items: readonly OrderItem[],
-  lines: OrderImport["lines"],
   /** The server refused a send for lack of this confirmation. */
   refused: boolean,
 ) {
@@ -27,7 +24,7 @@ export function useReviewConfirmation(
     setConfirmedDraft(null);
 
   return {
-    needed: needsReview(items, lines) || refusedDraft === draft,
+    needed: needsReview(items) || refusedDraft === draft,
     confirmed: confirmedDraft === draft,
     confirm: (confirmed: boolean) =>
       setConfirmedDraft(confirmed ? draft : null),

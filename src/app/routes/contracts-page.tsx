@@ -5,8 +5,7 @@ import {
   SampleDataNotice,
 } from "@/features/contracts/components/contracts-states";
 import { ContractNotices } from "@/features/contracts/components/contract-notices";
-import { ContractsSummary } from "@/features/contracts/components/contracts-summary";
-import { ContractsTable } from "@/features/contracts/components/contracts-table";
+import { ContractsExplorer } from "@/features/contracts/components/contracts-explorer";
 import { contractsQueryOptions } from "@/features/contracts/queries/contracts-queries";
 import { formatCivilDate } from "@/shared/lib/civil-date";
 import { useRecifeDate } from "@/shared/lib/use-recife-date";
@@ -26,7 +25,7 @@ export function ContractsPage() {
   const asOf = contracts.isError ? undefined : contracts.data?.asOf;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="ct-page">
       <PageHeading
         eyebrow={`Contratos · situação em ${formatCivilDate(asOf ?? today)}`}
         title={navigation.contracts.label}
@@ -37,12 +36,7 @@ export function ContractsPage() {
         <ContractNotices source={noticesSource} role="MANAGER" />
       ) : null}
       <ContractsQueryResult query={contracts}>
-        {(list) => (
-          <>
-            <ContractsSummary list={list} />
-            <ContractsTable list={list} />
-          </>
-        )}
+        {(list) => <ContractsExplorer list={list} />}
       </ContractsQueryResult>
     </div>
   );

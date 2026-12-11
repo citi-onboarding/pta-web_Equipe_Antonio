@@ -1500,7 +1500,7 @@ describe("DashboardPage sales analysis", () => {
     expect(sellers).toHaveClass("ui-fade-cut");
   });
 
-  it("opens the whole analysis in a window and highlights without crossing the cuts", async () => {
+  it("opens the whole analysis in a window and keeps the last filter alone without the crossing", async () => {
     const received = serveDashboard();
     renderDashboard();
     await within(analysisCard()).findByText("R$ 10.000,00");
@@ -1519,11 +1519,7 @@ describe("DashboardPage sales analysis", () => {
         .getAllByRole("listitem")
         .map((row) => row.textContent?.split("R$")[0]),
     ).toEqual(["PE", "PB"]);
-    expect(
-      analysis.getByText(
-        "Vendedor e estado são cortes separados: escolher um destaca a linha dele, sem cruzar os dois.",
-      ),
-    ).toBeVisible();
+    expect(analysis.queryByText("Limpar filtro")).toBeNull();
     const before = received.length;
     const sellerFilter = analysis.getByRole("combobox", { name: "Vendedor" });
     expect(
@@ -1538,15 +1534,85 @@ describe("DashboardPage sales analysis", () => {
       "PB",
     );
 
-    const sellerRows = within(sellers).getAllByRole("listitem");
-    expect(within(sellerRows[1]).getByText("em destaque")).toBeInTheDocument();
-    expect(within(sellerRows[0]).queryByText("em destaque")).toBeNull();
-    const stateRows = within(states).getAllByRole("listitem");
-    expect(within(stateRows[1]).getByText("em destaque")).toBeInTheDocument();
-    expect(sellerRows[0]).toHaveTextContent("R$ 6.000,00");
-    expect(stateRows[0]).toHaveTextContent("R$ 7.500,00");
-    expect(analysis.getByText("R$ 10.000,00")).toBeVisible();
+    expect(
+      analysis.getByText(
+        "O portal não envia o cruzamento entre vendedor e estado.",
+      ),
+    ).toBeVisible();
+    expect(analysis.queryByRole("list", { name: "Por vendedor" })).toBeNull();
+    const stateRows = within(
+      analysis.getByRole("list", { name: "Por estado" }),
+    ).getAllByRole("listitem");
+    expect(stateRows).toHaveLength(1);
+    expect(stateRows[0]).toHaveTextContent("PB");
+    expect(stateRows[0]).toHaveTextContent("R$ 2.500,00");
     expect(received.length).toBe(before);
+
+    await userEvent.click(
+      analysis.getByRole("button", { name: "Limpar filtro" }),
+    );
+    expect(analysis.getByRole("list", { name: "Por vendedor" })).toBeVisible();
+    expect(analysis.getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("narrows sellers and states against each other with the crossing", async () => {
+    serveDashboard({
+      weekly: (weekStart) => {
+        if (weekStart !== null) return coveredWeeks(weekStart);
+        return HttpResponse.json({
+          ...weekBody(LATEST),
+          bySellerAndState: [
+            {
+              seller: "Seller A",
+              state: "PB",
+              totalCents: 1_500,
+              previousTotalCents: 2_000,
+            },
+            {
+              seller: "Seller B",
+              state: "PE",
+              totalCents: 6_000,
+              previousTotalCents: 6_000,
+            },
+            {
+              seller: "Seller B",
+              state: "PB",
+              totalCents: 1_000,
+              previousTotalCents: 500,
+            },
+          ],
+        });
+      },
+    });
+    renderDashboard();
+    await within(analysisCard()).findByText("R$ 10.000,00");
+    const analysis = await openWindow(analysisCard(), "Análise de vendas");
+
+    await userEvent.selectOptions(
+      analysis.getByRole("combobox", { name: "Vendedor" }),
+      "Seller A",
+    );
+
+    const states = within(analysis.getByRole("list", { name: "Por estado" }));
+    expect(states.getAllByRole("listitem")).toHaveLength(1);
+    expect(states.getByText("PB")).toBeVisible();
+    expect(
+      within(analysis.getByRole("combobox", { name: "Estado" }))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Todos os estados", "PB"]);
+
+    await userEvent.click(
+      analysis.getByRole("button", { name: "Limpar filtro" }),
+    );
+    expect(
+      within(analysis.getByRole("list", { name: "Por estado" })).getAllByRole(
+        "listitem",
+      ),
+    ).toHaveLength(2);
+    expect(
+      analysis.queryByRole("button", { name: "Limpar filtro" }),
+    ).toBeNull();
   });
 
   it("says there was no revenue in a week without sellers or states", async () => {
@@ -1566,9 +1632,7 @@ describe("DashboardPage sales analysis", () => {
     expect(await card.findByText("R$ 0,00")).toBeVisible();
     expect(card.getByText("Sem faturamento nesta semana.")).toBeVisible();
     const analysis = await openWindow(analysisCard(), "Análise de vendas");
-    expect(analysis.getAllByText("Sem faturamento nesta semana.")).toHaveLength(
-      2,
-    );
+    expect(analysis.getByText("Sem faturamento nesta semana.")).toBeVisible();
   });
 
   it("closes with Escape and gives the focus back to Ver tudo", async () => {
@@ -1667,8 +1731,8 @@ describe("DashboardPage overdue details", () => {
     });
     expect(list).toHaveTextContent("Título 81");
     expect(list).toHaveTextContent("R$ 1.000,00");
-    expect(list).toHaveTextContent("Vencimento 17/11/2026");
-    expect(list).toHaveTextContent("20 dias de atraso");
+    expect(list).toHaveTextContent("Venceu em 17/11/2026");
+    expect(list).toHaveTextContent("há 20 dias");
     await userEvent.keyboard("{Enter}");
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(
@@ -2074,11 +2138,10 @@ describe("DashboardPage monthly series", () => {
       name: /faturamento mensal/i,
     });
 
-    const unavailable = panel.getByRole("button", {
-      name: /jan\/2025.*sem dados/i,
-    });
-    expect(unavailable).not.toHaveAccessibleName(/R\$\s0,00/);
-    expect(within(unavailable).getByText("sem dados")).toBeVisible();
+    expect(
+      panel.queryByRole("button", { name: /jan\/2025.*sem dados/i }),
+    ).not.toBeInTheDocument();
+    expect(panel.getByText("jan/2025 · sem dados")).toBeVisible();
     const coveredZero = panel.getByRole("button", {
       name: /fev\/2025.*R\$\s0,00/,
     });
@@ -2096,11 +2159,6 @@ describe("DashboardPage monthly series", () => {
     ).toBeInTheDocument();
     expect(panel.getByText("Dados a partir de 12/02/2025")).toBeVisible();
 
-    unavailable.focus();
-    expect(unavailable).toHaveFocus();
-    await userEvent.keyboard("{Enter}");
-    await userEvent.click(unavailable);
-    expect(unavailable).toHaveAttribute("aria-pressed", "false");
     expect(panel.getByText("Escolha um mês para ver o detalhe.")).toBeVisible();
     expect(detailRequests).toEqual([]);
   });

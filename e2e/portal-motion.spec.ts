@@ -111,7 +111,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           : { name: "none", duration: "0s" },
       );
 
-      const toggle = page.getByRole("button", { name: "Menu lateral" });
+      const toggle = page.getByRole("button", { name: /menu lateral$/ });
       await toggle.click();
       const panel = page.locator(
         `#${await toggle.getAttribute("aria-controls")}`,

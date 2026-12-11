@@ -102,7 +102,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("heading", { level: 1, name: "Fila do financeiro" }),
       ).toBeVisible();
-      await expect(page.getByText(customer)).toBeVisible();
+      await expect(page.getByText(customer, { exact: true })).toBeVisible();
       // The card holds the same data the table row held.
       const card = page.getByRole("article", { name: customer });
       await expect(card.getByText(/^EX-C-9007 · \S/)).toBeVisible();
@@ -186,7 +186,7 @@ for (const width of [390, 1280]) {
       await page.emulateMedia({ colorScheme });
 
       await page.goto("/fila-do-financeiro");
-      await expect(page.getByText(customer)).toBeVisible();
+      await expect(page.getByText(customer, { exact: true })).toBeVisible();
       await press(page, `Aprovar pedido de ${customer}`);
       await page
         .getByRole("textbox", { name: "Quem autorizou (opcional)" })
@@ -196,6 +196,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByText(/aprovado e enviado ao ERP · nº 70002/),
       ).toBeVisible();
+      // The order leaves the queue; the notice above still names the customer.
       await expect(page.getByText(customer, { exact: true })).toHaveCount(0);
       await check(page, testInfo, "approved-result");
     });
@@ -345,7 +346,7 @@ test("a manager sees the queue in the menu and opens it", async ({ page }) => {
     .click();
 
   await expect(page).toHaveURL(/\/fila-do-financeiro$/);
-  await expect(page.getByText(customer)).toBeVisible();
+  await expect(page.getByText(customer, { exact: true })).toBeVisible();
 });
 
 for (const role of ["SELLER", "ADMIN"] as const) {

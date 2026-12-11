@@ -137,16 +137,57 @@ for (const width of [390, 1280] as const) {
       const review = page.getByRole("region", {
         name: "Linhas do PDF para revisar",
       });
-      await expect(review.getByRole("listitem")).toHaveCount(3);
+      await expect(review.getByRole("listitem")).toHaveCount(10);
       await expect(review.getByText("Não encontrada")).toBeVisible();
       await expect(
         page.getByText("No PDF: R$ 41,00 · Vale o ERP: R$ 44,90"),
       ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Enviar ao ERP" }),
-      ).toBeVisible();
+      const send = page.getByRole("button", { name: "Enviar ao ERP" });
+      await expect(send).toHaveAttribute("aria-disabled", "true");
+      await expect(send).toHaveAccessibleDescription(
+        "Revise as linhas do PDF antes de enviar.",
+      );
       await expectAccessible(page);
       await capture(page, testInfo, `pdf-draft-${width}-${colorScheme}.png`);
+
+      // The two doubtful lines get a product of the order; the unknown one is
+      // left out. Matched lines already start as included.
+      for (const [line, key] of [
+        [8, "ArrowDown"],
+        [9, "ArrowDown"],
+        [10, "End"],
+      ] as const) {
+        const field = review.getByRole("combobox", {
+          name: `Decisão da linha ${line}`,
+        });
+        await tabTo(page, field);
+        await page.keyboard.press(key);
+        await expect(field).not.toHaveValue("");
+      }
+      const conclude = review.getByRole("button", { name: "Concluir revisão" });
+      await tabTo(page, conclude);
+      await page.keyboard.press("Enter");
+      await expect(review.getByText(/^Revisão feita em /)).toBeVisible();
+      await expect(send).not.toHaveAttribute("aria-disabled", "true");
+
+      const quantity = page.getByRole("spinbutton", {
+        name: "Quantidade de EX-P-011",
+      });
+      await quantity.fill("3");
+      await quantity.press("Tab");
+      await expect(send).toHaveAccessibleDescription(
+        "Os itens mudaram depois da revisão. Revise de novo.",
+      );
+      await expectAccessible(page);
+      await capture(page, testInfo, `pdf-stale-${width}-${colorScheme}.png`);
+
+      await tabTo(page, conclude);
+      await page.keyboard.press("Enter");
+      await expect(send).not.toHaveAttribute("aria-disabled", "true");
+      await tabTo(page, send);
+      await page.keyboard.press("Enter");
+      await expect(page.getByText(/Enviado ao ERP · nº/).first()).toBeVisible();
+      await expectAccessible(page);
     });
 
     test(`a seller triages and downloads a PDF by keyboard at ${width} px in ${colorScheme}`, async ({
@@ -212,7 +253,10 @@ for (const width of [390, 1280] as const) {
       await page.keyboard.press("Enter");
       await expect(page.getByText("Analisando o documento…")).toBeVisible();
 
-      await expect(page).toHaveURL(new RegExp(`/triagem/${sampleId}$`));
+      // The scan holds the result for at least six seconds (SCAN_DURATION_MS).
+      await expect(page).toHaveURL(new RegExp(`/triagem/${sampleId}$`), {
+        timeout: 15_000,
+      });
       await expect(
         page.getByRole("heading", {
           level: 2,

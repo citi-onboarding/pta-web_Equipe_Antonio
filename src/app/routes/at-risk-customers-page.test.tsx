@@ -37,6 +37,43 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 
 const origin = "http://localhost:3001";
 const listUrl = `${origin}/api/v1/churn-risk`;
+// Older builds kept unchecked contacts here, only in the browser (W4).
+const legacyOverridesKey = "distrilux:risk-contact-overrides";
+
+/**
+ * A server with one C14 contact that the routes mark and unmark, so a reload
+ * reads what was saved.
+ */
+function serveContact(contactedAt: string | null) {
+  const state = { contactedAt, deletes: 0, posts: 0 };
+  server.use(
+    http.get(listUrl, () =>
+      HttpResponse.json({
+        ...list,
+        customers: [
+          customer("C14", "Marina", "high", {
+            contactedAt: state.contactedAt,
+          }),
+          customer("C02", "Nilo", "high", { revenue12mCents: 2000000 }),
+        ],
+      }),
+    ),
+    http.delete(`${listUrl}/C14/contact`, () => {
+      state.deletes += 1;
+      state.contactedAt = null;
+      return HttpResponse.json({ customerCode: "C14", contactedAt: null });
+    }),
+    http.post(`${listUrl}/C14/contact`, () => {
+      state.posts += 1;
+      state.contactedAt = "2026-12-08T12:00:00.000Z";
+      return HttpResponse.json(
+        { customerCode: "C14", contactedAt: state.contactedAt },
+        { status: 201 },
+      );
+    }),
+  );
+  return state;
+}
 const customer = (
   code: string,
   seller: string,
@@ -75,6 +112,7 @@ const list = {
 
 afterEach(() => {
   onlineManager.setOnline(true);
+  window.localStorage.removeItem(legacyOverridesKey);
   mode.source = "api";
 });
 
@@ -140,7 +178,7 @@ it("shows the manager B2 view, revenue at stake, filters, Ver ficha links, and l
   const recordLink = within(row).getByRole("link", {
     name: /Ver ficha de Obras Pitanga Ltda/,
   });
-  expect(recordLink).toHaveAttribute("href", "/clientes/C14");
+  expect(recordLink).toHaveAttribute("href", "/clientes/C14/historico");
 
   expect(
     screen.getByText("Nota provisória: dias sem comprar"),
@@ -159,7 +197,7 @@ it("shows the manager B2 view, revenue at stake, filters, Ver ficha links, and l
   expect(screen.getByText(/2 clientes · 0 com contato/)).toBeInTheDocument();
 
   await userEvent.click(
-    within(row).getByRole("button", { name: "Vendedor já falou" }),
+    within(row).getByRole("checkbox", { name: "Vendedor já falou" }),
   );
   expect(await within(row).findByText(/Contato em 08\/12/)).toBeInTheDocument();
   expect(within(row).queryByText(/Por /)).not.toBeInTheDocument();
@@ -168,7 +206,7 @@ it("shows the manager B2 view, revenue at stake, filters, Ver ficha links, and l
   );
   expect(
     screen.getByRole("region", { name: "Faturamento em jogo" }),
-  ).toHaveTextContent(/R\$\s*12\.345,67\s*de\s*R\$\s*17\.345,67/);
+  ).toHaveTextContent(/R\$\s*12\.345,67\s*de\s*R\$\s*12\.345,67/);
   expect(screen.getByText(/2 clientes · 1 com contato/)).toBeInTheDocument();
   expect(requests).toEqual([listUrl]);
 });
@@ -191,7 +229,7 @@ it("renders every customer authorized by the server for a seller without seller 
   expect(
     screen.queryByRole("combobox", { name: "Vendedor" }),
   ).not.toBeInTheDocument();
-  expect(screen.getAllByRole("button", { name: "Já falei" })).toHaveLength(3);
+  expect(screen.getAllByRole("checkbox", { name: "Já falei" })).toHaveLength(3);
   await userEvent.click(screen.getByRole("button", { name: "Risco médio" }));
   expect(screen.getByText("Cliente C03")).toBeInTheDocument();
   expect(screen.queryByText("Obras Pitanga Ltda")).not.toBeInTheDocument();
@@ -261,10 +299,10 @@ it("blocks synchronous duplicate contact clicks, disables sibling buttons while 
     "tr",
   )!;
   const secondRow = screen.getByText("Cliente C02").closest("tr")!;
-  const firstButton = within(firstRow).getByRole("button", {
+  const firstButton = within(firstRow).getByRole("checkbox", {
     name: "Já falei",
   });
-  const secondButton = within(secondRow).getByRole("button", {
+  const secondButton = within(secondRow).getByRole("checkbox", {
     name: "Já falei",
   });
 
@@ -336,7 +374,9 @@ it("labels examples, preserves example contact marks across remounts in the same
   expect(screen.queryByText("Baixo")).not.toBeInTheDocument();
 
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
-  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
   expect(await within(row).findByText(/Contato em/)).toBeInTheDocument();
 
   first.unmount();
@@ -354,7 +394,7 @@ it("labels examples, preserves example contact marks across remounts in the same
     "tr",
   )!;
   expect(
-    within(resetRow).getByRole("button", { name: "Já falei" }),
+    within(resetRow).getByRole("checkbox", { name: "Já falei" }),
   ).toBeInTheDocument();
 });
 
@@ -441,12 +481,14 @@ it("does not claim contact was saved when the response is malformed", async () =
   );
   renderPage("SELLER");
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
-  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
   expect(await within(row).findByRole("alert")).toHaveTextContent(
     /Não foi possível marcar o contato/,
   );
   expect(
-    within(row).getByRole("button", { name: "Já falei" }),
+    within(row).getByRole("checkbox", { name: "Já falei" }),
   ).toBeInTheDocument();
   expect(within(row).queryByText(/Contato em/)).not.toBeInTheDocument();
 });
@@ -467,7 +509,9 @@ it("rejects a contact response naming another customer", async () => {
   );
   renderPage("SELLER");
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
-  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
   expect(await within(row).findByRole("alert")).toHaveTextContent(
     /Não foi possível marcar o contato/,
   );
@@ -490,12 +534,14 @@ it("keeps contact available after a failed POST and records a successful retry",
   );
   renderPage("SELLER");
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
-  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
   expect(await within(row).findByRole("alert")).toHaveTextContent(
     /Não foi possível marcar o contato/,
   );
   expect(within(row).queryByText(/Contato em/)).not.toBeInTheDocument();
-  const retry = within(row).getByRole("button", { name: "Já falei" });
+  const retry = within(row).getByRole("checkbox", { name: "Já falei" });
   expect(retry).toBeEnabled();
   await userEvent.click(retry);
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
@@ -578,7 +624,9 @@ it("records a contact confirmed with sub-millisecond precision", async () => {
   );
   renderPage("SELLER");
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
-  await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
 });
 
@@ -596,11 +644,11 @@ it("shows the offline contact error and only retries after an explicit online cl
           );
     }),
   );
-  renderPage("MANAGER");
+  renderPage("SELLER");
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
   onlineManager.setOnline(false);
   await userEvent.click(
-    within(row).getByRole("button", { name: "Vendedor já falou" }),
+    within(row).getByRole("checkbox", { name: "Já falei" }),
   );
   expect(
     await within(row).findByText(
@@ -608,8 +656,8 @@ it("shows the offline contact error and only retries after an explicit online cl
     ),
   ).toBeVisible();
   expect(posts).toBe(1);
-  const contactButtons = screen.getAllByRole("button", {
-    name: "Vendedor já falou",
+  const contactButtons = screen.getAllByRole("checkbox", {
+    name: "Já falei",
   });
   expect(contactButtons.length).toBeGreaterThan(1);
   for (const button of contactButtons) expect(button).toBeEnabled();
@@ -618,8 +666,144 @@ it("shows the offline contact error and only retries after an explicit online cl
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(posts).toBe(1);
   await userEvent.click(
-    within(row).getByRole("button", { name: "Vendedor já falou" }),
+    within(row).getByRole("checkbox", { name: "Já falei" }),
   );
   expect(await within(row).findByText(/Contato em 11\/12/)).toBeVisible();
   expect(posts).toBe(2);
+});
+
+it("W4 unchecks a registered contact on the server and reads it back after a reload", async () => {
+  window.localStorage.setItem(
+    legacyOverridesKey,
+    JSON.stringify({ C14: { contacted: false } }),
+  );
+  const state = serveContact("2026-12-07T15:00:00.000Z");
+  const first = renderPage("SELLER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  // The old browser-only override is gone and no longer hides the mark.
+  expect(window.localStorage.getItem(legacyOverridesKey)).toBeNull();
+  const box = within(row).getByRole("checkbox", { name: "Já falei" });
+  expect(box).toHaveAttribute("aria-checked", "true");
+
+  await userEvent.click(box);
+
+  await waitFor(() =>
+    expect(
+      within(row).getByRole("checkbox", { name: "Já falei" }),
+    ).toHaveAttribute("aria-checked", "false"),
+  );
+  expect(state.deletes).toBe(1);
+  expect(state.posts).toBe(0);
+  expect(screen.queryByText(/Desmarcar vale só nesta tela/)).toBeNull();
+  first.unmount();
+
+  renderPage("SELLER");
+  const again = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  expect(
+    within(again).getByRole("checkbox", { name: "Já falei" }),
+  ).toHaveAttribute("aria-checked", "false");
+});
+
+it("W4 keeps the contact checked and says so when the unmark fails", async () => {
+  serveContact("2026-12-07T15:00:00.000Z");
+  let deletes = 0;
+  server.use(
+    http.delete(`${listUrl}/C14/contact`, () => {
+      deletes += 1;
+      return new HttpResponse(null, { status: 503 });
+    }),
+  );
+  renderPage("SELLER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
+
+  expect(await within(row).findByRole("alert")).toHaveTextContent(
+    /Não foi possível desmarcar o contato/,
+  );
+  expect(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  ).toHaveAttribute("aria-checked", "true");
+  expect(within(row).getByText(/Contato em 07\/12/)).toBeInTheDocument();
+  expect(deletes).toBe(1);
+});
+
+it("W4 does not replay an unmark click after reconnecting", async () => {
+  const state = serveContact("2026-12-07T15:00:00.000Z");
+  renderPage("SELLER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  onlineManager.setOnline(false);
+  try {
+    await userEvent.click(
+      within(row).getByRole("checkbox", { name: "Já falei" }),
+    );
+    await waitFor(() => expect(state.deletes).toBe(1));
+  } finally {
+    onlineManager.setOnline(true);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(state.deletes).toBe(1);
+});
+
+it("keeps the strip block and the headline in sync with the contact checkbox", async () => {
+  const state = serveContact("2026-12-07T15:00:00.000Z");
+  renderPage("SELLER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  const card = screen.getByRole("region", { name: "Faturamento em jogo" });
+  const block = () =>
+    within(card).getByRole("button", { name: /^Obras Pitanga Ltda,/ });
+  expect(block()).toHaveAttribute("data-state", "contacted");
+  expect(card).toHaveTextContent(/R\$\s*12\.345,67\s*de/);
+
+  await userEvent.click(within(row).getByRole("checkbox"));
+  await waitFor(() => expect(block()).toHaveAttribute("data-state", "high"));
+  expect(card).toHaveTextContent(/R\$\s*0,00\s*de/);
+
+  await userEvent.click(within(row).getByRole("checkbox"));
+  await waitFor(() =>
+    expect(block()).toHaveAttribute("data-state", "contacted"),
+  );
+  expect(card).toHaveTextContent(/R\$\s*12\.345,67\s*de/);
+  expect([state.deletes, state.posts]).toEqual([1, 1]);
+});
+
+it("orders both the table rows and the strip blocks by the chosen sort pill", async () => {
+  server.use(http.get(listUrl, () => HttpResponse.json(list)));
+  renderPage("MANAGER");
+  await screen.findByText("Obras Pitanga Ltda");
+  const group = screen.getByRole("group", { name: "Ordenar por" });
+  expect(within(group).getByRole("button", { name: "Risco" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  const rowNames = () =>
+    screen
+      .getAllByRole("row")
+      .slice(1)
+      .map(
+        (row) => row.textContent?.match(/Cliente C\d+|Obras Pitanga Ltda/)?.[0],
+      );
+  const stripNames = () =>
+    within(screen.getByRole("region", { name: "Faturamento em jogo" }))
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("data-tip")?.split(" · ")[0]);
+
+  await userEvent.click(within(group).getByRole("button", { name: "Valor" }));
+  expect(rowNames()).toEqual([
+    "Cliente C02",
+    "Obras Pitanga Ltda",
+    "Cliente C03",
+  ]);
+  expect(stripNames()).toEqual(rowNames());
+  expect(within(group).getByRole("button", { name: "Valor" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  for (const name of ["Risco", "Dias sem comprar", "Valor"]) {
+    await userEvent.click(within(group).getByRole("button", { name }));
+    expect(stripNames()).toEqual(rowNames());
+  }
 });

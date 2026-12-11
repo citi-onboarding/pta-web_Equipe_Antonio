@@ -5,10 +5,10 @@ import { Button } from "@/shared/ui/button";
 import { talkMessage, whatsAppLink } from "./agenda";
 import type { MatterWithSeller } from "./agenda-panel";
 
-const textAreaClass =
+export const textAreaClass =
   "border-line-forte bg-surface text-ink min-h-40 w-full rounded-md border p-3";
-const labelClass = "font-display text-ink-muted text-sm font-semibold";
-const primaryLinkClass =
+export const labelClass = "font-display text-ink-muted text-sm font-semibold";
+export const primaryLinkClass =
   "ui-interactive ui-glow border-azul bg-azul text-on-azul hover:border-azul-hover hover:bg-azul-hover font-display inline-flex min-h-12 items-center justify-center gap-2 rounded-md border px-6 py-3 text-base font-bold";
 
 /**
