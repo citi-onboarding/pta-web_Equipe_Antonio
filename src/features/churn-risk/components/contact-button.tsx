@@ -23,11 +23,6 @@ export function ContactButton({
       aria-busy={busy || undefined}
       aria-disabled={disabled || busy || undefined}
       onClick={disabled || busy ? undefined : onClick}
-      title={
-        checked
-          ? "Desmarcar vale só nesta tela (o portal ainda não registra a remoção)"
-          : undefined
-      }
       className="risk-contact-check"
     >
       <span aria-hidden="true" className="risk-contact-box">

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ChurnRiskFilters } from "@/features/churn-risk/components/churn-risk-filters";
 import type { RiskBandFilter } from "@/features/churn-risk/components/churn-risk-filters";
@@ -7,10 +7,11 @@ import { ChurnRiskTable } from "@/features/churn-risk/components/churn-risk-tabl
 import { RevenueAtStakeCard } from "@/features/churn-risk/components/revenue-at-stake-card";
 import { sortRiskCustomers } from "@/features/churn-risk/lib/risk-sort";
 import type { RiskSort } from "@/features/churn-risk/lib/risk-sort";
-import { useContactOverrides } from "@/features/churn-risk/lib/contact-overrides";
+import { forgetLegacyContactOverrides } from "@/features/churn-risk/lib/legacy-contact-overrides";
 import { churnRiskQueryOptions } from "@/features/churn-risk/queries/churn-risk-queries";
 import type {
   ChurnContact,
+  ChurnContactCleared,
   ChurnRiskCustomer,
   ChurnRiskList,
 } from "@/features/churn-risk/types/churn-risk";
@@ -24,6 +25,31 @@ import { Toast } from "@/shared/ui/toast";
 
 import { useChurnRiskSource } from "../churn-risk-source";
 import { navigation } from "../navigation";
+
+type ContactFailure = { code: string; action: "mark" | "unmark" };
+
+const failureText: Record<ContactFailure["action"], string> = {
+  mark: "Não foi possível marcar o contato. Tente de novo.",
+  unmark: "Não foi possível desmarcar o contato. Tente de novo.",
+};
+
+/** Shows the customer with this contact time in the cached list. */
+function withContact(
+  current: ChurnRiskList | undefined,
+  code: string,
+  contactedAt: string | null,
+): ChurnRiskList | undefined {
+  return current
+    ? {
+        ...current,
+        customers: current.customers.map((customer) =>
+          customer.customerCode === code
+            ? { ...customer, contactedAt }
+            : customer,
+        ),
+      }
+    : current;
+}
 
 type ContactMutationVariables = {
   code: string;
@@ -48,10 +74,13 @@ export function AtRiskCustomersPage({
   const [seller, setSeller] = useState("");
   const [band, setBand] = useState<RiskBandFilter>("all");
   const [sort, setSort] = useState<RiskSort>("risk");
-  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ContactFailure | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const inFlight = useRef(false);
-  const { overrides, unmark, clear } = useContactOverrides();
+
+  useEffect(() => {
+    forgetLegacyContactOverrides();
+  }, []);
 
   const dismissToast = useCallback(() => {
     setToastMessage(null);
@@ -96,13 +125,47 @@ export function AtRiskCustomersPage({
             }
           : current,
       );
-      setErrorCode(null);
+      setFailure(null);
       setToastMessage(`Contato registrado: ${companyName}.`);
     },
     onError: (_error, { code, queryKey }, context) => {
       if (context?.previous)
         queryClient.setQueryData(queryKey, context.previous);
-      setErrorCode(code);
+      setFailure({ code, action: "mark" });
+    },
+    onSettled: () => {
+      inFlight.current = false;
+    },
+  });
+
+  // Like the mark after S3-41-A2: an offline click fails at once instead of
+  // waiting to be replayed on reconnect.
+  const uncontact = useMutation<
+    ChurnContactCleared,
+    Error,
+    ContactMutationVariables,
+    { previous: ChurnRiskList | undefined }
+  >({
+    networkMode: "always",
+    retry: false,
+    mutationFn: ({ code }) => source.unmarkContact(code),
+    onMutate: async ({ code, queryKey }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<ChurnRiskList>(queryKey);
+      queryClient.setQueryData<ChurnRiskList>(queryKey, (current) =>
+        withContact(current, code, null),
+      );
+      return { previous };
+    },
+    onSuccess: async (_cleared, { companyName, queryKey }) => {
+      setFailure(null);
+      setToastMessage(`Contato desmarcado: ${companyName}.`);
+      await queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (_error, { code, queryKey }, context) => {
+      if (context?.previous)
+        queryClient.setQueryData(queryKey, context.previous);
+      setFailure({ code, action: "unmark" });
     },
     onSettled: () => {
       inFlight.current = false;
@@ -110,34 +173,19 @@ export function AtRiskCustomersPage({
   });
 
   const handleContact = (customer: ChurnRiskCustomer) => {
-    // Unchecking is a local override: the portal has no endpoint to remove a contact.
-    if (customer.contactedAt !== null) {
-      unmark(customer.customerCode);
-      return;
-    }
-    const serverContacted = list.data?.customers.some(
-      (item) =>
-        item.customerCode === customer.customerCode &&
-        item.contactedAt !== null,
-    );
-    clear(customer.customerCode);
-    if (serverContacted) return;
     if (inFlight.current) return;
     inFlight.current = true;
-    setErrorCode(null);
-    contact.mutate({
+    setFailure(null);
+    const variables = {
       code: customer.customerCode,
       companyName: customer.companyName,
       queryKey: options.queryKey,
-    });
+    };
+    if (customer.contactedAt !== null) uncontact.mutate(variables);
+    else contact.mutate(variables);
   };
 
-  const customers = (list.data?.customers ?? []).map((customer) =>
-    overrides[customer.customerCode]?.contacted === false &&
-    customer.contactedAt !== null
-      ? { ...customer, contactedAt: null }
-      : customer,
-  );
+  const customers = list.data?.customers ?? [];
   const sellers = new Set(
     customers
       .map((customer) => customer.seller)
@@ -223,19 +271,18 @@ export function AtRiskCustomersPage({
                 customers={visible}
                 role={role}
                 pendingCode={
-                  contact.isPending ? (contact.variables?.code ?? null) : null
+                  contact.isPending
+                    ? (contact.variables?.code ?? null)
+                    : uncontact.isPending
+                      ? (uncontact.variables?.code ?? null)
+                      : null
                 }
-                errorCode={errorCode}
+                errorCode={failure?.code ?? null}
+                errorText={failure ? failureText[failure.action] : undefined}
                 onContact={handleContact}
                 asOf={data.asOf}
               />
             )}
-            {visible.length > 0 ? (
-              <p className="text-ink-muted text-caption">
-                Desmarcar vale só nesta tela (o portal ainda não registra a
-                remoção).
-              </p>
-            ) : null}
           </>
         )}
       </QueryResult>

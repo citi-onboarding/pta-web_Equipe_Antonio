@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   fireEvent,
   render,
@@ -12,7 +16,6 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
-import { resetContactOverridesStore } from "@/features/churn-risk/lib/contact-overrides";
 import { server } from "@/shared/testing/msw/server";
 
 import { PortalClientsContext } from "../session/portal-clients";
@@ -34,6 +37,43 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 
 const origin = "http://localhost:3001";
 const listUrl = `${origin}/api/v1/churn-risk`;
+// Older builds kept unchecked contacts here, only in the browser (W4).
+const legacyOverridesKey = "distrilux:risk-contact-overrides";
+
+/**
+ * A server with one C14 contact that the routes mark and unmark, so a reload
+ * reads what was saved.
+ */
+function serveContact(contactedAt: string | null) {
+  const state = { contactedAt, deletes: 0, posts: 0 };
+  server.use(
+    http.get(listUrl, () =>
+      HttpResponse.json({
+        ...list,
+        customers: [
+          customer("C14", "Marina", "high", {
+            contactedAt: state.contactedAt,
+          }),
+          customer("C02", "Nilo", "high", { revenue12mCents: 2000000 }),
+        ],
+      }),
+    ),
+    http.delete(`${listUrl}/C14/contact`, () => {
+      state.deletes += 1;
+      state.contactedAt = null;
+      return HttpResponse.json({ customerCode: "C14", contactedAt: null });
+    }),
+    http.post(`${listUrl}/C14/contact`, () => {
+      state.posts += 1;
+      state.contactedAt = "2026-12-08T12:00:00.000Z";
+      return HttpResponse.json(
+        { customerCode: "C14", contactedAt: state.contactedAt },
+        { status: 201 },
+      );
+    }),
+  );
+  return state;
+}
 const customer = (
   code: string,
   seller: string,
@@ -71,8 +111,7 @@ const list = {
 };
 
 afterEach(() => {
-  window.localStorage.removeItem("distrilux:risk-contact-overrides");
-  resetContactOverridesStore();
+  window.localStorage.removeItem(legacyOverridesKey);
   mode.source = "api";
 });
 
@@ -590,29 +629,29 @@ it("records a contact confirmed with sub-millisecond precision", async () => {
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
 });
 
-it("lets the seller uncheck a registered contact on screen and keeps it across reloads", async () => {
-  window.localStorage.removeItem("distrilux:risk-contact-overrides");
-  server.use(
-    http.get(listUrl, () =>
-      HttpResponse.json({
-        ...list,
-        customers: [
-          customer("C14", "Marina", "high", {
-            contactedAt: "2026-12-07T15:00:00.000Z",
-          }),
-        ],
-      }),
-    ),
+it("W4 unchecks a registered contact on the server and reads it back after a reload", async () => {
+  window.localStorage.setItem(
+    legacyOverridesKey,
+    JSON.stringify({ C14: { contacted: false } }),
   );
+  const state = serveContact("2026-12-07T15:00:00.000Z");
   const first = renderPage("SELLER");
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  // The old browser-only override is gone and no longer hides the mark.
+  expect(window.localStorage.getItem(legacyOverridesKey)).toBeNull();
   const box = within(row).getByRole("checkbox", { name: "Já falei" });
   expect(box).toHaveAttribute("aria-checked", "true");
+
   await userEvent.click(box);
-  expect(
-    within(row).getByRole("checkbox", { name: "Já falei" }),
-  ).toHaveAttribute("aria-checked", "false");
-  expect(screen.getByText(/Desmarcar vale só nesta tela/)).toBeInTheDocument();
+
+  await waitFor(() =>
+    expect(
+      within(row).getByRole("checkbox", { name: "Já falei" }),
+    ).toHaveAttribute("aria-checked", "false"),
+  );
+  expect(state.deletes).toBe(1);
+  expect(state.posts).toBe(0);
+  expect(screen.queryByText(/Desmarcar vale só nesta tela/)).toBeNull();
   first.unmount();
 
   renderPage("SELLER");
@@ -620,23 +659,53 @@ it("lets the seller uncheck a registered contact on screen and keeps it across r
   expect(
     within(again).getByRole("checkbox", { name: "Já falei" }),
   ).toHaveAttribute("aria-checked", "false");
-  window.localStorage.removeItem("distrilux:risk-contact-overrides");
+});
+
+it("W4 keeps the contact checked and says so when the unmark fails", async () => {
+  serveContact("2026-12-07T15:00:00.000Z");
+  let deletes = 0;
+  server.use(
+    http.delete(`${listUrl}/C14/contact`, () => {
+      deletes += 1;
+      return new HttpResponse(null, { status: 503 });
+    }),
+  );
+  renderPage("SELLER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
+
+  expect(await within(row).findByRole("alert")).toHaveTextContent(
+    /Não foi possível desmarcar o contato/,
+  );
+  expect(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  ).toHaveAttribute("aria-checked", "true");
+  expect(within(row).getByText(/Contato em 07\/12/)).toBeInTheDocument();
+  expect(deletes).toBe(1);
+});
+
+it("W4 does not replay an unmark click after reconnecting", async () => {
+  const state = serveContact("2026-12-07T15:00:00.000Z");
+  renderPage("SELLER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  onlineManager.setOnline(false);
+  try {
+    await userEvent.click(
+      within(row).getByRole("checkbox", { name: "Já falei" }),
+    );
+    await waitFor(() => expect(state.deletes).toBe(1));
+  } finally {
+    onlineManager.setOnline(true);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(state.deletes).toBe(1);
 });
 
 it("keeps the strip block and the headline in sync with the contact checkbox", async () => {
-  server.use(
-    http.get(listUrl, () =>
-      HttpResponse.json({
-        ...list,
-        customers: [
-          customer("C14", "Marina", "high", {
-            contactedAt: "2026-12-07T15:00:00.000Z",
-          }),
-          customer("C02", "Nilo", "high", { revenue12mCents: 2000000 }),
-        ],
-      }),
-    ),
-  );
+  const state = serveContact("2026-12-07T15:00:00.000Z");
   renderPage("SELLER");
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
   const card = screen.getByRole("region", { name: "Faturamento em jogo" });
@@ -654,6 +723,7 @@ it("keeps the strip block and the headline in sync with the contact checkbox", a
     expect(block()).toHaveAttribute("data-state", "contacted"),
   );
   expect(card).toHaveTextContent(/R\$\s*12\.345,67\s*de/);
+  expect([state.deletes, state.posts]).toEqual([1, 1]);
 });
 
 it("orders both the table rows and the strip blocks by the chosen sort pill", async () => {

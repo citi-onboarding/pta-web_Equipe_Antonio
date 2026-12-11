@@ -125,6 +125,7 @@ export function ChurnRiskTable({
   role,
   pendingCode,
   errorCode,
+  errorText = "Não foi possível marcar o contato. Tente de novo.",
   onContact,
   asOf,
 }: {
@@ -132,6 +133,8 @@ export function ChurnRiskTable({
   role: "MANAGER" | "SELLER";
   pendingCode: string | null;
   errorCode: string | null;
+  /** What failed on the row named by errorCode: the mark or the unmark. */
+  errorText?: string;
   onContact: (customer: ChurnRiskCustomer) => void;
   asOf: string;
 }) {
@@ -227,7 +230,7 @@ export function ChurnRiskTable({
           )}
           {errorCode === customer.customerCode ? (
             <p role="alert" className="text-bad text-caption font-normal">
-              Não foi possível marcar o contato. Tente de novo.
+              {errorText}
             </p>
           ) : null}
         </div>

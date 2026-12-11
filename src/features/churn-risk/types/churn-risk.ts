@@ -28,6 +28,12 @@ export const churnContactSchema = z.object({
   contactedAt: contactTimestamp,
 });
 
+/** The answer to an unmark: the customer no longer has a contact shown. */
+export const churnContactClearedSchema = z.object({
+  customerCode: z.string().min(1),
+  contactedAt: z.null(),
+});
+
 export const churnRiskListSchema = z.object({
   asOf: civilDate,
   source: z.enum(["model", "days_rule"]),
@@ -51,3 +57,4 @@ export const churnRiskListSchema = z.object({
 export type ChurnRiskList = z.infer<typeof churnRiskListSchema>;
 export type ChurnRiskCustomer = ChurnRiskList["customers"][number];
 export type ChurnContact = z.infer<typeof churnContactSchema>;
+export type ChurnContactCleared = z.infer<typeof churnContactClearedSchema>;
