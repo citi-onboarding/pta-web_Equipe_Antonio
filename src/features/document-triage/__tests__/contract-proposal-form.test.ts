@@ -302,9 +302,23 @@ describe("other proposal failures", () => {
     [apiError(503), "A leitura do PDF está indisponível agora"],
     [
       apiError(503, "Limite de uso da IA atingido"),
-      "A leitura do PDF está indisponível agora",
+      "Limite de uso da IA atingido. Avise o administrador.",
     ],
     [apiError(409), "Este PDF já teve uma proposta confirmada ou descartada."],
+    [
+      new ApiError("Refused", {
+        status: 409,
+        url: "x",
+        body: {
+          type: "https://node-boilerplate.dev/problems/contract-proposal-in-progress",
+        },
+      }),
+      "A leitura deste contrato já está em andamento. Espere um pouco e clique de novo.",
+    ],
+    [
+      apiError(429),
+      "Você atingiu o limite de envios por hora. Tente novamente mais tarde.",
+    ],
     [apiError(403), "Você não tem acesso para propor este cadastro."],
     [apiError(500), "Não foi possível criar a proposta. Tente de novo."],
     [

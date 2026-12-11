@@ -6,6 +6,7 @@ import type {
   ConfirmContractBody,
   ContractProposal,
 } from "../types/contract-proposal";
+import { isAiSpendLimit } from "./ai-spend-limit";
 
 /** What the manager types; every field is text until it is checked. */
 export type ProposalFormValues = {
@@ -306,7 +307,13 @@ export function proposalRequestFailure(error: unknown): string {
     error.name === "TimeoutError"
   )
     return "A leitura pode ainda estar em andamento. Espere um pouco e clique de novo: a proposta pronta abre sem nova leitura.";
+  if (error instanceof Error && isAiSpendLimit(error))
+    return "Limite de uso da IA atingido. Avise o administrador.";
+  if (isInProgress(error))
+    return "A leitura deste contrato já está em andamento. Espere um pouco e clique de novo.";
   switch (statusOf(error)) {
+    case 429:
+      return "Você atingiu o limite de envios por hora. Tente novamente mais tarde.";
     case 503:
       return "A leitura do PDF está indisponível agora";
     case 409:
@@ -316,6 +323,21 @@ export function proposalRequestFailure(error: unknown): string {
     default:
       return "Não foi possível criar a proposta. Tente de novo.";
   }
+}
+
+// The API's problem type for a PDF another server instance is reading.
+const inProgressType =
+  "https://node-boilerplate.dev/problems/contract-proposal-in-progress";
+
+function isInProgress(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 409) return false;
+  const body: unknown = error.body;
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    "type" in body &&
+    body.type === inProgressType
+  );
 }
 
 /** A refused reading of the proposal, or `undefined` for a retryable failure. */
