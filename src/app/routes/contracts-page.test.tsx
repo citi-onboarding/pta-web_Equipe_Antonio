@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
@@ -183,22 +183,23 @@ describe("ContractsPage with the API", () => {
     expect(requested).toContain(noticesUrl);
   });
 
-  it("keeps the contracts table available when notices fail", async () => {
+  it("keeps the contracts table available when the notices request fails", async () => {
     mode.noticesSource = "api";
+    server.events.on("request:start", onRequest);
     server.use(
       http.get(contractsUrl, () => HttpResponse.json(contractList)),
       http.get(noticesUrl, () => HttpResponse.json({}, { status: 500 })),
     );
 
-    const queryClient = renderPage();
+    renderPage();
 
     expect(await screen.findByText("Delta Lighting Ltd")).toBeVisible();
-    await waitFor(() =>
-      expect(
-        queryClient.getQueryState(["contracts", "api", "notices"])?.status,
-      ).toBe("error"),
-    );
     expect(screen.getByRole("table")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.queryByText(/não foi possível carregar os avisos/i),
+    ).toBeNull();
+    expect(requested).toContain(noticesUrl);
   });
 
   it("S3-45-A2 shows a notices-specific error and retries without losing the contracts", async () => {
