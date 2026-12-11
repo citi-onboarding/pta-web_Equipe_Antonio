@@ -1753,7 +1753,7 @@ describe("order editor after the manual test", () => {
 });
 
 describe("S3-41 offline draft creation", () => {
-  it.fails("S3-41-A1 does not queue a draft click while offline", async () => {
+  it("fails immediately and does not replay the create request after reconnect", async () => {
     let posts = 0;
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
@@ -1770,17 +1770,17 @@ describe("S3-41 offline draft creation", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "+ Novo pedido" }),
     );
+    await screen.findByText(
+      "Não foi possível criar o pedido. Tente novamente.",
+    );
+    expect(posts).toBe(1);
     onlineManager.setOnline(true);
-    await waitFor(() => expect(posts).toBeGreaterThan(0));
-    expect(posts).toBe(0);
-    expect(
-      await screen.findByText(
-        "Não foi possível criar o pedido. Tente novamente.",
-      ),
-    ).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posts).toBe(1);
+    expect(screen.getByRole("button", { name: "+ Novo pedido" })).toBeEnabled();
   });
 
-  it("S3-41-A1 does not create duplicate drafts after leaving and returning offline", async () => {
+  it("does not replay clicks after leaving and returning to the customer", async () => {
     let posts = 0;
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
@@ -1788,9 +1788,8 @@ describe("S3-41 offline draft creation", () => {
       ),
       http.post(`${origin}/api/v1/orders`, () => {
         posts += 1;
-        return HttpResponse.json(order(), { status: 201 });
+        return HttpResponse.error();
       }),
-      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
     );
     const { router } = renderPortal("SELLER", "/clientes/C0007");
     await screen.findByRole("button", { name: "+ Novo pedido" });
@@ -1803,8 +1802,9 @@ describe("S3-41 offline draft creation", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "+ Novo pedido" }),
     );
+    await waitFor(() => expect(posts).toBe(2));
     onlineManager.setOnline(true);
-    await waitFor(() => expect(posts).toBeGreaterThan(0));
-    expect(posts).toBeLessThanOrEqual(1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posts).toBe(2);
   });
 });

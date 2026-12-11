@@ -74,6 +74,8 @@ export function CustomerDetailPage({
   const navigate = useNavigate();
   const creating = useRef(false);
   const createDraft = useMutation({
+    networkMode: "always",
+    retry: false,
     mutationFn: ({
       code,
       companyName,
