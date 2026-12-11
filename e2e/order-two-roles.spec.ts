@@ -151,7 +151,7 @@ test("seller and finance decide one blocked order across two windows", async ({
       path === `/api/v1/orders/${id}/import-lines` &&
       request.method() === "GET"
     ) {
-      await reply(200, { orderId: id, lines: [] });
+      await reply(200, { orderId: id, lines: [], review: null });
     } else if (
       path === `/api/v1/orders/${id}/submit` &&
       request.method() === "POST"
