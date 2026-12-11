@@ -18,7 +18,7 @@ ADR-0005 added the security headers to the Vercel delivery and left the containe
 
 - Every delivery of the portal sends the security headers. For the container, `security-headers.conf` is the list, kept in step with `vercel.json`.
 - The image build writes the origin of `VITE_API_URL` into `connect-src`, so the policy and the bundle come from the same value.
-- `VITE_API_URL` must be `https://`. `http://` is accepted only for `localhost` and `127.0.0.1`, in every mode.
+- `VITE_API_URL` must be `https://`. `http://` is accepted only for `localhost`, `127.0.0.1` and `[::1]`, in every mode (development included: the S3-36 card said "outside development"; the manager chose every mode on 2026-12-11).
 
 ## Consequences
 

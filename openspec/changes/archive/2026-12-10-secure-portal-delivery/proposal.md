@@ -5,7 +5,7 @@ The container image sends none of the portal's security headers (S3-36-A1), and 
 ## What Changes
 
 - The container image sends the portal's security headers on every response, with the API origin of its build in the content security policy.
-- **BREAKING** for builders: a remote `http://` value of `VITE_API_URL` now stops the build. `localhost` and `127.0.0.1` stay accepted.
+- **BREAKING** for builders: a remote `http://` value of `VITE_API_URL` now stops the build. `localhost`, `127.0.0.1` and `[::1]` stay accepted.
 
 In scope: container delivery and the API address check. Out of scope: Vercel (already sends the headers), TLS termination, the mobile app, deploying.
 

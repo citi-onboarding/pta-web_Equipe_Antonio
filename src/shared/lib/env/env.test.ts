@@ -73,9 +73,31 @@ describe("environment", () => {
   it.each([
     "http://localhost:3001",
     "http://127.0.0.1:3001",
+    "http://[::1]:3001",
     "https://api.example.test",
   ])("accepts the API address %s", (url) => {
     expect(parseEnvironment({ VITE_API_URL: url }).VITE_API_URL).toBe(url);
+  });
+
+  // The schema runs in the browser when the page loads. Safari 16.4 and
+  // Chrome 111, the oldest browsers of the build target, have no
+  // URL.canParse; the portal must still open there.
+  it("checks the API address in a browser without URL.canParse", () => {
+    class LegacyUrl extends URL {}
+    Object.defineProperty(LegacyUrl, "canParse", { value: undefined });
+    vi.stubGlobal("URL", LegacyUrl);
+
+    try {
+      expect(
+        parseEnvironment({ VITE_API_URL: "https://api.example.test" })
+          .VITE_API_URL,
+      ).toBe("https://api.example.test");
+      expect(() =>
+        parseEnvironment({ VITE_API_URL: "http://api.example.test" }),
+      ).toThrow("Use an https:// address");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each([

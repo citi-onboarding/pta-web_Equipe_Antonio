@@ -16,7 +16,7 @@ The container image SHALL send, on every response including errors, a content se
 
 ### Requirement: Encrypted remote API address
 
-The portal MUST reject an API address that is not `https://`, except `http://` on `localhost` or `127.0.0.1`.
+The portal MUST reject an API address that is not `https://`, except `http://` on `localhost`, `127.0.0.1` or `[::1]`.
 
 #### Scenario: Remote plain-text address
 

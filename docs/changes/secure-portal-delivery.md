@@ -18,7 +18,7 @@ Close findings S3-36-A1 (the container image sent no security header) and S3-36-
 
 - `security-headers.conf`: the headers of `vercel.json` plus HSTS, included at `server` level and in each `nginx.conf` location that adds its own header.
 - `scripts/render-security-headers.mjs`, run by the Dockerfile, writes the origin of `VITE_API_URL` into `connect-src`. The result is copied outside `conf.d`.
-- `src/shared/lib/env/schema.ts`: `VITE_API_URL` must be `https://`, or `http://` on `localhost`/`127.0.0.1`.
+- `src/shared/lib/env/schema.ts`: `VITE_API_URL` must be `https://`, or `http://` on `localhost`/`127.0.0.1`/`[::1]`. The check uses `new URL` inside `try`, not `URL.canParse`, so the portal still opens on Safari 16.4 and Chrome 111 (the oldest browsers of the build target); this rule applies in every mode, development included.
 - The expected-failure marks of both findings became ordinary tests.
 
 ## Resulting behavior
@@ -61,4 +61,4 @@ Before the fix, 19 of the new and unmarked tests failed on the missing behavior.
 ## Implementation notes
 
 - A header added to `vercel.json` must be added to `security-headers.conf`.
-- IPv6 loopback over `http://` is not accepted.
+- IPv6 loopback is accepted as `http://[::1]` (`URL.hostname` keeps the brackets).

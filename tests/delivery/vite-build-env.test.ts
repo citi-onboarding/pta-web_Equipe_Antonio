@@ -95,6 +95,7 @@ describe("public variables in the portal build", () => {
   it.each([
     "http://localhost:3001",
     "http://127.0.0.1:3001",
+    "http://[::1]:3001",
     "https://api.example.test",
   ])("builds with the API address %s", async (url) => {
     stubPublicVariables({ VITE_API_URL: url });

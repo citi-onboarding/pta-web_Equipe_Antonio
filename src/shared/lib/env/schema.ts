@@ -19,15 +19,21 @@ const syncIntervalMinutes = z
   )
   .default(60);
 
-const localHosts = new Set(["localhost", "127.0.0.1"]);
+// `new URL("http://[::1]").hostname` keeps the brackets.
+const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+// No URL.canParse: this runs in the browser when the page loads, and the build
+// target includes Safari 16.4 and Chrome 111, which do not have it.
 function isEncryptedOrLocal(value: string): boolean {
-  if (!URL.canParse(value)) return false;
-
-  const { protocol, hostname } = new URL(value);
-  return (
-    protocol === "https:" || (protocol === "http:" && localHosts.has(hostname))
-  );
+  try {
+    const { protocol, hostname } = new URL(value);
+    return (
+      protocol === "https:" ||
+      (protocol === "http:" && localHosts.has(hostname))
+    );
+  } catch {
+    return false;
+  }
 }
 
 // The session token travels in every API request.
@@ -35,7 +41,7 @@ const apiUrl = z
   .string()
   .refine(
     isEncryptedOrLocal,
-    "Use an https:// address; http:// is accepted only for localhost and 127.0.0.1.",
+    "Use an https:// address; http:// is accepted only for localhost, 127.0.0.1 and [::1].",
   )
   .default("http://localhost:3001");
 
