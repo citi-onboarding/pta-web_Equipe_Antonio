@@ -32,7 +32,8 @@ The portal SHALL show contract notices returned by the notices source to MANAGER
 #### Scenario: Notices request fails
 
 - **WHEN** the notices request fails initially or after a prior success
-- **THEN** no strip or notice error is shown and the contracts list or customer search remains usable
+- **THEN** the notices area shows “Não foi possível carregar os avisos” and “Tentar de novo” while the contracts list or customer search remains usable
+- **AND** activating the action retries the notices request and renders the recovered notices after a successful response
 
 #### Scenario: Sample notices are labelled
 
