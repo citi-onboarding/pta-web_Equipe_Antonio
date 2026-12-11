@@ -56,6 +56,12 @@ function MetricsBody({ metrics }: { metrics: MonitoringMetrics }) {
         </>
       )}
       <footer className="mt-foot">
+        {/* Required by the add-monitoring-metrics spec: the contact figures
+            never claim that a contact caused a purchase. */}
+        <p>
+          Clientes que compraram depois do contato (até 90 dias). Isso não
+          mostra que o contato causou a compra.
+        </p>
         <p>{periodSubtitle(metrics)}</p>
         {/* Since when each source is measured matters most when the period
             has no data at all. */}

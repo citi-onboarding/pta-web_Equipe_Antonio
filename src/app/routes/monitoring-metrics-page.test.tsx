@@ -348,6 +348,19 @@ describe("the monitoring metrics page", () => {
     ]);
   });
 
+  it("says in view that a contact does not prove the purchase", async () => {
+    answerWith(() => HttpResponse.json(body()));
+    renderPage();
+
+    await ready();
+    expect(
+      screen.getByText(
+        "Clientes que compraram depois do contato (até 90 dias). Isso não mostra que o contato causou a compra.",
+      ),
+    ).toBeVisible();
+    expect(screen.getAllByText(/causou/)).toHaveLength(1);
+  });
+
   it("tells since when each source is measured", async () => {
     answerWith(() => HttpResponse.json(body()));
     renderPage();

@@ -47,6 +47,7 @@ test("a manager reads the metrics and changes the period with the keyboard", asy
   await expect(
     share.getByText(/^O portal respondeu por 50% dos pedidos do ERP em /),
   ).toBeVisible();
+  await expect(page.getByText(/não mostra que o contato causou/)).toBeVisible();
   const period = page.getByText(/^Período: /);
   await expect(period).toHaveText(/^Período: \w{3}\/\d{4} ·/);
   await expect(
