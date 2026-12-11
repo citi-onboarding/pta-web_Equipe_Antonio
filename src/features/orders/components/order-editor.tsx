@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { OrderImport } from "@/shared/lib/order-import";
 import { BackLink } from "@/shared/ui/back-link";
 import { PageHeading } from "@/shared/ui/page-heading";
@@ -8,7 +10,6 @@ import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { CreditSource, Order, Product } from "../types/order";
 import { CreditSummary } from "./credit-summary";
 import { OrderItemsTable } from "./order-items-table";
-import { ImportLinesPanel } from "./import-lines-panel";
 import { ProductSearch } from "./product-search";
 
 export function OrderEditor({
@@ -36,6 +37,7 @@ export function OrderEditor({
   onUnsaved,
   originFileName,
   importLines = [],
+  importPanel,
   importLoading = false,
   importError = false,
   onRetryImport,
@@ -67,6 +69,8 @@ export function OrderEditor({
   onUnsaved: (code: string, unsaved: boolean) => void;
   originFileName?: string;
   importLines?: OrderImport["lines"];
+  /** The review of the PDF lines, when the draft has them. */
+  importPanel?: ReactNode;
   importLoading?: boolean;
   importError?: boolean;
   onRetryImport?: () => void;
@@ -107,7 +111,7 @@ export function OrderEditor({
           </Button>
         </div>
       ) : null}
-      <ImportLinesPanel lines={importLines} />
+      {importPanel}
       {order.status === "DRAFT" && notSentNotice ? (
         <p>{draftNotSentNotice}</p>
       ) : null}

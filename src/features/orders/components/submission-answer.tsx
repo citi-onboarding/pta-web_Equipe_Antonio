@@ -43,6 +43,7 @@ export function SubmissionAnswer({
         <OrderAlert>{problem.message}</OrderAlert>
       );
     case "review-required":
+    case "import-review-required":
     case "refused":
     case "unexpected":
       return <OrderAlert>{problem.message}</OrderAlert>;

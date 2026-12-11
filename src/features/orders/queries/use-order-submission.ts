@@ -28,7 +28,7 @@ import {
   subscribeToSendMemory,
 } from "../lib/send-memory";
 import type { OrderDetail } from "../types/order";
-import { orderQueryKey } from "./order-queries";
+import { importLinesQueryKey, orderQueryKey } from "./order-queries";
 
 export type SendRequest =
   | { action: "submit"; quote?: string; reviewConfirmed?: boolean }
@@ -165,6 +165,10 @@ export function useOrderSubmission(
         cache.setQueryDefaults(lockKey, { gcTime: Infinity });
         cache.setQueryData(lockKey, { reads: countReads() });
       }
+      if (problem.kind === "import-review-required")
+        void cache.invalidateQueries({
+          queryKey: importLinesQueryKey(source, id),
+        });
       if (problem.kind !== "refused" || problem.reread)
         void cache.invalidateQueries({ queryKey: orderKey });
     },
