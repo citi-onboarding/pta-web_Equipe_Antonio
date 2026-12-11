@@ -632,8 +632,12 @@ export function MonthlyRevenueChart({
                       }`}
                     >
                       <span className="uppercase">{label.slice(0, 3)}</span>{" "}
+                      {/* The partial month shows its year too: the visible
+                          "mmm aaaa parcial" must read as part of the name. */}
                       <span className="min-h-4 font-semibold">
-                        {month.endsWith("-01") || index === firstCovered
+                        {month.endsWith("-01") ||
+                        index === firstCovered ||
+                        partial
                           ? month.slice(0, 4)
                           : null}
                       </span>{" "}

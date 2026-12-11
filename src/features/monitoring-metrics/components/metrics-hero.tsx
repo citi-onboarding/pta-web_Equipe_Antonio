@@ -27,7 +27,8 @@ function Support({
     <div className="mt-support">
       <dt>{label}</dt>
       <dd>{value}</dd>
-      <p>{note}</p>
+      {/* A list of terms holds only dt and dd: the note is a second dd. */}
+      <dd className="mt-support-note">{note}</dd>
     </div>
   );
 }

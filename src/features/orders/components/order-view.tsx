@@ -55,7 +55,13 @@ export function OrderView({
         {items.length === 0 ? (
           <p>Nenhum item no pedido.</p>
         ) : (
-          <div className="overflow-x-auto">
+          // On a narrow screen the table scrolls; the keyboard must reach it.
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label="Tabela dos itens do pedido"
+            tabIndex={0}
+          >
             <table className="w-full min-w-[34rem] border-collapse text-left">
               <thead>
                 <tr className="text-ink-muted text-xs tracking-wider uppercase">
