@@ -55,7 +55,7 @@ export function CreditLimitBox({ customer }: { customer: CustomerRecordFull }) {
             <dd
               className={`text-right tabular-nums ${
                 part === "available"
-                  ? "font-display text-figure leading-tight font-extrabold"
+                  ? "credit-available-figure font-display text-figure leading-tight font-extrabold"
                   : ""
               }`}
             >

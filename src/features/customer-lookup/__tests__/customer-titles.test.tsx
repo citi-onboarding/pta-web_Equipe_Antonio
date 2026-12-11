@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { CustomerTitles } from "../components/customer-titles";
@@ -52,17 +53,68 @@ describe("customer titles", () => {
     expect(within(region).getAllByText("Em aberto")).toHaveLength(2);
   });
 
+  it("shows a summary, relative due hints and overdue titles first", () => {
+    render(<CustomerTitles customer={customer} />);
+    const region = screen.getByRole("region", { name: "Títulos" });
+    expect(region).toHaveTextContent(
+      "4 títulos · R$ 2,25 em aberto · R$ 1,00 vencidos",
+    );
+    expect(within(region).getByText("há 1 dia")).toBeInTheDocument();
+    expect(within(region).getByText("hoje")).toBeInTheDocument();
+    const rows = within(
+      screen.getByRole("table", { name: "Títulos do cliente" }),
+    ).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("Vencido");
+  });
+
+  it("leaves the overdue total out of the summary for a former seller", () => {
+    const formerSeller = customerRecordSchema.parse({
+      ...customer,
+      access: "FORMER_SELLER",
+      creditLimitCents: null,
+      openCents: null,
+      overdueCents: null,
+      availableCents: null,
+      overdueReceivables: null,
+      newOrder: null,
+    });
+    render(<CustomerTitles customer={formerSeller} />);
+    const region = screen.getByRole("region", { name: "Títulos" });
+    expect(region).toHaveTextContent("4 títulos · R$ 2,25 em aberto");
+    expect(region).not.toHaveTextContent("vencidos");
+  });
+
+  it("collapses long lists behind a toggle", async () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      number: 100 + index,
+      amountCents: 1000 + index,
+      issuedOn: "2026-12-01",
+      dueOn: "2026-12-20",
+      paidOn: null,
+    }));
+    render(<CustomerTitles customer={{ ...customer, titles: many }} />);
+    const table = screen.getByRole("table", { name: "Títulos do cliente" });
+    expect(within(table).getAllByRole("row")).toHaveLength(9);
+    const toggle = screen.getByRole("button", { name: /Mostrar todos/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(within(table).getAllByRole("row")).toHaveLength(11);
+    expect(
+      screen.getByRole("button", { name: "Mostrar menos" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("keeps an unpaid title open on its due date by the server asOf, not the browser clock", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date("2026-12-09T01:00:00-03:00"));
       render(<CustomerTitles customer={customer} />);
 
-      const today = screen.getByText("08/12/2026").closest("li")!;
+      const today = screen.getByText("08/12/2026").closest("tr")!;
       expect(within(today).getByText("Em aberto")).toBeVisible();
       expect(within(today).queryByText("Vencido")).not.toBeInTheDocument();
       expect(
-        within(screen.getByText("07/12/2026").closest("li")!).getByText(
+        within(screen.getByText("07/12/2026").closest("tr")!).getByText(
           "Vencido",
         ),
       ).toBeVisible();

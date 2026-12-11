@@ -43,6 +43,34 @@ describe("createExampleChurnRiskSource", () => {
     },
   );
 
+  it.each([true, false])(
+    "W4 unmarks an example contact (shared cache: %s)",
+    async (shared) => {
+      const fixedNow = Date.parse("2026-12-08T15:00:00Z");
+      const source = createExampleChurnRiskSource(
+        "SELLER",
+        "seller-1",
+        () => fixedNow,
+        shared ? new QueryClient() : undefined,
+      );
+      const code = (await source.getList()).customers[0].customerCode;
+      await source.markContact(code);
+
+      await expect(source.unmarkContact(code)).resolves.toEqual({
+        customerCode: code,
+        contactedAt: null,
+      });
+
+      const after = await source.getList();
+      expect(
+        after.customers.find((c) => c.customerCode === code)?.contactedAt,
+      ).toBeNull();
+      await expect(source.unmarkContact("NOPE")).rejects.toThrow(
+        "Unknown example customer.",
+      );
+    },
+  );
+
   it("persists example contact marks in the shared QueryClient cache across instances and clears them on cache clear", async () => {
     const cache = new QueryClient();
     const fixedNow = Date.parse("2026-12-08T15:00:00Z");

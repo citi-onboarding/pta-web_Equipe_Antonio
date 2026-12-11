@@ -1310,12 +1310,7 @@ describe("application router", () => {
       const content = screen.getByRole("main");
       const heading = await within(content).findByRole("heading", {
         level: 1,
-        name:
-          path === "/painel"
-            ? GREETING
-            : path === "/metricas"
-              ? "Métricas de acompanhamento"
-              : title,
+        name: path === "/painel" ? GREETING : title,
       });
       if (path !== "/painel") expect(content).toHaveTextContent(title);
       if (path === "/clientes") {
@@ -1380,7 +1375,7 @@ describe("application router", () => {
     ...[cases[0], cases[2], cases[3]].map((user) => ({
       ...user,
       restrictedPath: "/metricas",
-      destinationTitle: "Métricas de acompanhamento",
+      destinationTitle: "Métricas",
     })),
     ...[cases[0], cases[3]].map((user) => ({
       ...user,

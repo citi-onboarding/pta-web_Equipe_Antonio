@@ -48,8 +48,16 @@ export function ContractsQueryResult<TData>({
     return <>{children(query.data)}</>;
   }
   return (
-    <p role="status" className="ui-loading-status text-ink-muted">
-      Carregando…
-    </p>
+    <div className="flex flex-col gap-4">
+      <p role="status" className="ui-loading-status text-ink-muted">
+        Carregando…
+      </p>
+      <div aria-hidden="true" className="contracts-skeleton-grid">
+        {Array.from({ length: 5 }, (_, index) => (
+          <span key={index} className="contracts-skeleton h-20" />
+        ))}
+      </div>
+      <span aria-hidden="true" className="contracts-skeleton h-64" />
+    </div>
   );
 }

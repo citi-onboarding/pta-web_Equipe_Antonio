@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { customerSearchQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
@@ -11,7 +11,17 @@ import {
   type OrderListFilters,
 } from "@/features/orders/lib/order-list-filters";
 import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
-import { ordersListQueryOptions } from "@/features/orders/queries/order-queries";
+import {
+  CUSTOMER_SEARCH_PAGE_SIZE,
+  CUSTOMER_SEARCH_SERVER_LIMIT,
+  customerSearchNeedsMore,
+  customerSearchRows,
+  type CustomersOrders,
+} from "@/features/orders/lib/customers-orders";
+import {
+  customersOrdersQueryOptions,
+  ordersListQueryOptions,
+} from "@/features/orders/queries/order-queries";
 import type { OrderSummary } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
 import { formatCivilDayMonth } from "@/shared/lib/civil-date";
@@ -39,13 +49,103 @@ export function OrdersPage({ role }: { role: PortalRole }) {
   const resultsRef = useRef<HTMLElement>(null);
   const canFilterSeller = role === "MANAGER" || role === "FINANCE";
   const filters = parseOrderListFilters(params, canFilterSeller);
-  const query = useQuery(ordersListQueryOptions(source, filters));
+
+  // A customer name typed in the search shows, in the table, the orders of
+  // the customers it finds. The orders list has no name search, so the page
+  // asks for the customers (one request) and then for the first page of
+  // orders of a small group of them at a time (CUSTOMER_SEARCH_GROUP_SIZE, one
+  // request each). The search has its own pages of CUSTOMER_SEARCH_PAGE_SIZE
+  // orders, and reads the next group only when the page shown is not full yet.
+  // It never walks through the pages of the list nor reads every customer at
+  // once: the server limits requests per minute.
+  const [customerSearch, setCustomerSearch] = useState("");
+  const typedSearch = customerSearch.trim();
+  const searching = typedSearch.length >= 2;
+  const settledSearch = useDebouncedValue(customerSearch, 300).trim();
+  const searchReady = searching && typedSearch === settledSearch;
+  const search = useQuery({
+    ...customerSearchQueryOptions(customerSource, settledSearch),
+    enabled: searchReady,
+  });
+  const foundCustomers =
+    searchReady && search.isSuccess ? search.data.customers : undefined;
+  // The page of the search stays on this screen, not in the address: a new
+  // name, status or seller starts it again at the first page.
+  const searchKey = JSON.stringify([
+    typedSearch,
+    filters.status ?? "",
+    filters.seller ?? "",
+  ]);
+  const [searchPaging, setSearchPaging] = useState({
+    key: searchKey,
+    page: 1,
+  });
+  // Orders read on an earlier visit to the page are read again, like the
+  // list; those read since it opened are shown again for a while.
+  const [openedAt] = useState(() => Date.now());
+  const matches = useInfiniteQuery({
+    ...customersOrdersQueryOptions(
+      source,
+      foundCustomers?.map((customer) => customer.code) ?? [],
+      filters,
+      openedAt,
+    ),
+    enabled: Boolean(foundCustomers?.length),
+  });
+  const matchedRows =
+    foundCustomers?.length && matches.data
+      ? customerSearchRows(matches.data.pages)
+      : undefined;
+  // Every group read: the number of pages is known.
+  const allRead = Boolean(matchedRows) && !matches.hasNextPage;
+  const loadedCount = matchedRows?.orders.length ?? 0;
+  const searchPageCount = Math.max(
+    1,
+    Math.ceil(loadedCount / CUSTOMER_SEARCH_PAGE_SIZE),
+  );
+  const askedPage = searchPaging.key === searchKey ? searchPaging.page : 1;
+  const searchPage = allRead ? Math.min(askedPage, searchPageCount) : askedPage;
+  const needsMore =
+    matchedRows !== undefined &&
+    customerSearchNeedsMore(loadedCount, searchPage, allRead);
+  // The next group is read only while the page asked for is not full, one
+  // group at a time, and never again after a failure until a retry.
+  // The number of groups read is a dependency too: a fast read may end before
+  // the page renders again, leaving the other values as they were.
+  const { fetchNextPage } = matches;
+  const canFetchMore = !matches.isFetching && !matches.isError;
+  const readGroups = matches.data?.pages.length ?? 0;
+  useEffect(() => {
+    if (needsMore && canFetchMore) void fetchNextPage();
+  }, [needsMore, canFetchMore, readGroups, fetchNextPage]);
+
+  // While a name is searched, the paginated list waits: its rows would not be
+  // shown and its request would count against the limit.
+  const query = useQuery({
+    ...ordersListQueryOptions(source, filters),
+    enabled: !searching,
+  });
   const list =
-    query.isFetchedAfterMount && !query.isError ? query.data : undefined;
+    !searching && query.isFetchedAfterMount && !query.isError
+      ? query.data
+      : undefined;
+  const found: CustomersOrders | undefined =
+    foundCustomers && foundCustomers.length === 0
+      ? { orders: [], hasMorePages: false }
+      : matchedRows && !needsMore
+        ? {
+            orders: matchedRows.orders.slice(
+              (searchPage - 1) * CUSTOMER_SEARCH_PAGE_SIZE,
+              searchPage * CUSTOMER_SEARCH_PAGE_SIZE,
+            ),
+            hasMorePages: matchedRows.hasMorePages,
+          }
+        : undefined;
   const [sellers, setSellers] = useState<string[]>([]);
-  if (canFilterSeller && list) {
+  const shownRows = searching ? found?.orders : list?.orders;
+  if (canFilterSeller && shownRows) {
     const next = new Set(sellers);
-    for (const row of list.orders) next.add(row.seller);
+    for (const row of shownRows) next.add(row.seller);
     if (next.size !== sellers.length) {
       setSellers(
         [...next].sort((first, second) => first.localeCompare(second, "pt-BR")),
@@ -55,13 +155,6 @@ export function OrdersPage({ role }: { role: PortalRole }) {
 
   const [customerChoice, setCustomerChoice] =
     useState<OrderSummary["customer"]>();
-  const [customerSearch, setCustomerSearch] = useState("");
-  const settledSearch = useDebouncedValue(customerSearch, 300).trim();
-  const searchReady =
-    customerSearch.trim() === settledSearch && settledSearch.length >= 2;
-  const search = useQuery(
-    customerSearchQueryOptions(customerSource, settledSearch),
-  );
   const customerName =
     customerChoice?.code === filters.customer
       ? customerChoice?.companyName
@@ -111,6 +204,24 @@ export function OrdersPage({ role }: { role: PortalRole }) {
     });
   }
 
+  function searchCustomers(text: string) {
+    setCustomerSearch(text);
+    // The name search takes the place of a chosen customer, so the address
+    // does not keep a filter the table no longer follows.
+    if (text.trim().length >= 2 && latest.current.customer) {
+      apply((current) => {
+        const next = { ...current, page: 1 };
+        delete next.customer;
+        return next;
+      });
+    }
+  }
+
+  function goToSearchPage(page: number) {
+    resultsRef.current?.focus();
+    setSearchPaging({ key: searchKey, page });
+  }
+
   function goToPage(page: number) {
     resultsRef.current?.focus();
     apply((current) => ({ ...current, page }));
@@ -150,17 +261,9 @@ export function OrdersPage({ role }: { role: PortalRole }) {
           customerName={customerName}
           canFilterSeller={canFilterSeller}
           sellers={sellers}
-          customers={
-            searchReady && !search.isError ? (search.data?.customers ?? []) : []
-          }
           customerSearch={customerSearch}
-          customerSearchPending={
-            customerSearch.trim().length >= 2 &&
-            (!searchReady || search.isPending)
-          }
-          customerSearchError={searchReady && search.isError}
-          onSearch={setCustomerSearch}
-          onCustomer={selectCustomer}
+          onSearch={searchCustomers}
+          onRemoveCustomer={() => selectCustomer()}
           onApply={apply}
           onClear={clear}
         />
@@ -171,7 +274,30 @@ export function OrdersPage({ role }: { role: PortalRole }) {
           ref={resultsRef}
           className="grid min-w-0 gap-2"
         >
-          {query.isError ? (
+          {searching ? (
+            <CustomerSearchResults
+              term={typedSearch}
+              found={found}
+              failed={(searchReady && search.isError) || matches.isError}
+              customerCount={foundCustomers?.length ?? 0}
+              orderCount={loadedCount}
+              allRead={allRead || foundCustomers?.length === 0}
+              page={searchPage}
+              pageCount={searchPageCount}
+              onPage={goToSearchPage}
+              listSearch={location.search}
+              showSeller={canFilterSeller}
+              onCustomer={selectCustomer}
+              onRetry={() =>
+                void (search.isError
+                  ? search.refetch()
+                  : matches.isFetchNextPageError
+                    ? matches.fetchNextPage()
+                    : matches.refetch())
+              }
+              onClear={clear}
+            />
+          ) : query.isError ? (
             <div
               role="alert"
               className={`grid justify-items-start gap-3 ${stateClass}`}
@@ -205,30 +331,11 @@ export function OrdersPage({ role }: { role: PortalRole }) {
                 onCustomer={selectCustomer}
                 showSeller={canFilterSeller}
               />
-              <nav
-                aria-label="Paginação de pedidos"
-                className="flex flex-wrap items-center justify-center gap-3"
-              >
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={list.page <= 1}
-                  onClick={() => goToPage(list.page - 1)}
-                >
-                  Anterior
-                </Button>
-                <p className="text-ink-muted text-sm tabular-nums">
-                  Página {list.page} de {list.totalPages}
-                </p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={list.page >= list.totalPages || list.page >= 100000}
-                  onClick={() => goToPage(list.page + 1)}
-                >
-                  Próxima
-                </Button>
-              </nav>
+              <OrdersPagination
+                page={list.page}
+                pageCount={list.totalPages}
+                onPage={goToPage}
+              />
             </>
           ) : list.totalPages > 0 ? (
             <div className={`grid justify-items-start gap-3 ${stateClass}`}>
@@ -254,5 +361,170 @@ export function OrdersPage({ role }: { role: PortalRole }) {
         </section>
       </div>
     </div>
+  );
+}
+
+/**
+ * Moves between pages of the results. The orders list and the name search
+ * share it, so both look and behave the same.
+ */
+function OrdersPagination({
+  page,
+  pageCount,
+  pageCountIsMinimum = false,
+  onPage,
+}: {
+  page: number;
+  /** With `pageCountIsMinimum`, there may be more pages than this. */
+  pageCount: number;
+  pageCountIsMinimum?: boolean;
+  onPage: (page: number) => void;
+}) {
+  return (
+    <nav
+      aria-label="Paginação de pedidos"
+      className="flex flex-wrap items-center justify-center gap-3"
+    >
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={page <= 1}
+        onClick={() => onPage(page - 1)}
+      >
+        Anterior
+      </Button>
+      <p className="text-ink-muted text-sm tabular-nums">
+        {`Página ${page} de ${pageCountIsMinimum ? "pelo menos " : ""}${pageCount}`}
+      </p>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={page >= pageCount || page >= 100000}
+        onClick={() => onPage(page + 1)}
+      >
+        Próxima
+      </Button>
+    </nav>
+  );
+}
+
+function CustomerSearchResults({
+  term,
+  found,
+  failed,
+  customerCount,
+  orderCount,
+  allRead,
+  page,
+  pageCount,
+  onPage,
+  listSearch,
+  showSeller,
+  onCustomer,
+  onRetry,
+  onClear,
+}: {
+  term: string;
+  found?: CustomersOrders;
+  failed: boolean;
+  customerCount: number;
+  /** Orders read so far; all of them once `allRead`. */
+  orderCount: number;
+  allRead: boolean;
+  page: number;
+  pageCount: number;
+  onPage: (page: number) => void;
+  listSearch: string;
+  showSeller: boolean;
+  onCustomer: (customer: OrderSummary["customer"]) => void;
+  onRetry: () => void;
+  onClear: () => void;
+}) {
+  if (failed) {
+    return (
+      <div
+        role="alert"
+        className={`grid justify-items-start gap-3 ${stateClass}`}
+      >
+        <p>Não foi possível buscar os pedidos.</p>
+        <Button variant="secondary" onClick={onRetry}>
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
+  if (!found) {
+    return (
+      <p
+        role="status"
+        className={`ui-loading-status text-ink-muted ${stateClass}`}
+      >
+        Buscando pedidos…
+      </p>
+    );
+  }
+  if (orderCount === 0) {
+    return (
+      <div className={`grid justify-items-start gap-3 ${stateClass}`}>
+        <p role="status">Nenhum pedido de cliente com esse nome.</p>
+        <Button variant="secondary" onClick={onClear}>
+          Limpar filtros
+        </Button>
+      </div>
+    );
+  }
+  const paged = pageCount > 1;
+  const firstOrder = (page - 1) * CUSTOMER_SEARCH_PAGE_SIZE + 1;
+  const lastOrder = firstOrder + found.orders.length - 1;
+  const orderRange =
+    firstOrder === lastOrder
+      ? `pedido ${firstOrder}`
+      : `pedidos ${firstOrder}–${lastOrder}`;
+  const mayHaveMore = customerCount >= CUSTOMER_SEARCH_SERVER_LIMIT;
+  // Until every group is read, the orders read so far are only the least
+  // there is.
+  const count = !allRead
+    ? `Pelo menos ${orderCount} pedidos`
+    : orderCount === 1
+      ? "1 pedido"
+      : `${orderCount} pedidos`;
+  return (
+    <>
+      <p role="status" className="text-ink">
+        {count} de clientes com “{term}”
+        {paged ? (
+          <span className="text-ink-muted tabular-nums">
+            {" · "}
+            {orderRange}
+          </span>
+        ) : null}
+        .
+      </p>
+      {found.hasMorePages || mayHaveMore ? (
+        <p className="text-ink-muted text-sm">
+          {found.hasMorePages
+            ? "Alguns clientes têm mais pedidos: escolha o nome do cliente para ver todos."
+            : null}
+          {found.hasMorePages && mayHaveMore ? " " : null}
+          {mayHaveMore
+            ? `A busca traz até ${CUSTOMER_SEARCH_SERVER_LIMIT} clientes e pode haver outros com esse nome. Refine a busca se não achar o cliente.`
+            : null}
+        </p>
+      ) : null}
+      <OrdersTable
+        orders={found.orders}
+        listSearch={listSearch}
+        onCustomer={onCustomer}
+        showSeller={showSeller}
+      />
+      {paged ? (
+        <OrdersPagination
+          page={page}
+          pageCount={pageCount}
+          pageCountIsMinimum={!allRead}
+          onPage={onPage}
+        />
+      ) : null}
+    </>
   );
 }

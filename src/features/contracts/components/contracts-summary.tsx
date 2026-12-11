@@ -2,6 +2,7 @@ import type { IconName } from "@/shared/ui/icon";
 import { StatusChip } from "@/shared/ui/status-chip";
 import type { StatusTone } from "@/shared/ui/status-chip";
 
+import type { SituationFilter } from "../lib/contract-view";
 import type { ContractList, ContractSituation } from "../types/contracts";
 
 type Card = {
@@ -45,8 +46,21 @@ const cards = {
   },
 } as const satisfies Record<ContractSituation, Card>;
 
+const cardClass = "ct-card";
+const countClass = "ct-card-count";
+
 /** How many contracts are in each situation, as the server sent it. */
-export function ContractsSummary({ list }: { list: ContractList }) {
+export function ContractsSummary({
+  list,
+  selected = "all",
+  onSelect,
+}: {
+  list: ContractList;
+  /** The situation the table is filtered by. */
+  selected?: SituationFilter;
+  /** Makes each card a toggle that filters the table by its situation. */
+  onSelect?: (situation: SituationFilter) => void;
+}) {
   if (list.contracts.length === 0) return null;
   const counts = new Map<ContractSituation, number>();
   for (const { situation } of list.contracts)
@@ -59,20 +73,28 @@ export function ContractsSummary({ list }: { list: ContractList }) {
     },
   );
   return (
-    <div className="@container">
-      <ul
-        aria-label="Contratos por situação"
-        className="grid grid-cols-1 gap-3 @xs:grid-cols-2 @3xl:grid-cols-4"
-      >
+    <div className="ct-cards-wrap">
+      <ul aria-label="Contratos por situação" className="ct-cards">
         {shown.map(({ situation, count, card: { label, tone, icon } }) => (
-          <li
-            key={situation}
-            className="border-line bg-surface-raised shadow-card flex flex-col items-start gap-2 rounded-lg border p-4"
-          >
-            <StatusChip tone={tone} icon={icon} label={label} />
-            <span className="font-display text-ink text-record leading-tight font-extrabold tabular-nums">
-              {count}
-            </span>
+          <li key={situation} className="ct-cards-item">
+            {onSelect ? (
+              <button
+                type="button"
+                aria-pressed={selected === situation}
+                onClick={() =>
+                  onSelect(selected === situation ? "all" : situation)
+                }
+                className={cardClass + " ui-interactive"}
+              >
+                <StatusChip tone={tone} icon={icon} label={label} />
+                <span className={countClass}>{count}</span>
+              </button>
+            ) : (
+              <div className={cardClass}>
+                <StatusChip tone={tone} icon={icon} label={label} />
+                <span className={countClass}>{count}</span>
+              </div>
+            )}
           </li>
         ))}
       </ul>
