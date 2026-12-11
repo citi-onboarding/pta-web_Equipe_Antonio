@@ -23,7 +23,18 @@ function addedHeaders(block: string): Headers {
   );
 }
 
-const config = readRoot("nginx.conf").replace(/^\s*#.*$/gm, "");
+const includedPath = "/etc/nginx/security-headers.conf";
+
+/** Drops comments, keeping a `#` that is part of a quoted value. */
+function readNginx(file: string): string {
+  return readRoot(file).replace(/("[^"]*"|'[^']*')|#.*$/gm, "$1");
+}
+
+// The image includes the header snippet; read it where nginx would.
+const config = readNginx("nginx.conf").replaceAll(
+  `include ${includedPath};`,
+  () => readNginx("security-headers.conf"),
+);
 const serverHeaders = addedHeaders(config.replace(locationBlock, ""));
 
 // nginx drops the inherited headers in a location that adds one of its own.
@@ -73,9 +84,8 @@ const securityHeaders: [string, (headers: Headers) => void][] = [
         }
       }
 
-      // The API origin of a container build is decided by the fix, so only the
-      // first source of connect-src is fixed here.
-      expect(csp.get("connect-src")?.[0]).toBe("'self'");
+      // The image build writes the API origin in place of the placeholder.
+      expect(csp.get("connect-src")).toEqual(["'self'", "__API_ORIGIN__"]);
       csp.delete("connect-src");
       expected.delete("connect-src");
       expect(Object.fromEntries(csp)).toEqual(Object.fromEntries(expected));
@@ -110,13 +120,31 @@ describe("portal delivery on nginx", () => {
     );
   });
 
-  // Known finding: the container image sends no security header. The fix
-  // removes the expected-failure mark.
   for (const [name, expectHeader] of securityHeaders) {
-    it.fails(`S3-36-A1 sends ${name} from every location`, () => {
+    it(`sends ${name} from every location`, () => {
       for (const headers of locations.values()) {
         expectHeader(headers);
       }
     });
   }
+
+  it("keeps the headers on error responses", () => {
+    const lines = readNginx("security-headers.conf").match(/add_header.*$/gm);
+
+    expect(lines).toHaveLength(securityHeaders.length);
+    for (const line of lines!) {
+      expect(line).toMatch(/\salways;$/);
+    }
+  });
+
+  it("builds the image with the snippet at the included path", () => {
+    const dockerfile = readRoot("Dockerfile");
+
+    expect(dockerfile).toContain(
+      "RUN node scripts/render-security-headers.mjs /app/security-headers.rendered.conf",
+    );
+    expect(dockerfile).toContain(
+      `COPY --from=builder /app/security-headers.rendered.conf ${includedPath}`,
+    );
+  });
 });
