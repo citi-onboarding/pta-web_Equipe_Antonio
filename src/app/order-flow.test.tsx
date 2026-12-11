@@ -1690,34 +1690,37 @@ describe("order editor after the manual test", () => {
     expect(cable).toHaveValue(9);
   });
 
-  it.fails(
-    "S3-41-A3 does not queue item replacement while offline",
-    async () => {
-      let writes = 0;
-      serveDraft([item(2)]);
-      server.use(
-        http.put(`${origin}/api/v1/orders/:id/items`, () => {
-          writes += 1;
-          return HttpResponse.error();
-        }),
-      );
-      renderPortal("SELLER", `/pedidos/${id}`);
-      await screen.findByRole("heading", { name: "Pedido em montagem" });
-      onlineManager.setOnline(false);
-      await userEvent.click(
-        screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
-      );
-      onlineManager.setOnline(true);
-      await waitFor(() => expect(writes).toBeGreaterThan(0));
-      expect(writes).toBe(0);
-      expect(
-        await screen.findByText("Não foi possível salvar o pedido."),
-      ).toBeVisible();
-      expect(
-        screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
-      ).toBeEnabled();
-    },
-  );
+  it("S3-41-A3 does not replay item replacement after reconnecting", async () => {
+    let writes = 0;
+    serveDraft([item(2)]);
+    server.use(
+      http.put(`${origin}/api/v1/orders/:id/items`, () => {
+        writes += 1;
+        return HttpResponse.error();
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    onlineManager.setOnline(false);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+    );
+    await waitFor(() => expect(writes).toBe(1));
+    onlineManager.setOnline(true);
+    await expect(
+      screen.findByText("Não foi possível confirmar se o pedido foi salvo."),
+    ).resolves.toBeVisible();
+    expect(writes).toBe(1);
+    expect(
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantidade de P00012" }),
+    ).toHaveValue(2);
+    expect(
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+    ).toBeEnabled();
+  });
 
   it("keeps an invalid quantity's message on its line while another line saves", async () => {
     const { writes } = serveDraft([item(40), item(2, other)]);

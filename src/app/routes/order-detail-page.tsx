@@ -185,6 +185,8 @@ function OrderDraft({
   const addedMessage =
     added === null ? null : `${added.text}${added.count % 2 ? "" : "\u00a0"}`;
   const mutation = useMutation({
+    networkMode: "always",
+    retry: false,
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
     onMutate: () => cache.cancelQueries({ queryKey: orderKey }),

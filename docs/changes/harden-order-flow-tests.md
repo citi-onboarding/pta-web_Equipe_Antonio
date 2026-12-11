@@ -21,7 +21,7 @@ Added Vitest cases for offline order mutations, finance queue responses and reco
 ## Resulting behavior
 
 - The test suite asserts one submit, forward, and approval request across two role sessions.
-- Offline mutation findings remain expected failures on the test branch until their isolated fix PRs are merged.
+- Offline order creation, contact recording, and item replacement fail promptly and are not replayed after reconnect.
 - Finance approval visibility follows both the API flag and the 2,000 basis-point ceiling.
 
 ## Impact
@@ -30,10 +30,11 @@ No API or backend contract changes. The E2E job performs two sequential builds a
 
 ## Validations executed
 
-- `VITEST_MAX_WORKERS=2 pnpm exec vitest run src/app/order-flow.test.tsx src/app/routes/at-risk-customers-page.test.tsx src/app/finance-decisions.test.tsx tests/delivery/playwright-env.test.ts`: 140 passed, 6 expected failures (latest run before the boundary case was added; rerun pending).
+- `VITEST_MAX_WORKERS=2 pnpm exec vitest run src/app/order-flow.test.tsx src/app/routes/at-risk-customers-page.test.tsx src/app/finance-decisions.test.tsx tests/delivery/playwright-env.test.ts`: 146 passed.
 - `pnpm exec playwright test e2e/order-two-roles.spec.ts --workers=1`: passed (1 test).
-- `pnpm typecheck`: passed.
-- `openspec validate harden-order-flow-tests --strict`: passed before implementation.
+- `VITE_CUSTOMER_LOOKUP_SOURCE=example VITE_TRIAGE_SOURCE=example VITEST_MAX_WORKERS=2 pnpm verify`: passed (172 files, 2,875 tests; strict OpenSpec validation and skill checks passed).
+- `pnpm format:check`: passed.
+- `pnpm exec openspec validate harden-order-flow-tests --strict`: passed.
 
 ## Related artifacts
 
@@ -49,4 +50,4 @@ CI runs the API-mode scenario through the `order-api` Playwright project. Locall
 
 ## Implementation notes
 
-A4 is fixed in its own stacked PR; the base test branch intentionally retains its expected-failure marker. A3 is not fixed until its intended failure is confirmed.
+A1, A2, A3, A4, and A5 are covered and fixed in the single consolidated pull request. A3 was confirmed by the offline replacement test before applying `networkMode: always` and `retry: false`.

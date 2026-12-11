@@ -54,7 +54,15 @@ test("seller and finance decide one blocked order across two windows", async ({
 }) => {
   const state = {
     status: "DRAFT",
-    items: [] as (typeof item)[],
+    items: [] as {
+      productCode: string;
+      description: string;
+      unit: string;
+      quantity: number;
+      unitPriceCents: number;
+      subtotalCents: number;
+      needsReview: boolean;
+    }[],
     totalCents: 0,
     submitPosts: 0,
     forwardPosts: 0,
