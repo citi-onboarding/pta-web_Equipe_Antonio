@@ -3,7 +3,11 @@ import { useId, useState } from "react";
 import { formatCents } from "@/shared/lib/currency";
 import { Button } from "@/shared/ui/button";
 
-import { boardNotice, formatExceededPercent } from "../lib/approval-ceiling";
+import {
+  boardNotice,
+  canApproveWithinCeiling,
+  formatExceededPercent,
+} from "../lib/approval-ceiling";
 
 import { authorizedByMaxLength, justificationLimits } from "../types/finance";
 
@@ -70,6 +74,10 @@ export function FinanceDecisionPanel({
     if (!invalid) onReject(reason.trim());
   }
 
+  const approvalAllowed = canApproveWithinCeiling(
+    withinCeiling,
+    exceedsBasisPoints,
+  );
   const excessText =
     exceedsBasisPoints === null
       ? " · Sem limite de crédito"
@@ -81,13 +89,13 @@ export function FinanceDecisionPanel({
       <p className="text-ink-muted text-sm tabular-nums">
         {`Limite ${formatCents(creditLimitCents)} · Pedido ${formatCents(totalCents)}${excessText}`}
       </p>
-      {!withinCeiling ? (
+      {!approvalAllowed ? (
         <p role="note" className="text-ink text-sm font-semibold">
           {boardNotice(exceedsBasisPoints)}
         </p>
       ) : null}
       <div className="flex flex-wrap justify-end gap-3">
-        {withinCeiling ? (
+        {approvalAllowed ? (
           <Button
             size="sm"
             aria-label={`Aprovar pedido de ${customer}`}
@@ -115,7 +123,7 @@ export function FinanceDecisionPanel({
           Recusar
         </Button>
       </div>
-      {withinCeiling && open === "approve" ? (
+      {approvalAllowed && open === "approve" ? (
         <div className="grid min-w-0 gap-3">
           <label className="grid min-w-0 gap-1">
             <span className={labelClass}>Quem autorizou (opcional)</span>
