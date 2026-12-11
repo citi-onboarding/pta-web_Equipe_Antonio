@@ -89,6 +89,15 @@ function PendingProposal({
   });
   return (
     <div className="grid gap-4">
+      {proposal.maliciousInstruction && (
+        <p
+          role="note"
+          className="bg-warn-bg text-warn rounded-md px-3 py-2 font-semibold"
+        >
+          Este PDF tinha instruções para o sistema. Confira cada campo com o
+          trecho do PDF antes de confirmar.
+        </p>
+      )}
       {decision.alert && (
         <p role="alert" className="text-bad">
           {decision.alert}

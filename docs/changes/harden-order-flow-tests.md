@@ -34,9 +34,9 @@ No API or backend contract changes. The E2E job builds and starts two previews, 
 ## Validations executed
 
 - `pnpm exec vitest run src/app/order-flow.test.tsx src/app/finance-decisions.test.tsx tests/delivery/playwright-env.test.ts -t 'S3-41'`: 8 passed in 3 files.
-- `VITE_CUSTOMER_LOOKUP_SOURCE=example VITE_TRIAGE_SOURCE=example VITEST_MAX_WORKERS=3 OPENSPEC_TELEMETRY=0 pnpm verify`: TypeScript and ESLint completed, 2,876 tests passed in 172 files, 22 OpenSpec items validated, and skills checks passed.
+- `VITE_CUSTOMER_LOOKUP_SOURCE=example VITE_TRIAGE_SOURCE=example VITEST_MAX_WORKERS=3 OPENSPEC_TELEMETRY=0 pnpm verify`: TypeScript and ESLint completed, 3,056 tests passed in 194 files, 26 OpenSpec items validated, and skills checks passed on `1223df7`.
 - `pnpm format:check`: all matched files use Prettier code style.
-- `pnpm exec playwright test e2e/order-two-roles.spec.ts --list`: one test in the `order-api` project. [PR #84](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/84) records the Chromium result for the reviewed commit.
+- The isolated `order-api` Chromium scenario passed against the local Vite server on `efee54a`, including the offline alert, both double-clicks, and the seller's sent status. [PR #84](https://github.com/citi-onboarding/pta-web_Equipe_Antonio/pull/84) records the full Chromium job for the reviewed commit.
 
 ## Related artifacts
 
