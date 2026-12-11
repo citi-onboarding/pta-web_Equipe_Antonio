@@ -23,7 +23,6 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                                                          | Title                                                           | Status   | Superseded by |
 | --------------------------------------------------------------- | --------------------------------------------------------------- | -------- | ------------- |
-| [0014](0014-sequential-playwright-preview-builds.md)            | Build Playwright previews sequentially                          | Accepted | —             |
 | [0013](0013-portal-headers-and-encrypted-api-address.md)        | Container security headers and an encrypted API address         | Accepted | —             |
 | [0012](0012-stored-theme-choice-and-sign-in-scene.md)           | Stored theme choice and animated sign-in scene                  | Accepted | —             |
 | [0011](0011-request-timeout-covers-the-response-body.md)        | The request timeout covers the response body                    | Accepted | —             |

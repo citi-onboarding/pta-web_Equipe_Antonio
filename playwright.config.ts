@@ -4,6 +4,7 @@ const previewPort = 4173;
 const previewURL = `http://127.0.0.1:${previewPort}`;
 const apiPreviewPort = 4174;
 const apiPreviewURL = `http://127.0.0.1:${apiPreviewPort}`;
+const apiOutDir = "node_modules/.cache/dist-e2e-api";
 const browserEnv = {
   VITE_API_URL: "http://localhost:3001",
   VITE_ERP_SYNC_INTERVAL_MINUTES: "60",
@@ -41,14 +42,15 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm build && VITE_ORDERS_SOURCE=api VITE_CUSTOMER_LOOKUP_SOURCE=api pnpm exec vite build --outDir node_modules/.cache/dist-e2e-api && pnpm exec vite preview --host 127.0.0.1 --port ${previewPort}`,
+      command: `pnpm build && pnpm exec vite preview --host 127.0.0.1 --port ${previewPort}`,
       env: browserEnv,
       url: `${previewURL}/health.json`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },
     {
-      command: `while [ ! -f node_modules/.cache/dist-e2e-api/index.html ]; do sleep 1; done; pnpm exec vite preview --host 127.0.0.1 --port ${apiPreviewPort} --outDir node_modules/.cache/dist-e2e-api`,
+      // Plain commands only: Playwright runs them in cmd.exe on Windows.
+      command: `pnpm exec vite build --outDir ${apiOutDir} && pnpm exec vite preview --host 127.0.0.1 --port ${apiPreviewPort} --outDir ${apiOutDir}`,
       env: {
         ...browserEnv,
         VITE_ORDERS_SOURCE: "api",
