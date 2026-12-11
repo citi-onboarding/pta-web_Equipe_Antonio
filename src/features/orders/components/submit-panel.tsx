@@ -121,7 +121,7 @@ export function SubmitPanel({
         <OrderAlert>{`Última recusa do ERP: ${refusal}`}</OrderAlert>
       ) : null}
       {draft && importError ? (
-        <p id={importErrorId} role="alert">
+        <p id={importErrorId}>
           Não foi possível conferir as linhas do PDF. Tente carregar as linhas
           novamente antes de enviar.
         </p>
