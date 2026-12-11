@@ -222,96 +222,113 @@ describe("manual customer refresh", () => {
     expect(reads).toEqual(["A"]);
   });
 
-  it("S3-40-A1 keeps a late refresh out of the next seller's customer record", async () => {
-    keepPortalMenuOpen();
-    const pending = hold();
-    const received = hold();
-    const secondSeller = {
-      id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
-      email: "second@example.test",
-      role: "SELLER",
-    };
-    const reads: (string | null)[] = [];
-    const secondRecord = record({ companyName: "Ficha da segunda sessão" });
-    const firstRefresh = refreshed({
-      companyName: "Atualização da primeira sessão",
-    });
-    server.use(
-      http.get(recordUrl, ({ request }) => {
-        const authorization = request.headers.get("authorization");
-        if (request.url.endsWith("/customers/A")) reads.push(authorization);
-        if (authorization === "Bearer second-token")
-          return HttpResponse.json(secondRecord);
-        if (authorization === "Bearer token")
-          return HttpResponse.json(record());
-        return HttpResponse.json({}, { status: 401 });
-      }),
-      http.post(refreshUrl, async ({ request }) => {
-        if (request.headers.get("authorization") !== "Bearer token")
-          return HttpResponse.json({}, { status: 401 });
-        received.release();
-        await pending.released;
-        return HttpResponse.json(firstRefresh);
-      }),
-      http.get(`${origin}/api/v1/customers/recent`, () =>
-        HttpResponse.json({ customers: [] }),
-      ),
-      http.post(
-        `${origin}/api/v1/auth/logout`,
-        () => new HttpResponse(null, { status: 204 }),
-      ),
-      http.post(`${origin}/api/v1/auth/login`, () =>
-        HttpResponse.json({ token: "second-token", user: secondSeller }),
-      ),
-    );
-    const user = userEvent.setup();
-    const { queryClient, router } = renderPortal("SELLER", "/clientes/A");
-    const source = createApiCustomerLookupSource(
-      createApiClient({ baseUrl: origin }),
-    );
-    const { queryKey } = customerRecordQueryOptions(source, "A");
-    try {
-      await user.click(
-        await screen.findByRole("button", { name: "Atualizar" }),
-      );
-      await received.released;
-      const [mutation] = queryClient.getMutationCache().getAll();
-      expect(mutation.state.status).toBe("pending");
-
-      await user.click(await openAccount());
-      await screen.findByRole("heading", { name: "Entrar" });
-      await user.type(
-        screen.getByRole("textbox", { name: "E-mail" }),
-        secondSeller.email,
-      );
-      await user.type(screen.getByLabelText("Senha"), "synthetic-password");
-      await user.click(screen.getByRole("button", { name: "Entrar" }));
-      await screen.findByRole("heading", { name: "Clientes" });
-      await act(() => router.navigate("/clientes/A"));
-      expect(
-        await main().findByRole("heading", {
-          name: secondRecord.companyName,
-        }),
-      ).toBeVisible();
-      expect(reads).toEqual(["Bearer token", "Bearer second-token"]);
-
-      pending.release();
-      await waitFor(() => expect(mutation.state.status).toBe("success"));
-      expect(queryClient.getQueryData(queryKey)).toMatchObject({
-        companyName: secondRecord.companyName,
-        availableCents: secondRecord.availableCents,
-        dataAsOf: secondRecord.dataAsOf,
+  it.each([200, 401, 503])(
+    "S3-40-A1 keeps a late refresh %i out of the next seller's session",
+    async (status) => {
+      keepPortalMenuOpen();
+      const pending = hold();
+      const received = hold();
+      const secondSeller = {
+        id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+        email: "second@example.test",
+        role: "SELLER",
+      };
+      const reads: (string | null)[] = [];
+      const secondRecord = record({ companyName: "Ficha da segunda sessão" });
+      const firstRefresh = refreshed({
+        companyName: "Atualização da primeira sessão",
       });
-      expect(
-        main().getByRole("heading", { name: secondRecord.companyName }),
-      ).toBeVisible();
-      expect(
-        main().queryByText(firstRefresh.companyName),
-      ).not.toBeInTheDocument();
-    } finally {
-      pending.release();
-    }
-  });
+      server.use(
+        http.get(recordUrl, ({ request }) => {
+          const authorization = request.headers.get("authorization");
+          if (request.url.endsWith("/customers/A")) reads.push(authorization);
+          if (authorization === "Bearer second-token")
+            return HttpResponse.json(secondRecord);
+          if (authorization === "Bearer token")
+            return HttpResponse.json(record());
+          return HttpResponse.json({}, { status: 401 });
+        }),
+        http.post(refreshUrl, async ({ request }) => {
+          if (request.headers.get("authorization") !== "Bearer token")
+            return HttpResponse.json({}, { status: 401 });
+          received.release();
+          await pending.released;
+          if (status === 401) return HttpResponse.json({}, { status });
+          if (status === 503)
+            return HttpResponse.json(
+              {
+                type: `${problems}/customer-refresh-unavailable`,
+                record: firstRefresh,
+              },
+              { status },
+            );
+          return HttpResponse.json(firstRefresh);
+        }),
+        http.get(`${origin}/api/v1/customers/recent`, () =>
+          HttpResponse.json({ customers: [] }),
+        ),
+        http.post(
+          `${origin}/api/v1/auth/logout`,
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+        http.post(`${origin}/api/v1/auth/login`, () =>
+          HttpResponse.json({ token: "second-token", user: secondSeller }),
+        ),
+      );
+      const user = userEvent.setup();
+      const { queryClient, router } = renderPortal("SELLER", "/clientes/A");
+      const source = createApiCustomerLookupSource(
+        createApiClient({ baseUrl: origin }),
+      );
+      const { queryKey } = customerRecordQueryOptions(source, "A");
+      try {
+        await user.click(
+          await screen.findByRole("button", { name: "Atualizar" }),
+        );
+        await received.released;
+        const [mutation] = queryClient.getMutationCache().getAll();
+        expect(mutation.state.status).toBe("pending");
+
+        await user.click(await openAccount());
+        await screen.findByRole("heading", { name: "Entrar" });
+        await user.type(
+          screen.getByRole("textbox", { name: "E-mail" }),
+          secondSeller.email,
+        );
+        await user.type(screen.getByLabelText("Senha"), "synthetic-password");
+        await user.click(screen.getByRole("button", { name: "Entrar" }));
+        await screen.findByRole("heading", { name: "Clientes" });
+        await act(() => router.navigate("/clientes/A"));
+        expect(
+          await main().findByRole("heading", {
+            name: secondRecord.companyName,
+          }),
+        ).toBeVisible();
+        expect(reads).toEqual(["Bearer token", "Bearer second-token"]);
+
+        pending.release();
+        await waitFor(() =>
+          expect(mutation.state.status).toBe(
+            status === 200 ? "success" : "error",
+          ),
+        );
+        expect(readSessionToken()).toBe("second-token");
+        expect(queryClient.getQueryData(queryKey)).toMatchObject({
+          companyName: secondRecord.companyName,
+          availableCents: secondRecord.availableCents,
+          dataAsOf: secondRecord.dataAsOf,
+        });
+        expect(
+          main().getByRole("heading", { name: secondRecord.companyName }),
+        ).toBeVisible();
+        expect(
+          main().queryByText(firstRefresh.companyName),
+        ).not.toBeInTheDocument();
+      } finally {
+        pending.release();
+      }
+    },
+  );
 
   it("shows the data time, then the refreshed figures without reading again", async () => {
     const reads = serveReads();

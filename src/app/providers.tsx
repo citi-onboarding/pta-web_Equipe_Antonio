@@ -17,8 +17,12 @@ export function AppProviders() {
     publicClient: createBrowserApiClient(),
     protectedClient: createBrowserApiClient({
       getAuthHeaders: sessionAuthHeaders,
-      onUnauthorized: () =>
-        endRejectedSession({ queryClient, navigate: router.navigate }),
+      onUnauthorized: (_response, requestAuthorization) =>
+        endRejectedSession({
+          queryClient,
+          navigate: router.navigate,
+          requestAuthorization,
+        }),
     }),
   }));
 
