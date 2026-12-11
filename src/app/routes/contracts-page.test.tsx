@@ -195,10 +195,10 @@ describe("ContractsPage with the API", () => {
 
     expect(await screen.findByText("Delta Lighting Ltd")).toBeVisible();
     expect(screen.getByRole("table")).toBeVisible();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(
-      screen.queryByText(/não foi possível carregar os avisos/i),
-    ).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /não foi possível carregar os avisos/i,
+    );
+    expect(screen.getByRole("table")).toBeVisible();
     expect(requested).toContain(noticesUrl);
   });
 
