@@ -10,4 +10,4 @@ Archive `confirm-contract-proposal` first.
 
 ## 3. Close
 
-- [ ] 3.1 E2E and axe, change document and gates
+- [x] 3.1 E2E and axe, change document and gates
