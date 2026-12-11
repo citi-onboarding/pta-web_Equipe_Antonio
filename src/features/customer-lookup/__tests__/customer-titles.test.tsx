@@ -67,6 +67,23 @@ describe("customer titles", () => {
     expect(rows[1]).toHaveTextContent("Vencido");
   });
 
+  it("leaves the overdue total out of the summary for a former seller", () => {
+    const formerSeller = customerRecordSchema.parse({
+      ...customer,
+      access: "FORMER_SELLER",
+      creditLimitCents: null,
+      openCents: null,
+      overdueCents: null,
+      availableCents: null,
+      overdueReceivables: null,
+      newOrder: null,
+    });
+    render(<CustomerTitles customer={formerSeller} />);
+    const region = screen.getByRole("region", { name: "Títulos" });
+    expect(region).toHaveTextContent("4 títulos · R$ 2,25 em aberto");
+    expect(region).not.toHaveTextContent("vencidos");
+  });
+
   it("collapses long lists behind a toggle", async () => {
     const many = Array.from({ length: 10 }, (_, index) => ({
       number: 100 + index,

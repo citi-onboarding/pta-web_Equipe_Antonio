@@ -8,6 +8,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import type { DataTableColumn } from "@/shared/ui/data-table";
 import { StatusChip } from "@/shared/ui/status-chip";
 
+import { showsAccountStanding } from "../lib/customer-record-access";
 import type { CustomerRecord, CustomerTitle } from "../types/customer-lookup";
 
 const COLLAPSED_ROWS = 8;
@@ -121,7 +122,7 @@ export function CustomerTitles({ customer }: { customer: CustomerRecord }) {
           <p className="text-ink-muted text-sm font-medium tabular-nums">
             {sorted.length} {sorted.length === 1 ? "título" : "títulos"} ·{" "}
             {formatCents(openCents)} em aberto
-            {overdue.length > 0
+            {showsAccountStanding(customer) && overdue.length > 0
               ? ` · ${formatCents(overdueCents)} vencidos`
               : ""}
           </p>
