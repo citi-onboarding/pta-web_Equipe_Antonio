@@ -172,44 +172,41 @@ afterEach(() => {
 });
 
 describe("manual customer refresh", () => {
-  it.fails(
-    "S3-40-A1 ends the session on a refresh 401 without announcing a generic failure",
-    async () => {
-      serveReads();
-      const refreshes = serveRefresh(() =>
-        HttpResponse.json({}, { status: 401 }),
-      );
-      renderPortal("SELLER", "/clientes/A");
-      await screen.findByRole("heading", { name: "Comercial Surubim" });
-      const announcements: string[] = [];
-      const observer = new MutationObserver((entries) => {
-        for (const { addedNodes } of entries) {
-          for (const node of addedNodes)
-            announcements.push(node.textContent ?? "");
-        }
-      });
-      observer.observe(screen.getByRole("main"), {
-        childList: true,
-        subtree: true,
-      });
-      try {
-        fireEvent.click(main().getByRole("button", { name: "Atualizar" }));
-        expect(
-          await screen.findByRole("heading", { name: "Entrar" }),
-        ).toBeVisible();
-        expect(readSessionToken()).toBeNull();
-        expect(refreshes).toEqual(["A"]);
-        expect(announcements.join(" ")).not.toContain(
-          "Não foi possível atualizar",
-        );
-        expect(
-          screen.queryByText(/Não foi possível atualizar/),
-        ).not.toBeInTheDocument();
-      } finally {
-        observer.disconnect();
+  it("S3-40-A1 ends the session on a refresh 401 without announcing a generic failure", async () => {
+    serveReads();
+    const refreshes = serveRefresh(() =>
+      HttpResponse.json({}, { status: 401 }),
+    );
+    renderPortal("SELLER", "/clientes/A");
+    await screen.findByRole("heading", { name: "Comercial Surubim" });
+    const announcements: string[] = [];
+    const observer = new MutationObserver((entries) => {
+      for (const { addedNodes } of entries) {
+        for (const node of addedNodes)
+          announcements.push(node.textContent ?? "");
       }
-    },
-  );
+    });
+    observer.observe(screen.getByRole("main"), {
+      childList: true,
+      subtree: true,
+    });
+    try {
+      fireEvent.click(main().getByRole("button", { name: "Atualizar" }));
+      expect(
+        await screen.findByRole("heading", { name: "Entrar" }),
+      ).toBeVisible();
+      expect(readSessionToken()).toBeNull();
+      expect(refreshes).toEqual(["A"]);
+      expect(announcements.join(" ")).not.toContain(
+        "Não foi possível atualizar",
+      );
+      expect(
+        screen.queryByText(/Não foi possível atualizar/),
+      ).not.toBeInTheDocument();
+    } finally {
+      observer.disconnect();
+    }
+  });
 
   it("keeps the stored record when an unexpected refresh conflict arrives", async () => {
     const reads = serveReads();
@@ -225,99 +222,96 @@ describe("manual customer refresh", () => {
     expect(reads).toEqual(["A"]);
   });
 
-  it.fails(
-    "S3-40-A1 keeps a late refresh out of the next seller's customer record",
-    async () => {
-      keepPortalMenuOpen();
-      const pending = hold();
-      const received = hold();
-      const secondSeller = {
-        id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
-        email: "second@example.test",
-        role: "SELLER",
-      };
-      const reads: (string | null)[] = [];
-      const secondRecord = record({ companyName: "Ficha da segunda sessão" });
-      const firstRefresh = refreshed({
-        companyName: "Atualização da primeira sessão",
-      });
-      server.use(
-        http.get(recordUrl, ({ request }) => {
-          const authorization = request.headers.get("authorization");
-          if (request.url.endsWith("/customers/A")) reads.push(authorization);
-          if (authorization === "Bearer second-token")
-            return HttpResponse.json(secondRecord);
-          if (authorization === "Bearer token")
-            return HttpResponse.json(record());
+  it("S3-40-A1 keeps a late refresh out of the next seller's customer record", async () => {
+    keepPortalMenuOpen();
+    const pending = hold();
+    const received = hold();
+    const secondSeller = {
+      id: "3f2c1e4a-8b7d-4c6e-9a1f-2b3c4d5e6f71",
+      email: "second@example.test",
+      role: "SELLER",
+    };
+    const reads: (string | null)[] = [];
+    const secondRecord = record({ companyName: "Ficha da segunda sessão" });
+    const firstRefresh = refreshed({
+      companyName: "Atualização da primeira sessão",
+    });
+    server.use(
+      http.get(recordUrl, ({ request }) => {
+        const authorization = request.headers.get("authorization");
+        if (request.url.endsWith("/customers/A")) reads.push(authorization);
+        if (authorization === "Bearer second-token")
+          return HttpResponse.json(secondRecord);
+        if (authorization === "Bearer token")
+          return HttpResponse.json(record());
+        return HttpResponse.json({}, { status: 401 });
+      }),
+      http.post(refreshUrl, async ({ request }) => {
+        if (request.headers.get("authorization") !== "Bearer token")
           return HttpResponse.json({}, { status: 401 });
-        }),
-        http.post(refreshUrl, async ({ request }) => {
-          if (request.headers.get("authorization") !== "Bearer token")
-            return HttpResponse.json({}, { status: 401 });
-          received.release();
-          await pending.released;
-          return HttpResponse.json(firstRefresh);
-        }),
-        http.get(`${origin}/api/v1/customers/recent`, () =>
-          HttpResponse.json({ customers: [] }),
-        ),
-        http.post(
-          `${origin}/api/v1/auth/logout`,
-          () => new HttpResponse(null, { status: 204 }),
-        ),
-        http.post(`${origin}/api/v1/auth/login`, () =>
-          HttpResponse.json({ token: "second-token", user: secondSeller }),
-        ),
+        received.release();
+        await pending.released;
+        return HttpResponse.json(firstRefresh);
+      }),
+      http.get(`${origin}/api/v1/customers/recent`, () =>
+        HttpResponse.json({ customers: [] }),
+      ),
+      http.post(
+        `${origin}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post(`${origin}/api/v1/auth/login`, () =>
+        HttpResponse.json({ token: "second-token", user: secondSeller }),
+      ),
+    );
+    const user = userEvent.setup();
+    const { queryClient, router } = renderPortal("SELLER", "/clientes/A");
+    const source = createApiCustomerLookupSource(
+      createApiClient({ baseUrl: origin }),
+    );
+    const { queryKey } = customerRecordQueryOptions(source, "A");
+    try {
+      await user.click(
+        await screen.findByRole("button", { name: "Atualizar" }),
       );
-      const user = userEvent.setup();
-      const { queryClient, router } = renderPortal("SELLER", "/clientes/A");
-      const source = createApiCustomerLookupSource(
-        createApiClient({ baseUrl: origin }),
+      await received.released;
+      const [mutation] = queryClient.getMutationCache().getAll();
+      expect(mutation.state.status).toBe("pending");
+
+      await user.click(await openAccount());
+      await screen.findByRole("heading", { name: "Entrar" });
+      await user.type(
+        screen.getByRole("textbox", { name: "E-mail" }),
+        secondSeller.email,
       );
-      const { queryKey } = customerRecordQueryOptions(source, "A");
-      try {
-        await user.click(
-          await screen.findByRole("button", { name: "Atualizar" }),
-        );
-        await received.released;
-        const [mutation] = queryClient.getMutationCache().getAll();
-        expect(mutation.state.status).toBe("pending");
+      await user.type(screen.getByLabelText("Senha"), "synthetic-password");
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+      await screen.findByRole("heading", { name: "Clientes" });
+      await act(() => router.navigate("/clientes/A"));
+      expect(
+        await main().findByRole("heading", {
+          name: secondRecord.companyName,
+        }),
+      ).toBeVisible();
+      expect(reads).toEqual(["Bearer token", "Bearer second-token"]);
 
-        await user.click(await openAccount());
-        await screen.findByRole("heading", { name: "Entrar" });
-        await user.type(
-          screen.getByRole("textbox", { name: "E-mail" }),
-          secondSeller.email,
-        );
-        await user.type(screen.getByLabelText("Senha"), "synthetic-password");
-        await user.click(screen.getByRole("button", { name: "Entrar" }));
-        await screen.findByRole("heading", { name: "Clientes" });
-        await act(() => router.navigate("/clientes/A"));
-        expect(
-          await main().findByRole("heading", {
-            name: secondRecord.companyName,
-          }),
-        ).toBeVisible();
-        expect(reads).toEqual(["Bearer token", "Bearer second-token"]);
-
-        pending.release();
-        await waitFor(() => expect(mutation.state.status).toBe("success"));
-        expect(queryClient.getQueryData(queryKey)).toMatchObject({
-          companyName: secondRecord.companyName,
-          availableCents: secondRecord.availableCents,
-          dataAsOf: secondRecord.dataAsOf,
-        });
-        expect(
-          main().getByRole("heading", { name: secondRecord.companyName }),
-        ).toBeVisible();
-        expect(
-          main().queryByText(firstRefresh.companyName),
-        ).not.toBeInTheDocument();
-      } finally {
-        pending.release();
-      }
-    },
-  );
+      pending.release();
+      await waitFor(() => expect(mutation.state.status).toBe("success"));
+      expect(queryClient.getQueryData(queryKey)).toMatchObject({
+        companyName: secondRecord.companyName,
+        availableCents: secondRecord.availableCents,
+        dataAsOf: secondRecord.dataAsOf,
+      });
+      expect(
+        main().getByRole("heading", { name: secondRecord.companyName }),
+      ).toBeVisible();
+      expect(
+        main().queryByText(firstRefresh.companyName),
+      ).not.toBeInTheDocument();
+    } finally {
+      pending.release();
+    }
+  });
 
   it("shows the data time, then the refreshed figures without reading again", async () => {
     const reads = serveReads();
