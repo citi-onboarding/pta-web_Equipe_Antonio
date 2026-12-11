@@ -1,4 +1,4 @@
-import { within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import {
   confirmBody,
   confirmedContract,
   confirmUrl,
+  contractTriage,
   contractTriageId,
   emptyProposal,
   problem,
@@ -14,7 +15,12 @@ import {
   proposalId,
   proposalUrl,
 } from "@/features/document-triage/__tests__/contract-proposal-fixtures";
+import {
+  apiOrigin,
+  triageUrl,
+} from "@/features/document-triage/__tests__/triage-fixtures";
 import { server } from "@/shared/testing/msw/server";
+import { keepPortalMenuOpen } from "@/shared/testing/portal-shell";
 
 import { main, recordRequests, renderPortal } from "../testing/portal-harness";
 
@@ -35,7 +41,10 @@ vi.mock("@/shared/lib/env/env", async (importOriginal) => {
 
 const path = `/triagem/${contractTriageId}/contrato?proposta=${proposalId}`;
 
-afterEach(() => sessionStorage.clear());
+afterEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+});
 
 async function open() {
   server.use(http.get(proposalUrl, () => HttpResponse.json({ proposal })));
@@ -575,4 +584,114 @@ it("opens a numeric keyboard for whole days and a decimal one for reais", async 
     "inputmode",
     "decimal",
   );
+});
+
+async function editNumber() {
+  const user = userEvent.setup();
+  const number = main().getByLabelText("Número do contrato");
+  await user.clear(number);
+  await user.type(number, "CF-EDITADO");
+  expect(number).toHaveValue("CF-EDITADO");
+  return user;
+}
+
+it("decides nothing when the manager leaves in the middle of an edit", async () => {
+  server.use(
+    http.get(`${triageUrl}/${contractTriageId}`, () =>
+      HttpResponse.json(contractTriage),
+    ),
+  );
+  const recorder = recordRequests(["/api/"]);
+  try {
+    const { router } = await open();
+    const user = await editNumber();
+    await user.click(
+      main().getByRole("link", { name: /Resultado da triagem$/ }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Propor cadastro" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/triagem/${contractTriageId}`);
+    await recorder.settled();
+    expect(
+      recorder.requests.filter((request) => request.method === "POST"),
+    ).toEqual([]);
+  } finally {
+    recorder.stop();
+  }
+});
+
+it("decides nothing when the manager leaves with the discard question open", async () => {
+  server.use(
+    http.get(`${apiOrigin}/api/v1/contracts`, () =>
+      HttpResponse.json({ asOf: "2026-12-08", contracts: [] }),
+    ),
+  );
+  // The main menu stays open, so its link can be clicked like any other.
+  keepPortalMenuOpen();
+  const recorder = recordRequests(["/api/"]);
+  try {
+    const { router } = await open();
+    const user = await editNumber();
+    await user.click(main().getByRole("button", { name: "Descartar" }));
+    expect(
+      main().getByRole("button", { name: "Confirmar descarte" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Contratos" }));
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/contratos"),
+    );
+    await vi.waitFor(() =>
+      expect(
+        recorder.requests.some(
+          (request) => request.path === "/api/v1/contracts",
+        ),
+      ).toBe(true),
+    );
+    await recorder.settled();
+    expect(
+      recorder.requests.filter((request) => request.method === "POST"),
+    ).toEqual([]);
+  } finally {
+    recorder.stop();
+  }
+});
+
+it("goes to sign-in and shows nothing as saved when the confirmation answers 401", async () => {
+  server.use(
+    http.post(confirmUrl, () =>
+      HttpResponse.json(problem(401, "The session has expired."), {
+        status: 401,
+      }),
+    ),
+  );
+  const recorder = recordRequests(["/api/"]);
+  try {
+    const { router } = await open();
+    const visited: string[] = [];
+    const stop = router.subscribe((state) => {
+      visited.push(state.location.pathname);
+    });
+    await userEvent
+      .setup()
+      .click(main().getByRole("button", { name: "Confirmar e salvar" }));
+    expect(
+      await screen.findByRole("heading", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    await recorder.settled();
+    stop();
+    expect(router.state.location.pathname).toBe("/entrar");
+    expect(visited).not.toContain("/contratos");
+    expect(
+      recorder.requests.filter((request) => request.method === "POST"),
+    ).toHaveLength(1);
+    expect(
+      recorder.requests.filter((request) =>
+        request.path.startsWith("/api/v1/contracts"),
+      ),
+    ).toEqual([]);
+    expect(document.body).not.toHaveTextContent(/salv|confirmad/i);
+  } finally {
+    recorder.stop();
+  }
 });

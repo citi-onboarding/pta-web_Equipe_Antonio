@@ -273,6 +273,7 @@ function OrderDraft({
   const imported = useQuery(
     importLinesQueryOptions(source, id, canEdit && !leftBySending),
   );
+  const importLines = imported.data?.orderId === id ? imported.data.lines : [];
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
@@ -432,6 +433,7 @@ function OrderDraft({
           submission={submission}
           itemsBusy={mutation.isPending || recovering}
           unsaved={quantities.unsaved || wantedQuantities.size > 0}
+          importLines={importLines}
           followUp={followUp.send}
         />
       ) : null}
@@ -512,7 +514,7 @@ function OrderDraft({
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
         originFileName={originFileName}
-        importLines={imported.data?.orderId === id ? imported.data.lines : []}
+        importLines={importLines}
         importLoading={imported.isLoading}
         importError={
           imported.isError ||

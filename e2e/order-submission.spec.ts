@@ -30,7 +30,19 @@ async function draftWith(
   await page.keyboard.press("Tab");
   await expect(add).toBeFocused();
   await page.keyboard.press("Enter");
-  await expectUsable(page, "Enviar ao ERP");
+  await expect(
+    page.getByText(`${description} adicionado ao pedido.`),
+  ).toBeAttached();
+}
+
+/** Ticks, by keyboard, that the lines to review were checked. */
+async function confirmReview(page: Page) {
+  const box = page.getByRole("checkbox", {
+    name: "Revisei as linhas marcadas para revisão",
+  });
+  await tabTo(page, box);
+  await page.keyboard.press("Space");
+  await expect(box).toBeChecked();
 }
 
 /** Takes clicks: neither unavailable nor waiting for a save (busy). */
@@ -83,7 +95,12 @@ for (const width of [390, 1280]) {
       const focused = page.locator(":focus");
 
       await draftWith(page, "cabo", "Cabo de demonstração", "2");
+      // A metre item is sent only after the seller says it was reviewed.
+      await expect(
+        page.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toHaveAttribute("aria-disabled", "true");
       await check(page, testInfo, "draft");
+      await confirmReview(page);
       await activate(page, "Enviar ao ERP");
       await expect(focused).toContainText("Enviado ao ERP · nº 70002");
       await check(page, testInfo, "sent");
@@ -99,6 +116,7 @@ for (const width of [390, 1280]) {
       await expect(focused).toContainText("Enviado ao ERP · nº");
 
       await draftWith(page, "cabo", "Cabo de demonstração", "9999");
+      await confirmReview(page);
       await activate(page, "Enviar ao ERP");
       await expect(focused).toContainText(
         /Bloqueado por crédito: disponível R\$\s[\d.]+,\d\d · pedido R\$\s99\.990,00 · passou R\$/,
