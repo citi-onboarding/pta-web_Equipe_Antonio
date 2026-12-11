@@ -24,7 +24,7 @@ has a second contract that carries the note.
 
 ## Resulting behavior
 
-- No field is filled or changed because of an instruction in the PDF.
+- The manager checks each field against its excerpt.
 - A refused request keeps the "Propor cadastro" button for a new attempt.
 
 ## Impact
