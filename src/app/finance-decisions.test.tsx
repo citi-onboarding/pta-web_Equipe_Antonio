@@ -1005,26 +1005,23 @@ describe("S3-12 finance decisions at the ceiling", () => {
 });
 
 describe("S3-41 inconsistent approval ceiling", () => {
-  it.fails(
-    "S3-41-A5 hides approval when a true flag exceeds 2,000 basis points",
-    async () => {
-      const api = serve();
-      api.orders = [
-        { ...row(1), exceedsBasisPoints: 2001, withinApprovalCeiling: true },
-        { ...row(2), exceedsBasisPoints: null, withinApprovalCeiling: true },
-      ];
-      renderQueue();
-      await screen.findByText("Cliente 1");
-      expect(
-        screen.queryByRole("button", { name: "Aprovar pedido de Cliente 1" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Recusar pedido de Cliente 1" }),
-      ).toBeInTheDocument();
-      expect(screen.getAllByRole("note").length).toBeGreaterThan(0);
-      expect(api.posts).toHaveLength(0);
-    },
-  );
+  it("S3-41-A5 hides approval when a true flag exceeds 2,000 basis points", async () => {
+    const api = serve();
+    api.orders = [
+      { ...row(1), exceedsBasisPoints: 2001, withinApprovalCeiling: true },
+      { ...row(2), exceedsBasisPoints: null, withinApprovalCeiling: true },
+    ];
+    renderQueue();
+    await screen.findByText("Cliente 1");
+    expect(
+      screen.queryByRole("button", { name: "Aprovar pedido de Cliente 1" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Recusar pedido de Cliente 1" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("note").length).toBeGreaterThan(0);
+    expect(api.posts).toHaveLength(0);
+  });
 });
 
 describe("S3-41 queue read recovery", () => {

@@ -23,3 +23,15 @@ export function exampleCeiling(creditLimitCents: number, exceedsCents: number) {
     withinApprovalCeiling: excess * 5n <= limit,
   };
 }
+
+/** Trust approval only when the API flag agrees with the domain ceiling. */
+export function canApproveWithinCeiling(
+  withinApprovalCeiling: boolean,
+  exceedsBasisPoints: number | null,
+): boolean {
+  return (
+    withinApprovalCeiling &&
+    exceedsBasisPoints !== null &&
+    exceedsBasisPoints <= 2_000
+  );
+}
