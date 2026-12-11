@@ -582,7 +582,7 @@ it("records a contact confirmed with sub-millisecond precision", async () => {
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
 });
 
-it.fails("S3-41-A2 does not queue contact clicks while offline", async () => {
+it("S3-41-A2 does not replay contact clicks after reconnecting", async () => {
   let posts = 0;
   server.use(
     http.get(listUrl, () => HttpResponse.json(list)),
@@ -592,14 +592,18 @@ it.fails("S3-41-A2 does not queue contact clicks while offline", async () => {
     }),
   );
   renderPage("MANAGER");
-  const row = screen.getByText("Obras Pitanga Ltda").closest("tr")!;
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
   onlineManager.setOnline(false);
   await userEvent.click(
     within(row).getByRole("button", { name: "Vendedor já falou" }),
   );
+  await waitFor(() => expect(posts).toBe(1));
+  expect(
+    within(row).getByRole("button", { name: "Vendedor já falou" }),
+  ).toBeEnabled();
   onlineManager.setOnline(true);
-  await waitFor(() => expect(posts).toBeGreaterThan(0));
-  expect(posts).toBe(0);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(posts).toBe(1);
   expect(
     within(row).getByRole("button", { name: "Vendedor já falou" }),
   ).toBeEnabled();
