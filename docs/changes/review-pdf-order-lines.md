@@ -1,7 +1,7 @@
 ---
 change_id: review-pdf-order-lines
 date: 2026-12-11
-status: in-progress
+status: done
 owners: [Kaio Barros]
 tags: [orders, document-triage, ai, rn-10]
 related_adrs: []
@@ -41,7 +41,7 @@ See the pull request: format, `pnpm verify`, coverage, build, `pnpm test:e2e` an
 
 ## Related artifacts
 
-`openspec/changes/review-pdf-order-lines/`. The decision record is ADR-0038 in the
+`openspec/changes/review-pdf-order-lines/`. The decision record is ADR-0042 in the
 back-end repository.
 
 ## Usage

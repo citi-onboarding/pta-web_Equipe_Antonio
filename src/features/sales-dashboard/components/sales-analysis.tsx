@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { CivilDate } from "@/shared/lib/civil-date";
 import { formatCents } from "@/shared/lib/currency";
+import { filterControl } from "@/shared/ui/filter-panel";
 
 import { formatWeeklyChange } from "../lib/weekly-change";
 import { weekRangeLabel } from "../lib/week-label";
@@ -19,8 +20,7 @@ const ALL = "";
 const CARD_ROWS = 5;
 
 const filterLabelClass = "font-display text-ink-muted text-sm font-semibold";
-const selectClass =
-  "bg-surface text-ink border-line-forte rounded-md border px-3 py-2";
+const selectClass = filterControl;
 
 function sellerRows(revenue: WeeklyRevenue): SalesRow[] {
   return revenue.bySeller.map((row) => ({
@@ -131,9 +131,11 @@ function SalesList({
 function AnalysisHeader({
   revenue,
   weekStart,
+  caption = "Todos os vendedores · todos os estados",
 }: {
-  revenue: WeeklyRevenue;
+  revenue: { totalCents: number; previousTotalCents: number };
   weekStart: CivilDate;
+  caption?: string;
 }) {
   const change = formatWeeklyChange(
     revenue.totalCents,
@@ -156,9 +158,7 @@ function AnalysisHeader({
           </span>
         ) : null}
       </p>
-      <p className="text-ink-muted text-sm">
-        Todos os vendedores · todos os estados
-      </p>
+      <p className="text-ink-muted text-sm">{caption}</p>
       <p className="text-ink-muted text-sm">
         {`Semana de ${weekRangeLabel(weekStart)} · contorno = semana anterior`}
       </p>
@@ -226,10 +226,15 @@ function FilterSelect({
 
 const sorted = (names: string[]) =>
   [...new Set(names)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+const fromLargest = (a: SalesRow, b: SalesRow) => b.totalCents - a.totalCents;
+
+type Amounts = Pick<SalesRow, "totalCents" | "previousTotalCents">;
 
 /**
- * The window: both cuts in full. The API returns sellers and states apart,
- * so a filter only marks its row and never recomputes the other cut.
+ * The window, filtered as on the phone. With the crossing from the server,
+ * each filter narrows the other: a seller shows its states, a state shows its
+ * sellers, and both together show that one pair. Without the crossing the two
+ * cuts stay apart and the last choice stands alone.
  */
 export function SalesAnalysisDetails({
   revenue,
@@ -238,55 +243,155 @@ export function SalesAnalysisDetails({
   revenue: WeeklyRevenue;
   weekStart: CivilDate;
 }) {
-  const [seller, setSeller] = useState(ALL);
-  const [state, setState] = useState(ALL);
-  const sellers = sellerRows(revenue);
-  const states = stateRows(revenue);
+  const [chosen, setChosen] = useState({ seller: ALL, state: ALL });
+  const sellers = sellerRows(revenue).sort(fromLargest);
+  const states = stateRows(revenue).sort(fromLargest);
+  const crossing = revenue.bySellerAndState?.length
+    ? revenue.bySellerAndState
+    : null;
+
+  // A name that left the reading counts as no choice.
+  const seller = sellers.find((row) => row.name === chosen.seller);
+  const state = states.find((row) => row.name === chosen.state);
+
+  let shownSellers: SalesRow[] = sellers;
+  let shownStates: SalesRow[] = states;
+  let head: Amounts | undefined;
+  if (crossing && seller && state) {
+    const pair = crossing.find(
+      (row) => row.seller === seller.name && row.state === state.name,
+    );
+    const amounts: Amounts = pair ?? { totalCents: 0, previousTotalCents: 0 };
+    head = amounts;
+    shownSellers = [{ name: seller.name, ...amounts }];
+    shownStates = [{ name: state.name, ...amounts }];
+  } else if (crossing && seller) {
+    head = seller;
+    shownSellers = [seller];
+    shownStates = crossing
+      .filter((row) => row.seller === seller.name)
+      .map(({ state: name, totalCents, previousTotalCents }) => ({
+        name,
+        totalCents,
+        previousTotalCents,
+      }))
+      .sort(fromLargest);
+  } else if (crossing && state) {
+    head = state;
+    shownStates = [state];
+    shownSellers = crossing
+      .filter((row) => row.state === state.name)
+      .map(({ seller: name, totalCents, previousTotalCents }) => ({
+        name,
+        totalCents,
+        previousTotalCents,
+      }))
+      .sort(fromLargest);
+  } else if (seller || state) {
+    head = seller ?? state;
+    shownSellers = seller ? [seller] : [];
+    shownStates = state && !seller ? [state] : [];
+  }
+  const hasChoice = Boolean(seller || state);
+
+  /** Offers only what still sells together with the other filter. */
+  const sellerOptions = sellers
+    .filter(
+      ({ name }) =>
+        !crossing ||
+        !state ||
+        crossing.some((row) => row.seller === name && row.state === state.name),
+    )
+    .map(({ name }) => name);
+  const stateOptions = states
+    .filter(
+      ({ name }) =>
+        !crossing ||
+        !seller ||
+        crossing.some(
+          (row) => row.state === name && row.seller === seller.name,
+        ),
+    )
+    .map(({ name }) => name);
+
+  function choose(next: Partial<typeof chosen>) {
+    const merged = { ...chosen, ...next };
+    // Without the crossing, a new choice replaces the other filter.
+    setChosen(
+      crossing
+        ? merged
+        : next.seller
+          ? { seller: next.seller, state: ALL }
+          : next.state
+            ? { seller: ALL, state: next.state }
+            : merged,
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 md:self-center">
+      <div className="flex flex-wrap items-end gap-4 md:self-center">
         <FilterSelect
           label="Vendedor"
           allLabel="Todos os vendedores"
-          options={sorted(sellers.map((row) => row.name))}
-          value={seller}
-          onChange={setSeller}
+          options={sorted(sellerOptions)}
+          value={seller?.name ?? ALL}
+          onChange={(name) => choose({ seller: name })}
         />
         <FilterSelect
           label="Estado"
           allLabel="Todos os estados"
-          options={sorted(states.map((row) => row.name))}
-          value={state}
-          onChange={setState}
+          options={sorted(stateOptions)}
+          value={state?.name ?? ALL}
+          onChange={(name) => choose({ state: name })}
         />
+        {hasChoice ? (
+          <button
+            type="button"
+            onClick={() => setChosen({ seller: ALL, state: ALL })}
+            className="ui-interactive border-line-forte text-ink min-h-10 rounded-md border px-4 text-sm font-semibold"
+          >
+            Limpar filtro
+          </button>
+        ) : null}
       </div>
-      <AnalysisHeader revenue={revenue} weekStart={weekStart} />
-      <p className="text-ink-muted text-sm">
-        Vendedor e estado são cortes separados: escolher um destaca a linha
-        dele, sem cruzar os dois.
-      </p>
+      <AnalysisHeader
+        revenue={head ?? revenue}
+        weekStart={weekStart}
+        caption={
+          crossing
+            ? [
+                seller?.name ?? "todos os vendedores",
+                state?.name ?? "todos os estados",
+              ].join(" · ")
+            : undefined
+        }
+      />
+      {hasChoice && !crossing ? (
+        <p className="text-ink-muted text-sm">
+          O portal não envia o cruzamento entre vendedor e estado.
+        </p>
+      ) : null}
+      {sellers.length === 0 && states.length === 0 ? (
+        <p>Sem faturamento nesta semana.</p>
+      ) : null}
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="flex flex-col gap-3">
-          <h3 className="font-display text-ink text-lg font-bold">
-            Por vendedor
-          </h3>
-          <SalesList
-            label="Por vendedor"
-            rows={sellers}
-            highlighted={seller || undefined}
-          />
-        </section>
-        <section className="flex flex-col gap-3">
-          <h3 className="font-display text-ink text-lg font-bold">
-            Por estado
-          </h3>
-          <SalesList
-            label="Por estado"
-            rows={states}
-            highlighted={state || undefined}
-          />
-        </section>
+        {shownSellers.length ? (
+          <section className="flex flex-col gap-3">
+            <h3 className="font-display text-ink text-lg font-bold">
+              Por vendedor
+            </h3>
+            <SalesList label="Por vendedor" rows={shownSellers} />
+          </section>
+        ) : null}
+        {shownStates.length ? (
+          <section className="flex flex-col gap-3">
+            <h3 className="font-display text-ink text-lg font-bold">
+              Por estado
+            </h3>
+            <SalesList label="Por estado" rows={shownStates} />
+          </section>
+        ) : null}
       </div>
     </div>
   );

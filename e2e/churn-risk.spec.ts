@@ -31,7 +31,7 @@ test("manager uses Plan B2 filters, revenue card, manager contact with toast, an
   await page
     .getByRole("combobox", { name: "Vendedor" })
     .selectOption("Marina Teixeira");
-  await page.getByRole("button", { name: "Risco alto" }).click();
+  await page.getByRole("button", { name: "Risco alto", exact: true }).click();
 
   const pitangaRow = page.getByRole("row", { name: /Obras Pitanga Ltda/ });
   await expect(pitangaRow).toBeVisible();
@@ -41,7 +41,7 @@ test("manager uses Plan B2 filters, revenue card, manager contact with toast, an
   await expect(page.getByText(/2 alto · 1 médio/)).toBeVisible();
   await expect(page.getByText(/3 clientes · 0 com contato/)).toBeVisible();
 
-  await pitangaRow.getByRole("button", { name: "Vendedor já falou" }).click();
+  await pitangaRow.getByRole("checkbox", { name: "Vendedor já falou" }).click();
   await expect(pitangaRow.getByText(/Contato em \d{2}\/\d{2}/)).toBeVisible();
   await expect(
     page
@@ -71,17 +71,19 @@ test("seller filters by band and marks a sample contact via keyboard Tab", async
     page.getByRole("columnheader", { name: "Vendedor" }),
   ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Risco médio" }).click();
+  await page.getByRole("button", { name: "Risco médio", exact: true }).click();
   await expect(
     page.getByRole("row", { name: /Elétrica Zimbro Ltda/ }),
   ).toBeVisible();
   await expect(pitangaRow).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Todas as faixas" }).click();
+  await page
+    .getByRole("button", { name: "Todas as faixas", exact: true })
+    .click();
   await expect(pitangaRow).toBeVisible();
 
   // Reach the first row's contact button using Tab navigation (no .focus()).
-  const targetButton = pitangaRow.getByRole("button", { name: "Já falei" });
+  const targetButton = pitangaRow.getByRole("checkbox", { name: "Já falei" });
   let reached = false;
   for (let step = 0; step < 30; step += 1) {
     await page.keyboard.press("Tab");

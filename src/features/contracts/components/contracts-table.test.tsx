@@ -1,8 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
+import { render as plainRender, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Contract, ContractList } from "../types/contracts";
 import { ContractsTable } from "./contracts-table";
+
+function render(ui: ReactElement) {
+  return plainRender(<MemoryRouter>{ui}</MemoryRouter>);
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -27,7 +33,7 @@ function list(contracts: Contract[], asOf = "2026-12-04"): ContractList {
 function cellValue(cell: HTMLElement) {
   const copy = cell.cloneNode(true) as HTMLElement;
   copy
-    .querySelectorAll("[data-mobile-label]")
+    .querySelectorAll("[data-mobile-label], [data-relative]")
     .forEach((label) => label.remove());
   return copy.textContent?.trim();
 }
@@ -297,5 +303,29 @@ describe("ContractsTable", () => {
 
     expect(screen.getByText("Nenhum contrato cadastrado")).toBeVisible();
     expect(screen.queryByRole("table")).toBeNull();
+  });
+});
+
+describe("ContractsTable customer and distance", () => {
+  it("links the customer to the record and words the days to each date", () => {
+    render(
+      <ContractsTable
+        list={list([
+          contract({
+            number: "CT-9",
+            customer: { code: "C 9", companyName: "Nove Ltda" },
+            endsOn: "2026-12-14",
+            noticeDeadline: "2026-12-03",
+          }),
+        ])}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Nove Ltda" })).toHaveAttribute(
+      "href",
+      "/clientes/C%209",
+    );
+    const row = rowOf("CT-9");
+    expect(row).toHaveTextContent("em 10 dias");
+    expect(row).toHaveTextContent("ontem");
   });
 });

@@ -9,6 +9,10 @@ import {
 } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import type { CustomerLookupSource } from "@/features/customer-lookup/api/customer-lookup-source";
 import { CustomerResultsList } from "@/features/customer-lookup/components/customer-results-list";
+import {
+  mergeRecentCustomers,
+  useRecentHistory,
+} from "@/features/customer-lookup/lib/recent-customers-history";
 import { ContractNotices } from "@/features/contracts/components/contract-notices";
 import {
   CustomerErrorState,
@@ -23,11 +27,7 @@ import {
   SHORT_SEARCH_HINT,
   useShortSearchHint,
 } from "@/shared/lib/use-short-search-hint";
-import {
-  FilterField,
-  filterControl,
-  FilterPanel,
-} from "@/shared/ui/filter-panel";
+import { FilterField, filterControl } from "@/shared/ui/filter-panel";
 import { PageHeading } from "@/shared/ui/page-heading";
 
 import {
@@ -194,20 +194,28 @@ function CustomerSearch({
 function RecentCustomers({
   role,
   source,
+  userId,
 }: {
   role: PortalRole;
   source: CustomerLookupSource;
+  userId: string;
 }) {
+  // The customers opened in this browser come first; the server's recent
+  // customers fill the remaining boxes.
+  const history = useRecentHistory(userId);
   const query = useQuery(customerRecentQueryOptions(source));
   let content;
-  if (query.isPending) {
+  if (history.length === 0 && query.isPending) {
     content = <CustomerLoadingState />;
-  } else if (query.isError) {
+  } else if (history.length === 0 && query.isError) {
     content = <CustomerErrorState onRetry={() => void query.refetch()} />;
   } else {
     content = (
       <CustomerResultsList
-        customers={query.data.customers}
+        customers={mergeRecentCustomers(
+          history,
+          query.isSuccess ? query.data.customers : [],
+        )}
         showSeller={role !== "SELLER"}
         heading="h3"
         emptyMessage="Nenhum cliente recente. Busque um cliente pelo nome, código ou CNPJ."
@@ -239,6 +247,7 @@ export function CustomersPage({
   // record's back link and the browser back button return to it while the
   // address stays /clientes. The field owns the text while typing; a
   // navigation it did not make (the menu link, the back link) replaces it.
+  const searchInput = useRef<HTMLInputElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const today = useRecifeDate();
@@ -311,10 +320,20 @@ export function CustomersPage({
       {role === "SELLER" ? (
         <SellerContractNotices customerSourceKind={source.kind} />
       ) : null}
-      <FilterPanel label="Busca de clientes">
+      <form
+        aria-label="Busca de clientes"
+        className="border-line bg-surface-raised shadow-card hover:border-azul focus-within:border-azul grid min-w-0 cursor-text gap-4 rounded-xl border p-4 transition-colors duration-200 sm:p-6"
+        onSubmit={(event) => event.preventDefault()}
+        onClick={(event) => {
+          const target = event.target as HTMLElement;
+          if (target.closest("button, a, input")) return;
+          searchInput.current?.focus();
+        }}
+      >
         <div className="grid min-w-0 gap-3">
           <FilterField label="Buscar cliente">
             <input
+              ref={searchInput}
               type="search"
               maxLength={MAX_CUSTOMER_SEARCH_LENGTH}
               value={search}
@@ -332,9 +351,9 @@ export function CustomersPage({
             <SampleSearches onChoose={changeSearch} />
           ) : null}
         </div>
-      </FilterPanel>
+      </form>
       {trimmedSearch.length === 0 && (
-        <RecentCustomers role={role} source={source} />
+        <RecentCustomers role={role} source={source} userId={userId} />
       )}
       {trimmedSearch.length >= 2 && (
         <CustomerSearch

@@ -141,6 +141,16 @@ export function createExampleChurnRiskSource(
     }
   };
 
+  const forgetMark = (code: string) => {
+    if (cache) {
+      const rest = { ...readMarks() };
+      delete rest[code];
+      cache.setQueryData<Record<string, string>>(key, rest);
+    } else {
+      fallbackMarks.delete(code);
+    }
+  };
+
   const seeds: readonly ExampleRiskSeed[] =
     role === "SELLER"
       ? sellerPortfolio
@@ -184,6 +194,13 @@ export function createExampleChurnRiskSource(
       const contactedAt = new Date(now()).toISOString();
       writeMark(code, contactedAt);
       return { customerCode: code, contactedAt };
+    },
+    unmarkContact: async (code) => {
+      if (!seeds.some((c) => c.customerCode === code)) {
+        throw new Error("Unknown example customer.");
+      }
+      forgetMark(code);
+      return { customerCode: code, contactedAt: null };
     },
   };
 }

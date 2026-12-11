@@ -43,7 +43,7 @@ test.describe("collapsible menu", () => {
         await page.emulateMedia({ colorScheme });
         await startSignedIn(page, "SELLER", { menu: "collapsed" });
         await page.goto("/clientes");
-        const control = page.getByRole("button", { name: "Menu lateral" });
+        const control = page.getByRole("button", { name: /menu lateral$/ });
         const title = page.getByRole("heading", { level: 1 });
         await expect(control).toHaveAttribute("aria-expanded", "false");
         await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -79,7 +79,7 @@ test.describe("collapsible menu", () => {
     }
   }
 
-  test("keeps the collapsed menu out of the keyboard's way", async ({
+  test("opens the unpinned menu for the keyboard and lets Escape skip it", async ({
     page,
   }) => {
     await startSignedIn(page, "SELLER", { menu: "collapsed" });
@@ -89,9 +89,16 @@ test.describe("collapsible menu", () => {
     ).toBeVisible();
 
     await page.keyboard.press("Tab");
+    const control = page.getByRole("button", { name: "Fixar menu lateral" });
+    await expect(control).toBeFocused();
+    await expect(control).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Tab");
     await expect(
-      page.getByRole("button", { name: "Menu lateral" }),
+      page.getByRole("link", { name: "Clientes", exact: true }),
     ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(control).toBeFocused();
+    await expect(control).toHaveAttribute("aria-expanded", "false");
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("link", {
@@ -104,12 +111,36 @@ test.describe("collapsible menu", () => {
     ).toBeFocused();
   });
 
+  test("slides over the content when the pointer comes near and back when it leaves", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await startSignedIn(page, "SELLER", { menu: "collapsed" });
+    await page.goto("/clientes");
+    const control = page.getByRole("button", { name: "Fixar menu lateral" });
+    const title = page.getByRole("heading", { level: 1 });
+    const before = (await title.boundingBox())!;
+    const menu = (await page.getByRole("complementary").boundingBox())!;
+
+    await page.mouse.move(menu.x + 8, menu.y + 300);
+    await expect(control).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.getByRole("link", { name: "Clientes", exact: true }),
+    ).toBeVisible();
+    expect((await title.boundingBox())!.x).toBe(before.x);
+
+    await page.mouse.move(menu.x + 700, menu.y + 300);
+    await expect(control).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  });
+
   test("stays as it was left after a navigation and a reload", async ({
     page,
   }) => {
     await startSignedIn(page, "SELLER", { menu: "collapsed" });
     await page.goto("/clientes");
-    const control = page.getByRole("button", { name: "Menu lateral" });
+    const control = page.getByRole("button", { name: /menu lateral$/ });
     await control.click();
     await page.getByRole("link", { name: "Triagem", exact: true }).click();
     await expect(
@@ -258,7 +289,7 @@ test.describe("theme", () => {
     });
     await page.goto("/clientes");
 
-    await page.getByRole("button", { name: "Menu lateral" }).click();
+    await page.getByRole("button", { name: /menu lateral$/ }).click();
     await page.getByRole("button", { name: "Tema escuro" }).click();
     await expect(page.locator("body")).toHaveCSS("background-color", darkPage);
     expect(errors).toEqual([]);

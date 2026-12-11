@@ -1,20 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import {
   QueryResult,
   SampleDataNotice,
 } from "@/features/sales-dashboard/components/data-states";
-import { ChurnContactsCard } from "@/features/monitoring-metrics/components/churn-contacts-card";
-import { CreditCard } from "@/features/monitoring-metrics/components/credit-card";
 import { MeasuredSources } from "@/features/monitoring-metrics/components/measured-sources";
+import { MetricsHero } from "@/features/monitoring-metrics/components/metrics-hero";
+import { MetricsSkeleton } from "@/features/monitoring-metrics/components/metrics-skeleton";
+import { MonthDetails } from "@/features/monitoring-metrics/components/month-details";
 import { PeriodFilter } from "@/features/monitoring-metrics/components/period-filter";
-import { PortalShareCard } from "@/features/monitoring-metrics/components/portal-share-card";
-import { TriageCorrectionsCard } from "@/features/monitoring-metrics/components/triage-corrections-card";
-import {
-  monthLabel,
-  monthOfDay,
-} from "@/features/monitoring-metrics/lib/month-range";
+import { PortalAdoptionChart } from "@/features/monitoring-metrics/components/portal-adoption-chart";
+import { QualityCard } from "@/features/monitoring-metrics/components/quality-card";
+import { totalsOf } from "@/features/monitoring-metrics/lib/metric-insights";
+import { monthOfDay } from "@/features/monitoring-metrics/lib/month-range";
 import { periodSubtitle } from "@/features/monitoring-metrics/lib/period-subtitle";
 import { monitoringMetricsQueryOptions } from "@/features/monitoring-metrics/queries/monitoring-metrics-queries";
 import type {
@@ -25,8 +24,6 @@ import type {
 import { ApiError } from "@/shared/lib/api/errors";
 import { useRecifeDate } from "@/shared/lib/use-recife-date";
 import { PageHeading } from "@/shared/ui/page-heading";
-import { SectionHeading } from "@/shared/ui/section-heading";
-import { StatusChip } from "@/shared/ui/status-chip";
 
 import { landingByRole } from "../navigation";
 import type { PortalRole } from "../navigation";
@@ -42,51 +39,35 @@ function hasNoData(month: MonitoringMonth) {
   );
 }
 
-/** The earliest of the sources a block reads, or null when none was measured. */
-function earliest(...days: (string | null)[]) {
-  const given = days.filter((day): day is string => day !== null).sort();
-  return given[0] ?? null;
-}
-
-function MonthSection({
-  month,
-  measuredSince,
-}: {
-  month: MonitoringMonth;
-  measuredSince: MonitoringMetrics["measuredSince"];
-}) {
-  const headingId = useId();
+function MetricsBody({ metrics }: { metrics: MonitoringMetrics }) {
+  const noData = metrics.months.every(hasNoData);
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <SectionHeading id={headingId} title={monthLabel(month.month)} />
-        {month.coverage === "partial" ? (
-          <StatusChip tone="neutral" label="Mês em andamento" icon="clock" />
-        ) : null}
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <PortalShareCard
-          share={month.portalShare}
-          erpCountSince={measuredSince.erpOrderCount}
-          ordersSince={measuredSince.orders}
-        />
-        <CreditCard
-          credit={month.credit}
-          measuredSince={measuredSince.orders}
-        />
-        <TriageCorrectionsCard
-          triage={month.triageCorrections}
-          measuredSince={earliest(
-            measuredSince.orderImports,
-            measuredSince.contractCorrections,
-          )}
-        />
-        <ChurnContactsCard
-          contacts={month.churnContacts}
-          measuredSince={measuredSince.churnContacts}
-        />
-      </div>
-    </section>
+    <div className="flex flex-col gap-6">
+      {noData ? (
+        <p role="status" className="mt-card mt-empty">
+          Nenhum dado neste período.
+        </p>
+      ) : (
+        <>
+          <MetricsHero metrics={metrics} />
+          <PortalAdoptionChart metrics={metrics} />
+          <QualityCard totals={totalsOf(metrics.months)} />
+          <MonthDetails months={metrics.months} />
+        </>
+      )}
+      <footer className="mt-foot">
+        {/* Required by the add-monitoring-metrics spec: the contact figures
+            never claim that a contact caused a purchase. */}
+        <p>
+          Clientes que compraram depois do contato (até 90 dias). Isso não
+          mostra que o contato causou a compra.
+        </p>
+        <p>{periodSubtitle(metrics)}</p>
+        {/* Since when each source is measured matters most when the period
+            has no data at all. */}
+        <MeasuredSources measuredSince={metrics.measuredSince} />
+      </footer>
+    </div>
   );
 }
 
@@ -111,10 +92,11 @@ export function MonitoringMetricsPage({ role }: { role: PortalRole }) {
     query.error instanceof ApiError && query.error.status === 400;
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <div className="mt-page">
       <PageHeading
-        title="Métricas de acompanhamento"
-        subtitle={data ? periodSubtitle(data) : undefined}
+        title="Métricas"
+        eyebrow="Gerência"
+        subtitle="Como o portal está sendo usado e como andam as decisões de crédito."
       />
       {source.kind === "example" ? <SampleDataNotice /> : null}
       {period ? (
@@ -125,42 +107,20 @@ export function MonitoringMetricsPage({ role }: { role: PortalRole }) {
           onApply={setApplied}
         />
       ) : null}
-      <QueryResult
-        query={query}
-        errorMessage={
-          invalidPeriod
-            ? "Período inválido."
-            : "Não foi possível carregar as métricas."
-        }
-      >
-        {(metrics) => (
-          <div className="flex flex-col gap-8">
-            <p className="font-display font-semibold tabular-nums">
-              {`Pedidos aguardando o financeiro agora: ${metrics.pendingFinanceNow}`}
-            </p>
-            {/* Since when each source is measured matters most when the
-                period has no data at all. */}
-            <MeasuredSources measuredSince={metrics.measuredSince} />
-            {metrics.months.every(hasNoData) ? (
-              <p role="status" className="text-ink-muted">
-                Nenhum dado neste período.
-              </p>
-            ) : (
-              [...metrics.months]
-                .sort((first, second) =>
-                  second.month.localeCompare(first.month),
-                )
-                .map((month) => (
-                  <MonthSection
-                    key={month.month}
-                    month={month}
-                    measuredSince={metrics.measuredSince}
-                  />
-                ))
-            )}
-          </div>
-        )}
-      </QueryResult>
+      {query.data === undefined && !query.isError ? (
+        <MetricsSkeleton />
+      ) : (
+        <QueryResult
+          query={query}
+          errorMessage={
+            invalidPeriod
+              ? "Período inválido."
+              : "Não foi possível carregar as métricas."
+          }
+        >
+          {(metrics) => <MetricsBody metrics={metrics} />}
+        </QueryResult>
+      )}
     </div>
   );
 }

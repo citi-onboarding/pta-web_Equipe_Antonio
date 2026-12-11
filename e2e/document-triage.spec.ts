@@ -253,7 +253,10 @@ for (const width of [390, 1280] as const) {
       await page.keyboard.press("Enter");
       await expect(page.getByText("Analisando o documento…")).toBeVisible();
 
-      await expect(page).toHaveURL(new RegExp(`/triagem/${sampleId}$`));
+      // The scan holds the result for at least six seconds (SCAN_DURATION_MS).
+      await expect(page).toHaveURL(new RegExp(`/triagem/${sampleId}$`), {
+        timeout: 15_000,
+      });
       await expect(
         page.getByRole("heading", {
           level: 2,
