@@ -17,6 +17,7 @@ import { NewOrderBlock } from "@/features/customer-lookup/components/new-order-b
 import { OrderBlockBanner } from "@/features/customer-lookup/components/order-block-banner";
 import { OverdueReceivables } from "@/features/customer-lookup/components/overdue-receivables";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
+import { showsAccountStanding } from "@/features/customer-lookup/lib/customer-record-access";
 import { recordRecentCustomer } from "@/features/customer-lookup/lib/recent-customers-history";
 import { useRefreshCustomer } from "@/features/customer-lookup/queries/use-refresh-customer";
 import { formatCivilDayMonth } from "@/shared/lib/civil-date";
@@ -133,7 +134,9 @@ export function CustomerDetailPage({
                   dataAsOf={record.dataAsOf}
                   outcome={refreshing.outcome}
                   onRefresh={
-                    record.access === "FULL" ? refreshing.refresh : undefined
+                    showsAccountStanding(record)
+                      ? refreshing.refresh
+                      : undefined
                   }
                 />
               }
@@ -150,7 +153,7 @@ export function CustomerDetailPage({
                 </p>
               }
             />
-            {record.access === "FORMER_SELLER" ? (
+            {!showsAccountStanding(record) ? (
               <>
                 <FormerSellerNotice seller={record.seller} />
                 <CustomerTitles customer={record} />

@@ -25,6 +25,7 @@ import {
   CustomerLoadingState,
   CustomerSampleNotice,
 } from "@/features/customer-lookup/components/customer-search-states";
+import { showsAccountStanding } from "@/features/customer-lookup/lib/customer-record-access";
 import { customerStatusPresentation } from "@/features/customer-lookup/lib/customer-status-presentation";
 import { customerRecordQueryOptions } from "@/features/customer-lookup/queries/customer-lookup-queries";
 import { ApiError } from "@/shared/lib/api/errors";
@@ -111,7 +112,10 @@ export function CustomerHistoryPage({
     customers: navigation.customers.path,
   });
   const status = customerStatusPresentation[record.status];
-  const overdue = history.overdueCount > 0;
+  // A former seller sees only what the ficha shows: no overdue total, badge
+  // or late payments.
+  const standing = showsAccountStanding(record);
+  const overdue = standing && history.overdueCount > 0;
   const subtitle = [
     `CNPJ ${formatCnpj(record.cnpj)}`,
     record.segment,
@@ -185,7 +189,7 @@ export function CustomerHistoryPage({
       </header>
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 gap-6">
-          <HistoryPoints history={history} />
+          <HistoryPoints history={history} showStanding={standing} />
           <HistoryTimeline history={history} />
           <OpenTitlesCard history={history} />
         </div>
@@ -193,15 +197,13 @@ export function CustomerHistoryPage({
           aria-label="Crédito, responsável e risco"
           className="grid min-w-0 gap-4 lg:sticky lg:top-4"
         >
-          {record.access === "FULL" ? (
-            <HistoryCreditCard customer={record} />
-          ) : null}
+          {standing ? <HistoryCreditCard customer={record} /> : null}
           <HistorySellerCard
             seller={record.seller}
             company={record.companyName}
             daysSincePurchase={history.daysSincePurchase}
-            overdueCents={history.overdueCents}
-            overdueCount={history.overdueCount}
+            overdueCents={standing ? history.overdueCents : 0}
+            overdueCount={standing ? history.overdueCount : 0}
             contactedAt={risk ? risk.contactedAt : undefined}
             canMark={risk !== undefined}
             marking={contact.isPending}

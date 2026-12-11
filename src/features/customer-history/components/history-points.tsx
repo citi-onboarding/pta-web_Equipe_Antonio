@@ -6,7 +6,7 @@ import type { CustomerHistory } from "../lib/history";
 
 type Point = { key: string; label: string; dot: string; body: ReactNode };
 
-function points(history: CustomerHistory): Point[] {
+function points(history: CustomerHistory, showStanding: boolean): Point[] {
   const result: Point[] = [];
   const { daysSincePurchase, usualIntervalDays } = history;
   if (daysSincePurchase !== null) {
@@ -27,7 +27,7 @@ function points(history: CustomerHistory): Point[] {
     });
   }
   const { paidRecent, overdueCount } = history;
-  if (overdueCount > 0 || paidRecent.total > 0) {
+  if (showStanding && (overdueCount > 0 || paidRecent.total > 0)) {
     const days = history.oldestOverdueDays;
     result.push({
       key: "boletos",
@@ -56,8 +56,15 @@ function points(history: CustomerHistory): Point[] {
   return result;
 }
 
-export function HistoryPoints({ history }: { history: CustomerHistory }) {
-  const items = points(history);
+export function HistoryPoints({
+  history,
+  showStanding,
+}: {
+  history: CustomerHistory;
+  /** False for a former seller: no overdue total or late payments. */
+  showStanding: boolean;
+}) {
+  const items = points(history, showStanding);
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="history-points-title" className="grid gap-3">
