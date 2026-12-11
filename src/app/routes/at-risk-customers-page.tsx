@@ -53,6 +53,8 @@ export function AtRiskCustomersPage({
   }, []);
 
   const contact = useMutation<ChurnContact, Error, ContactMutationVariables>({
+    networkMode: "always",
+    retry: false,
     mutationFn: ({ code }) => source.markContact(code),
     onMutate: async ({ queryKey }) => {
       await queryClient.cancelQueries({ queryKey });
