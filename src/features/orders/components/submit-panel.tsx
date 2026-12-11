@@ -21,6 +21,7 @@ export function SubmitPanel({
   unsaved = false,
   importLines = [],
   importReview = null,
+  importError = false,
   followUp: { following, tooLong, awaitingRead },
 }: {
   order: OrderDetail;
@@ -32,6 +33,8 @@ export function SubmitPanel({
   /** The lines of the PDF the draft came from, when it came from one. */
   importLines?: OrderImport["lines"];
   importReview?: OrderImport["review"];
+  /** Until the import can be read, its review state is unknown. */
+  importError?: boolean;
   followUp: SendFollowUp;
 }) {
   const { outcome, sending, locked, send, focusPending, focusSettled } =
@@ -52,12 +55,14 @@ export function SubmitPanel({
       ? importReviewReasons[importReview ? "stale" : "missing"]
       : null;
   const pdfReasonId = useId();
-  const confirmable = draft && !fromPdf && confirmation.needed;
+  const importErrorId = useId();
+  const confirmable = draft && !fromPdf && !importError && confirmation.needed;
   const unreviewed = confirmable && !confirmation.confirmed;
   const disabled =
     locked ||
     awaitingRead ||
     (draft && unsaved) ||
+    (draft && importError) ||
     unreviewed ||
     pdfReason !== null;
   const reviewId = useId();
@@ -66,6 +71,7 @@ export function SubmitPanel({
       draft && unsaved && unsavedId,
       unreviewed && reviewId,
       pdfReason !== null && pdfReasonId,
+      draft && importError && importErrorId,
     ]
       .filter(Boolean)
       .join(" ") || undefined;
@@ -113,6 +119,12 @@ export function SubmitPanel({
       )}
       {refusal ? (
         <OrderAlert>{`Última recusa do ERP: ${refusal}`}</OrderAlert>
+      ) : null}
+      {draft && importError ? (
+        <p id={importErrorId} role="alert">
+          Não foi possível conferir as linhas do PDF. Tente carregar as linhas
+          novamente antes de enviar.
+        </p>
       ) : null}
       {confirmable && !inProgress && (showStatus || review) ? (
         <ReviewConfirmation

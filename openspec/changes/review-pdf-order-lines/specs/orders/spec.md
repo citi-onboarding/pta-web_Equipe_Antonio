@@ -72,6 +72,12 @@ rules without any HTTP request.
 - **WHEN** a send is refused as `import-review-required`
 - **THEN** the reason appears, the lines are read again and nothing is resent
 
+#### Scenario: Imported-line read fails
+
+- **WHEN** the imported-line read fails or returns malformed data
+- **THEN** sending is unavailable with a retry explanation, no manual-review
+  checkbox appears and no send request is made
+
 #### Scenario: Sample PDF order
 
 - **WHEN** the sample PDF order is reviewed and sent
