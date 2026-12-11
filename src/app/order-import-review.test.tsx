@@ -97,10 +97,8 @@ function serve() {
         items: { productCode: string; quantity: number }[];
       };
       api.order = detail(
-        [cable, conduit].map((item) => {
-          const quantity =
-            items.find((entry) => entry.productCode === item.productCode)
-              ?.quantity ?? item.quantity;
+        items.map(({ productCode, quantity }) => {
+          const item = productCode === cable.productCode ? cable : conduit;
           return {
             ...item,
             quantity,
@@ -312,7 +310,120 @@ describe("review of the imported PDF lines", () => {
   });
 });
 
+describe("concluding is unavailable", () => {
+  it("once an included product leaves the order", async () => {
+    const api = serve();
+    const user = open();
+    await user.selectOptions(await choice(2), "P00013");
+    await user.selectOptions(await choice(3), "Não incluir no pedido");
+    await usable(conclude());
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /Remover.*Eletroduto|Remover P00013/,
+      }),
+    );
+
+    await waitFor(async () => expect(await choice(2)).toHaveValue(""));
+    expect(await conclude()).toHaveAttribute("aria-disabled", "true");
+    expect(api.reviews).toEqual([]);
+  });
+
+  it("while a typed quantity is not saved yet", async () => {
+    serve();
+    const user = open();
+    await decideAll(user);
+    await usable(conclude());
+
+    const quantity = screen.getByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    await user.clear(quantity);
+    await user.type(quantity, "5");
+
+    expect(await conclude()).toHaveAttribute("aria-disabled", "true");
+    expect(await conclude()).toHaveAccessibleDescription(
+      "Aguarde salvar ou corrija as quantidades antes de concluir a revisão.",
+    );
+  });
+
+  it("and so is every control once the order leaves the draft", async () => {
+    const api = serve();
+    api.lines[0] = {
+      ...api.lines[0]!,
+      decision: "included",
+      decidedProductCode: "P00012",
+    };
+    api.lines[1] = { ...api.lines[1]!, decision: "excluded" };
+    api.reviewAnswers.push(() => {
+      api.order = { ...api.order, status: "SENT" };
+      return refusal(409, "order-not-draft")();
+    });
+    const user = open();
+    await user.selectOptions(await choice(3), "Não incluir no pedido");
+
+    await user.click(await usable(conclude()));
+
+    expect(
+      await screen.findByText("O pedido não aceita mais alterações."),
+    ).toBeInTheDocument();
+    const region = within(await panel());
+    await waitFor(() =>
+      expect(region.queryAllByRole("combobox")).toHaveLength(0),
+    );
+    expect(
+      region.queryByRole("button", { name: "Concluir revisão" }),
+    ).not.toBeInTheDocument();
+    expect(region.getByText("Incluída: P00012")).toBeInTheDocument();
+    expect(region.getByText("Não incluída no pedido")).toBeInTheDocument();
+    expect(region.getByText("Sem decisão")).toBeInTheDocument();
+  });
+});
+
 describe("sending a PDF draft", () => {
+  it("does not confirm changed prices once the review is outdated", async () => {
+    const api = serve();
+    api.review = { reviewedAt, current: true };
+    api.submitAnswers.push(() =>
+      HttpResponse.json(
+        {
+          type: `${problem}order-prices-changed`,
+          title: "Problem",
+          status: 409,
+          items: [
+            {
+              productCode: "P00012",
+              oldUnitPriceCents: 1890,
+              newUnitPriceCents: 1940,
+            },
+          ],
+          newTotalCents: 79_600,
+        },
+        { status: 409, headers: { "Order-Price-Quote": "quote-1" } },
+      ),
+    );
+    api.reviewAnswers.push(() => {
+      api.review = { reviewedAt, current: false };
+      return refusal(409, "import-review-stale-items")();
+    });
+    const user = open();
+    await panel();
+    await user.click(await usable(send()));
+    const confirm = () =>
+      screen.findByRole("button", { name: "Confirmar preços e enviar" });
+    await usable(confirm());
+
+    await decideAll(user);
+    await user.click(await usable(conclude()));
+
+    await waitFor(async () =>
+      expect(await confirm()).toHaveAccessibleDescription(staleReason),
+    );
+    expect(await confirm()).toHaveAttribute("aria-disabled", "true");
+    await user.click(await confirm());
+    expect(api.posts).toHaveLength(1);
+  });
+
   it("waits for the review, without a checkbox, then sends no confirmation", async () => {
     const api = serve();
     const user = open();
