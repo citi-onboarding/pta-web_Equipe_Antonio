@@ -58,6 +58,7 @@ function serve() {
     orders: [row(1), row(2)],
     posts: [] as Posted[],
     reads: 0,
+    failQueueReads: 0,
     holdReads: null as Promise<void> | null,
     answers: [] as Array<() => Response | Promise<Response>>,
   };
@@ -65,6 +66,10 @@ function serve() {
     http.get(`${origin}/api/v1/finance-queue`, async () => {
       api.reads += 1;
       if (api.holdReads) await api.holdReads;
+      if (api.failQueueReads > 0) {
+        api.failQueueReads -= 1;
+        return HttpResponse.error();
+      }
       return HttpResponse.json({ orders: api.orders });
     }),
     http.post(
@@ -996,5 +1001,45 @@ describe("S3-12 finance decisions at the ceiling", () => {
     expect(api.posts).toEqual([
       { id: row(1).id, action: "reject", body: JSON.stringify({ reason }) },
     ]);
+  });
+});
+
+describe("S3-41 inconsistent approval ceiling", () => {
+  it.fails(
+    "S3-41-A5 hides approval when a true flag exceeds 2,000 basis points",
+    async () => {
+      const api = serve();
+      api.orders = [
+        { ...row(1), exceedsBasisPoints: 2001, withinApprovalCeiling: true },
+        { ...row(2), exceedsBasisPoints: null, withinApprovalCeiling: true },
+      ];
+      renderQueue();
+      await screen.findByText("Cliente 1");
+      expect(
+        screen.queryByRole("button", { name: "Aprovar pedido de Cliente 1" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Recusar pedido de Cliente 1" }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("note").length).toBeGreaterThan(0);
+      expect(api.posts).toHaveLength(0);
+    },
+  );
+});
+
+describe("S3-41 queue read recovery", () => {
+  it("unlocks decisions when Tentar de novo succeeds after a failed queue read", async () => {
+    const api = serve();
+    api.answers.push(decided(api, 1, sent));
+    renderQueue();
+    await screen.findByText("Cliente 1");
+    api.failQueueReads = 2;
+    const user = userEvent.setup();
+    await openApprove(user, 1, "Diretoria");
+    await user.click(await findButton("Confirmar aprovação"));
+    await findButton("Tentar de novo");
+    await user.click(await findButton("Tentar de novo"));
+    expect(await findButton(approveRow(2))).toBeEnabled();
+    expect(api.posts).toHaveLength(1);
   });
 });

@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   fireEvent,
   render,
@@ -70,6 +74,7 @@ const list = {
 };
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   mode.source = "api";
 });
 
@@ -575,4 +580,27 @@ it("records a contact confirmed with sub-millisecond precision", async () => {
   const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
   await userEvent.click(within(row).getByRole("button", { name: "Já falei" }));
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
+});
+
+it.fails("S3-41-A2 does not queue contact clicks while offline", async () => {
+  let posts = 0;
+  server.use(
+    http.get(listUrl, () => HttpResponse.json(list)),
+    http.post(`${origin}/api/v1/churn-risk/C14/contact`, () => {
+      posts += 1;
+      return HttpResponse.error();
+    }),
+  );
+  renderPage("MANAGER");
+  const row = screen.getByText("Obras Pitanga Ltda").closest("tr")!;
+  onlineManager.setOnline(false);
+  await userEvent.click(
+    within(row).getByRole("button", { name: "Vendedor já falou" }),
+  );
+  onlineManager.setOnline(true);
+  await waitFor(() => expect(posts).toBeGreaterThan(0));
+  expect(posts).toBe(0);
+  expect(
+    within(row).getByRole("button", { name: "Vendedor já falou" }),
+  ).toBeEnabled();
 });

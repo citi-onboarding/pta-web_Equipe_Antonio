@@ -138,6 +138,7 @@ function renderPortal(
 }
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   sessionStorage.clear();
   modes.orders = "api";
   modes.customers = "api";
@@ -1689,6 +1690,35 @@ describe("order editor after the manual test", () => {
     expect(cable).toHaveValue(9);
   });
 
+  it.fails(
+    "S3-41-A3 does not queue item replacement while offline",
+    async () => {
+      let writes = 0;
+      serveDraft([item(2)]);
+      server.use(
+        http.put(`${origin}/api/v1/orders/:id/items`, () => {
+          writes += 1;
+          return HttpResponse.error();
+        }),
+      );
+      renderPortal("SELLER", `/pedidos/${id}`);
+      await screen.findByRole("heading", { name: "Pedido em montagem" });
+      onlineManager.setOnline(false);
+      await userEvent.click(
+        screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+      );
+      onlineManager.setOnline(true);
+      await waitFor(() => expect(writes).toBeGreaterThan(0));
+      expect(writes).toBe(0);
+      expect(
+        await screen.findByText("Não foi possível salvar o pedido."),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+      ).toBeEnabled();
+    },
+  );
+
   it("keeps an invalid quantity's message on its line while another line saves", async () => {
     const { writes } = serveDraft([item(40), item(2, other)]);
     renderPortal("SELLER", `/pedidos/${id}`);
@@ -1719,5 +1749,67 @@ describe("order editor after the manual test", () => {
     await userEvent.type(cable, "41");
     expect(cable).not.toHaveAttribute("aria-invalid");
     expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+});
+
+describe("S3-41 offline draft creation", () => {
+  it.fails("S3-41-A1 does not queue a draft click while offline", async () => {
+    let posts = 0;
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () =>
+        HttpResponse.json(customer),
+      ),
+      http.post(`${origin}/api/v1/orders`, () => {
+        posts += 1;
+        return HttpResponse.error();
+      }),
+    );
+    renderPortal("SELLER", "/clientes/C0007");
+    await screen.findByRole("button", { name: "+ Novo pedido" });
+    onlineManager.setOnline(false);
+    await userEvent.click(
+      screen.getByRole("button", { name: "+ Novo pedido" }),
+    );
+    onlineManager.setOnline(true);
+    await waitFor(() => expect(posts).toBeGreaterThan(0));
+    expect(posts).toBe(0);
+    expect(
+      await screen.findByText(
+        "Não foi possível criar o pedido. Tente novamente.",
+      ),
+    ).toBeVisible();
+    it.fails(
+      "S3-41-A1 does not create duplicate drafts after leaving and returning offline",
+      async () => {
+        let posts = 0;
+        server.use(
+          http.get(`${origin}/api/v1/customers/C0007`, () =>
+            HttpResponse.json(customer),
+          ),
+          http.post(`${origin}/api/v1/orders`, () => {
+            posts += 1;
+            return HttpResponse.json(order(), { status: 201 });
+          }),
+          http.get(`${origin}/api/v1/orders/:id`, () =>
+            HttpResponse.json(order()),
+          ),
+        );
+        const { router } = renderPortal("SELLER", "/clientes/C0007");
+        await screen.findByRole("button", { name: "+ Novo pedido" });
+        onlineManager.setOnline(false);
+        await userEvent.click(
+          screen.getByRole("button", { name: "+ Novo pedido" }),
+        );
+        await router.navigate("/inicio");
+        await router.navigate("/clientes/C0007");
+        await screen.findByRole("button", { name: "+ Novo pedido" });
+        await userEvent.click(
+          screen.getByRole("button", { name: "+ Novo pedido" }),
+        );
+        onlineManager.setOnline(true);
+        await waitFor(() => expect(posts).toBeGreaterThan(0));
+        expect(posts).toBeLessThanOrEqual(1);
+      },
+    );
   });
 });
