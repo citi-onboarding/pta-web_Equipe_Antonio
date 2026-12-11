@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useBlocker, useLocation, useParams } from "react-router-dom";
 
@@ -188,6 +193,8 @@ function OrderDraft({
   const addedMessage =
     added === null ? null : `${added.text}${added.count % 2 ? "" : "\u00a0"}`;
   const mutation = useMutation({
+    networkMode: "always",
+    retry: false,
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
     onMutate: () => cache.cancelQueries({ queryKey: orderKey }),
@@ -379,6 +386,7 @@ function OrderDraft({
     )
       return;
     if (saving.current) {
+      if (!onlineManager.isOnline()) return "restore-quantity" as const;
       // Saved after the pending replacement, from the draft it confirms.
       queuedQuantities.current.set(code, quantity);
       rememberWanted(code, quantity);

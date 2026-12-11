@@ -92,6 +92,8 @@ export function AtRiskCustomersPage({
     ContactMutationVariables,
     { previous: ChurnRiskList | undefined }
   >({
+    networkMode: "always",
+    retry: false,
     mutationFn: ({ code }) => source.markContact(code),
     onMutate: async ({ code, queryKey }) => {
       await queryClient.cancelQueries({ queryKey });

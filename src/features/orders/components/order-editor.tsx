@@ -9,7 +9,10 @@ import { SampleNotice } from "@/shared/ui/sample-notice";
 import { draftNotSentNotice } from "../lib/draft-not-sent-notice";
 import type { CreditSource, Order, Product } from "../types/order";
 import { CreditSummary } from "./credit-summary";
-import { OrderItemsTable } from "./order-items-table";
+import {
+  OrderItemsTable,
+  type OrderQuantityChangeHandler,
+} from "./order-items-table";
 import { ProductSearch } from "./product-search";
 
 export function OrderEditor({
@@ -53,7 +56,7 @@ export function OrderEditor({
   onRetrySearch: () => void;
   onAdd: (product: Product, quantity: string) => void;
   wantedQuantities: ReadonlyMap<string, number>;
-  onQuantity: (code: string, quantity: number) => void;
+  onQuantity: OrderQuantityChangeHandler;
   onRemove: (code: string) => void;
   saving: boolean;
   recovering: boolean;

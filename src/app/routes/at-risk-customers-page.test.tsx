@@ -111,6 +111,7 @@ const list = {
 };
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   window.localStorage.removeItem(legacyOverridesKey);
   mode.source = "api";
 });
@@ -627,6 +628,48 @@ it("records a contact confirmed with sub-millisecond precision", async () => {
     within(row).getByRole("checkbox", { name: "Já falei" }),
   );
   expect(await within(row).findByText(/Contato em 07\/12/)).toBeInTheDocument();
+});
+
+it("shows the offline contact error and only retries after an explicit online click", async () => {
+  let posts = 0;
+  server.use(
+    http.get(listUrl, () => HttpResponse.json(list)),
+    http.post(`${origin}/api/v1/churn-risk/C14/contact`, () => {
+      posts += 1;
+      return posts === 1
+        ? HttpResponse.error()
+        : HttpResponse.json(
+            { customerCode: "C14", contactedAt: "2026-12-11T15:00:00.000Z" },
+            { status: 201 },
+          );
+    }),
+  );
+  renderPage("SELLER");
+  const row = (await screen.findByText("Obras Pitanga Ltda")).closest("tr")!;
+  onlineManager.setOnline(false);
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
+  expect(
+    await within(row).findByText(
+      "Não foi possível marcar o contato. Tente de novo.",
+    ),
+  ).toBeVisible();
+  expect(posts).toBe(1);
+  const contactButtons = screen.getAllByRole("checkbox", {
+    name: "Já falei",
+  });
+  expect(contactButtons.length).toBeGreaterThan(1);
+  for (const button of contactButtons) expect(button).toBeEnabled();
+  onlineManager.setOnline(true);
+  // Proves nothing is sent again after the connection returns.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(posts).toBe(1);
+  await userEvent.click(
+    within(row).getByRole("checkbox", { name: "Já falei" }),
+  );
+  expect(await within(row).findByText(/Contato em 11\/12/)).toBeVisible();
+  expect(posts).toBe(2);
 });
 
 it("W4 unchecks a registered contact on the server and reads it back after a reload", async () => {
