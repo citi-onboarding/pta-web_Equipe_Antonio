@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import type { OrderImport } from "@/shared/lib/order-import";
-import { BackLink } from "@/shared/ui/back-link";
 import { PageHeading } from "@/shared/ui/page-heading";
 import { Button } from "@/shared/ui/button";
 import { SampleNotice } from "@/shared/ui/sample-notice";
@@ -83,9 +82,6 @@ export function OrderEditor({
   const locked = recovering || order.status !== "DRAFT" || sendLocked;
   return (
     <div className="grid min-w-0 gap-6">
-      <BackLink to={`/clientes/${encodeURIComponent(order.customer.code)}`}>
-        Ficha do cliente
-      </BackLink>
       <PageHeading
         title={order.status === "DRAFT" ? "Pedido em montagem" : "Pedido"}
       />

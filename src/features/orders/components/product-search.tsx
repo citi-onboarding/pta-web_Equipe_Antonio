@@ -40,7 +40,8 @@ export function ProductSearch({
   addedMessage: string | null;
 }) {
   const hintId = useId();
-  const [quantity, setQuantity] = useState("");
+  // One unit unless the seller asks for more.
+  const [quantity, setQuantity] = useState("1");
   const validSearch = search.trim().length >= 2;
   const showHint = useShortSearchHint(search);
 
@@ -115,7 +116,7 @@ export function ProductSearch({
                   </div>
                   {/* The visible text stays short; the name keeps the product. */}
                   <Button
-                    variant={added ? "success" : "secondary"}
+                    variant={added ? "chosen" : "choice"}
                     disabled={locked}
                     busy={busy}
                     aria-label={

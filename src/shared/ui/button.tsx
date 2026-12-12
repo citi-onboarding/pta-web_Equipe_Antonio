@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 type ButtonProps = ComponentProps<"button"> & {
-  variant?: "primary" | "secondary" | "success" | "link";
+  variant?: "primary" | "secondary" | "success" | "choice" | "chosen" | "link";
   /** A `link` looks like text, so it has no size. */
   size?: "md" | "sm";
   /**
@@ -16,6 +16,10 @@ const variants = {
   secondary: "border-line-forte bg-transparent text-ink",
   // A done action, such as a product already added: pair it with text.
   success: "border-ok bg-ok-bg text-ok",
+  // A pick in a list, such as adding a product: faded until hovered or pressed.
+  choice: "border-line-forte bg-transparent text-ink-muted",
+  // A pick already made, such as a product in the order: blue.
+  chosen: "border-azul bg-azul text-on-azul",
   // An action beside links, such as a download in a table row.
   link: "text-azul",
 };
@@ -24,6 +28,9 @@ const hovers = {
   primary: "hover:border-azul-hover hover:bg-azul-hover",
   secondary: "hover:bg-surface-alt",
   success: "hover:border-ink",
+  choice:
+    "hover:border-azul hover:bg-azul-bg hover:text-azul active:border-azul active:bg-azul active:text-on-azul",
+  chosen: "hover:border-azul-hover hover:bg-azul-hover",
   link: "hover:text-azul-hover",
 };
 

@@ -48,7 +48,8 @@ export function CustomerHistoryPage({
 }) {
   const { code = "" } = useParams<{ code: string }>();
   const location = useLocation();
-  const fromRisk = historyOrigin(location.state) === "risk";
+  const origin = historyOrigin(location.state);
+  const fromRisk = origin === "risk";
   const source = useCustomerLookupSource(role);
   const churnRole = role === "SELLER" ? "SELLER" : "MANAGER";
   const churnSource = useChurnRiskSource(churnRole, userId);
@@ -89,12 +90,20 @@ export function CustomerHistoryPage({
   );
   const profileHref = `${navigation.customers.path}/${encodeURIComponent(code)}`;
 
+  const back = resolveBackTarget(location.state, code, {
+    risk: navigation.atRiskCustomers.path,
+    overdue: navigation.overdueCustomers.path,
+    customers: navigation.customers.path,
+  });
+
   if (!record || !history) {
     const notFound =
       query.error instanceof ApiError &&
       [400, 403, 404].includes(query.error.status);
     return (
       <div className="grid min-w-0 gap-4">
+        {/* Loading or failed, the page keeps its way back. */}
+        <BackLink to={back.to}>{back.label}</BackLink>
         <PageHeading title="Histórico do cliente" />
         {!query.isError ? (
           <CustomerLoadingState />
@@ -107,10 +116,6 @@ export function CustomerHistoryPage({
     );
   }
 
-  const back = resolveBackTarget(location.state, code, {
-    risk: navigation.atRiskCustomers.path,
-    customers: navigation.customers.path,
-  });
   const status = customerStatusPresentation[record.status];
   // A former seller sees only what the ficha shows: no overdue total, badge
   // or late payments.
@@ -151,6 +156,15 @@ export function CustomerHistoryPage({
                   </Link>
                 </li>
               </>
+            ) : origin === "overdue" ? (
+              <li>
+                <Link
+                  to={navigation.overdueCustomers.path}
+                  className="text-azul underline underline-offset-4"
+                >
+                  Clientes em atraso
+                </Link>
+              </li>
             ) : (
               <li>
                 <Link

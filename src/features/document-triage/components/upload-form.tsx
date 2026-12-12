@@ -23,6 +23,8 @@ export function UploadForm({
   const id = useId();
   const problem =
     refusal ?? (upload.error ? uploadFailureMessage(upload.error) : null);
+  // A file that passed the checks: the area confirms it instead of asking.
+  const added = file !== undefined && refusal === null;
 
   function choose(chosen: File | undefined) {
     upload.reset();
@@ -49,14 +51,20 @@ export function UploadForm({
         <ScanLoading fileName={file?.name} />
       ) : (
         <div className="upload-area" data-problem={refusal ? "" : undefined}>
-          <span className="text-azul">
-            <Icon name="upload" size={28} />
-          </span>
+          {added ? (
+            <span className="bg-ok-bg text-ok grid size-10 place-items-center rounded-full">
+              <Icon name="check" size={22} />
+            </span>
+          ) : (
+            <span className="text-azul">
+              <Icon name="upload" size={28} />
+            </span>
+          )}
           <label
             htmlFor={`${id}-file`}
             className="font-display text-ink text-subtitle mt-2 font-bold"
           >
-            Documento em PDF
+            {added ? "Documento adicionado" : "Documento em PDF"}
           </label>
           <p className="text-ink-muted max-w-full text-sm break-words">
             {file ? file.name : "Clique para escolher o arquivo"}
@@ -69,6 +77,8 @@ export function UploadForm({
             id={`${id}-file`}
             type="file"
             accept=".pdf,application/pdf"
+            // The field keeps its name when the title says the file was added.
+            aria-label="Documento em PDF"
             disabled={upload.isBusy}
             aria-invalid={refusal ? true : undefined}
             aria-describedby={`${id}-hint ${id}-problem`}

@@ -106,6 +106,15 @@ function item(quantity: number, selected = product): Item {
   };
 }
 
+/** The add quantity starts at 1, so a test replaces it instead of typing after it. */
+async function typeAddQuantity(value: string) {
+  const field = screen.getByRole("spinbutton", {
+    name: "Quantidade para adicionar",
+  });
+  await userEvent.clear(field);
+  await userEvent.type(field, value);
+}
+
 function renderPortal(
   role: "SELLER" | "MANAGER" | "FINANCE" | "ADMIN" | null,
   path: string,
@@ -261,10 +270,7 @@ describe("order flow", () => {
     );
     expect(await screen.findByText("Cabo de teste")).toBeVisible();
     expect(screen.getByText("R$ 18,90")).toBeVisible();
-    await userEvent.type(
-      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-      "40",
-    );
+    await typeAddQuantity("40");
     await userEvent.click(
       screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
     );
@@ -330,10 +336,7 @@ describe("order flow", () => {
       "cabo",
     );
     await screen.findByText("Cabo de teste");
-    await userEvent.type(
-      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-      "40",
-    );
+    await typeAddQuantity("40");
     const add = screen.getByRole("button", { name: "Adicionar Cabo de teste" });
     await userEvent.click(add);
     await userEvent.click(add);
@@ -391,10 +394,7 @@ describe("order flow", () => {
       "cabo",
     );
     await screen.findByText("Cabo de teste");
-    await userEvent.type(
-      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-      "40",
-    );
+    await typeAddQuantity("40");
     await userEvent.click(
       screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
     );
@@ -450,6 +450,7 @@ describe("order flow", () => {
     const quantity = screen.getByRole("spinbutton", {
       name: "Quantidade para adicionar",
     });
+    await userEvent.clear(quantity);
     await userEvent.type(quantity, "0");
     await userEvent.click(
       screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
@@ -529,10 +530,7 @@ describe("order flow", () => {
       "cabo",
     );
     await screen.findByText("Cabo de demonstração");
-    await userEvent.type(
-      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-      "2",
-    );
+    await typeAddQuantity("2");
     await userEvent.click(
       screen.getByRole("button", { name: "Adicionar Cabo de demonstração" }),
     );
@@ -566,10 +564,7 @@ describe("order flow", () => {
         "cabo",
       );
       await screen.findByText("Cabo de teste");
-      await userEvent.type(
-        screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-        "40",
-      );
+      await typeAddQuantity("40");
       await userEvent.click(
         screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
       );
@@ -599,6 +594,7 @@ describe("order flow", () => {
     const quantity = await screen.findByRole("spinbutton", {
       name: `Quantidade de ${product.code}`,
     });
+    await userEvent.clear(quantity);
     await userEvent.clear(quantity);
     await userEvent.type(quantity, "0");
     await userEvent.tab();
@@ -688,10 +684,7 @@ describe("order flow after review", () => {
       "cabo",
     );
     await screen.findByText("Cabo de teste");
-    await userEvent.type(
-      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-      quantity,
-    );
+    await typeAddQuantity(quantity);
     await userEvent.click(
       screen.getByRole("button", { name: "Adicionar Cabo de teste" }),
     );
@@ -1102,6 +1095,7 @@ describe("order flow after the manager review", () => {
     expect(screen.getByText("Subtotal:")).toHaveTextContent("R$ 756,00");
 
     await userEvent.clear(quantity);
+    await userEvent.clear(quantity);
     await userEvent.type(quantity, "0");
     await userEvent.tab();
     expect(quantity).toHaveAccessibleDescription(
@@ -1135,7 +1129,7 @@ describe("draft not sent notice while the server does not send orders", () => {
   const notice =
     "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
 
-  it("tells a seller next to New order that drafts are not sent yet", async () => {
+  it("no longer tells a seller on the record that drafts are not sent", async () => {
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
         HttpResponse.json(customer),
@@ -1143,8 +1137,8 @@ describe("draft not sent notice while the server does not send orders", () => {
     );
     renderPortal("SELLER", "/clientes/C0007");
     await screen.findByRole("button", { name: "+ Novo pedido" });
-    expect(screen.getByText(notice)).toBeVisible();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    // Sending is on since 12/12; only the order page follows the server.
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
   it.each(["MANAGER", "FINANCE"] as const)(
@@ -1239,19 +1233,6 @@ describe("draft not sent notice while the server does not send orders", () => {
   });
 
   describe("once the server sends orders", () => {
-    // The customer record does not say whether the server sends orders, so it
-    // keeps the notice; the draft, which says it, decides.
-    it("still tells a seller on a customer record", async () => {
-      server.use(
-        http.get(`${origin}/api/v1/customers/C0007`, () =>
-          HttpResponse.json(customer),
-        ),
-      );
-      renderPortal("SELLER", "/clientes/C0007");
-      await screen.findByRole("button", { name: "+ Novo pedido" });
-      expect(screen.getByText(notice)).toBeVisible();
-    });
-
     it("offers sending in a server draft without the notice", async () => {
       server.use(
         http.get(`${origin}/api/v1/orders/:id`, () =>
@@ -1364,10 +1345,13 @@ describe("order editor after the manual test", () => {
       name: "Adicionar Cabo de teste",
     });
     expect(add).toHaveTextContent(/^Adicionar$/);
-    await userEvent.type(
+    // Faded until hovered: not the primary blue of a main action.
+    expect(add).toHaveClass("text-ink-muted", "hover:text-azul");
+    // The quantity starts at one unit.
+    expect(
       screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-      "3",
-    );
+    ).toHaveValue(1);
+    await typeAddQuantity("3");
     await userEvent.click(add);
 
     const added = await screen.findByRole("button", {
@@ -1375,7 +1359,7 @@ describe("order editor after the manual test", () => {
     });
     expect(added).toHaveTextContent(/^Adicionado ✓$/);
     expect(added.querySelector("[aria-hidden='true']")).toHaveTextContent("✓");
-    expect(added).toHaveClass("bg-ok-bg", "text-ok");
+    expect(added).toHaveClass("bg-azul", "text-on-azul");
     expect(
       screen.getByRole("button", { name: "Adicionar Disjuntor de teste" }),
     ).toHaveTextContent(/^Adicionar$/);
@@ -1402,10 +1386,7 @@ describe("order editor after the manual test", () => {
       screen
         .getAllByRole("status")
         .find((region) => region.textContent?.trim() === message);
-    await userEvent.type(
-      screen.getByRole("spinbutton", { name: "Quantidade para adicionar" }),
-      "2",
-    );
+    await typeAddQuantity("2");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Adicionar Cabo de teste" }),
@@ -1451,7 +1432,7 @@ describe("order editor after the manual test", () => {
       expect(button).not.toHaveAttribute("aria-disabled");
       expect(button).not.toHaveClass("bg-surface-alt", "text-ink-muted");
     }
-    expect(added).toHaveClass("bg-ok-bg", "text-ok");
+    expect(added).toHaveClass("bg-azul", "text-on-azul");
     expect(remove).toHaveClass("border-line-forte", "text-ink");
     await userEvent.click(added);
     await userEvent.click(remove);
@@ -1544,6 +1525,7 @@ describe("order editor after the manual test", () => {
       await screen.findByText("Informe uma quantidade inteira de 1 a 9.999."),
     ).toBeVisible();
     expect(quantity).toHaveValue(null);
+    await userEvent.clear(quantity);
     await userEvent.type(quantity, "0");
     await userEvent.tab();
     expect(

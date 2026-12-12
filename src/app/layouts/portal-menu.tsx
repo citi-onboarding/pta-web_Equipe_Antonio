@@ -1,9 +1,12 @@
 import { useContext } from "react";
+import { useLocation } from "react-router-dom";
+
+import { historyOrigin } from "@/features/customer-history/lib/history-actions";
 
 import { Icon } from "@/shared/ui/icon";
 import { NavigationLink } from "@/shared/ui/navigation-link";
 
-import { menuForRole, navigationLabel } from "../navigation";
+import { menuForRole, navigation, navigationLabel } from "../navigation";
 import type { PortalRole } from "../navigation";
 import { PortalClientsContext } from "../session/portal-clients";
 import { AccountControl } from "./account-control";
@@ -21,6 +24,7 @@ function MenuEntries({
   role: PortalRole;
   counts?: Partial<Record<string, MenuCount>>;
 }) {
+  const current = useOriginEntry();
   return (
     <ul className="portal-menu-list">
       {menuForRole(role).map((entry) => (
@@ -29,6 +33,7 @@ function MenuEntries({
             to={entry.path}
             icon={<Icon name={navigationIcon[entry.path]} size={18} />}
             count={counts[entry.path]}
+            current={current === null ? undefined : current === entry.path}
           >
             {navigationLabel(entry, role)}
           </NavigationLink>
@@ -36,6 +41,19 @@ function MenuEntries({
       ))}
     </ul>
   );
+}
+
+/**
+ * A customer opened from the risk or the overdue list keeps that list as the
+ * current entry, so the menu does not jump to `Clientes`. Null: by address.
+ */
+function useOriginEntry(): string | null {
+  const { pathname, state } = useLocation();
+  if (!pathname.startsWith(`${navigation.customers.path}/`)) return null;
+  const origin = historyOrigin(state);
+  if (origin === "risk") return navigation.atRiskCustomers.path;
+  if (origin === "overdue") return navigation.overdueCustomers.path;
+  return null;
 }
 
 function CountedMenuEntries({ role }: { role: PortalRole }) {

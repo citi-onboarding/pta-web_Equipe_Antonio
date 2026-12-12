@@ -210,7 +210,28 @@ test("a seller opens their overdue list from the menu", async ({ page }) => {
   const record = table.getByRole("link", { name: "Elétrica Exemplo Ltda" });
   await tabTo(page, record);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/clientes\/EX-001$/);
+  // The record opens on its history, and the menu stays on the overdue list.
+  await expect(page).toHaveURL(/\/clientes\/EX-001\/historico$/);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Menu principal" })
+      .getByRole("link", { name: "Clientes em atraso" }),
+  ).toHaveAttribute("aria-current", "page");
+
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Voltar para Clientes em atraso" })
+    .click();
+  await expect(page).toHaveURL(/\/clientes-em-atraso$/);
+  // A click anywhere on the card opens the record too.
+  await page
+    .getByRole("table", { name: "Clientes em atraso" })
+    .getByRole("row")
+    .filter({ hasText: "Materiais Fictícios ME" })
+    .getByRole("cell")
+    .last()
+    .click();
+  await expect(page).toHaveURL(/\/historico$/);
 });
 
 test("a manager who types the seller's overdue address sees the no-access page", async ({

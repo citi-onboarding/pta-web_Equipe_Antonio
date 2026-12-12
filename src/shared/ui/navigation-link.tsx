@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 
 type NavigationLinkProps = {
   to: string;
@@ -12,20 +12,26 @@ type NavigationLinkProps = {
    * hidden words.
    */
   count?: { value: number; words: string };
+  /**
+   * Overrides the address match, as on a record opened from another list:
+   * that list stays the current entry, not `Clientes`.
+   */
+  current?: boolean;
   children: ReactNode;
 };
+
+const linkClass =
+  "ui-interactive nav-rise font-display text-ink-muted text-menu hover:text-ink hover:bg-item-atual aria-current-page:bg-item-atual aria-current-page:text-ink aria-current-page:border-l-azul flex min-h-11 items-center gap-3 rounded-md border-l-3 border-transparent px-2 py-2 font-semibold aria-current-page:font-bold";
 
 export function NavigationLink({
   to,
   icon,
   count,
+  current,
   children,
 }: NavigationLinkProps) {
-  return (
-    <NavLink
-      to={to}
-      className="ui-interactive nav-rise font-display text-ink-muted text-menu hover:text-ink hover:bg-item-atual aria-current-page:bg-item-atual aria-current-page:text-ink aria-current-page:border-l-azul flex min-h-11 items-center gap-3 rounded-md border-l-3 border-transparent px-2 py-2 font-semibold aria-current-page:font-bold"
-    >
+  const content = (
+    <>
       {icon}
       {children}
       {count ? (
@@ -40,6 +46,21 @@ export function NavigationLink({
           </span>
         </>
       ) : null}
+    </>
+  );
+  if (current !== undefined)
+    return (
+      <Link
+        to={to}
+        aria-current={current ? "page" : undefined}
+        className={linkClass}
+      >
+        {content}
+      </Link>
+    );
+  return (
+    <NavLink to={to} className={linkClass}>
+      {content}
     </NavLink>
   );
 }

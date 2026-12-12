@@ -24,7 +24,10 @@ it("says where it goes back to and carries the state of that page", async () => 
 
   const link = screen.getByRole("link", { name: "Voltar para Clientes" });
   expect(link).toHaveAttribute("href", "/clientes");
-  expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  // A pill with the name only: no arrow, faded until hovered.
+  expect(link.querySelector("svg")).toBeNull();
+  expect(link).toHaveTextContent(/^Voltar para Clientes$/);
+  expect(link).toHaveClass("rounded-full", "text-ink-muted", "hover:text-azul");
 
   await userEvent.click(link);
   expect(await screen.findByRole("heading")).toHaveTextContent("Clientes");
