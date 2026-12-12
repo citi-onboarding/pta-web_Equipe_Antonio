@@ -77,6 +77,11 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await page.getByRole("link", { name: "Voltar para Clientes" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Atualizar" })).toBeFocused();
+  // The polished header puts the history link next to the refresh.
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: /Ver histórico do cliente/ }),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(order).toBeFocused();
   await page.keyboard.press("Enter");
@@ -106,8 +111,11 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await expect(
     page.getByText("Você não tem acesso a este cliente."),
   ).toBeVisible();
+  // The API answers 404 for a missing code and for another seller's customer.
   await page.goto("/clientes/C0000");
-  await expect(page.getByText("Cliente não encontrado.")).toBeVisible();
+  await expect(
+    page.getByText("Cliente não encontrado na sua carteira."),
+  ).toBeVisible();
   expect(customerRequests).toEqual([]);
 });
 

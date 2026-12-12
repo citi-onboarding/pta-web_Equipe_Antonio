@@ -138,6 +138,7 @@ function renderPortal(
 }
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   sessionStorage.clear();
   modes.orders = "api";
   modes.customers = "api";
@@ -1689,6 +1690,82 @@ describe("order editor after the manual test", () => {
     expect(cable).toHaveValue(9);
   });
 
+  it("S3-41-A3 does not replay item replacement after reconnecting", async () => {
+    let writes = 0;
+    serveDraft([item(2)]);
+    server.use(
+      http.put(`${origin}/api/v1/orders/:id/items`, () => {
+        writes += 1;
+        return writes === 1
+          ? HttpResponse.error()
+          : HttpResponse.json(order([]));
+      }),
+    );
+    renderPortal("SELLER", `/pedidos/${id}`);
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    onlineManager.setOnline(false);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+    );
+    await waitFor(() => expect(writes).toBe(1));
+    onlineManager.setOnline(true);
+    await expect(
+      screen.findByText("Não foi possível confirmar se o pedido foi salvo."),
+    ).resolves.toBeVisible();
+    expect(writes).toBe(1);
+    expect(
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantidade de P00012" }),
+    ).toHaveValue(2);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remover item: Cabo de teste" }),
+    );
+    await waitFor(() => expect(writes).toBe(2));
+    expect(await screen.findByText("Nenhum item no pedido.")).toBeVisible();
+  });
+
+  it("S3-41-A3 discards an offline quantity confirmed during another save", async () => {
+    const { writes, releases } = serveDraft([item(3)], true);
+    renderPortal("SELLER", `/pedidos/${id}`);
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantidade de P00012",
+    });
+    const user = userEvent.setup();
+
+    try {
+      await user.clear(quantity);
+      await user.type(quantity, "5{Enter}");
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]).toEqual({
+        items: [{ productCode: product.code, quantity: 5 }],
+      });
+
+      onlineManager.setOnline(false);
+      await user.clear(quantity);
+      await user.type(quantity, "7{Enter}");
+      expect(writes).toHaveLength(1);
+
+      onlineManager.setOnline(true);
+      releases.shift()?.();
+      await screen.findAllByText("R$ 94,50");
+
+      await user.clear(quantity);
+      await user.type(quantity, "8{Enter}");
+      await waitFor(() =>
+        expect(writes[1]).toEqual({
+          items: [{ productCode: product.code, quantity: 8 }],
+        }),
+      );
+      releases.shift()?.();
+      await screen.findAllByText("R$ 151,20");
+      expect(writes).toHaveLength(2);
+    } finally {
+      for (const release of releases) release();
+    }
+  });
+
   it("keeps an invalid quantity's message on its line while another line saves", async () => {
     const { writes } = serveDraft([item(40), item(2, other)]);
     renderPortal("SELLER", `/pedidos/${id}`);
@@ -1719,5 +1796,72 @@ describe("order editor after the manual test", () => {
     await userEvent.type(cable, "41");
     expect(cable).not.toHaveAttribute("aria-invalid");
     expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+});
+
+describe("S3-41 offline draft creation", () => {
+  it("S3-41-A1 shows the generic create error offline and requires an explicit online retry", async () => {
+    let posts = 0;
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () =>
+        HttpResponse.json(customer),
+      ),
+      http.post(`${origin}/api/v1/orders`, () => {
+        posts += 1;
+        return HttpResponse.json(order(), { status: 201 });
+      }),
+      http.get(`${origin}/api/v1/orders/:id`, () => HttpResponse.json(order())),
+    );
+    renderPortal("SELLER", "/clientes/C0007");
+    const create = await screen.findByRole("button", { name: "+ Novo pedido" });
+    onlineManager.setOnline(false);
+    await userEvent.click(create);
+    await screen.findByText(
+      "Não foi possível criar o pedido. Tente novamente.",
+    );
+    expect(posts).toBe(0);
+    onlineManager.setOnline(true);
+    // Proves nothing is sent again after the connection returns.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posts).toBe(0);
+    await userEvent.click(
+      screen.getByRole("button", { name: "+ Novo pedido" }),
+    );
+    await screen.findByRole("heading", { name: "Pedido em montagem" });
+    expect(posts).toBe(1);
+  });
+
+  it("does not replay clicks after leaving and returning to the customer", async () => {
+    let posts = 0;
+    server.use(
+      http.get(`${origin}/api/v1/customers/C0007`, () =>
+        HttpResponse.json(customer),
+      ),
+      http.post(`${origin}/api/v1/orders`, () => {
+        posts += 1;
+        return HttpResponse.error();
+      }),
+    );
+    const { router } = renderPortal("SELLER", "/clientes/C0007");
+    await screen.findByRole("button", { name: "+ Novo pedido" });
+    onlineManager.setOnline(false);
+    await userEvent.click(
+      screen.getByRole("button", { name: "+ Novo pedido" }),
+    );
+    await screen.findByText(
+      "Não foi possível criar o pedido. Tente novamente.",
+    );
+    await router.navigate("/inicio");
+    await router.navigate("/clientes/C0007");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "+ Novo pedido" }),
+    );
+    await screen.findByText(
+      "Não foi possível criar o pedido. Tente novamente.",
+    );
+    onlineManager.setOnline(true);
+    // Proves nothing is sent again after the connection returns.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posts).toBe(0);
   });
 });

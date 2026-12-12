@@ -1,11 +1,16 @@
 import { useEffect, useId, useRef } from "react";
 
+import type { OrderImport } from "@/shared/lib/order-import";
+
 import { lastRefusalNote } from "../lib/order-refusals";
+import { importReviewReasons } from "../lib/order-review";
+import { useReviewConfirmation } from "../queries/use-review-confirmation";
 import type { SendFollowUp } from "../queries/use-followed-order";
 import type { OrderSubmission } from "../queries/use-order-submission";
 import type { OrderDetail } from "../types/order";
 import { OrderAlert } from "./order-notice";
 import { PriceChangeReview } from "./price-change-review";
+import { ReviewConfirmation } from "./review-confirmation";
 import { SubmissionAnswer } from "./submission-answer";
 import { SubmissionStatus } from "./submission-status";
 
@@ -14,6 +19,9 @@ export function SubmitPanel({
   submission,
   itemsBusy = false,
   unsaved = false,
+  importLines = [],
+  importReview = null,
+  importError = false,
   followUp: { following, tooLong, awaitingRead },
 }: {
   order: OrderDetail;
@@ -22,6 +30,11 @@ export function SubmitPanel({
   itemsBusy?: boolean;
   /** A quantity typed on the page is not confirmed by the server yet. */
   unsaved?: boolean;
+  /** The lines of the PDF the draft came from, when it came from one. */
+  importLines?: OrderImport["lines"];
+  importReview?: OrderImport["review"];
+  /** Until the import can be read, its review state is unknown. */
+  importError?: boolean;
   followUp: SendFollowUp;
 }) {
   const { outcome, sending, locked, send, focusPending, focusSettled } =
@@ -30,7 +43,44 @@ export function SubmitPanel({
   const problem = outcome?.kind === "failed" ? outcome.problem : null;
   const unsavedId = useId();
   const draft = order.status === "DRAFT";
-  const disabled = locked || awaitingRead || (draft && unsaved);
+  const confirmation = useReviewConfirmation(
+    order.items,
+    problem?.kind === "review-required",
+  );
+  // A draft read from a PDF needs the stored review of its current items; the
+  // checkbox is only for a manual one.
+  const fromPdf = importLines.length > 0;
+  const pdfReason =
+    draft && fromPdf && !importReview?.current
+      ? importReviewReasons[importReview ? "stale" : "missing"]
+      : null;
+  const pdfReasonId = useId();
+  const importErrorId = useId();
+  const confirmable = draft && !fromPdf && !importError && confirmation.needed;
+  const unreviewed = confirmable && !confirmation.confirmed;
+  const disabled =
+    locked ||
+    awaitingRead ||
+    (draft && unsaved) ||
+    (draft && importError) ||
+    unreviewed ||
+    pdfReason !== null;
+  const reviewId = useId();
+  const lockReasons =
+    [
+      draft && unsaved && unsavedId,
+      unreviewed && reviewId,
+      pdfReason !== null && pdfReasonId,
+      draft && importError && importErrorId,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const submit = (quote?: string) =>
+    send({
+      action: "submit",
+      quote,
+      reviewConfirmed: confirmable && confirmation.confirmed,
+    });
   const inProgress =
     sending || following || (order.status === "SENDING" && !tooLong);
 
@@ -70,15 +120,28 @@ export function SubmitPanel({
       {refusal ? (
         <OrderAlert>{`Última recusa do ERP: ${refusal}`}</OrderAlert>
       ) : null}
+      {draft && importError ? (
+        <p id={importErrorId}>
+          Não foi possível conferir as linhas do PDF. Tente carregar as linhas
+          novamente antes de enviar.
+        </p>
+      ) : null}
+      {confirmable && !inProgress && (showStatus || review) ? (
+        <ReviewConfirmation
+          id={reviewId}
+          confirmed={confirmation.confirmed}
+          onChange={confirmation.confirm}
+        />
+      ) : null}
       {!inProgress && showStatus ? (
         <SubmissionStatus
           order={order}
           disabled={disabled}
           waiting={itemsBusy}
-          describedBy={draft && unsaved ? unsavedId : undefined}
+          describedBy={lockReasons}
           sentNumber={order.erpOrderNumber ?? submission.sentNumber}
           valuesChanged={outcome?.kind === "sent" && outcome.valuesChanged}
-          onSend={() => send({ action: "submit" })}
+          onSend={() => submit()}
           onRetry={() => send({ action: "retry" })}
         />
       ) : null}
@@ -89,9 +152,22 @@ export function SubmitPanel({
           newTotalCents={review.newTotalCents}
           disabled={disabled}
           waiting={itemsBusy}
-          describedBy={unsaved ? unsavedId : undefined}
-          onConfirm={() => send({ action: "submit", quote: review.quote })}
+          describedBy={lockReasons}
+          onConfirm={() => submit(review.quote)}
         />
+      ) : null}
+      {pdfReason !== null ? (
+        // The refusal alert already shows these words: keep them once.
+        <p
+          id={pdfReasonId}
+          className={
+            problem?.kind === "import-review-required" || inProgress
+              ? "sr-only"
+              : "text-ink-muted"
+          }
+        >
+          {pdfReason}
+        </p>
       ) : null}
       {draft && unsaved && !inProgress ? (
         <p id={unsavedId} className="text-ink-muted">

@@ -305,7 +305,7 @@ describe("sample contract proposals", () => {
     },
   );
 
-  it("applies the proposed notice when none is sent", async () => {
+  it("refuses, like the API, a confirmation without the notice read from the PDF", async () => {
     const samples = source();
     const proposal = await samples.proposeContract(
       (await sampleContract(samples)).id,
@@ -313,15 +313,15 @@ describe("sample contract proposals", () => {
 
     await expect(
       refusal(
-        samples.confirmContractProposal(proposal.id, {
-          ...withoutNotice(sampleBody),
-          endsOn: "2026-04-15",
-        }),
+        samples.confirmContractProposal(proposal.id, withoutNotice(sampleBody)),
       ),
     ).resolves.toEqual({
       status: 422,
-      body: { detail: "Aviso maior que a vigência." },
+      body: { detail: "Confirm the notice days read from the PDF." },
     });
+    await expect(
+      samples.getContractProposal(proposal.id),
+    ).resolves.toMatchObject({ status: "pending" });
   });
 
   it("confirms once and then refuses every new decision", async () => {

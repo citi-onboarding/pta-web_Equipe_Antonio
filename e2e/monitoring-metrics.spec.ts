@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import AxeBuilder from "./axe";
 import { startSignedIn } from "./auth-session";
-import { tabTo } from "./keyboard";
+import { stepSelect, tabTo } from "./keyboard";
 
 // The preview build runs with VITE_MONITORING_METRICS_SOURCE=example, so the
 // screen shows the labelled sample figures and sends no metrics request.
@@ -38,26 +38,31 @@ test("a manager reads the metrics and changes the period with the keyboard", asy
   await page.goto("/metricas");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Métricas de acompanhamento" }),
+    page.getByRole("heading", { level: 1, name: "Métricas", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(notice)).toBeVisible();
-  const lastClosed = page.getByRole("region", { name: /^\w{3}\/\d{4}$/ });
-  await expect(lastClosed).toHaveCount(1);
-  await expect(page.getByText("50%")).toBeVisible();
-  await expect(page.getByText("10 de 20 pedidos do ERP")).toBeVisible();
+  // The polished page leads with the portal share of the last closed month.
+  const share = page.getByRole("region", { name: "Participação do portal" });
+  await expect(share.getByText("50%").first()).toBeVisible();
+  await expect(
+    share.getByText(/^O portal respondeu por 50% dos pedidos do ERP em /),
+  ).toBeVisible();
   await expect(page.getByText(/não mostra que o contato causou/)).toBeVisible();
+  const period = page.getByText(/^Período: /);
+  await expect(period).toHaveText(/^Período: \w{3}\/\d{4} ·/);
   await expect(
     page.getByRole("button", { name: /exportar|baixar|pdf|planilha/i }),
   ).toHaveCount(0);
 
+  // The custom period now sits in the closed "Personalizar" disclosure.
+  await tabTo(page, page.locator("summary", { hasText: "Personalizar" }));
+  await page.keyboard.press("Enter");
   const from = page.getByRole("combobox", { name: /^De/ });
   await tabTo(page, from);
-  await page.keyboard.press("ArrowUp");
+  await stepSelect(page, from, "ArrowUp");
   await tabTo(page, page.getByRole("button", { name: "Aplicar" }));
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("region", { name: /^\w{3}\/\d{4}$/ }),
-  ).toHaveCount(2);
+  await expect(period).toHaveText(/^Período: \w{3}\/\d{4} a \w{3}\/\d{4} ·/);
   expect(requests).toEqual([]);
 });
 
@@ -84,7 +89,7 @@ for (const width of [390, 1280] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme });
       await page.goto("/metricas");
-      await expect(page.getByText("50%")).toBeVisible();
+      await expect(page.getByText("50%").first()).toBeVisible();
 
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);

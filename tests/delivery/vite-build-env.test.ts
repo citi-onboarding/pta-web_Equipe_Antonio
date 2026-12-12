@@ -79,4 +79,29 @@ describe("public variables in the portal build", () => {
 
     expect(config.env.VITE_ERP_SYNC_INTERVAL_MINUTES).toBe("3600");
   });
+
+  it.each([
+    "http://api.example.test",
+    "http://192.168.0.10:3001",
+    "http://localhost.example.test",
+    "ftp://localhost",
+    "localhost:3001",
+  ])("stops the build for the API address %s", async (url) => {
+    stubPublicVariables({ VITE_API_URL: url });
+
+    await expect(resolveFor("build")).rejects.toThrow("VITE_API_URL");
+  });
+
+  it.each([
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "http://[::1]:3001",
+    "https://api.example.test",
+  ])("builds with the API address %s", async (url) => {
+    stubPublicVariables({ VITE_API_URL: url });
+
+    const config = await resolveFor("build");
+
+    expect(config.env.VITE_API_URL).toBe(url);
+  });
 });

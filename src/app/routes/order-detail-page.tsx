@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useBlocker, useLocation, useParams } from "react-router-dom";
 
@@ -6,6 +11,7 @@ import type { OrderItemInput } from "@/features/orders/api/update-order-items";
 import { FinanceArea } from "@/features/orders/components/finance-area";
 import { FollowUpNotice } from "@/features/orders/components/follow-up-notice";
 import { LeaveWhileSavingNotice } from "@/features/orders/components/leave-while-saving-notice";
+import { ImportLinesPanel } from "@/features/orders/components/import-lines-panel";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { OrderHistory } from "@/features/orders/components/order-history";
 import { OrderAlert } from "@/features/orders/components/order-notice";
@@ -27,10 +33,12 @@ import {
 } from "@/features/orders/lib/order-problems";
 import {
   orderQueryKey,
+  importLinesQueryKey,
   importLinesQueryOptions,
   productsQueryOptions,
 } from "@/features/orders/queries/order-queries";
 import { useForwardOrder } from "@/features/orders/queries/use-forward-order";
+import { useImportReview } from "@/features/orders/queries/use-import-review";
 import { useFollowedOrder } from "@/features/orders/queries/use-followed-order";
 import { useOrderSubmission } from "@/features/orders/queries/use-order-submission";
 import { useReturnToDraft } from "@/features/orders/queries/use-return-to-draft";
@@ -185,6 +193,8 @@ function OrderDraft({
   const addedMessage =
     added === null ? null : `${added.text}${added.count % 2 ? "" : "\u00a0"}`;
   const mutation = useMutation({
+    networkMode: "always",
+    retry: false,
     // A read sent before this replacement may answer after it and would put
     // the older draft back; cancel reads around the write so it cannot.
     onMutate: () => cache.cancelQueries({ queryKey: orderKey }),
@@ -198,6 +208,10 @@ function OrderDraft({
         history: previous?.history ?? [],
         submissionEnabled: previous?.submissionEnabled ?? false,
       }));
+      // The stored review may no longer be of these items.
+      void cache.invalidateQueries({
+        queryKey: importLinesQueryKey(source, id),
+      });
       setRecovery(null);
       setInputError(null);
       const queued = new Set(queuedQuantities.current.keys());
@@ -266,6 +280,33 @@ function OrderDraft({
   const imported = useQuery(
     importLinesQueryOptions(source, id, canEdit && !leftBySending),
   );
+  const importLines = imported.data?.orderId === id ? imported.data.lines : [];
+  const importReview =
+    imported.data?.orderId === id ? imported.data.review : null;
+  const importError =
+    imported.isError ||
+    (imported.data !== undefined && imported.data.orderId !== id);
+  const reviewing = useImportReview(source, id, submission.clear);
+  const editLocked = sendBusy || reviewing.saving;
+  const itemsDigest = order
+    ? [...order.items]
+        .sort((a, b) => a.productCode.localeCompare(b.productCode))
+        .map((item) => `${item.productCode}:${item.quantity}`)
+        .join("|")
+    : null;
+  const previousItemsDigest = useRef<string | null>(null);
+  useEffect(() => {
+    if (itemsDigest === null) return;
+    if (
+      previousItemsDigest.current !== null &&
+      previousItemsDigest.current !== itemsDigest
+    ) {
+      void cache.invalidateQueries({
+        queryKey: importLinesQueryKey(source, id),
+      });
+    }
+    previousItemsDigest.current = itemsDigest;
+  }, [cache, id, itemsDigest, source]);
   const products = useQuery(
     productsQueryOptions(source, canEdit && isDraft ? settledSearch : ""),
   );
@@ -274,7 +315,7 @@ function OrderDraft({
       !canEdit ||
       saving.current ||
       recovering ||
-      sendBusy ||
+      editLocked ||
       !order ||
       order.status !== "DRAFT"
     )
@@ -339,12 +380,13 @@ function OrderDraft({
     if (
       !canEdit ||
       recovering ||
-      sendBusy ||
+      editLocked ||
       !order ||
       order.status !== "DRAFT"
     )
       return;
     if (saving.current) {
+      if (!onlineManager.isOnline()) return "restore-quantity" as const;
       // Saved after the pending replacement, from the draft it confirms.
       queuedQuantities.current.set(code, quantity);
       rememberWanted(code, quantity);
@@ -422,8 +464,16 @@ function OrderDraft({
         <SubmitPanel
           order={order}
           submission={submission}
-          itemsBusy={mutation.isPending || recovering}
+          itemsBusy={
+            mutation.isPending ||
+            recovering ||
+            reviewing.saving ||
+            imported.isFetching
+          }
           unsaved={quantities.unsaved || wantedQuantities.size > 0}
+          importLines={importLines}
+          importReview={importReview}
+          importError={importError}
           followUp={followUp.send}
         />
       ) : null}
@@ -498,18 +548,28 @@ function OrderDraft({
         onRemove={(code) => save(removeLine(currentItems(), code))}
         saving={mutation.isPending}
         recovering={recovering}
-        sendLocked={sendBusy}
+        sendLocked={editLocked}
         notSentNotice={!submissionOn}
         refusedCodes={refusal?.productCodes}
         onUnsaved={quantities.mark}
         failedSaves={failedSaves}
         originFileName={originFileName}
-        importLines={imported.data?.orderId === id ? imported.data.lines : []}
-        importLoading={imported.isLoading}
-        importError={
-          imported.isError ||
-          (imported.data !== undefined && imported.data.orderId !== id)
+        importLines={importLines}
+        importPanel={
+          <ImportLinesPanel
+            lines={importLines}
+            review={importReview}
+            items={order.items}
+            editable={isDraft && !sendBusy}
+            waiting={mutation.isPending || recovering || imported.isFetching}
+            unsaved={quantities.unsaved || wantedQuantities.size > 0}
+            saving={reviewing.saving}
+            failure={reviewing.failure}
+            onConclude={reviewing.save}
+          />
         }
+        importLoading={imported.isLoading}
+        importError={importError}
         onRetryImport={() => void imported.refetch()}
         error={
           inputError ??

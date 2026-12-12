@@ -1,15 +1,26 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { sendOrder } from "./send-order";
 
-/** A price quote confirms the changed prices of the conflict that returned it. */
+export type SubmitOptions = {
+  /** Confirms the changed prices of the conflict that returned this quote. */
+  priceQuote?: string;
+  /** The seller says the lines marked for review were checked. */
+  reviewConfirmed?: boolean;
+};
+
 export function submitOrder(
   client: ApiClient,
   id: string,
-  priceQuote?: string,
+  { priceQuote, reviewConfirmed }: SubmitOptions = {},
 ) {
-  if (priceQuote === undefined) return sendOrder(client, id, "submit");
+  const quoted = priceQuote !== undefined;
+  // The server's body is strict: each field goes only when it says something.
+  if (!quoted && !reviewConfirmed) return sendOrder(client, id, "submit");
   return sendOrder(client, id, "submit", {
-    headers: { "Order-Price-Quote": priceQuote },
-    body: { confirmPrices: true },
+    headers: quoted ? { "Order-Price-Quote": priceQuote } : undefined,
+    body: {
+      ...(quoted && { confirmPrices: true }),
+      ...(reviewConfirmed && { reviewConfirmed: true }),
+    },
   });
 }

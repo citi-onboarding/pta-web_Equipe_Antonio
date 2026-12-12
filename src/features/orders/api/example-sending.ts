@@ -1,10 +1,13 @@
 import { ApiError } from "@/shared/lib/api/errors";
+import type { OrderImport } from "@/shared/lib/order-import";
 
 import { problemBase } from "../lib/order-problems";
 import type { OrderDetail, OrderStatus } from "../types/order";
 import type { OrderSent } from "../types/order-submission";
+import { needsReview } from "../lib/order-review";
 import { moveOrder } from "./example-history";
 import { exampleSeller } from "./example-orders";
+import type { SubmitOptions } from "./submit-order";
 
 // Sample answers in the shape of the API contract. These products choose the
 // outcome: one changes its price, the other fails the first delivery.
@@ -58,11 +61,23 @@ function deliver(order: OrderDetail, write: Write, number: number): OrderSent {
 
 export function submitExample(
   order: OrderDetail,
-  quote: string | undefined,
+  {
+    priceQuote: quote,
+    reviewConfirmed,
+    imported,
+  }: SubmitOptions & { imported?: OrderImport },
   write: Write,
   nextNumber: () => number,
 ): OrderSent {
   if (order.status !== "DRAFT") throw failure(409, "order-not-draft");
+  // A PDF order needs its stored review; a manual one, the confirmation.
+  if (imported) {
+    if (!imported.review?.current)
+      throw failure(409, "import-review-required", {
+        reason: imported.review ? "stale" : "missing",
+      });
+  } else if (!reviewConfirmed && needsReview(order.items))
+    throw failure(422, "order-review-required");
 
   let checked = order;
   const repriced = order.items.find(

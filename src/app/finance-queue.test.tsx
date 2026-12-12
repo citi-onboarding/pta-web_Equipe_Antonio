@@ -293,13 +293,19 @@ describe("T07 the queue rows", () => {
       );
   });
 
-  it("renders fifty rows", async () => {
+  it("renders the first page and adds the rest on Ver mais", async () => {
     serve({
       orders: Array.from({ length: 50 }, (_unused, index) => row(index + 1)),
     });
     renderQueue();
+    const user = userEvent.setup();
 
-    await screen.findByText("Cliente 50");
+    await screen.findByText("Cliente 25");
+    expect(rows()).toHaveLength(25);
+    await user.click(
+      screen.getByRole("button", { name: "Ver mais 25 pedidos" }),
+    );
+    expect(await screen.findByText("Cliente 50")).toBeVisible();
     expect(rows()).toHaveLength(50);
   });
 });
@@ -535,5 +541,33 @@ describe("S3-12 finance ceiling in the queue", () => {
     expect(
       screen.queryByRole("list", { name: queueName }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("the control panel", () => {
+  it("shows the tiles, filters by situation and clears the filters", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T12:00:00.000Z"));
+    serve({
+      orders: [
+        row(1, { forwardedAt: "2026-12-10T08:00:00.000Z" }),
+        row(2, { forwardedAt: "2026-12-01T08:00:00.000Z" }),
+        row(3, { forwardedAt: "2026-12-01T09:00:00.000Z" }),
+      ],
+    });
+    renderQueue();
+
+    await screen.findByText("Cliente 1");
+    const tiles = screen.getByRole("region", { name: "Resumo da fila" });
+    expect(tiles).toHaveTextContent("Na fila");
+    expect(tiles).toHaveTextContent("2 parados há 7+ dias");
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const late = screen.getByRole("button", { name: /Parados há 7\+ dias/ });
+    await user.click(late);
+    expect(late).toHaveAttribute("aria-pressed", "true");
+    expect(rows()).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(rows()).toHaveLength(3);
+    expect(late).toHaveAttribute("aria-pressed", "false");
   });
 });

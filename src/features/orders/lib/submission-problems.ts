@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
 import {
@@ -11,6 +13,7 @@ import {
   type PriceChange,
 } from "../types/order-submission";
 import { orderProblem } from "./order-problems";
+import { importReviewReasons } from "./order-review";
 
 /**
  * What a failed send means for the screen. It never carries the error or its
@@ -27,6 +30,8 @@ export type SubmissionProblem =
       quote: string;
     }
   | { kind: "being-sent" }
+  | { kind: "review-required"; message: string }
+  | { kind: "import-review-required"; message: string }
   | { kind: "erp-refused"; detail: string; productCodes: string[] }
   | { kind: "refused"; message: string; reread: boolean }
   | { kind: "send-failed" }
@@ -39,8 +44,12 @@ const uncertainMessage =
 // the order stays a draft either way.
 const unavailableMessage =
   "O envio pelo portal está indisponível agora e nada foi enviado. Tente mais tarde ou envie o pedido pelo canal de sempre.";
+const reviewMessage =
+  "Confira as linhas marcadas para revisão antes de enviar.";
 const orderChangedMessage = "O pedido mudou. Confira o status atual.";
 const uncertainStatuses = new Set([408, 500, 502, 504]);
+
+const importReviewSchema = z.object({ reason: z.enum(["missing", "stale"]) });
 
 function refused(message: string, reread = true): SubmissionProblem {
   return { kind: "refused", message, reread };
@@ -76,6 +85,14 @@ function conflict(error: ApiError): SubmissionProblem {
       if (!change.success || !quote) break;
       return { kind: "prices-changed", ...change.data, quote };
     }
+    case "import-review-required": {
+      const refusal = importReviewSchema.safeParse(error.body);
+      if (!refusal.success) break;
+      return {
+        kind: "import-review-required",
+        message: importReviewReasons[refusal.data.reason],
+      };
+    }
     case "order-being-sent":
       return { kind: "being-sent" };
     case "order-not-draft":
@@ -91,6 +108,8 @@ function conflict(error: ApiError): SubmissionProblem {
 
 function broken(error: ApiError): SubmissionProblem {
   const problem = orderProblem(error);
+  if (problem?.type === "order-review-required")
+    return { kind: "review-required", message: reviewMessage };
   if (problem?.type === "order-refused-by-erp") {
     const refusal = erpRefusalSchema.safeParse(error.body);
     return refusal.success

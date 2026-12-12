@@ -28,11 +28,13 @@ export function OrderHistory({
               return (
                 <li
                   key={`${changedAt}-${index}`}
-                  className="border-line border-b pb-2 break-words"
+                  className="border-azul border-l-2 pl-3 break-words"
                 >
-                  <p>
+                  <p className="font-semibold">
                     {from}
-                    {orderStatusPresentation[toStatus].label} · {who} ·{" "}
+                    {orderStatusPresentation[toStatus].label} · {who}
+                  </p>
+                  <p className="text-ink-muted text-sm">
                     <time className="tabular-nums" dateTime={changedAt}>
                       {formatRecifeDateTime(parseAbsolute(changedAt))}
                     </time>
