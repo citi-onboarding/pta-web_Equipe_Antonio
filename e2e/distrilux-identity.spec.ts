@@ -409,12 +409,12 @@ test("paints customer results with the card surface and blue links", async ({
   await expect(link).toHaveCSS("color", "rgb(10, 79, 214)");
 
   await link.click();
-  await expect(
-    page
-      .getByRole("main")
-      .getByRole("link", { name: "Voltar para Clientes" })
-      .locator("svg"),
-  ).toHaveCSS("color", "rgb(10, 79, 214)");
+  // The way back is a faded pill with the page name, without an arrow.
+  const back = page
+    .getByRole("main")
+    .getByRole("link", { name: "Voltar para Clientes" });
+  await expect(back).toHaveCSS("color", "rgb(75, 85, 99)");
+  await expect(back.locator("svg")).toHaveCount(0);
 });
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {

@@ -10,7 +10,11 @@ import {
   whatsAppWebLink,
 } from "./history-actions";
 
-const paths = { risk: "/clientes-em-risco", customers: "/clientes" };
+const paths = {
+  risk: "/clientes-em-risco",
+  overdue: "/clientes-em-atraso",
+  customers: "/clientes",
+};
 
 describe("resolveBackTarget", () => {
   it("goes back to the risk list", () => {
@@ -19,11 +23,18 @@ describe("resolveBackTarget", () => {
       label: "Clientes em risco",
     });
   });
+  it("goes back to the overdue list", () => {
+    expect(resolveBackTarget({ from: "overdue" }, "C1", paths)).toMatchObject({
+      to: "/clientes-em-atraso",
+      label: "Clientes em atraso",
+      origin: "overdue",
+    });
+  });
   it("goes to the ficha from the ficha and on direct access", () => {
     for (const state of [{ from: "customer" }, null, undefined, {}]) {
       expect(resolveBackTarget(state, "A B", paths)).toMatchObject({
         to: "/clientes/A%20B",
-        label: "a ficha do cliente",
+        label: "Ficha do cliente",
       });
     }
   });

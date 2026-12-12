@@ -28,14 +28,21 @@ export const OVERDUE_PAGE_SIZE = 10;
 /** From this many customers on, the list offers a search. */
 export const OVERDUE_SEARCH_FROM = 6;
 
+function overdueRecordPath(customer: OverdueCustomer) {
+  return `/clientes/${encodeURIComponent(customer.customerCode)}/historico`;
+}
+
 const columns: DataTableColumn<OverdueCustomer>[] = [
   {
     header: "Cliente",
     cell: (customer) => (
       <div className="flex min-w-0 flex-col items-start gap-1">
+        {/* The whole card opens the record; this link is its keyboard way. */}
         <Link
-          to={`/clientes/${encodeURIComponent(customer.customerCode)}`}
-          className="text-ink hover:text-azul decoration-line-forte hover:decoration-azul underline decoration-1 underline-offset-4"
+          to={overdueRecordPath(customer)}
+          state={{ from: "overdue" }}
+          aria-label={`Ver ficha de ${customer.companyName}`}
+          className="text-ink hover:text-azul"
         >
           {customer.companyName}
         </Link>
@@ -223,6 +230,10 @@ export function SellerOverdueList({
           needsAttention={(customer) =>
             customer.maxDaysOverdue > SERIOUS_DELAY_DAYS
           }
+          rowLink={(customer) => ({
+            to: overdueRecordPath(customer),
+            state: { from: "overdue" },
+          })}
         />
       )}
       {pageCount > 1 ? (

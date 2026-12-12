@@ -1,4 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { DataTable } from "./data-table";
@@ -109,5 +111,55 @@ describe("DataTable", () => {
     const { container } = renderTable();
 
     expect(container.querySelector("[data-attention]")).toBeNull();
+  });
+});
+
+describe("DataTable with a row link", () => {
+  function renderLinked() {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <DataTable
+              label="Pacotes"
+              columns={[
+                ...columns.slice(0, 2),
+                {
+                  header: "Ação",
+                  cell: () => <button type="button">Marcar</button>,
+                },
+              ]}
+              rows={parcels}
+              rowKey={(parcel) => parcel.id}
+              rowLink={(parcel) => ({
+                to: `/pacotes/${parcel.id}`,
+                state: { from: "lista" },
+              })}
+            />
+          ),
+        },
+        { path: "/pacotes/:id", element: <h1>Pacote</h1> },
+      ],
+      { initialEntries: ["/"] },
+    );
+    render(<RouterProvider router={router} />);
+    return router;
+  }
+
+  it("opens the row's page on a click anywhere in the row", async () => {
+    const router = renderLinked();
+    await userEvent.click(screen.getByText("2 kg"));
+    expect(await screen.findByRole("heading")).toHaveTextContent("Pacote");
+    expect(router.state.location.pathname).toBe("/pacotes/b");
+    expect(router.state.location.state).toEqual({ from: "lista" });
+  });
+
+  it("leaves a control inside the row to do only its own action", async () => {
+    const router = renderLinked();
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Marcar" })[0]!,
+    );
+    expect(router.state.location.pathname).toBe("/");
   });
 });

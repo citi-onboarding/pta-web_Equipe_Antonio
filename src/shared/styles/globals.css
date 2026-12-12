@@ -21,6 +21,8 @@
   --azul-hover: #083fad;
   --azul-bg: #e1eafb;
   --azul-claro: #3a6bc4;
+  /* A brighter blue for a figure that leads a summary. */
+  --azul-vivo: #1f6bff;
   --on-azul: #ffffff;
   --energia: #2f86ff;
   --energia-halo: rgb(47 134 255 / 0.3);
@@ -104,6 +106,7 @@
     --azul-hover: #75a7ff;
     --azul-bg: #1b2a41;
     --azul-claro: #8fbaff;
+    --azul-vivo: #7cb2ff;
     --on-azul: #04101f;
     --energia: #7db5ff;
     --energia-halo: rgb(125 181 255 / 0.32);
@@ -160,6 +163,7 @@
   --azul-hover: #75a7ff;
   --azul-bg: #1b2a41;
   --azul-claro: #8fbaff;
+  --azul-vivo: #7cb2ff;
   --on-azul: #04101f;
   --energia: #7db5ff;
   --energia-halo: rgb(125 181 255 / 0.32);
@@ -212,6 +216,7 @@
   --color-line-forte: var(--line-forte);
   --color-azul: var(--azul);
   --color-azul-hover: var(--azul-hover);
+  --color-azul-vivo: var(--azul-vivo);
   --color-on-azul: var(--on-azul);
   --color-energia: var(--energia);
   --color-prata: var(--prata);

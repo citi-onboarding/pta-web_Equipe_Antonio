@@ -723,12 +723,12 @@ describe("draft not sent notice on the list", () => {
   const notice =
     "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
 
-  it("tells a seller at the top of Meus pedidos that drafts are not sent yet", async () => {
+  it("no longer tells a seller in Meus pedidos that drafts are not sent", async () => {
     mockList();
     renderPortal("SELLER", "/pedidos");
     await screen.findByRole("table");
-    expect(screen.getByText(notice)).toBeVisible();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    // Sending is on since 12/12; only the order page follows the server.
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
   it.each(["MANAGER", "FINANCE"] as const)(

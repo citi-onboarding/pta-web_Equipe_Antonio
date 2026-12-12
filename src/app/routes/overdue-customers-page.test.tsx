@@ -213,8 +213,8 @@ describe("OverdueCustomersPage", () => {
 
     const [row] = await findRows();
     expect(
-      within(row!).getByRole("link", { name: "Fox Wires Ltd" }),
-    ).toHaveAttribute("href", "/clientes/C%2F9%20X");
+      within(row!).getByRole("link", { name: "Ver ficha de Fox Wires Ltd" }),
+    ).toHaveAttribute("href", "/clientes/C%2F9%20X/historico");
     // One customer: nothing to sort.
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(

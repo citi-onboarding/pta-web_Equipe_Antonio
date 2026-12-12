@@ -14,6 +14,8 @@ type Figure = {
   icon: IconName;
   value: string;
   detail: string;
+  /** The colour of the figure. */
+  tone: string;
 };
 
 /** Total overdue, customers and the longest delay, for the whole portfolio. */
@@ -30,18 +32,21 @@ export function OverdueSummaryCards({
       icon: "banknote",
       value: formatCents(overview.totalCents),
       detail: `em ${receivablesLabel(overview.receivableCount)}`,
+      tone: "text-azul-vivo",
     },
     {
       label: "Clientes em atraso",
       icon: "people",
       value: String(overview.customerCount),
       detail: "da sua carteira",
+      tone: "text-azul",
     },
     {
       label: "Maior atraso",
       icon: "clock",
       value: daysLabel(overview.oldest.maxDaysOverdue),
       detail: overview.oldest.companyName,
+      tone: "text-bad",
     },
   ];
   return (
@@ -49,7 +54,7 @@ export function OverdueSummaryCards({
       aria-label="Resumo dos clientes em atraso"
       className="grid min-w-0 gap-3 sm:grid-cols-3 sm:gap-4"
     >
-      {figures.map(({ label, icon, value, detail }) => (
+      {figures.map(({ label, icon, value, detail, tone }) => (
         <li
           key={label}
           aria-label={label}
@@ -59,7 +64,9 @@ export function OverdueSummaryCards({
             <Icon name={icon} size={16} />
             {label}
           </span>
-          <span className="font-display text-ink text-figure leading-tight font-extrabold tabular-nums">
+          <span
+            className={`font-display ${tone} text-figure leading-tight font-extrabold tabular-nums`}
+          >
             {value}
           </span>
           <span className="text-ink-muted truncate text-sm" title={detail}>
