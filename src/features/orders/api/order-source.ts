@@ -12,6 +12,8 @@ import { getFinanceQueue } from "./get-finance-queue";
 import { rejectOrder } from "./reject-order";
 import { getOrder } from "./get-order";
 import { getImportLines } from "./get-import-lines";
+import { checkExampleReview, reviewedImport } from "./example-import-review";
+import { saveImportReview, type ImportReviewInput } from "./save-import-review";
 import {
   exampleOrders,
   exampleSeller,
@@ -64,6 +66,7 @@ export type OrderSource = {
   ): Promise<Order>;
   getOrder(id: string): Promise<OrderDetail>;
   getImportLines(id: string, signal?: AbortSignal): Promise<OrderImport>;
+  saveImportReview(id: string, review: ImportReviewInput): Promise<OrderImport>;
   listOrders(
     filters: OrderListFilters,
     signal?: AbortSignal,
@@ -85,6 +88,7 @@ export function createApiOrderSource(client: ApiClient): OrderSource {
     createDraft: (customerCode) => createOrder(client, customerCode),
     getOrder: (id) => getOrder(client, id),
     getImportLines: (id, signal) => getImportLines(client, id, signal),
+    saveImportReview: (id, review) => saveImportReview(client, id, review),
     listOrders: (filters, signal) => listOrders(client, filters, signal),
     replaceItems: (id, items) => updateOrderItems(client, id, items),
     searchProducts: (search) => searchProducts(client, search),
@@ -175,6 +179,12 @@ export function createExampleOrderSource(
     return order;
   };
   const finance = createExampleFinance(role, store, read);
+  const imported = (id: string) =>
+    reviewedImport(
+      examplePdfImport,
+      read(id).items,
+      store.readReview(examplePdfOrderId),
+    );
   return {
     kind: "example",
     async createDraft(customerCode, customer) {
@@ -223,8 +233,27 @@ export function createExampleOrderSource(
       }
       read(id);
       return id === examplePdfOrderId
-        ? examplePdfImport
-        : { orderId: id, lines: [] };
+        ? imported(id)
+        : { orderId: id, lines: [], review: null };
+    },
+    async saveImportReview(id, review) {
+      const url = `api/v1/orders/${id}/import-review`;
+      const refuse = (status: number, type?: string) =>
+        new ApiError("The sample review was refused.", {
+          status,
+          url,
+          body: type ? { type: `${problemBase}${type}` } : undefined,
+        });
+      if (role !== "SELLER") throw refuse(403);
+      const order = read(id);
+      if (order.status !== "DRAFT") throw refuse(409, "order-not-draft");
+      if (id !== examplePdfOrderId) throw refuse(404);
+      checkExampleReview(examplePdfImport, order.items, review);
+      store.writeReview(id, {
+        ...review,
+        reviewedAt: new Date().toISOString(),
+      });
+      return imported(id);
     },
     async listOrders({ customer, status, seller, page }) {
       if (role === "SELLER" && seller !== undefined) {
@@ -324,10 +353,10 @@ export function createExampleOrderSource(
       return next;
     },
     async submit(id, options) {
-      const lines = id === examplePdfOrderId ? examplePdfImport.lines : [];
+      const pdf = id === examplePdfOrderId ? imported(id) : undefined;
       return submitExample(
         read(id),
-        { ...options, lines },
+        { ...options, imported: pdf },
         store.write,
         store.nextNumber,
       );

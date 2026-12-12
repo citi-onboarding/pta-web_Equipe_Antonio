@@ -8,7 +8,7 @@ export const handlers: HttpHandler[] = [
       if (!request.headers.get("Authorization")?.startsWith("Bearer ")) {
         return HttpResponse.json({ title: "Unauthorized" }, { status: 401 });
       }
-      return HttpResponse.json({ orderId: params.id, lines: [] });
+      return HttpResponse.json({ orderId: params.id, lines: [], review: null });
     },
   ),
   http.get("http://localhost:3001/api/v1/erp-sync/status", ({ request }) => {

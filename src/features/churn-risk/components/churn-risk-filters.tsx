@@ -4,6 +4,7 @@ import {
   FilterPanel,
 } from "@/shared/ui/filter-panel";
 
+import type { RiskSort } from "../lib/risk-sort";
 import type { ChurnRiskCustomer } from "../types/churn-risk";
 
 export type RiskBandFilter = "all" | "high" | "medium";
@@ -14,26 +15,36 @@ const bandOptions: readonly { value: RiskBandFilter; label: string }[] = [
   { value: "medium", label: "Risco médio" },
 ];
 
+const sortOptions: readonly { value: RiskSort; label: string }[] = [
+  { value: "risk", label: "Risco" },
+  { value: "value", label: "Valor" },
+  { value: "days", label: "Dias sem comprar" },
+];
+
 export function ChurnRiskFilters({
   customers,
   role,
   seller,
   band,
+  sort,
   counts,
   portfolioCount,
   contactedCount,
   onSellerChange,
   onBandChange,
+  onSortChange,
 }: {
   customers: readonly ChurnRiskCustomer[];
   role: "MANAGER" | "SELLER";
   seller: string;
   band: RiskBandFilter;
+  sort: RiskSort;
   counts: { high: number; medium: number };
   portfolioCount: number;
   contactedCount: number;
   onSellerChange: (value: string) => void;
   onBandChange: (value: RiskBandFilter) => void;
+  onSortChange: (value: RiskSort) => void;
 }) {
   const sellers = [
     ...new Set(
@@ -59,6 +70,31 @@ export function ChurnRiskFilters({
                   aria-pressed={band === option.value}
                   className="risk-band-pill ui-interactive"
                   onClick={() => onBandChange(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid min-w-0 content-start gap-2">
+            <span className="font-display text-ink-muted text-caption font-semibold">
+              Ordenar por
+              <span className="text-ink-muted ml-2 font-normal">
+                (só muda a ordem, não filtra)
+              </span>
+            </span>
+            <div
+              role="group"
+              aria-label="Ordenar por"
+              className="risk-band-group"
+            >
+              {sortOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={sort === option.value}
+                  className="risk-band-pill ui-interactive"
+                  onClick={() => onSortChange(option.value)}
                 >
                   {option.label}
                 </button>

@@ -101,17 +101,25 @@ function ReceivablesList({ customer }: { customer: OverdueCustomer }) {
   return (
     <ul
       aria-label={`Títulos vencidos de ${customer.companyName}`}
-      className="flex flex-col gap-2 py-2 text-sm"
+      className="bg-surface-alt my-2 flex flex-col gap-3 rounded-lg p-4 text-sm"
     >
       {customer.receivables.map((receivable) => (
         <li
           key={receivable.number}
-          className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums"
         >
-          <span className="font-semibold">Título {receivable.number}</span>
-          <span>{formatCents(receivable.amountCents)}</span>
-          <span>Vencimento {formatCivilDate(receivable.dueOn)}</span>
-          <span>{days(receivable.daysOverdue)} de atraso</span>
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold">Título {receivable.number}</span>
+            <span className="text-ink-muted">
+              Venceu em {formatCivilDate(receivable.dueOn)}
+            </span>
+          </div>
+          <span className="text-bad font-bold">
+            há {days(receivable.daysOverdue)}
+          </span>
+          <span className="font-bold">
+            {formatCents(receivable.amountCents)}
+          </span>
         </li>
       ))}
     </ul>
@@ -213,7 +221,9 @@ export function OverdueCustomersTable({
                     <td className="py-2 pr-2 font-medium break-words">
                       {customer.companyName}
                     </td>
-                    <td className="py-2 pr-2 break-words">{customer.seller}</td>
+                    <td className="py-2 pr-2 break-words">
+                      {customer.seller.split(" ")[0]}
+                    </td>
                     <td className="py-2 pr-2 text-right font-semibold tabular-nums">
                       {formatCents(customer.overdueCents)}
                     </td>
@@ -231,13 +241,13 @@ export function OverdueCustomersTable({
                     <td className="py-2 text-right">
                       <button
                         type="button"
-                        aria-label={`Ver títulos de ${customer.companyName}`}
+                        aria-label={`${isOpen ? "Fechar" : "Ver"} títulos de ${customer.companyName}`}
                         aria-expanded={isOpen}
                         aria-controls={isOpen ? detailsId : undefined}
                         onClick={() => toggle(customer.customerCode)}
                         className="ui-interactive border-line-forte text-ink hover:bg-surface-alt font-display min-h-9 rounded-md border px-3 py-2 text-sm font-bold whitespace-nowrap"
                       >
-                        Ver títulos
+                        {isOpen ? "Fechar" : "Ver títulos"}
                       </button>
                     </td>
                   </tr>

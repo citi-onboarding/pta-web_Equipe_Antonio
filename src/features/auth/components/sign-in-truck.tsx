@@ -158,6 +158,18 @@ export function SignInTruck() {
           />
           <circle cx="960" cy="387" r="6.5" className="fill-warn" />
           <g transform="translate(646 162.4) scale(2.2)">
+            <g className="fill-prata-forte">
+              {parts.linhas.rects.map(([x, y, width, height, rx]) => (
+                <rect
+                  key={y}
+                  x={x}
+                  y={y}
+                  width={width}
+                  height={height}
+                  rx={rx}
+                />
+              ))}
+            </g>
             <path
               className="fill-marca-azul"
               fillRule="evenodd"

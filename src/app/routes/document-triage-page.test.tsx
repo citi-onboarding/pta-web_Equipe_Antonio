@@ -24,6 +24,11 @@ import { DocumentTriagePage } from "./document-triage-page";
 
 const mode = vi.hoisted(() => ({ source: "example" as "api" | "example" }));
 
+// The minimum scan time is covered in upload-form-hold.test.tsx.
+vi.mock("@/features/document-triage/lib/scan-duration", () => ({
+  SCAN_DURATION_MS: 0,
+}));
+
 vi.mock("@/shared/lib/env/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/env/env")>();
   return {

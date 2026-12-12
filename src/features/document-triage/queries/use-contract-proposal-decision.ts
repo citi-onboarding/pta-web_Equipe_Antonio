@@ -91,10 +91,12 @@ export function useContractProposalDecision({
     try {
       await confirm.mutateAsync(checked.body);
       recordDecision("confirmed");
-      if (!alive.current) return;
-      // Not awaited: while it runs, the recorded status replaces the form,
-      // which would end this page before it opens the list.
+      // The contract exists whether or not the page is still open, so the
+      // cached lists go stale either way. Not awaited: while it runs, the
+      // recorded status replaces the form, which would end this page before
+      // it opens the list.
       void queryClient.invalidateQueries({ queryKey: ["contracts"] });
+      if (!alive.current) return;
       onConfirmed();
     } catch (error) {
       if (!alive.current) return;

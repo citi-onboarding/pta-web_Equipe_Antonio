@@ -77,6 +77,11 @@ test("a seller searches and opens a sample record with the keyboard", async ({
   await page.getByRole("link", { name: "Voltar para Clientes" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Atualizar" })).toBeFocused();
+  // The polished header puts the history link next to the refresh.
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: /Ver histórico do cliente/ }),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(order).toBeFocused();
   await page.keyboard.press("Enter");

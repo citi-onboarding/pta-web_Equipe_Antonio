@@ -91,8 +91,8 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
-      # The Playwright config builds and serves the app with sample data only;
-      # no secret is needed.
+      # The Playwright config serves both the sample app and the dedicated API-mode order test;
+      # all API responses are local route fakes, so no secret is needed.
       - name: Run browser tests
         run: pnpm test:e2e --workers=1
 

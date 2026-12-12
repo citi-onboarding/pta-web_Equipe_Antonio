@@ -222,6 +222,10 @@ export function SignInForm({
         )}
       </button>
 
+      <p className="text-ink-muted text-center text-sm">
+        Em caso de problemas entre em contato com a área de TI
+      </p>
+
       <p className="border-line text-ink-muted mt-1 flex items-center justify-center gap-2 border-t pt-3 text-sm">
         Portal feito com o <CitiLogo className="text-ink h-4 w-auto" />
       </p>

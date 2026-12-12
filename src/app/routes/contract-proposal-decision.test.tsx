@@ -4,6 +4,10 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import {
+  contractsQueryOptions,
+  noticesQueryOptions,
+} from "@/features/contracts/queries/contracts-queries";
+import {
   confirmedContract,
   confirmUrl,
   contractTriage,
@@ -307,6 +311,37 @@ it("stays where the manager went when the confirmation answers later", async () 
   expect(visited).not.toContain("/contratos");
   expect(router.state.location.pathname).toBe(triagePath);
   expect(posts()).toHaveLength(1);
+});
+
+it("marks the cached contracts stale when the confirmation answers after the manager left", async () => {
+  serveProposal();
+  const held = holdAnswer("post", confirmUrl, confirmed);
+  const { router, queryClient } = await open();
+  // The real keys of the contract list and of the contract notices, so the
+  // test fails if either one leaves the family the hook invalidates.
+  const listKey = contractsQueryOptions({
+    kind: "api",
+    getContracts: vi.fn(),
+  }).queryKey;
+  const noticesKey = noticesQueryOptions({
+    kind: "api",
+    getNotices: vi.fn(),
+  }).queryKey;
+  queryClient.setQueryData(listKey, { asOf: "2026-12-08", contracts: [] });
+  queryClient.setQueryData(noticesKey, { asOf: "2026-12-08", notices: [] });
+  await confirm();
+  await vi.waitFor(() => expect(held.state.received).toBe(true));
+  await userEvent
+    .setup()
+    .click(main().getByRole("link", { name: /Resultado da triagem$/ }));
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(triagePath),
+  );
+
+  await held.releaseAndSettle();
+
+  expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(noticesKey)?.isInvalidated).toBe(true);
 });
 
 it("stays on sign-in when the confirmation answers after sign-out under strict mode", async () => {

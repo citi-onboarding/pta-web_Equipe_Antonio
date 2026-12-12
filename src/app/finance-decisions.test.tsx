@@ -58,6 +58,7 @@ function serve() {
     orders: [row(1), row(2)],
     posts: [] as Posted[],
     reads: 0,
+    failQueueReads: 0,
     holdReads: null as Promise<void> | null,
     answers: [] as Array<() => Response | Promise<Response>>,
   };
@@ -65,6 +66,10 @@ function serve() {
     http.get(`${origin}/api/v1/finance-queue`, async () => {
       api.reads += 1;
       if (api.holdReads) await api.holdReads;
+      if (api.failQueueReads > 0) {
+        api.failQueueReads -= 1;
+        return HttpResponse.error();
+      }
       return HttpResponse.json({ orders: api.orders });
     }),
     http.post(
@@ -996,5 +1001,73 @@ describe("S3-12 finance decisions at the ceiling", () => {
     expect(api.posts).toEqual([
       { id: row(1).id, action: "reject", body: JSON.stringify({ reason }) },
     ]);
+  });
+});
+
+describe("S3-41 inconsistent approval ceiling", () => {
+  it("S3-41-A5 hides approval for contradictory rows and keeps other rows usable", async () => {
+    const api = serve();
+    api.orders = [
+      { ...row(1), exceedsBasisPoints: 2001, withinApprovalCeiling: true },
+      { ...row(2), exceedsBasisPoints: null, withinApprovalCeiling: true },
+      row(3),
+    ];
+    renderQueue();
+    await screen.findByText("Cliente 1");
+    for (const index of [1, 2]) {
+      expect(
+        screen.queryByRole("button", { name: approveRow(index) }),
+      ).toBeNull();
+      expect(
+        screen.getByRole("button", { name: rejectRow(index) }),
+      ).toBeEnabled();
+    }
+    expect(screen.getAllByRole("note")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: approveRow(3) })).toBeEnabled();
+    expect(api.posts).toHaveLength(0);
+  });
+});
+
+describe("S3-41 queue read recovery", () => {
+  it("S3-41 unlocks decisions with Tentar de novo after a failed reread without repeating the POST", async () => {
+    const api = serve();
+    api.answers.push(decided(api, 1, sent));
+    renderQueue();
+    await screen.findByText("Cliente 1");
+    // The queue query does not retry: one failed reread shows the error at once.
+    api.failQueueReads = 1;
+    const readsBeforeDecision = api.reads;
+    const user = userEvent.setup();
+    await openApprove(user, 1, "Diretoria");
+    await user.click(await findButton("Confirmar aprovação"));
+    await screen.findByText("Não foi possível carregar a fila.");
+    expect(api.reads).toBe(readsBeforeDecision + 1);
+    const decision = {
+      id: row(1).id,
+      action: "approve",
+      body: JSON.stringify({ authorizedBy: "Diretoria" }),
+    };
+    expect(api.posts).toEqual([decision]);
+
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await findButton(approveRow(2))).toBeEnabled();
+    expect(api.reads).toBe(readsBeforeDecision + 2);
+    expect(api.posts).toEqual([decision]);
+  });
+});
+
+describe("S3-41 approval ceiling boundary", () => {
+  it("allows exactly 2,000 basis points and follows a false server flag", async () => {
+    const api = serve();
+    api.orders = [
+      { ...row(1), exceedsBasisPoints: 2000, withinApprovalCeiling: true },
+      { ...row(2), exceedsBasisPoints: 180, withinApprovalCeiling: false },
+    ];
+    renderQueue();
+    await screen.findByText("Cliente 1");
+    expect(screen.getByRole("button", { name: approveRow(1) })).toBeVisible();
+    expect(screen.queryByRole("button", { name: approveRow(2) })).toBeNull();
+    expect(screen.getByRole("button", { name: rejectRow(2) })).toBeVisible();
+    expect(api.posts).toHaveLength(0);
   });
 });

@@ -1,9 +1,13 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { formatCents } from "@/shared/lib/currency";
 import { Button } from "@/shared/ui/button";
 
-import { boardNotice, formatExceededPercent } from "../lib/approval-ceiling";
+import {
+  boardNotice,
+  canApproveWithinCeiling,
+  formatExceededPercent,
+} from "../lib/approval-ceiling";
 
 import { authorizedByMaxLength, justificationLimits } from "../types/finance";
 
@@ -53,6 +57,12 @@ export function FinanceDecisionPanel({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+
+  // The field of the confirmation that just opened takes the focus.
+  useEffect(() => {
+    if (open) field.current?.focus();
+  }, [open]);
 
   function confirmApproval() {
     const text = authorizedBy.trim();
@@ -70,6 +80,10 @@ export function FinanceDecisionPanel({
     if (!invalid) onReject(reason.trim());
   }
 
+  const approvalAllowed = canApproveWithinCeiling(
+    withinCeiling,
+    exceedsBasisPoints,
+  );
   const excessText =
     exceedsBasisPoints === null
       ? " · Sem limite de crédito"
@@ -78,48 +92,58 @@ export function FinanceDecisionPanel({
         : "";
   return (
     <div className="grid min-w-0 gap-3">
-      <p className="text-ink-muted text-sm tabular-nums">
+      <p className="sr-only tabular-nums">
         {`Limite ${formatCents(creditLimitCents)} · Pedido ${formatCents(totalCents)}${excessText}`}
       </p>
-      {!withinCeiling ? (
+      {!approvalAllowed ? (
         <p role="note" className="text-ink text-sm font-semibold">
           {boardNotice(exceedsBasisPoints)}
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        {withinCeiling ? (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {!approvalAllowed ? (
+          <span />
+        ) : (
+          <p className="text-ink-muted text-caption">
+            Aprovar envia o pedido ao ERP.
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-3">
+          {approvalAllowed ? (
+            <Button
+              size="sm"
+              aria-label={`Aprovar pedido de ${customer}`}
+              aria-expanded={open === "approve"}
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                onOpen("approve");
+              }}
+            >
+              Aprovar
+            </Button>
+          ) : null}
           <Button
             size="sm"
-            aria-label={`Aprovar pedido de ${customer}`}
-            aria-expanded={open === "approve"}
+            variant="secondary"
+            aria-label={`Recusar pedido de ${customer}`}
+            aria-expanded={open === "reject"}
             disabled={busy}
             onClick={() => {
               setError(null);
-              onOpen("approve");
+              onOpen("reject");
             }}
           >
-            Aprovar
+            Recusar
           </Button>
-        ) : null}
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-label={`Recusar pedido de ${customer}`}
-          aria-expanded={open === "reject"}
-          disabled={busy}
-          onClick={() => {
-            setError(null);
-            onOpen("reject");
-          }}
-        >
-          Recusar
-        </Button>
+        </div>
       </div>
-      {withinCeiling && open === "approve" ? (
-        <div className="grid min-w-0 gap-3">
+      {approvalAllowed && open === "approve" ? (
+        <div className="fq-confirm grid min-w-0 gap-3">
           <label className="grid min-w-0 gap-1">
             <span className={labelClass}>Quem autorizou (opcional)</span>
             <input
+              ref={field}
               type="text"
               className={fieldClass}
               value={authorizedBy}
@@ -152,10 +176,11 @@ export function FinanceDecisionPanel({
         </div>
       ) : null}
       {open === "reject" ? (
-        <div className="grid min-w-0 gap-3">
+        <div className="fq-confirm grid min-w-0 gap-3">
           <label className="grid min-w-0 gap-1">
             <span className={labelClass}>Motivo da recusa</span>
             <textarea
+              ref={field}
               className={`${fieldClass} min-h-24`}
               rows={3}
               value={reason}
@@ -167,6 +192,12 @@ export function FinanceDecisionPanel({
               }}
             />
           </label>
+          <p
+            aria-hidden="true"
+            className="text-ink-muted text-caption justify-self-end tabular-nums"
+          >
+            {reason.trim().length}/{justificationLimits.max}
+          </p>
           {error ? (
             <p id={errorId} className="text-bad font-semibold">
               {error}
