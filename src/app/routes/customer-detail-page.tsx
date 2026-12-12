@@ -160,19 +160,16 @@ export function CustomerDetailPage({
                       ? refreshing.refresh
                       : undefined
                   }
+                  action={
+                    <Link
+                      to={`${navigation.customers.path}/${encodeURIComponent(record.code)}/historico`}
+                      state={{ from: "customer" }}
+                      className="ui-interactive font-display border-line-forte text-ink hover:border-azul hover:bg-azul-bg hover:text-azul inline-flex min-h-9 items-center rounded-md border px-3 py-2 text-sm font-bold"
+                    >
+                      Ver histórico do cliente
+                    </Link>
+                  }
                 />
-              }
-              historyLink={
-                <p>
-                  <Link
-                    to={`${navigation.customers.path}/${encodeURIComponent(record.code)}/historico`}
-                    state={{ from: "customer" }}
-                    className="text-azul hover:text-azul-hover text-sm font-semibold underline underline-offset-4"
-                  >
-                    Ver histórico do cliente
-                    <span aria-hidden="true"> →</span>
-                  </Link>
-                </p>
               }
             />
             {!showsAccountStanding(record) ? (

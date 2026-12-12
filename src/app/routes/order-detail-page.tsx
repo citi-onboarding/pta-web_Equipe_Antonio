@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useBlocker, useLocation, useParams } from "react-router-dom";
 
 import type { OrderItemInput } from "@/features/orders/api/update-order-items";
@@ -50,7 +51,7 @@ import {
 } from "@/features/orders/types/order";
 import { ApiError } from "@/shared/lib/api/errors";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
-import { BackLink } from "@/shared/ui/back-link";
+import { BackLink, BackLinks } from "@/shared/ui/back-link";
 import { Button } from "@/shared/ui/button";
 import { PageHeading } from "@/shared/ui/page-heading";
 
@@ -95,17 +96,20 @@ export function OrderDetailPage({
   const fileName: unknown = state?.originFileName;
   const validId = orderSchema.shape.id.safeParse(id).success;
 
+  const ordersLink = (
+    <BackLink
+      to={{
+        pathname: navigation.orders.path,
+        search:
+          typeof search === "string" && search.startsWith("?") ? search : "",
+      }}
+    >
+      {navigationLabel(navigation.orders, role)}
+    </BackLink>
+  );
+
   return (
     <div className="grid min-w-0 gap-6">
-      <BackLink
-        to={{
-          pathname: navigation.orders.path,
-          search:
-            typeof search === "string" && search.startsWith("?") ? search : "",
-        }}
-      >
-        {navigationLabel(navigation.orders, role)}
-      </BackLink>
       {validId ? (
         <OrderDraft
           key={id}
@@ -113,9 +117,11 @@ export function OrderDetailPage({
           role={role}
           userId={userId}
           originFileName={typeof fileName === "string" ? fileName : undefined}
+          ordersLink={ordersLink}
         />
       ) : (
         <div className="grid gap-4">
+          <BackLinks>{ordersLink}</BackLinks>
           <PageHeading title="Pedido" />
           <p role="alert">Pedido não encontrado.</p>
         </div>
@@ -129,11 +135,14 @@ function OrderDraft({
   role,
   userId,
   originFileName,
+  ordersLink,
 }: {
   id: string;
   role: PortalRole;
   userId: string;
   originFileName?: string;
+  /** Back to the order list; the editor puts the customer's record beside it. */
+  ordersLink: ReactNode;
 }) {
   const source = useOrdersSource(role);
   const cache = useQueryClient();
@@ -428,6 +437,7 @@ function OrderDraft({
   if (!order) {
     return (
       <div className="grid justify-items-start gap-4">
+        <BackLinks>{ordersLink}</BackLinks>
         <PageHeading title="Pedido" />
         {readFailure ? (
           <div role="alert" className="grid justify-items-start gap-3">
@@ -494,31 +504,40 @@ function OrderDraft({
 
   if (!canEdit || order.credit === null || leftBySending) {
     return (
-      <OrderView
-        order={order}
-        sample={source.kind === "example"}
-        actions={
-          <>
-            {sendArea}
-            {financeArea}
-            {order.canReturnToDraft ? (
-              <ReturnToDraftPanel
-                pending={returning.pending}
-                isOwner={order.isOwner !== false}
-                onReturn={() =>
-                  returning.returnToDraft(order.isOwner !== false)
-                }
-              />
-            ) : null}
-            {returnFailure}
-          </>
-        }
-      />
+      <>
+        <BackLinks>{ordersLink}</BackLinks>
+        <OrderView
+          order={order}
+          sample={source.kind === "example"}
+          actions={
+            <>
+              {sendArea}
+              {financeArea}
+              {order.canReturnToDraft ? (
+                <ReturnToDraftPanel
+                  pending={returning.pending}
+                  isOwner={order.isOwner !== false}
+                  onReturn={() =>
+                    returning.returnToDraft(order.isOwner !== false)
+                  }
+                />
+              ) : null}
+              {returnFailure}
+            </>
+          }
+        />
+      </>
     );
   }
 
   return (
     <>
+      <BackLinks>
+        {ordersLink}
+        <BackLink to={`/clientes/${encodeURIComponent(order.customer.code)}`}>
+          Ficha do cliente
+        </BackLink>
+      </BackLinks>
       {blocker.state === "blocked" ? (
         <LeaveWhileSavingNotice
           saving={wantedQuantities.size > 0 || mutation.isPending}

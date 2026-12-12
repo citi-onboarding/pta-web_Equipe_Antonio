@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import {
   formatRecifeDateTime,
   formatRecifeHour,
@@ -31,34 +33,41 @@ export function CustomerDataFreshness({
   dataAsOf,
   outcome,
   onRefresh,
+  action,
 }: {
   dataAsOf: string | null;
   outcome: RefreshOutcome | undefined;
   /** Left out where the API refuses a refresh, as on a former seller's record. */
   onRefresh?: () => void;
+  /** Another action beside `Atualizar`, such as the link to the history. */
+  action?: ReactNode;
 }) {
   const dataTime = dataAsOf
     ? formatRecifeDateTime(parseAbsolute(dataAsOf))
     : null;
   return (
     <div className="grid min-w-0 gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        {onRefresh ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            busy={outcome?.kind === "pending"}
-            onClick={onRefresh}
-          >
-            Atualizar
-          </Button>
-        ) : null}
-        {dataTime ? (
-          <p className="text-ink-muted text-sm tabular-nums">
-            Dados de {dataTime}
-          </p>
-        ) : null}
-      </div>
+      {onRefresh || action ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {onRefresh ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              busy={outcome?.kind === "pending"}
+              onClick={onRefresh}
+            >
+              Atualizar
+            </Button>
+          ) : null}
+          {action}
+        </div>
+      ) : null}
+      {/* Under the actions: when the data on screen is from. */}
+      {dataTime ? (
+        <p className="text-ink-muted text-sm tabular-nums">
+          Dados de {dataTime}
+        </p>
+      ) : null}
       {/* Always mounted, so screen readers announce what appears in it. */}
       <p role="status" className="text-ink text-sm break-words">
         {outcomeText(outcome, dataTime)}

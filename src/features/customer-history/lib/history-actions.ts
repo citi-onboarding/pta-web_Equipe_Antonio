@@ -2,28 +2,30 @@ import { formatCents } from "@/shared/lib/currency";
 
 import type { Boleto } from "./history";
 
-export type HistoryOrigin = "risk" | "customer";
+export type HistoryOrigin = "risk" | "overdue" | "customer";
 
 /** Reads the `from` of the router state; anything unknown is the ficha. */
 export function historyOrigin(state: unknown): HistoryOrigin {
   const from = (state as { from?: unknown } | null)?.from;
-  return from === "risk" ? "risk" : "customer";
+  return from === "risk" || from === "overdue" ? from : "customer";
 }
 
-/** Where `Voltar` goes: the risk list, or else the ficha of the customer. */
+/** Where `Voltar` goes: the list the history was opened from, or the ficha. */
 export function resolveBackTarget(
   state: unknown,
   code: string,
-  paths: { risk: string; customers: string },
+  paths: { risk: string; overdue: string; customers: string },
 ): { to: string; label: string; origin: HistoryOrigin } {
   const origin = historyOrigin(state);
-  return origin === "risk"
-    ? { to: paths.risk, label: "Clientes em risco", origin }
-    : {
-        to: `${paths.customers}/${encodeURIComponent(code)}`,
-        label: "a ficha do cliente",
-        origin,
-      };
+  if (origin === "risk")
+    return { to: paths.risk, label: "Clientes em risco", origin };
+  if (origin === "overdue")
+    return { to: paths.overdue, label: "Clientes em atraso", origin };
+  return {
+    to: `${paths.customers}/${encodeURIComponent(code)}`,
+    label: "Ficha do cliente",
+    origin,
+  };
 }
 
 export function firstName(full: string): string {

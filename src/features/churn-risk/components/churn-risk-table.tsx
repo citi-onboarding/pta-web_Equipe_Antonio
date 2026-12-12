@@ -120,6 +120,10 @@ function PurchaseRhythm({
   );
 }
 
+function riskRecordPath(customer: ChurnRiskCustomer) {
+  return `/clientes/${encodeURIComponent(customer.customerCode)}/historico`;
+}
+
 export function ChurnRiskTable({
   customers,
   role,
@@ -149,21 +153,21 @@ export function ChurnRiskTable({
       header: "Cliente",
       cell: (customer) => (
         <div className="flex flex-col items-start gap-1">
-          <span className="font-bold">{customer.companyName}</span>
+          {/* The whole card opens the record; this link is its keyboard way. */}
+          <Link
+            to={riskRecordPath(customer)}
+            state={{ from: "risk" }}
+            data-risk-link={customer.customerCode}
+            aria-label={`Ver ficha de ${customer.companyName}`}
+            className="text-ink hover:text-azul font-bold"
+          >
+            {customer.companyName}
+          </Link>
           <span className="text-ink-muted text-caption font-sans font-normal">
             {customer.segment.trim()
               ? `${customer.segment} · ${customer.customerCode}`
               : customer.customerCode}
           </span>
-          <Link
-            to={`/clientes/${encodeURIComponent(customer.customerCode)}/historico`}
-            state={{ from: "risk" }}
-            data-risk-link={customer.customerCode}
-            aria-label={`Ver ficha de ${customer.companyName}`}
-            className="text-azul hover:text-azul-hover text-caption font-sans font-semibold underline underline-offset-4"
-          >
-            Ver ficha
-          </Link>
         </div>
       ),
     },
@@ -245,6 +249,10 @@ export function ChurnRiskTable({
       rows={customers}
       rowKey={(customer) => customer.customerCode}
       needsAttention={(customer) => customer.band === "high"}
+      rowLink={(customer) => ({
+        to: riskRecordPath(customer),
+        state: { from: "risk" },
+      })}
     />
   );
 }

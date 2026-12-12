@@ -48,7 +48,8 @@ export function CustomerHistoryPage({
 }) {
   const { code = "" } = useParams<{ code: string }>();
   const location = useLocation();
-  const fromRisk = historyOrigin(location.state) === "risk";
+  const origin = historyOrigin(location.state);
+  const fromRisk = origin === "risk";
   const source = useCustomerLookupSource(role);
   const churnRole = role === "SELLER" ? "SELLER" : "MANAGER";
   const churnSource = useChurnRiskSource(churnRole, userId);
@@ -109,6 +110,7 @@ export function CustomerHistoryPage({
 
   const back = resolveBackTarget(location.state, code, {
     risk: navigation.atRiskCustomers.path,
+    overdue: navigation.overdueCustomers.path,
     customers: navigation.customers.path,
   });
   const status = customerStatusPresentation[record.status];
@@ -151,6 +153,15 @@ export function CustomerHistoryPage({
                   </Link>
                 </li>
               </>
+            ) : origin === "overdue" ? (
+              <li>
+                <Link
+                  to={navigation.overdueCustomers.path}
+                  className="text-azul underline underline-offset-4"
+                >
+                  Clientes em atraso
+                </Link>
+              </li>
             ) : (
               <li>
                 <Link

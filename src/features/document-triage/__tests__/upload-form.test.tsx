@@ -136,9 +136,14 @@ describe("document upload form", () => {
     const prompt = "Clique para escolher o arquivo";
     expect(screen.getByText(prompt)).toBeVisible();
 
+    expect(screen.getByText("Documento em PDF")).toBeVisible();
+
     await form.user.upload(form.input(), orderPdf());
     expect(screen.getByText(orderPdf().name)).toBeVisible();
     expect(screen.queryByText(prompt)).not.toBeInTheDocument();
+    // The title confirms the file instead of asking for one again.
+    expect(screen.getByText("Documento adicionado")).toBeVisible();
+    expect(screen.queryByText("Documento em PDF")).not.toBeInTheDocument();
     expect(form.input()).toHaveAccessibleName("Documento em PDF");
   });
 
