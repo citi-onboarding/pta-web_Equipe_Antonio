@@ -29,7 +29,6 @@ import { formatCivilDayMonth } from "@/shared/lib/civil-date";
 import { useRecifeDate } from "@/shared/lib/use-recife-date";
 import { BackLink } from "@/shared/ui/back-link";
 import { Eyebrow, PageHeading } from "@/shared/ui/page-heading";
-import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
 import { isCustomerNotEligible } from "@/features/orders/lib/order-problems";
 import { orderQueryKey } from "@/features/orders/queries/order-queries";
 
@@ -188,13 +187,8 @@ export function CustomerDetailPage({
                 <NewOrderBlock
                   customer={record}
                   canCreate={role === "SELLER"}
-                  // The record does not say whether the server sends orders (only
-                  // the order detail does), so real orders keep the notice here.
-                  notice={
-                    role === "SELLER" && orderSource.kind === "api"
-                      ? draftNotSentNotice
-                      : null
-                  }
+                  // Orders are sent from the portal since 12/12; whether the
+                  // server sends them is on the order page itself.
                   creating={createDraft.isPending}
                   createError={draftCreationErrorMessage(createDraft.error)}
                   onCreate={() => {

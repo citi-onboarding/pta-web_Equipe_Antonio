@@ -1129,7 +1129,7 @@ describe("draft not sent notice while the server does not send orders", () => {
   const notice =
     "Este rascunho fica salvo, mas ainda não é enviado à DistriLux: o envio pelo portal entra na próxima versão. Envie o pedido pelo canal de sempre.";
 
-  it("tells a seller next to New order that drafts are not sent yet", async () => {
+  it("no longer tells a seller on the record that drafts are not sent", async () => {
     server.use(
       http.get(`${origin}/api/v1/customers/C0007`, () =>
         HttpResponse.json(customer),
@@ -1137,8 +1137,8 @@ describe("draft not sent notice while the server does not send orders", () => {
     );
     renderPortal("SELLER", "/clientes/C0007");
     await screen.findByRole("button", { name: "+ Novo pedido" });
-    expect(screen.getByText(notice)).toBeVisible();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    // Sending is on since 12/12; only the order page follows the server.
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
   it.each(["MANAGER", "FINANCE"] as const)(
@@ -1233,19 +1233,6 @@ describe("draft not sent notice while the server does not send orders", () => {
   });
 
   describe("once the server sends orders", () => {
-    // The customer record does not say whether the server sends orders, so it
-    // keeps the notice; the draft, which says it, decides.
-    it("still tells a seller on a customer record", async () => {
-      server.use(
-        http.get(`${origin}/api/v1/customers/C0007`, () =>
-          HttpResponse.json(customer),
-        ),
-      );
-      renderPortal("SELLER", "/clientes/C0007");
-      await screen.findByRole("button", { name: "+ Novo pedido" });
-      expect(screen.getByText(notice)).toBeVisible();
-    });
-
     it("offers sending in a server draft without the notice", async () => {
       server.use(
         http.get(`${origin}/api/v1/orders/:id`, () =>

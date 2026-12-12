@@ -10,7 +10,6 @@ import {
   parseOrderListFilters,
   type OrderListFilters,
 } from "@/features/orders/lib/order-list-filters";
-import { draftNotSentNotice } from "@/features/orders/lib/draft-not-sent-notice";
 import {
   CUSTOMER_SEARCH_PAGE_SIZE,
   CUSTOMER_SEARCH_SERVER_LIMIT,
@@ -248,10 +247,6 @@ export function OrdersPage({ role }: { role: PortalRole }) {
         <SampleNotice>
           Dados de exemplo · estes pedidos não vêm do servidor.
         </SampleNotice>
-      ) : role === "SELLER" ? (
-        // The list does not say whether the server sends orders (only the
-        // order detail does), so real orders keep the notice here.
-        <p>{draftNotSentNotice}</p>
       ) : null}
       <div className="grid min-w-0 gap-4">
         <OrdersFilters
